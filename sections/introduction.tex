@@ -28,7 +28,24 @@ Human performance do decrese when complexity grows, but it is a slow degeneratio
 LLM Agents performance do decrese very sharply when complexity grows over the one shot limit.
 
 Carefull guidance is what a proper design document can give.
-The LLM Agent is by definition unable to write such a design document independently. If it was, it would be able to simply one shot the code first, and extract the design later. This is true independently of the specific design document language/metalanguage.\footnote{It could be possible that a future model trained on iterating between code and formal design documents may get better at writing complext code. Such model would then be able to independently decide to use self made design documents while writing code; this would simply make the model 'one shot' bar higher; thus the sentence above would still, 'by definition' be true.}
+
+The LLM Agent is by definition unable to write such a design document independently.
+For a human, one shot means producing mostly working code without having to go via an explicit design phase; we all know that this just mean that the design work is happening implicitly in the human head within a higly optimized internal representation.
+For an LLM agent, one shot means producing something mostly working without receiving guidance.
+For the LLM agent, the internal representation is the thinking process of the model; it can be in the thinking trace only or also offloaded on temporary files; it could be embedded in the multiple edits of the code structure, or in any other way. That is, it is irrelevant if the internal process includes or not an explicit design step.
+//at this point I still do not see how the sentece has been defended.
+
+\footnote{
+Currentl models are trained at producing code from prompts.
+The exact detail of that training are confidential.
+There are speculations that this confidential training does seem some of that train may include trying to write some 'implementation plan'.
+Our experience is that those implementation plans, where the model is asked to write them down in advance, tend to be a double edge sword.
+Occasionally the top down view helps to write the code.
+In many cases the initial plan in plain English was wrong and the model take it as a settled requirement and starts doing flips around it to somehow satisfy it.
+If the problem is easy, the implementation plan was also easy to write, so it is unlikely to have mistakes. If the problem is hard, the implementation plan is also likely to contain issues making it even harder for the model to conclude the task.
+Our experience is that to get best results, the model must avoid making an implementation plan.
+It could be possible that a future model trained on iterating between code and formal design documents may get better at writing complex code. Such model would then be able to independently decide to use self made design documents while writing code; this would simply make the model 'one shot' bar higher; thus the sentence above would still, 'by definition' be true.}
+
 
 In many cases, if a software is simple enough that it can be one shotted, we should just one shot it. Design would be overkill.
 However a very large amount of useful software is too complex to be one shotted.
