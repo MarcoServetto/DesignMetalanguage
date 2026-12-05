@@ -19,6 +19,7 @@ LLMs find text formats much easier to work with, so we are going to mostly only 
 
 \subsection{When to design/model, when to oneshot}
 We define oneshotting software as getting from 'general idea' to a 'working first version' in a single conceptual sprint[cite agile]; for a human that can be one or two weeks, for an agent that is usually a few hours.
+Any document written during that sprint, including a design document, is part of the one shot.
 If the software we need to make is simple enough, both a human and an agent can just one shot it.
 At the current rate of progress, agents are much better at one shot code then humans.
 However, humans still win on the long run:
@@ -28,7 +29,7 @@ Human performance do decrese when complexity grows, but it is a slow degeneratio
 LLM Agents performance do decrese very sharply when complexity grows over the one shot limit.
 
 Carefull guidance is what a proper design document can give.
-The LLM Agent is by definition unable to write such a design document independently. If it was, it would be able to simply one shot the code first, and extract the design later. This is true independently of the specific design document language/metalanguage.\footnote{It could be possible that a future model trained on iterating between code and formal design documents may get better at writing complext code. Such model would then be able to independently decide to use self made design documents while writing code; this would simply make the model 'one shot' bar higher; thus the sentence above would still, 'by definition' be true.}
+The LLM Agent is by definition unable to write such a design document independently. If it was, writing the design document first and the code after would simply be one more way for the agent to one shot the code. This is true independently of the specific design document language/metalanguage.\footnote{It could be possible that a future model trained on iterating between code and formal design documents may get better at writing complext code. Such model would then be able to independently decide to use self made design documents while writing code; this would simply make the model 'one shot' bar higher; thus the sentence above would still, 'by definition' be true.}
 
 In many cases, if a software is simple enough that it can be one shotted, we should just one shot it. Design would be overkill.
 However a very large amount of useful software is too complex to be one shotted.
