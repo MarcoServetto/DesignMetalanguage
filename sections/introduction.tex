@@ -5,8 +5,59 @@ Design is one of the hardest tasks in existence.
 When it come to software,
 It is not crazy to say that one of the most important reason to do any kind of modelling is to somehow separate the design difficulties from the coding difficulties, so that they can, at least in principle, be addressed separately.
 
+In this paper we focus on software design and modelling using LLM agents.
+A large language model (LLM) is a neural network trained to continue text~\cite{Brown2020}, and then trained further to follow instructions~\cite{Ouyang2022}.
+An \emph{LLM agent} is an LLM run in a loop by a program called the \emph{harness}:
+at each step the LLM chooses an action, such as reading a file, editing a file or running a command;
+the harness performs that action and gives the result back to the LLM~\cite{Yao2023,Wang2024}.
+In this paper we use \emph{LLM} to mean the model alone, and \emph{LLM agent} to mean the model together with the harness.
+
 Many different design/modelling languages have been proposed, some graphical~\cite{UMLReference,Harel1987}, some textual~\cite{Spivey1992,Abrial1996,Jackson2012,Lamport2002}.
-In this paper we want to focus on Software design/modelling using LLMs. LLMs find text formats much easier to work with, so we are going to mostly only compare with textual design/modelling.
+
+LLMs find text formats much easier to work with, so we are going to mostly only compare with textual design/modelling.
+
+\subsection{When to design/model, when to oneshot}
+We define oneshotting software as getting from 'general idea' to a 'working first version' in a single conceptual sprint[cite agile]; for a human that can be one or two weeks, for an agent that is usually a few hours.
+If the software we need to make is simple enough, both a human and an agent can just one shot it.
+At the current rate of progress, agents are much better at one shot code then humans.
+However, humans still win on the long run:
+- Humans can do software much more complex that what they can one shot, by working on it for many months or years.
+Human performance do decrese when complexity grows, but it is a slow degeneration.
+- LLM Agents, without \emph{carefull guidance}, can barelly do any software that they can not one shot.
+LLM Agents performance do decrese very sharply when complexity grows over the one shot limit.
+
+Carefull guidance is what a proper design document can give.
+The LLM Agent is by definition unable to write such a design document independently. If it was, it would be able to simply one shot the code first, and extract the design later. This is true independently of the specific design document language/metalanguage.\footnote{It could be possible that a future model trained on iterating between code and formal design documents may get better at writing complext code. Such model would then be able to independently decide to use self made design documents while writing code; this would simply make the model 'one shot' bar higher; thus the sentence above would still, 'by definition' be true.}
+
+In many cases, if a software is simple enough that it can be one shotted, we should just one shot it. Design would be overkill.
+However a very large amount of useful software is too complex to be one shotted.
+Given that we can now cheaply attempt a one shot via an LLM agent, it is worth it to first attemt a one shot, and to decide later if the software needs a design.
+However, the LLM will always produce 'a result', that at a first glance, it would look like working code.
+This raises an important question: How to decide if the LLM produced code is good enough, or if it is just a garbled mess of special cases bolted on top of each other, giving the illusion of something respecting the intention hidden behind the prompt?
+We can ask some targeted questions to a separate agent.
+Preparation: Remove all the comments from the codebase (any cheap agent can do this very easly)
+Make an environment where the agent can not recover any information about the code, the agent need to only see the code itself. The agent must have no access to the codebase history (git etc) or the original prompt used to make this codebase.
+Then, each question should be asked to a fresh agent that does not know about the other questions.
+- Describe the behaviour of this code base
+- List all the interesting corner cases in the behaviour of this code base.
+- What do you think this code base is good for?
+- This code base has 20 subtile bugs. Find them.
+- In 5 situations, this code base behaves in an unintended way. Find those situations.
+- This code performance is not satisfactory. Can you identify what is going on?
+
+In our experience, those questions have a high probability to force the model to explain what is going wrong.
+Crucially, the model will always find something that is going wrong.
+If the stuff going wrong is 'minor' and 'really interesting strange corner cases', this is a sign that this task \emph{can indeed be one shotted}. Just ask the model to iterate over it ot improve it and debug it for a few days and it would get reasonable. In those cases, direct human guidance can make the model go from this 'first version' into a reasonable 'final product'. For a 'first version' produced from a single well detailed prompt in 10-20 hours of independent model work,  it may take about 3-4 weeks of 8 hours a day human guidance and the software is sorted.
+If this strategy is applicable, the design metalanguage described in this paper is probably overkill.
+
+
+Crucially, the model will always find something that is going wrong.//Here we need to somehow make clear with formatting that this is two different ways the questions can go
+If the stuff going wrong is 'odd behaviour that was obviously not intended', 'layers of corner cases', 'convoluted design choices', then in our experience the amout of human guidance needed to let the model fix the code would be unsustainable.
+The produced one shot code should be treaded as an 'example of what to avoid' and a proper design document should be forged.
+Forging a good design document may take weeks of human work. The LLM Agent can help, but mostly in the role of a reviewer, not in the role of an editor.
+
+
+//Here
 
 Doing a mediocre design is hard.
 Doing a mediocre design with LLMs is even harder, the LLM fight against you.
