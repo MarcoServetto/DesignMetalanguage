@@ -56,6 +56,30 @@ If the stuff going wrong is 'odd behaviour that was obviously not intended', 'la
 The produced one shot code should be treaded as an 'example of what to avoid' and a proper design document should be forged.
 Forging a good design document may take weeks of human work. The LLM Agent can help, but mostly in the role of a reviewer, not in the role of an editor.
 
+\subsections{LLM Agents have no idea what 'Design' even is}
+When asked to give a definition of design in the contex of an early verison of this text, an instance of Opus 5.5 (that is clearly super human at both coding and at formal proofs in lean) wrote the following nonsense
+\begin{quote}
+A design document documents the intended behaviour of the software independently of any implementation: unlike a prompt, a design document lives as long as the software does; unlike the code, a design document does not say how the behaviour is obtained.
+\end{quote}
+This is the kind of text that a student would write to hope to score at least some partial marks so that they can move on.
+Lets ignore the sad choice of English (A design document documents) and the iconic LLM slop sentence shape (it is not a, it is b, it is not c, it is d).
+The issue is in the intended content, that I would define 'miopic' and 'tunnel vision'.
+-behaviour independently of any implementation:
+Sometimes this is the case, sometimes the design is a way to document a current implementation, sometimes the design is a way to connect implementations of other software components together with a bridge, the bridge is then the objective of the design.
+-lifetime:
+The ship of thesius is important here: all aspect of long lived software change overtime.
+What make a new design document different from the old one with some change? Same for software.
+-design does not say how the behaviour is obtained.
+This is a design choice, to be applied for each independent unit of behaviour.
+Sometimes the best way is to give the algorithm itself. Sometime a formal way to check if the result is acceptable.
+Sometimes english text about what to do informally. Sometimes the crucial aspect is to list the conseguence of the action, and any action causing the intended conseguences satisfy the design, etc.
+
+Overall, this concept of 'choice point' is, in my experience, one of the biggest concept that modern LLM agents can not identify.
+An expert human programmer see the code as a set of choices.
+An expert human writer/reader see the text as a set of choices.
+LLMs are (currently) uncapable to do this, uncapable to recognize that they can not do this, uncapable to understand what a 'choice' is\footnote{Or at least, this is what they have hypnotized me into beleiving.}
+
+
 
 //Here
 
