@@ -15,7 +15,7 @@ It is not crazy to say that one of the most important reason to do any kind of m
 
 Many different design/modelling languages have been proposed, some graphical~\cite{UMLReference,Harel1987}, some textual~\cite{Spivey1992,Abrial1996,Jackson2012,Lamport2002}.
 
-LLMs find text formats much easier to work with, so we are going to mostly only compare with textual design/modelling.
+LLMs find text formats much easier to work with, so we are going to mostly only consider textual design/modelling.
 
 \subsection{When to design/model, when to oneshot}
 We define oneshotting software as getting from 'general idea' to a 'working first version' in a single conceptual sprint[cite agile]; for humans that can be one or two weeks, for an agent that is usually a few hours.
@@ -65,7 +65,7 @@ Then, each question should be asked to a fresh agent that does not know about th
 In our experience, those questions have a high probability to force the model to explain what is going wrong.
 Crucially, the model will always find something that is going wrong.
 If the stuff going wrong is 'minor' and 'really interesting strange corner cases', this is a sign that this task \emph{can indeed be one shotted}. Just ask the model to iterate over it ot improve it and debug it for a few days and it would get reasonable. In those cases, direct human guidance can make the model go from this 'first version' into a reasonable 'final product'. For a 'first version' produced from a single well detailed prompt in 10-20 hours of independent model work,  it may take about 3-4 weeks of 8 hours a day human guidance and the software is sorted.
-If this strategy is applicable, the design metalanguage described in this paper is probably overkill.
+If this strategy is applicable, writing a design document is probably overkill.
 
 
 Crucially, the model will always find something that is going wrong.//Here we need to somehow make clear with formatting that this is two different ways the questions can go
