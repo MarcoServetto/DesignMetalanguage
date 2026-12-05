@@ -1,16 +1,17 @@
 \section{Introduction}
 \label{sec:introduction}
 
-Design is one of the hardest tasks in existence.
-When it come to software,
-It is not crazy to say that one of the most important reason to do any kind of modelling is to somehow separate the design difficulties from the coding difficulties, so that they can, at least in principle, be addressed separately.
-
 In this paper we focus on software design and modelling using LLM agents.
 A large language model (LLM) is a neural network trained to continue text~\cite{Brown2020}, and then trained further to follow instructions~\cite{Ouyang2022}.
 An \emph{LLM agent} is an LLM run in a loop by a program called the \emph{harness}:
 at each step the LLM chooses an action, such as reading a file, editing a file or running a command;
 the harness performs that action and gives the result back to the LLM~\cite{Yao2023,Wang2024}.
 In this paper we use \emph{LLM} to mean the model alone, and \emph{LLM agent} to mean the model together with the harness.
+
+
+Design is one of the hardest tasks in existence.
+When it come to software,
+It is not crazy to say that one of the most important reason to do any kind of modelling is to somehow separate the design difficulties from the coding difficulties, so that they can, at least in principle, be addressed separately.
 
 Many different design/modelling languages have been proposed, some graphical~\cite{UMLReference,Harel1987}, some textual~\cite{Spivey1992,Abrial1996,Jackson2012,Lamport2002}.
 
