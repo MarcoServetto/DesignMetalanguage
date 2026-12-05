@@ -18,7 +18,7 @@ Many different design/modelling languages have been proposed, some graphical~\ci
 LLMs find text formats much easier to work with, so we are going to mostly only compare with textual design/modelling.
 
 \subsection{When to design/model, when to oneshot}
-We define oneshotting software as getting from 'general idea' to a 'working first version' in a single conceptual sprint[cite agile]; for a human that can be one or two weeks, for an agent that is usually a few hours.
+We define oneshotting software as getting from 'general idea' to a 'working first version' in a single conceptual sprint[cite agile]; for humans that can be one or two weeks, for an agent that is usually a few hours.
 If the software we need to make is simple enough, both a human and an agent can just one shot it.
 At the current rate of progress, agents are much better at one shot code then humans.
 However, humans still win on the long run:
@@ -29,14 +29,13 @@ LLM Agents performance do decrese very sharply when complexity grows over the on
 
 Carefull guidance is what a proper design document can give.
 
-The LLM Agent is by definition unable to write such a design document independently.
+The LLM Agent is by definition unable to write such a design document independently, else they would succed one shotting it. This is because of the different architecture of human and LLM brains:
 For a human, one shot means producing mostly working code without having to go via an explicit design phase; we all know that this just mean that the design work is happening implicitly in the human head within a higly optimized internal representation.
 For an LLM agent, one shot means producing something mostly working without receiving guidance.
-For the LLM agent, the internal representation is the thinking process of the model; it can be in the thinking trace only or also offloaded on temporary files; it could be embedded in the multiple edits of the code structure, or in any other way. That is, it is irrelevant if the internal process includes or not an explicit design step.
-//at this point I still do not see how the sentece has been defended.
-
+The LLM agent do not have a sharp boundary between the internal representation and external documents:
+There is a fuzzy line between the weights states in between the layers, the internal thinking process of the model, explicit considerations offloaded on temporary files, the change in belives and strategies embedded in the multiple edits of the code structure, and any other way present or future agents may use the harness to proceed in their task. That is, it is irrelevant if the internal process includes or not an explicit design step.
 \footnote{
-Currentl models are trained at producing code from prompts.
+Current models are trained at producing code from prompts.
 The exact detail of that training are confidential.
 There are speculations that this confidential training does seem some of that train may include trying to write some 'implementation plan'.
 Our experience is that those implementation plans, where the model is asked to write them down in advance, tend to be a double edge sword.
