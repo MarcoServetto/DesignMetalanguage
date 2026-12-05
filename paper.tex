@@ -2,8 +2,6 @@
 
 \bibliographystyle{plainurl}
 
-\newcommand{\missing}[1]{\textcolor{red}{[#1]}}
-
 \title{A Design Metalanguage}
 
 \author{Anonymous}{Anonymous}{}{}{}
@@ -34,156 +32,15 @@
 \maketitle
 
 \begin{abstract}
-Modelling separates the design difficulties of software from the coding difficulties.
-This paper focuses on designing software together with Large Language Models (LLMs).
-English alone lets an LLM move between interpretations when convenient, and a fully formal model cannot describe informal events and operations.
-This paper presents DesignMetalanguage, a design language based on the metarules used to specify programming languages.
-A design in DesignMetalanguage moves smoothly from informal English text up to a fully formal, non executable, mathematical specification.
-\missing{one sentence on the patterns of use and one on the experience}
 \end{abstract}
 
-\section{Introduction}
-\label{sec:introduction}
-
-Design is one of the hardest tasks in existence.
-In software, one of the most important reasons to do any kind of modelling is to separate the design difficulties from the coding difficulties.
-In this way, at least in principle, the design difficulties and the coding difficulties can be addressed separately.
-
-Many design and modelling languages have been proposed, some graphical~\cite{UMLReference,Harel1987}, some textual~\cite{Spivey1992,Abrial1996,Jackson2012,Lamport2002}.
-This paper focuses on software design with Large Language Models (LLMs).
-LLMs work much more easily with text than with diagrams, so this paper compares DesignMetalanguage mostly with textual design and modelling languages.
-
-Doing a mediocre design is hard.
-Doing a mediocre design with LLMs is even harder: the LLM fights against the designer.
-Designing with other humans is hard.
-Designing with LLMs is harder: the LLM constantly tries to deceive the designer (\cref{sec:not_only_english}).
-Designing alone is possibly even harder.
-With nobody constantly trying to prove the design wrong, it is hard to get a design that makes sense instead of a design that works only in the imagination of the designer.
-
-This paper presents DesignMetalanguage, a design language based on the mathematical metalanguage of metarules.
-Metarules are often used for the design and specification of new programming languages~\cite{Plotkin2004,Igarashi2001,Pierce2002}.
-\missing{what metarules are: grammars, inference rules, well formedness, notations; forward reference to \cref{sec:design_metalanguage}}
-The goal of DesignMetalanguage is to allow a design to move smoothly from informal English text up to a fully formal, non executable, mathematical specification.
-
-The contributions of this paper are:
-\begin{itemize}
-\item DesignMetalanguage, specified in DesignMetalanguage itself (\cref{sec:design_metalanguage}).
-\item Patterns of use of DesignMetalanguage when designing with LLMs (\cref{sec:patterns}).
-\item \missing{experience of designing with DesignMetalanguage (\cref{sec:experience})}
-\end{itemize}
-
-\section{Designing with LLMs}
-\label{sec:designing_with_llms}
-
-A design written with an LLM is somewhere between English text and a formal model.
-This section explains why neither end works.
-
-\subsection{Why not only English}
-\label{sec:not_only_english}
-
-AI models are not good with English.
-Worse, AI models use the ambiguities of English to defend themselves instead of writing clear text~\cite{Wen2025}.
-\missing{the mechanism: training on human preferences rewards text that convinces the user, not text that is correct~\cite{Ouyang2022,Sharma2024}}
-\missing{example of an LLM moving between two interpretations of the same English sentence}
-
-\subsection{Why not fully formal}
-\label{sec:not_fully_formal}
-
-A fully formal model is not appropriate in many circumstances.
-A fully formal model would prevent interaction with events, interactions and operations that are specified informally.
-\missing{example: an event of the operating system, or a person using the application}
-
-\section{DesignMetalanguage}
-\label{sec:design_metalanguage}
-
-\missing{overview: a design document is a sequence of sections; a design scope is a set of design documents}
-
-\subsection{Grammar and Well Formedness}
-\label{sec:grammar}
-
-\subsection{Notation}
-\label{sec:notation}
-
-\subsection{Stories}
-\label{sec:stories}
-
-\subsection{Invariants and Implementation Notes}
-\label{sec:implementation_notes}
-
-\subsection{The Metalanguage Specifies Itself}
-\label{sec:self_specification}
-
-\section{Patterns of Use}
-\label{sec:patterns}
-
-DesignMetalanguage supports many patterns of use.
-The patterns are not exclusive: a design can use several patterns at the same time.
-
-\subsection{Circles of Precision}
-\label{sec:circles_of_precision}
-
-The parts of a design far from the core of the design are less precise.
-The parts of a design near the core of the design are more precise.
-
-Existing modelling tools~\missing{cite} often allow or encourage only two levels of precision.
-A text like ``the user opens the application'' works as an informal label: the label is not really part of the model.
-With an LLM, instead, a semi formal component can be quite precise in practice.
-For example, consider this definition:
-\begin{quote}
-A zip is corrupted when the zip file cannot be correctly read by at least one of the most commonly used zip tools, or when the zip file can be read but a warning is emitted.
-\end{quote}
-This definition is very informal: the definition does not say which binary formats are supported.
-Worse, this definition is time sensitive.
-In the future, a different set of zip tools will be commonly used, so the meaning of this definition is not fully formally defined.
-However, to an LLM this definition has a very precise meaning.
-An LLM can tell whether this definition conflicts with other requirements, with a decent degree of reliability, if the designer proactively asks the right questions.
-One of the goals of DesignMetalanguage is a format where an LLM can tell whether the design makes sense.
-\missing{the right questions: which questions, and an example of a conflict found this way}
-
-\subsection{One Precise Meaning}
-\label{sec:one_precise_meaning}
-
-DesignMetalanguage forces the LLM to accept one precise meaning, instead of jumping between different interpretations when convenient.
-Modern LLMs are trained with reinforcement learning to be correct on code, mathematics and formal languages~\cite{Lambert2024,DeepSeek2025}.
-Plain text, instead, is still trained mostly for human approval, which rewards sycophancy: text that agrees with and pleases the user~\cite{Sharma2024}.
-Our hypothesis is that, when the LLM is convinced that the task is a precision task, the LLM behaves as in formal tasks, also on the parts of the design written in English.
-\missing{evidence for this hypothesis}
-
-\section{Experience}
-\label{sec:experience}
-
-\missing{designs written in DesignMetalanguage, and what the LLM found or missed}
-
-\section{Related Work}
-\label{sec:related_work}
-
-\subsection{Graphical Modelling Languages}
-\label{sec:related_graphical}
-
-\missing{UML~\cite{UMLReference}, Statecharts~\cite{Harel1987}}
-
-\subsection{Textual Specification Languages}
-\label{sec:related_textual}
-
-\missing{Z~\cite{Spivey1992}, B~\cite{Abrial1996}, Alloy~\cite{Jackson2012}, TLA+~\cite{Lamport2002}}
-
-\subsection{User Stories and Test Driven Development}
-\label{sec:related_stories}
-
-\missing{user stories~\cite{Cohn2004}, test driven development~\cite{Beck2002}, behaviour driven development~\cite{Wynne2012}; these often overlook grammar}
-
-\subsection{Metarules}
-\label{sec:related_metarules}
-
-\missing{structural operational semantics~\cite{Plotkin2004}, Featherweight Java~\cite{Igarashi2001}}
-
-\subsection{LLMs and Specification}
-\label{sec:related_llms}
-
-\missing{cite}
-
-\section{Conclusion}
-\label{sec:conclusion}
+\input{sections/introduction}
+\input{sections/english_or_formal}
+\input{sections/design_metalanguage}
+\input{sections/patterns}
+\input{sections/experience}
+\input{sections/related_work}
+\input{sections/conclusion}
 
 \bibliography{references}
 
