@@ -1,6 +1,9 @@
 \section{A design metalanguage smoothly navigating between English text and formal statements}
 \subsection{The danger of designing using plain English}
 \label{sec:not_english}
+Forging a design document does not mean that the human writes the design document alone.
+The human works in close supervision with the LLM agent: the LLM agent writes lines and the human reviews every line, or the human writes lines and asks the LLM agent to review them.
+Thus, the English of the LLM agent ends up both in the design document and in every review.
 LLM agents are not very good with English. Arguably the capacity of writing natural-sounding English text peaked at the time of GPT-4~\cite{OpenAI2023,Author2026}.
 After that, we started to reinforce the thinking process with the o-series models~\cite{OpenAI2024}.
 This made the models much better at thinking and answering specific kinds of questions correctly, but also trained them to use natural language as a `thinking board' instead of something suitable for human communication. This trend has become worse year by year, while nearly everything else in LLMs improves very quickly, and some people are starting to use the term `neuralese'~\cite{Andreas2017,Korbak2025} to describe the language the LLMs are speaking internally.
