@@ -74,7 +74,8 @@ If this strategy is applicable, writing a design document is probably overkill.
 Crucially, the model will always find something that is going wrong.//Here we need to somehow make clear with formatting that this is two different ways the questions can go
 If the stuff going wrong is `odd behaviour that was obviously not intended', `layers of corner cases', `convoluted design choices', then in our experience the amount of human guidance needed to let the model fix the code would be unsustainable.
 The produced one-shot code should be treated as an `example of what to avoid' and a proper design document should be forged.
-Forging a good design document may take weeks of human work. The LLM agent can help, but mostly in the role of a reviewer, not in the role of an editor.
+Forging a good design document may take weeks of human work in close supervision with the LLM agent: the LLM agent writes lines and the human reviews every line, or the human writes lines and asks the LLM agent to review them.
+The LLM agent can help, but every decision is taken by the human.
 
 \subsection{LLM Agents have no idea what `Design' even is}
 When asked to give a definition of design in the context of an early version of this text, an instance of Opus 5.5 (which is clearly superhuman at both coding and at formal proofs in Lean) wrote the following nonsense:
