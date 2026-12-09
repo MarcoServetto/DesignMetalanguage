@@ -1,0 +1,88 @@
+\section{Metarules for Agents: Grammars, Well Formedness and Notations}
+\label{sec:pure}
+A design document is a sequence of sections.
+Each section starts with a header, such as \texttt{Grammar:} or \texttt{Notation:}.
+This section covers the four kinds of sections that define pure mathematics: Grammar, Well formedness, Signature and Notation.
+
+\subsection{Metarules as Plain Text}
+PL papers write metarules as inference rules: the premises above a line, the conclusion below the line.
+This two dimensional layout is hard to write as plain text, and costs many tokens of spaces and dashes.
+A design document writes every metarule in a one dimensional form.
+For example, this is the lambda calculus with many parameters and call by value:
+\begin{alltt}
+Grammar:
+e ::= x | v | e(es)
+v ::= \(\lambda\)xs.e.
+
+Well formedness:
+in v: v is \(\lambda\)x1,..,xn.e. with x1..xn disjoint
+
+Signature: e -> e'
+Signature: e[x<-v] \(\defeq\) e'
+
+Notation: v(v1,..,vn) -> e[x1<-v1]..[xn<-vn] where:
+- v = \(\lambda\)x1,..,xn.e.
+Notation: e(es) -> e'(es) where:
+- e -> e'
+Notation: v(vs e es) -> v(vs e' es) where:
+- e -> e'
+Notation: x[x<-v] \(\defeq\) v
+Notation: x[x'<-v] \(\defeq\) x where:
+- x != x'
+Notation: e0(e1,..,en)[x<-v] \(\defeq\) e0[x<-v](e1[x<-v],..,en[x<-v])
+Notation: \(\lambda\)x1,..,xn.e.[x<-v] \(\defeq\) \(\lambda\)x1,..,xn.e[x<-v]. where:
+- x not in x1..xn
+Notation: \(\lambda\)x1,..,xn.e.[x<-v] \(\defeq\) \(\lambda\)x1,..,xn.e. where:
+- x in x1..xn
+\end{alltt}
+A GrammarLine is a shortcut for a group of metarules: \texttt{e ::= x | v | e(es)} stands for the three metarules that define the set \texttt{e}.
+A WellFormednessLine is a side condition on the metarules of its Nonterminal.
+A Notation is one metarule: the first line is the conclusion, and each line starting with \texttt{-} is a premise.
+A Signature names the set or the relation that a group of Notations defines, as the annotation \texttt{[e -> e']} does in papers.
+
+Each Nonterminal is also a metavariable: \texttt{e}, \texttt{e'}, \texttt{e0} and \texttt{e1} are metavariables ranging over the texts of form \texttt{e}.
+Plurals such as \texttt{xs} and \texttt{es} are implicitly defined as \texttt{xs ::= x1,..,xn} and \texttt{es ::= e1,..,en}.
+A metarule with \texttt{..} stands for one metarule for each \texttt{n}.
+A term nested in a bigger term, as \texttt{e[x<-v]} inside \texttt{\(\lambda\)x1,..,xn.e[x<-v].}, stands for a new metavariable \texttt{e''} with the premise \texttt{e[x<-v] = e''}.
+Each of these conventions saves metavariables and premises, and thus tokens.
+
+\subsection{A Grammar is not a Parser, and not an Algebraic Data Type}
+Here the language of metarules becomes more formal than the one usually assumed in papers.
+A text is a sequence of characters, and a subsequence of a text is a contiguous part of that text.
+A text is \emph{of form} \texttt{e} when there is a way to iteratively replace subsequences with Nonterminals until only the Nonterminal \texttt{e} is left.
+A subsequence can be replaced with a Nonterminal when the subsequence matches the right side of a GrammarLine of that Nonterminal, in a way that respects the WellFormednessLines of that Nonterminal.
+There are no parse trees and no nodes: there are texts, and the Nonterminals each text is of form.
+One text can be of form many Nonterminals, and of form one Nonterminal in many ways.
+For example, with \texttt{e ::= Digit | e "+" e'}, the text \texttt{1+2+3+4} is of form \texttt{e}, and the subsequences \texttt{1+2}, \texttt{2+3} and \texttt{3+4} are all of form \texttt{e}, while no parse tree of \texttt{1+2+3+4} has both \texttt{1+2} and \texttt{2+3} as nodes.
+A design never talks about one of those ways: ambiguity is normal, and often useful.
+
+Reading a text as every Nonterminal the text is of form makes many definitions short:
+\begin{itemize}
+\item every \texttt{v} is an \texttt{e}, with no constructor turning a \texttt{v} into an \texttt{e};
+\item with \texttt{xs ::= x1 .. xn}, the text \texttt{x1 .. xn xs} is an \texttt{xs'}: joining two lists needs no definition;
+\item in \texttt{v(vs e es)} above, the arguments of a call are split into the values \texttt{vs}, one argument \texttt{e} and the arguments \texttt{es}, with no index to find the argument \texttt{e}.
+\end{itemize}
+
+This reading is also where LLM agents fail most.
+LLMs are trained on deceptively similar topics: parsers, abstract syntax trees, algebraic data types.
+The instincts from those topics feel right here, and are often wrong: for example, reading a Nonterminal in a premise as the set of all its values, instead of as a metavariable to instantiate.
+The design specification includes an explicit note for the LLM agent, asking for a separate pass after every change that checks each line against the semantics of this metalanguage instead of against those instincts.
+
+\subsection{A Notation Adds to a Relation}
+A relation is the smallest relation closed under all the Notations of that relation.
+The relation \texttt{\(\defeq\)} is symmetric and transitive, so a Notation of \texttt{\(\defeq\)} can be used for rewriting in both directions.
+A design never needs to prove that a group of Notations defines a function.
+For example, \texttt{e[x<-v]} is not a function, and it never was: \texttt{foo[bar1<-v]} and \texttt{foo[bar2<-v]} are both related to \texttt{foo}, and thus to each other.
+\texttt{e[x<-v]} is a piece of syntax that connects texts that are logically equal but written in different forms.
+
+Conditions use two more tools.
+\texttt{\_e} stands for any text of form \texttt{e}, and \texttt{not(c)} holds when no texts for the \texttt{\_} of \texttt{c} make \texttt{c} hold.
+For example, \texttt{not(e -> \_)} holds when \texttt{e} cannot make a step, and \texttt{not(e[x<-v] = \_e)} holds when \texttt{e[x<-v]} is undefined.
+
+\subsection{Precision Where it Matters}
+The right side of a GrammarLine, a premise or a WellFormednessLine can be plain English: \texttt{Pizza ::= something cooked in the oven} is a GrammarLine.
+Some plain English can be translated into mathematics, and that mathematics into metarules: with such English, the metalanguage is still computable, by computing the inductively defined sets up to a size, and all the rewriting steps of \texttt{\(\defeq\)} up to a count.
+This is absurdly slow, but well defined.
+Some plain English cannot be translated: a Notation with such English is understood loosely, and has no fully defined meaning.
+This is how a single design can be formal where precision matters, and informal where full formality is not appropriate.
+
