@@ -17,23 +17,23 @@ Many different design/modelling languages have been proposed, some graphical~\ci
 
 LLMs find text formats much easier to work with, so we are going to mostly only consider textual design/modelling.
 
-\subsection{When to design/model, when to oneshot}
-We define oneshotting software as getting from `general idea' to a `working first version' in a single conceptual sprint [cite agile]; for humans that can be one or two weeks, for an agent that is usually a few hours.
-If the software we need to make is simple enough, both a human and an agent can just one shot it.
-At the current rate of progress, agents are much better at one shot code than humans.
+\subsection{When to design/model, when to one-shot}
+We define one-shotting software as getting from `general idea' to a `working first version' in a single conceptual sprint [cite agile]; for humans that can be one or two weeks, for an agent that is usually a few hours.
+If the software we need to make is simple enough, both a human and an agent can just one-shot it.
+At the current rate of progress, agents are much better at one-shot code than humans.
 However, humans still win in the long run:
 \begin{itemize}
-\item Humans can write software much more complex than what they can one shot, by working on it for many months or years.
+\item Humans can write software much more complex than what they can one-shot, by working on it for many months or years.
 Human performance does decrease when complexity grows, but it is a slow degeneration.
-\item LLM agents, without \emph{careful guidance}, can barely write any software that they cannot one shot.
-LLM agents' performance does decrease very sharply when complexity grows over the one shot limit.
+\item LLM agents, without \emph{careful guidance}, can barely write any software that they cannot one-shot.
+LLM agents' performance does decrease very sharply when complexity grows over the one-shot limit.
 \end{itemize}
 
 Careful guidance is what a proper design document can give.
 
-The LLM agent is inherently unable to write such a design document independently, else it would succeed in one shotting it. This is because of the different architecture of human and LLM brains:
-For a human, one shot means producing mostly working code without having to go via an explicit design phase; we all know that this just means that the design work is happening implicitly in the human head within a highly optimized internal representation.
-For an LLM agent, one shot means producing something mostly working without receiving guidance.
+The LLM agent is inherently unable to write such a design document independently, else it would succeed in one-shotting it. This is because of the different architecture of human and LLM brains:
+For a human, one-shot means producing mostly working code without having to go via an explicit design phase; we all know that this just means that the design work is happening implicitly in the human head within a highly optimized internal representation.
+For an LLM agent, one-shot means producing something mostly working without receiving guidance.
 The LLM agent does not have a sharp boundary between the internal representation and external documents:
 there is a fuzzy line between the weight states in between the layers, the internal thinking process of the model, explicit considerations offloaded on temporary files, the change in beliefs and strategies embedded in the multiple edits of the code structure, and any other way present or future agents may use the harness to proceed with their task. That is, it is irrelevant whether the internal process includes an explicit design step or not.\footnote{
 Current models are trained to produce code from prompts.
@@ -44,12 +44,12 @@ Occasionally the top-down view helps to write the code.
 In many cases the initial plan in plain English was wrong and the model takes it as a settled requirement and starts doing flips around it to somehow satisfy it.
 If the problem is easy, the implementation plan is also easy to write, so it is unlikely to have mistakes. If the problem is hard, the implementation plan is also likely to contain issues making it even harder for the model to conclude the task.
 Our experience is that to get the best results, the model must avoid making an implementation plan.
-It could be possible that a future model trained on iterating between code and formal design documents may get better at writing complex code. Such a model would then be able to independently decide to use self-made design documents while writing code; this would simply make the model's `one shot' bar higher; thus the sentence above would still, `by definition' be true.}
+It could be possible that a future model trained on iterating between code and formal design documents may get better at writing complex code. Such a model would then be able to independently decide to use self-made design documents while writing code; this would simply make the model's `one-shot' bar higher; thus the LLM agent would still be inherently unable to write such a design document independently.}
 
 
-In many cases, if software is simple enough that it can be one shotted, we should just one shot it. Design would be overkill.
-However, a very large amount of useful software is too complex to be one shotted.
-Given that we can now cheaply attempt a one shot via an LLM agent, it is worth it to first attempt a one shot, and to decide later if the software needs a design.
+In many cases, if software is simple enough that it can be one-shotted, we should just one-shot it. Design would be overkill.
+However, a very large amount of useful software is too complex to be one-shotted.
+Given that we can now cheaply attempt a one-shot via an LLM agent, it is worth it to first attempt a one-shot, and to decide later if the software needs a design.
 However, the LLM will always produce `a result' that, at first glance, looks like working code.
 This raises an important question: How to decide if the LLM-produced code is good enough, or if it is just a garbled mess of special cases bolted on top of each other, giving the illusion of something respecting the intention hidden behind the prompt?
 We can ask some targeted questions to a separate agent.
@@ -67,13 +67,13 @@ Then, each question should be asked to a fresh agent that does not know about th
 
 In our experience, those questions have a high probability of forcing the model to explain what is going wrong.
 Crucially, the model will always find something that is going wrong.
-If the stuff going wrong is `minor' and `really interesting strange corner cases', this is a sign that this task \emph{can indeed be one shotted}. Just ask the model to iterate over it to improve it and debug it for a few days and it would get reasonable. In those cases, direct human guidance can make the model go from this `first version' into a reasonable `final product'. For a `first version' produced from a single well-detailed prompt in 10--20 hours of independent model work, it may take about 3--4 weeks of 8 hours a day of human guidance and the software is sorted.
+If the stuff going wrong is `minor' and `really interesting strange corner cases', this is a sign that this task \emph{can indeed be one-shotted}. Just ask the model to iterate over it to improve it and debug it for a few days and it would get reasonable. In those cases, direct human guidance can make the model go from this `first version' into a reasonable `final product'. For a `first version' produced from a single well-detailed prompt in 10--20 hours of independent model work, it may take about 3--4 weeks of 8 hours a day of human guidance and the software is sorted.
 If this strategy is applicable, writing a design document is probably overkill.
 
 
 Crucially, the model will always find something that is going wrong.//Here we need to somehow make clear with formatting that this is two different ways the questions can go
 If the stuff going wrong is `odd behaviour that was obviously not intended', `layers of corner cases', `convoluted design choices', then in our experience the amount of human guidance needed to let the model fix the code would be unsustainable.
-The produced one shot code should be treated as an `example of what to avoid' and a proper design document should be forged.
+The produced one-shot code should be treated as an `example of what to avoid' and a proper design document should be forged.
 Forging a good design document may take weeks of human work. The LLM agent can help, but mostly in the role of a reviewer, not in the role of an editor.
 
 \subsection{LLM Agents have no idea what `Design' even is}
@@ -93,7 +93,7 @@ Sometimes the best way is to give the algorithm itself. Sometimes a formal way t
 Sometimes English text about what to do informally. Sometimes the crucial aspect is to list the consequences of the action, and any action causing the intended consequences satisfies the design, etc.
 \end{itemize}
 
-Overall, this concept of `choice point' is, in my experience, one of the biggest concepts that modern LLM agents cannot identify.
+Overall, this concept of `choice point' is, in our experience, one of the biggest concepts that modern LLM agents cannot identify.
 An expert human programmer sees the code as a set of choices.
 An expert human writer/reader sees the text as a set of choices.
 Our personal experience strongly suggests that LLMs are (currently) incapable of doing this, incapable of recognizing that they cannot do this, incapable of understanding what a `choice' is\footnote{Extended use of LLM chatbots has been linked to delusions~\cite{Ostergaard2023,Fang2025,Moore2026,Bergson2026}.
