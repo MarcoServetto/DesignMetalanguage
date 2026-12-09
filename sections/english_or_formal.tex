@@ -1,12 +1,41 @@
+\section{A design metalanguage smootly navigating between english text and formal statements}
+\subsection{The danger of designing using plain English}
+LLM agents are not very good with English. Arguably the capacity of writing natural sounding English text peaked at the ChatGPT4 time[cite gpt4, cite a joke 'The author personal opinion 2026, direct communicaiton'].
+After that, we started to reinforce the thinking process with the O models [cite].
+This made the model much better at thinking and answering specific kinds of questions correctly, but also trained them to use natural language as 'thinking board' instead of something suitable for human communicaiton. This trend has gone worst in the year, and some people are starting to use the term 'neuralese'[cite] to descrive the language the LLMs are speaking internally.
+The LLMs do try to speak in a more regular English when they think they are talking with or for a human, but neuralese is seeping in over and over.
+Worst, they are trained to be correct first and helpful second; this means that even when they weight pressure align and they decide to actually use proper English, they will use the ambiguities of English to defend themselves instead of write clear text.
+Case in point, pronouns: when talking about programs and computer systems, near everything is 'it'.
+Thus an LLM can use the pronoun 'it' to talk about a wide range of thing, and where the LLM is unsure what it is that is, for example, wrong, it would just write 'it is wrong'.
+This sentence is correct in a lot of contexts. It may mean that 'it=the file content' is wrong, it may mean that 'it=the compiler' is wrong, it may mean 'it=the error message' is wrong. The LLM does not need to get to the point it knows 'what' is wrong.
+When the future shows what was the 'it' that was wrong, the LLM sentence would be 'retroactivelly correct'.
+
+\subsection{Why not fully formal}
+A full formal model is simply not appropriate in many circumstances, and would prevent interaction with informally specified events, interactions and operations. Moreover, in many cases, the person writing the design do not have the needed competence to write the design fully formally. We will see this clearly with our example design 'FileAssociations'.
+Overall, the goal of this design metalanguage is to enable a person to use LLMs to generate software that they could not write on their own without LLM support, becuase of lack of specific knowledge.
+I'm not just talking about the lack of programming knowledge, I'm talking about the lack of OS API details, obscure server configurations, convoluted layers of software interactions etc. LLMs shine here, they have a level of enciclopedical knowledge that no human can match.
+Arguably, a fully formal design may require the author of the design to also have this enciclopedical knowledge.
+
+\subsection{The sweet spot: Grammars and metarules!}
+If you are not a researcher in programming language design(help better term) you probably do not know what a metarule is, so you are likely just confused.
+The intended audience of this paper is a researcher in programming language design, and they do know very well what a metarule is.
+I guess most of them (is it clear I mean researcher in programming language design?) are now either rolling their eyes or really confused on how anyone could ever propose the language of metarules to be a good design language.
+
+
+//Here
+To co
+
+Doing a mediocre design is hard.
+Doing a mediocre design with LLMs is even harder, the LLM fight against you.
+Designing with other humans is hard: Designing with LLMs is harder: the LLM will constantly try to deceive you (\cref{sec:not_english}).
+Designing alone, is possibly even harder, with no one trying to constantly prove you wrong, it is really hard to get something that make sense instead of just only working in your imagination.
+
+In this paper we present DesignMetalanguage.
+A design language based on the mathematical metalanguage of metarules often used for the design and specification of new programming languages (more details here).
+
+The goal of this language is to allow to smoothly move between informal English text up to a fully formal (non executable) math specification.
+
+
 \section{Between English and Formal}
 \label{sec:english_or_formal}
 
-\subsection{Why not fully English}
-\label{sec:not_english}
-
-AI Models are just not good with English. Worst, they use the ambiguities of English to defend themselves instead of write clear text.
-
-\subsection{Why not fully formal}
-\label{sec:not_formal}
-
-A full formal model is simply not appropriate in many circumstances, and would prevent interaction with informally specified events, interactions and operations.
