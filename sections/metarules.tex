@@ -15,57 +15,57 @@ This format is much more LLM friendly, and can be uniformly used to represent bo
 For example, this is the lambda calculus with many parameters and call by value:
 \begin{alltt}
 Grammar:
-e  ::= x | v | e "(" es ")" //TODO: non terminals need to be uppercase or greek
-v  ::= "\(\lambda\)" xs "." e "."
-es ::= e1 .. en
-xs ::= x1 .. xs
+E  ::= X | V | E "(" Es ")"
+V  ::= "\(\lambda\)" Xs "." E "."
+Es ::= E1 .. En
+Xs ::= X1 .. Xn
 
 Well formedness:
-in v: v is "\(\lambda\)" x1 .. xn "." e "." with x1 .. xn disjoint
+in V: V is "\(\lambda\)" X1 .. Xn "." E "." with X1 .. Xn disjoint
 
-Signature: e "->" e'
+Signature: E "->" E'
 
-Notation: v(v1 .. vn) -> e [x1<-v1] .. [xn<-vn] where://Fix all the other missing "" and add spaces consistently
-- v = \(\lambda\)x1 .. xn.e.
+Notation: V(V1 .. Vn) -> E [X1<-V1] .. [Xn<-Vn] where://Fix all the other missing "" and add spaces consistently
+- V = \(\lambda\)X1 .. Xn.E.
 
-Notation: e(es) -> e'(es) where:
-- e -> e'
+Notation: E(Es) -> E'(Es) where:
+- E -> E'
 
-Notation: v(vs e es) -> v(vs e' es) where://We added no commas in es so we can write vs e es here.
-- e -> e'
+Notation: V(Vs E Es) -> V(Vs E' Es) where://We added no commas in Es so we can write Vs E Es here.
+- E -> E'
 
-Signature: e "[" x "<-" v "]" "\(\defeq\)" e'
+Signature: E "[" X "<-" V "]" "\(\defeq\)" E'
 
-Notation: x[x<-v] \(\defeq\) v//always a new line between notations (they are sections) are you sure the parser do enforce this?
+Notation: X[X<-V] \(\defeq\) V//always a new line between notations (they are sections) are you sure the parser do enforce this?
 
-Notation: x[x'<-v] \(\defeq\) x where:
-- x != x'
+Notation: X[X'<-V] \(\defeq\) X where:
+- X != X'
 
-Notation: e0(e1,..,en)[x<-v] \(\defeq\) e0[x<-v](e1[x<-v],..,en[x<-v])
+Notation: E0(E1,..,En)[X<-V] \(\defeq\) E0[X<-V](E1[X<-V],..,En[X<-V])
 
-Notation: \(\lambda\)x1,..,xn.e.[x<-v] \(\defeq\) \(\lambda\)x1,..,xn.e[x<-v]. where:
-- x not in x1..xn
+Notation: \(\lambda\)X1,..,Xn.E.[X<-V] \(\defeq\) \(\lambda\)X1,..,Xn.E[X<-V]. where:
+- X not in X1..Xn
 
-Notation: \(\lambda\)x1,..,xn.e.[x<-v] \(\defeq\) \(\lambda\)x1,..,xn.e. where:
-- x in x1..xn
+Notation: \(\lambda\)X1,..,Xn.E.[X<-V] \(\defeq\) \(\lambda\)X1,..,Xn.E. where:
+- X in X1..Xn
 \end{alltt}
 
 We impose clear syntactical rules:
 
 -Non terminals have to start with a character in this set:  //fill up plz
--Metavariables are Non terminals with indexes as follow: 0 or more (') followed by 0 or 1 number. Examples: e, e0, e', e'0
+-Metavariables are Non terminals with indexes as follow: 0 or more (') followed by 0 or 1 number. Examples: E, E0, E', E'0
 
 Dot dot (space .. space ) has a precise formal meaning: It is a meta notation and is expanded before the text is interpreted as a metarule.
 It can come with separators, for example  (space ,.., space ) is a comma separated sequence.
 That is: a metarule with \texttt{..} stands for one metarule for each \texttt{n}; then, each metarule is further expanded in all the rules where the metavariables are replaced with concrete syntactical terms.
 Crucially everything, in the end, is a 'concrete syntactical term'. We will discuss the details of the alphabet in a moment.
 
-Terminals are in ""; thus we have to write e "(" es ")" instead of e(es).
+Terminals are in ""; thus we have to write E "(" Es ")" instead of E(Es).
 This is not great for the human, but it has proved crucial to dispell LLMs misunderstandings.
 Since humans and LLMs edit the design documents together, the human can initially write without the "" and ask the LLM to add them for extra precision, then review the result. It works in most of the cases,but not all. The cases where it does not work are exactly the cases where the explicit "" becomes important.
 
-We experimented allowing plurals such as \texttt{xs} and \texttt{es} to be implicitly defined, but this caused more harm then good. We decided explicitly defining those rules was more clear for the LLM and it has mininal cost.
-A term nested in a bigger term, as \texttt{e[x<-v]} inside \texttt{\(\lambda\)x1,..,xn.e[x<-v].}, stands for a new metavariable \texttt{e''} with the premise \texttt{e[x<-v] = e''}.
+We experimented allowing plurals such as \texttt{Xs} and \texttt{Es} to be implicitly defined, but this caused more harm then good. We decided explicitly defining those rules was more clear for the LLM and it has mininal cost.
+A term nested in a bigger term, as \texttt{E[X<-V]} inside \texttt{\(\lambda\)X1,..,Xn.E[X<-V].}, stands for a new metavariable \texttt{E''} with the premise \texttt{E[X<-V] = E''}.
 Each of these conventions saves metavariables and premises, and thus tokens.
 
 Notations/metarules do define inductivelly defined sets. Arguably, this is the the whole point: the 'language of metarules' as I'm interpreting it in this paper, is really the language of 'inductivelly defined set of strings over an alphabet'
@@ -73,37 +73,37 @@ Notations/metarules do define inductivelly defined sets. Arguably, this is the t
 A Signature names the set or the relation that a group of Notations defines.
 The signature names the set the following notations define.
 
-That is, the example above defines the set composed by elements satifying the grammar e "->" e',
+That is, the example above defines the set composed by elements satifying the grammar E "->" E',
 and injects elements into the set composed by the elements satifying the grammar _ "\(\defeq\)" _;
-those elements will have to also all satisfy the grammar e "[" x "<-" v "]" "\(\defeq\)" e'.
+those elements will have to also all satisfy the grammar E "[" X "<-" V "]" "\(\defeq\)" E'.
 That is, the set _ "\(\defeq\)" _ is quite special; as we will discuss soon.
 
-Crucially, a GrammarLine is also a shortcut for a group of metarules: \texttt{e ::= x | v | e(es)} stands for the following three notations:
+Crucially, a GrammarLine is also a shortcut for a group of metarules: \texttt{E ::= X | V | E(Es)} stands for the following three notations:
 
-Signature: e
+Signature: E
 
-Notation: x
+Notation: X
 
-Notation: v
+Notation: V
 
-Notation: e "(" es ")"
+Notation: E "(" Es ")"
 
 
 A WellFormednessLine is a side condition on the metarules of its Nonterminal.
 
-v  ::= "\(\lambda\)" xs "." e "."
+V  ::= "\(\lambda\)" Xs "." E "."
 
 Well formedness:
-in v: v is "\(\lambda\)" x1 .. xn "." e "." with x1 .. xn disjoint
+in V: V is "\(\lambda\)" X1 .. Xn "." E "." with X1 .. Xn disjoint
 
 stands for
 
-Signature: v
+Signature: V
 
-Notation: "\(\lambda\)" x1 .. xn "." e "."
-- x1 .. xn disjoint
+Notation: "\(\lambda\)" X1 .. Xn "." E "."
+- X1 .. Xn disjoint
 
-As you can see, occasionally some non terminal (xs) has to be written differently/expanded in order to allow the notation form.
+As you can see, occasionally some non terminal (Xs) has to be written differently/expanded in order to allow the notation form.
 
 \subsection{What are the terminals?}
 ...
@@ -120,14 +120,14 @@ A subsequence can be replaced with a Nonterminal when the subsequence matches th
 
 This is crucially very different from 'parsing' as it is implemented in most compilers.
 There are no parse trees and no nodes: there are texts, and each text is instance of some set of Nonterminals.
-For example, with \texttt{e ::= Digit | e "+" e'}, the text \texttt{1+2+3+4} is of form \texttt{e}, and the subsequences \texttt{1+2}, \texttt{2+3} and \texttt{3+4} are all of form \texttt{e}, while no parse tree of \texttt{1+2+3+4} has both \texttt{1+2} and \texttt{2+3} as nodes.
+For example, with \texttt{E ::= Digit | E "+" E'}, the text \texttt{1+2+3+4} is of form \texttt{E}, and the subsequences \texttt{1+2}, \texttt{2+3} and \texttt{3+4} are all of form \texttt{E}, while no parse tree of \texttt{1+2+3+4} has both \texttt{1+2} and \texttt{2+3} as nodes.
 We call this 'synactic subtyping'; and it is a crucial part of what makes the language of metarules, as understood in this paper, very compact and declarative.
 
 Synactic subtyping is very conventient in a lot of well known cases as follows:
 \begin{itemize}
-\item every \texttt{v} is an \texttt{e}, with no constructor turning a \texttt{v} into an \texttt{e};
-\item with \texttt{xs ::= x1 .. xn}, the text \texttt{x1 .. xn xs} is an \texttt{xs'}: joining two lists needs no definition;
-\item in \texttt{v(vs e es)} above, the arguments of a call are split into the values \texttt{vs}, one argument \texttt{e} and the arguments \texttt{es}, with no index to find the argument \texttt{e}.
+\item every \texttt{V} is an \texttt{E}, with no constructor turning a \texttt{V} into an \texttt{E};
+\item with \texttt{Xs ::= X1 .. Xn}, the text \texttt{X1 .. Xn Xs} is an \texttt{Xs'}: joining two lists needs no definition;
+\item in \texttt{V(Vs E Es)} above, the arguments of a call are split into the values \texttt{Vs}, one argument \texttt{E} and the arguments \texttt{Es}, with no index to find the argument \texttt{E}.
 \end{itemize}
 
 Moreover, this way of reasoning seems to trigger weights into the LLMs that help it to stay attent: every symbol can cause ambiguities, thus every line need to be actually understood for what it is. LLMs love to follow conventions of languages and contexts they are trained into. Ask them to write stuff in a programming language where most of the training data contain 'bad sloppy code' and they are going to write bad sloppy code. Put the LLM in an environment where all the training data is about thinking very carefully for subtle interactions, and the LLM will think very carefully for subtle interations.
@@ -145,8 +145,8 @@ The instincts from those topics feel right here, and are often wrong: for exampl
 
 \subsection{Underscores}
 A underscore stands for...//this conceptual part should go above, when we show Symbol and the specila meaning of ()
-\texttt{\_e} stands for any text of form \texttt{e}, and \texttt{not(c)} holds when no texts for the \texttt{\_} of \texttt{c} make \texttt{c} hold.
-For example, \texttt{not(e -> \_)} holds when \texttt{e} cannot make a step, and \texttt{not(e[x<-v] = \_e)} holds when \texttt{e[x<-v]} is undefined.
+\texttt{\_E} stands for any text of form \texttt{E}, and \texttt{not(c)} holds when no texts for the \texttt{\_} of \texttt{c} make \texttt{c} hold.
+For example, \texttt{not(E -> \_)} holds when \texttt{E} cannot make a step, and \texttt{not(E[X<-V] = \_E)} holds when \texttt{E[X<-V]} is undefined.
 //It is crucial to say how using not saves us from the need of ever using   "a b c is of form Bar"
 Thus removing the only place where the metavariable means 'the set' instead of 'an element of the set'
 
