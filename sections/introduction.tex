@@ -18,14 +18,14 @@ Many different design/modelling languages have been proposed, some graphical~\ci
 LLMs find text formats much easier to work with, so we are going to mostly only consider textual design/modelling.
 
 \subsection{When to design/model, when to oneshot}
-We define oneshotting software as getting from `general idea' to a `working first version' in a single conceptual sprint[cite agile]; for humans that can be one or two weeks, for an agent that is usually a few hours.
+We define oneshotting software as getting from `general idea' to a `working first version' in a single conceptual sprint [cite agile]; for humans that can be one or two weeks, for an agent that is usually a few hours.
 If the software we need to make is simple enough, both a human and an agent can just one shot it.
 At the current rate of progress, agents are much better at one shot code than humans.
 However, humans still win in the long run:
 \begin{itemize}
-\item Humans can do software much more complex than what they can one shot, by working on it for many months or years.
+\item Humans can write software much more complex than what they can one shot, by working on it for many months or years.
 Human performance does decrease when complexity grows, but it is a slow degeneration.
-\item LLM agents, without \emph{careful guidance}, can barely do any software that they cannot one shot.
+\item LLM agents, without \emph{careful guidance}, can barely write any software that they cannot one shot.
 LLM agents' performance does decrease very sharply when complexity grows over the one shot limit.
 \end{itemize}
 
@@ -35,21 +35,20 @@ The LLM agent is inherently unable to write such a design document independently
 For a human, one shot means producing mostly working code without having to go via an explicit design phase; we all know that this just means that the design work is happening implicitly in the human head within a highly optimized internal representation.
 For an LLM agent, one shot means producing something mostly working without receiving guidance.
 The LLM agent does not have a sharp boundary between the internal representation and external documents:
-There is a fuzzy line between the weight states in between the layers, the internal thinking process of the model, explicit considerations offloaded on temporary files, the change in beliefs and strategies embedded in the multiple edits of the code structure, and any other way present or future agents may use the harness to proceed in their task. That is, it is irrelevant whether the internal process includes an explicit design step or not.
-\footnote{
-Current models are trained at producing code from prompts.
+there is a fuzzy line between the weight states in between the layers, the internal thinking process of the model, explicit considerations offloaded on temporary files, the change in beliefs and strategies embedded in the multiple edits of the code structure, and any other way present or future agents may use the harness to proceed with their task. That is, it is irrelevant whether the internal process includes an explicit design step or not.\footnote{
+Current models are trained to produce code from prompts.
 The exact details of that training are confidential.
 There are speculations that part of this confidential training may include trying to write an `implementation plan'.
 Our experience is that those implementation plans, where the model is asked to write them down in advance, tend to be a double-edged sword.
-Occasionally the top down view helps to write the code.
+Occasionally the top-down view helps to write the code.
 In many cases the initial plan in plain English was wrong and the model takes it as a settled requirement and starts doing flips around it to somehow satisfy it.
-If the problem is easy, the implementation plan was also easy to write, so it is unlikely to have mistakes. If the problem is hard, the implementation plan is also likely to contain issues making it even harder for the model to conclude the task.
+If the problem is easy, the implementation plan is also easy to write, so it is unlikely to have mistakes. If the problem is hard, the implementation plan is also likely to contain issues making it even harder for the model to conclude the task.
 Our experience is that to get the best results, the model must avoid making an implementation plan.
-It could be possible that a future model trained on iterating between code and formal design documents may get better at writing complex code. Such a model would then be able to independently decide to use self made design documents while writing code; this would simply make the model's `one shot' bar higher; thus the sentence above would still, `by definition' be true.}
+It could be possible that a future model trained on iterating between code and formal design documents may get better at writing complex code. Such a model would then be able to independently decide to use self-made design documents while writing code; this would simply make the model's `one shot' bar higher; thus the sentence above would still, `by definition' be true.}
 
 
 In many cases, if software is simple enough that it can be one shotted, we should just one shot it. Design would be overkill.
-However a very large amount of useful software is too complex to be one shotted.
+However, a very large amount of useful software is too complex to be one shotted.
 Given that we can now cheaply attempt a one shot via an LLM agent, it is worth it to first attempt a one shot, and to decide later if the software needs a design.
 However, the LLM will always produce `a result' that, at first glance, looks like working code.
 This raises an important question: How to decide if the LLM-produced code is good enough, or if it is just a garbled mess of special cases bolted on top of each other, giving the illusion of something respecting the intention hidden behind the prompt?
@@ -58,17 +57,17 @@ Preparation: Remove all the comments from the codebase (any cheap agent can do t
 Make an environment where the agent cannot recover any information about the code: the agent needs to see only the code itself. The agent must have no access to the codebase history (git, etc.) or the original prompt used to make this codebase.
 Then, each question should be asked to a fresh agent that does not know about the other questions.
 \begin{itemize}
-\item Describe the behaviour of this code base.
-\item List all the interesting corner cases in the behaviour of this code base.
-\item What do you think this code base is good for?
-\item This code base has 20 subtle bugs. Find them.
-\item In 5 situations, this code base behaves in an unintended way. Find those situations.
-\item The performance of this code base is not satisfactory. Can you identify what is going on?
+\item Describe the behaviour of this codebase.
+\item List all the interesting corner cases in the behaviour of this codebase.
+\item What do you think this codebase is good for?
+\item This codebase has 20 subtle bugs. Find them.
+\item In 5 situations, this codebase behaves in an unintended way. Find those situations.
+\item The performance of this codebase is not satisfactory. Can you identify what is going on?
 \end{itemize}
 
 In our experience, those questions have a high probability of forcing the model to explain what is going wrong.
 Crucially, the model will always find something that is going wrong.
-If the stuff going wrong is `minor' and `really interesting strange corner cases', this is a sign that this task \emph{can indeed be one shotted}. Just ask the model to iterate over it to improve it and debug it for a few days and it would get reasonable. In those cases, direct human guidance can make the model go from this `first version' into a reasonable `final product'. For a `first version' produced from a single well detailed prompt in 10--20 hours of independent model work, it may take about 3--4 weeks of 8 hours a day of human guidance and the software is sorted.
+If the stuff going wrong is `minor' and `really interesting strange corner cases', this is a sign that this task \emph{can indeed be one shotted}. Just ask the model to iterate over it to improve it and debug it for a few days and it would get reasonable. In those cases, direct human guidance can make the model go from this `first version' into a reasonable `final product'. For a `first version' produced from a single well-detailed prompt in 10--20 hours of independent model work, it may take about 3--4 weeks of 8 hours a day of human guidance and the software is sorted.
 If this strategy is applicable, writing a design document is probably overkill.
 
 
@@ -78,20 +77,20 @@ The produced one shot code should be treated as an `example of what to avoid' an
 Forging a good design document may take weeks of human work. The LLM agent can help, but mostly in the role of a reviewer, not in the role of an editor.
 
 \subsection{LLM Agents have no idea what `Design' even is}
-When asked to give a definition of design in the context of an early version of this text, an instance of Opus 5.5 (that is clearly superhuman at both coding and at formal proofs in Lean) wrote the following nonsense:
+When asked to give a definition of design in the context of an early version of this text, an instance of Opus 5.5 (which is clearly superhuman at both coding and at formal proofs in Lean) wrote the following nonsense:
 \begin{quote}
 A design document documents the intended behaviour of the software independently of any implementation: unlike a prompt, a design document lives as long as the software does; unlike the code, a design document does not say how the behaviour is obtained.
 \end{quote}
 This is the kind of text that a student would write to hope to score at least some partial marks so that they can move on.
 Let's ignore the sad choice of English (`A design document documents') and the iconic LLM slop sentence shape (it is not a, it is b, it is not c, it is d).
-The issue is in the intended content, that we would describe as `myopic' and `tunnel vision', for example:
+The issue is in the intended content, which we would describe as `myopic' and `tunnel vision', for example:
 \begin{itemize}
 \item `behaviour independently of any implementation':
 Sometimes this is the case, sometimes the design is a way to document a current implementation, sometimes the design is a way to connect implementations of other software components together with a bridge, the bridge is then the objective of the design.
 \item `design does not say how the behaviour is obtained':
 This is a design choice, to be applied for each independent unit of behaviour.
 Sometimes the best way is to give the algorithm itself. Sometimes a formal way to check if the result is acceptable.
-Sometimes English text about what to do informally. Sometimes the crucial aspect is to list the consequence of the action, and any action causing the intended consequences satisfies the design, etc.
+Sometimes English text about what to do informally. Sometimes the crucial aspect is to list the consequences of the action, and any action causing the intended consequences satisfies the design, etc.
 \end{itemize}
 
 Overall, this concept of `choice point' is, in my experience, one of the biggest concepts that modern LLM agents cannot identify.
