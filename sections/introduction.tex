@@ -17,6 +17,28 @@ Many different design/modelling languages have been proposed, some graphical~\ci
 
 LLMs find text formats much easier to work with, so we are going to mostly only consider textual design/modelling.
 
+\subsection{Complexity, lifetime and design before LLMs}
+Before LLMs, the need for a formal design already depended on two things: how much of the design a developer could keep in mind, and how long that understanding had to last.
+By lifetime we mean how long the software will be changed, not how long people will keep using it.
+If one developer can keep the whole design in mind and will be there for all the changes, they may never need to write it down.
+A one-off script for internal automation is an easy case. A developer who owns a one-person studio and sells small single-player games on Steam might work the same way: finish a game, fix a few bugs, then leave it alone.
+
+If the design no longer fits in one person's head, or if the people who understand it may leave before the work is done, sometimes with little warning, the design needs to live somewhere else.
+An explicit design gives maintainers a stable account of what the software is supposed to do and a place to record deliberate changes to it.
+
+\subsection{Complexity, lifetime and design with LLMs}
+Imagine that for the price of a subscription you can hire a brilliant programmer who will never quit, but suffers from amnesia every 25 minutes.
+Before each reset, they can leave themselves a few notes about what they were doing.
+Now suppose that, on a task simple enough for them to keep straight, those 25 minutes can produce what would take your best human programmer four or five months.
+How would that change what is worth designing explicitly?
+
+Much more software could fit into one stretch of uninterrupted work than the one-off scripts we used to write this way.
+If the agent can produce a good enough version, fix the few remaining problems and then leave the software alone, a formal design may be overkill.
+But if the design is too complex to work out in one such stretch, or if the software will keep changing after that stretch ends, the design still needs a form that can survive handovers.
+
+This paper focuses on the cases where an explicit design is worth the effort.
+To recognise those cases, we first ask how to tell when we can do without one.
+
 \subsection{When to design/model, when to one-shot}
 Can we give the agent a rough prompt and get a first version worth refining, or should we spend weeks working with the agent on a design and then start the implementation from that design?
 
