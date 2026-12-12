@@ -7,6 +7,10 @@
 \DeclareUnicodeCharacter{03BB}{\ensuremath{\lambda}}
 \DeclareUnicodeCharacter{225D}{\ensuremath{\defeq}}
 
+\usepackage{accsupp}
+\newcommand{\designchar}[2]{%
+  \BeginAccSupp{method=hex,unicode,ActualText=#1}#2\EndAccSupp{}%
+}
 \lstdefinestyle{designnotation}{
   basicstyle=\small\ttfamily,
   columns=fullflexible,
@@ -15,9 +19,18 @@
   upquote=true,
   breaklines=true,
   breakatwhitespace=true,
-  literate={χ}{{\ensuremath{\chi}}}1
-           {λ}{{\ensuremath{\lambda}}}1
-           {≝}{{\ensuremath{\defeq}}}1
+  literate={χ}{{\designchar{03C7}{\ensuremath{\chi}}}}1
+           {λ}{{\designchar{03BB}{\ensuremath{\lambda}}}}1
+           {≝}{{\designchar{225D}{\ensuremath{\defeq}}}}1
+           {𝐄}{{\designchar{D835DC04}{\textbf{E}}}}1
+           {𝐕}{{\designchar{D835DC15}{\textbf{V}}}}1
+           {𝐢}{{\designchar{D835DC22}{\textbf{i}}}}1
+           {𝐧}{{\designchar{D835DC27}{\textbf{n}}}}1
+           {𝐬}{{\designchar{D835DC2C}{\textbf{s}}}}1
+           {𝟎}{{\designchar{D835DFCE}{\textbf{0}}}}1
+           {𝟏}{{\designchar{D835DFCF}{\textbf{1}}}}1
+           {𝛘}{{\designchar{D835DED8}{\ensuremath{\boldsymbol{\chi}}}}}1
+           {␣}{{\designchar{2423}{\textvisiblespace}}}1
 }
 
 \title{A Design Metalanguage}

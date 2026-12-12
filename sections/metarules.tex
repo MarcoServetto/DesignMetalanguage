@@ -13,60 +13,63 @@ and then lines with a mixture of premises and side conditions.
 This format is much more LLM friendly, and can be uniformly used to represent both 'true' metarules and notations, that in this more formal interpretation of the metarule language, become the same concept.
 
 For example, this is the lambda calculus with many parameters and call by value.
+This listing tries an alternative to quoting literal text: a bold name marks a metavariable, and ordinary characters give the literal text of each pattern.
+Spaces used for layout are ignored; \texttt{\textvisiblespace} marks a space that belongs to the string.
+The explanations below use the quoted notation for the same rules.
 \begin{lstlisting}[style=designnotation]
 Grammar:
-E  ::= χ | V | E "(" Es ")"
-V  ::= "λ" χs "." E "."
-Es ::= E1 .. En
-χs ::= χ1 .. χn
-Vs ::= V1 .. Vn
+𝐄  ::= 𝛘 | 𝐕 | 𝐄(𝐄𝐬)
+𝐕  ::= λ𝛘𝐬.𝐄.
+𝐄𝐬 ::= 𝐄𝟏 .. 𝐄𝐧
+𝛘𝐬 ::= 𝛘𝟏 .. 𝛘𝐧
+𝐕𝐬 ::= 𝐕𝟏 .. 𝐕𝐧
 
 Well formedness:
-in V: V is "λ" χ1 .. χn "." E "." with χ1 .. χn disjoint
+in 𝐕: 𝐕 is λ𝛘𝟏 .. 𝛘𝐧.𝐄. with 𝛘𝟏 .. 𝛘𝐧 disjoint
 
-Signature: χ " in fv(" E ")"
+Signature: 𝛘␣in␣fv(𝐄)
 
-Notation: χ " in fv(" χ ")"
+Notation: 𝛘␣in␣fv(𝛘)
 
-Notation: χ " in fv(λ" χs "." E ".)" where:
-- χ " not in " χs
-- χ " in fv(" E ")"
+Notation: 𝛘␣in␣fv(λ𝛘𝐬.𝐄.) where:
+- 𝛘␣not␣in␣𝛘𝐬
+- 𝛘␣in␣fv(𝐄)
 
-Notation: χ " in fv(" E0 "(" E1 .. En "))" where:
-- χ " in fv(" Ei ")", i "in {0"..n"}"
+Notation: 𝛘␣in␣fv(𝐄𝟎(𝐄𝟏 .. 𝐄𝐧)) where:
+- 𝛘␣in␣fv(𝐄𝐢), 𝐢in␣{0..𝐧}
 
-Signature: E "->" E'
+Signature: 𝐄->𝐄'
 
-Notation: V "(" V1 .. Vn ")->" E "[" χ1 "<-" V1 "]" .. "[" χn "<-" Vn "]" where:
-- V " = λ" χ1 .. χn "." E "."
+Notation: 𝐕(𝐕𝟏 .. 𝐕𝐧)->𝐄[𝛘𝟏<-𝐕𝟏] .. [𝛘𝐧<-𝐕𝐧] where:
+- 𝐕␣=␣λ𝛘𝟏 .. 𝛘𝐧.𝐄.
 
-Notation: E "(" Es ")->" E' "(" Es ")" where:
-- E "->" E'
+Notation: 𝐄(𝐄𝐬)->𝐄'(𝐄𝐬) where:
+- 𝐄->𝐄'
 
-Notation: V "(" Vs E Es ")->" V "(" Vs E' Es ")" where:
-- E "->" E'
+Notation: 𝐕(𝐕𝐬 𝐄 𝐄𝐬)->𝐕(𝐕𝐬 𝐄' 𝐄𝐬) where:
+- 𝐄->𝐄'
 
-Signature: E "[" χ "<-" V "]≝" E'
+Signature: 𝐄[𝛘<-𝐕]≝𝐄'
 
-Notation: χ "[" χ "<-" V "]≝" V where:
-- not(_χ " in fv(" V ")")
+Notation: 𝛘[𝛘<-𝐕]≝𝐕 where:
+- not(_𝛘␣in␣fv(𝐕))
 
-Notation: χ "[" χ' "<-" V "]≝" χ where:
-- χ " != " χ'
-- not(_χ " in fv(" V ")")
+Notation: 𝛘[𝛘'<-𝐕]≝𝛘 where:
+- 𝛘␣!=␣𝛘'
+- not(_𝛘␣in␣fv(𝐕))
 
-Notation: E0 "(" E1 .. En ")[" χ "<-" V "]≝" E0' "(" Es ")" where:
-- E0 "[" χ "<-" V "] = " E0'
-- Es " = " E1 "[" χ "<-" V "]" .. En "[" χ "<-" V "]"
-- not(_χ " in fv(" V ")")
+Notation: 𝐄𝟎(𝐄𝟏 .. 𝐄𝐧)[𝛘<-𝐕]≝𝐄𝟎'(𝐄𝐬) where:
+- 𝐄𝟎[𝛘<-𝐕]␣=␣𝐄𝟎'
+- 𝐄𝐬␣=␣𝐄𝟏[𝛘<-𝐕] .. 𝐄𝐧[𝛘<-𝐕]
+- not(_𝛘␣in␣fv(𝐕))
 
-Notation: "λ" χs "." E ".[" χ "<-" V "]≝" "λ" χs "." E "[" χ "<-" V "]." where:
-- χ " not in " χs
-- not(_χ " in fv(" V ")")
+Notation: λ𝛘𝐬.𝐄.[𝛘<-𝐕]≝λ𝛘𝐬.𝐄[𝛘<-𝐕]. where:
+- 𝛘␣not␣in␣𝛘𝐬
+- not(_𝛘␣in␣fv(𝐕))
 
-Notation: "λ" χs "." E ".[" χ "<-" V "]≝" "λ" χs "." E "." where:
-- χ " in " χs
-- not(_χ " in fv(" V ")")
+Notation: λ𝛘𝐬.𝐄.[𝛘<-𝐕]≝λ𝛘𝐬.𝐄. where:
+- 𝛘␣in␣𝛘𝐬
+- not(_𝛘␣in␣fv(𝐕))
 \end{lstlisting}
 
 A nonterminal with no grammar production ranges over its own enumerable set of abstract characters, disjoint from all other characters.
