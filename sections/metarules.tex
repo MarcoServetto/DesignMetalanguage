@@ -14,8 +14,6 @@ This format is much more LLM friendly, and can be uniformly used to represent bo
 
 For example, this is the lambda calculus with many parameters and call by value.
 \begin{lstlisting}[style=designnotation]
-keywords: fv
-
 Grammar:
 e  ::= x | v | e(es)
 v  ::= 𝛌xs.e.
@@ -71,10 +69,6 @@ Notation: 𝛌xs.e.[x<-v]≝𝛌xs.e. where:
 - not(_x ∈ fv(v))
 \end{lstlisting}
 
-In this variant, ordinary Latin and Greek letters name nonterminals, while bold letters stand for their ordinary counterparts in the derived text.
-Spaces between source tokens are for layout; the predefined nonterminal \texttt{Space} supplies a literal space.
-The \texttt{keywords:} declaration defines each listed name as a singleton whose only text is its spelling with a space on either side.
-The example uses the default membership and nonmembership notations, \(\in\) and \(\notin\).
 The explanations below use the quoted notation for the same rules.
 
 A nonterminal with no grammar production ranges over its own enumerable set of abstract characters, disjoint from all other characters.
