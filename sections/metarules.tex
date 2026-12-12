@@ -5,12 +5,12 @@ Each section starts with a header. Here we discuss \texttt{Grammar:},\texttt{Wel
 
 \subsection{Metarules as Plain Text}
 PL papers write metarules as inference rules: the premises above a line, the conclusion below the line.
-When we need to represent this two dimensional layout on plain text, we ofter use ASHII art:
+When we need to represent this two dimensional layout on plain text, we often use ASCII art:
 The line of the metarule is a long sequence of `-' symbols.
 Text is then aligned using a lot of spaces. This format costs many LLM tokens, and while it looks 'regular' for human eyes, it looks exceptionally irregular from the perspective of an LLM.
-In many papers, it is common to write 'notations' in a different form: A line with \emph{the conseguence}, the (key?)word `where'
-and then lines with a mixture of premised and side conditions.
-This format is much more LLM friendly, and can be uniformly used to represent both 'true' metatules and notations, that in this more formal interpretation of the metarule language, become the same concept.
+In many papers, it is common to write 'notations' in a different form: A line with \emph{the consequence}, the (key?)word `where'
+and then lines with a mixture of premises and side conditions.
+This format is much more LLM friendly, and can be uniformly used to represent both 'true' metarules and notations, that in this more formal interpretation of the metarule language, become the same concept.
 
 For example, this is the lambda calculus with many parameters and call by value:
 \begin{alltt}
