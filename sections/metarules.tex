@@ -14,62 +14,61 @@ This format is much more LLM friendly, and can be uniformly used to represent bo
 
 For example, this is the lambda calculus with many parameters and call by value.
 This listing tries an alternative to quoting literal text: a bold name marks a metavariable, and ordinary characters give the literal text of each pattern.
-Spaces used for layout are ignored; \texttt{\textvisiblespace} marks a space that belongs to the string.
 The explanations below use the quoted notation for the same rules.
 \begin{lstlisting}[style=designnotation]
 Grammar:
-𝐄  ::= 𝛘 | 𝐕 | 𝐄(𝐄𝐬)
-𝐕  ::= λ𝛘𝐬.𝐄.
-𝐄𝐬 ::= 𝐄𝟏 .. 𝐄𝐧
-𝛘𝐬 ::= 𝛘𝟏 .. 𝛘𝐧
-𝐕𝐬 ::= 𝐕𝟏 .. 𝐕𝐧
+𝐞  ::= 𝐱 | 𝐯 | 𝐞(𝐞𝐬)
+𝐯  ::= λ𝐱𝐬.𝐞.
+𝐞𝐬 ::= 𝐞𝟏 .. 𝐞𝐧
+𝐱𝐬 ::= 𝐱𝟏 .. 𝐱𝐧
+𝐯𝐬 ::= 𝐯𝟏 .. 𝐯𝐧
 
 Well formedness:
-in 𝐕: 𝐕 is λ𝛘𝟏 .. 𝛘𝐧.𝐄. with 𝛘𝟏 .. 𝛘𝐧 disjoint
+in 𝐯: 𝐯 is λ𝐱𝟏 .. 𝐱𝐧.𝐞. with 𝐱𝟏 .. 𝐱𝐧 disjoint
 
-Signature: 𝛘␣in␣fv(𝐄)
+Signature: 𝐱 in fv(𝐞)
 
-Notation: 𝛘␣in␣fv(𝛘)
+Notation: 𝐱 in fv(𝐱)
 
-Notation: 𝛘␣in␣fv(λ𝛘𝐬.𝐄.) where:
-- 𝛘␣not␣in␣𝛘𝐬
-- 𝛘␣in␣fv(𝐄)
+Notation: 𝐱 in fv(λ𝐱𝐬.𝐞.) where:
+- 𝐱 not in 𝐱𝐬
+- 𝐱 in fv(𝐞)
 
-Notation: 𝛘␣in␣fv(𝐄𝟎(𝐄𝟏 .. 𝐄𝐧)) where:
-- 𝛘␣in␣fv(𝐄𝐢), 𝐢in␣{0..𝐧}
+Notation: 𝐱 in fv(𝐞𝟎(𝐞𝟏 .. 𝐞𝐧)) where:
+- 𝐱 in fv(𝐞𝐢), 𝐢 in {0..𝐧}
 
-Signature: 𝐄->𝐄'
+Signature: 𝐞->𝐞'
 
-Notation: 𝐕(𝐕𝟏 .. 𝐕𝐧)->𝐄[𝛘𝟏<-𝐕𝟏] .. [𝛘𝐧<-𝐕𝐧] where:
-- 𝐕␣=␣λ𝛘𝟏 .. 𝛘𝐧.𝐄.
+Notation: 𝐯(𝐯𝟏 .. 𝐯𝐧)->𝐞[𝐱𝟏<-𝐯𝟏] .. [𝐱𝐧<-𝐯𝐧] where:
+- 𝐯 = λ𝐱𝟏 .. 𝐱𝐧.𝐞.
 
-Notation: 𝐄(𝐄𝐬)->𝐄'(𝐄𝐬) where:
-- 𝐄->𝐄'
+Notation: 𝐞(𝐞𝐬)->𝐞'(𝐞𝐬) where:
+- 𝐞->𝐞'
 
-Notation: 𝐕(𝐕𝐬 𝐄 𝐄𝐬)->𝐕(𝐕𝐬 𝐄' 𝐄𝐬) where:
-- 𝐄->𝐄'
+Notation: 𝐯(𝐯𝐬 𝐞 𝐞𝐬)->𝐯(𝐯𝐬 𝐞' 𝐞𝐬) where:
+- 𝐞->𝐞'
 
-Signature: 𝐄[𝛘<-𝐕]≝𝐄'
+Signature: 𝐞[𝐱<-𝐯]≝𝐞'
 
-Notation: 𝛘[𝛘<-𝐕]≝𝐕 where:
-- not(_𝛘␣in␣fv(𝐕))
+Notation: 𝐱[𝐱<-𝐯]≝𝐯 where:
+- not(_𝐱 in fv(𝐯))
 
-Notation: 𝛘[𝛘'<-𝐕]≝𝛘 where:
-- 𝛘␣!=␣𝛘'
-- not(_𝛘␣in␣fv(𝐕))
+Notation: 𝐱[𝐱'<-𝐯]≝𝐱 where:
+- 𝐱 != 𝐱'
+- not(_𝐱 in fv(𝐯))
 
-Notation: 𝐄𝟎(𝐄𝟏 .. 𝐄𝐧)[𝛘<-𝐕]≝𝐄𝟎'(𝐄𝐬) where:
-- 𝐄𝟎[𝛘<-𝐕]␣=␣𝐄𝟎'
-- 𝐄𝐬␣=␣𝐄𝟏[𝛘<-𝐕] .. 𝐄𝐧[𝛘<-𝐕]
-- not(_𝛘␣in␣fv(𝐕))
+Notation: 𝐞𝟎(𝐞𝟏 .. 𝐞𝐧)[𝐱<-𝐯]≝𝐞𝟎'(𝐞𝐬) where:
+- 𝐞𝟎[𝐱<-𝐯] = 𝐞𝟎'
+- 𝐞𝐬 = 𝐞𝟏[𝐱<-𝐯] .. 𝐞𝐧[𝐱<-𝐯]
+- not(_𝐱 in fv(𝐯))
 
-Notation: λ𝛘𝐬.𝐄.[𝛘<-𝐕]≝λ𝛘𝐬.𝐄[𝛘<-𝐕]. where:
-- 𝛘␣not␣in␣𝛘𝐬
-- not(_𝛘␣in␣fv(𝐕))
+Notation: λ𝐱𝐬.𝐞.[𝐱<-𝐯]≝λ𝐱𝐬.𝐞[𝐱<-𝐯]. where:
+- 𝐱 not in 𝐱𝐬
+- not(_𝐱 in fv(𝐯))
 
-Notation: λ𝛘𝐬.𝐄.[𝛘<-𝐕]≝λ𝛘𝐬.𝐄. where:
-- 𝛘␣in␣𝛘𝐬
-- not(_𝛘␣in␣fv(𝐕))
+Notation: λ𝐱𝐬.𝐞.[𝐱<-𝐯]≝λ𝐱𝐬.𝐞. where:
+- 𝐱 in 𝐱𝐬
+- not(_𝐱 in fv(𝐯))
 \end{lstlisting}
 
 A nonterminal with no grammar production ranges over its own enumerable set of abstract characters, disjoint from all other characters.
