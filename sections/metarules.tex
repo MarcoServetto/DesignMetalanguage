@@ -13,7 +13,7 @@ and then lines with a mixture of premises and side conditions.
 This format is much more LLM friendly, and can be uniformly used to represent both 'true' metarules and notations, that in this more formal interpretation of the metarule language, become the same concept.
 
 For example, this is the lambda calculus with many parameters and call by value.
-\begin{alltt}
+\begin{lstlisting}[style=designnotation]
 Grammar:
 E  ::= χ | V | E "(" Es ")"
 V  ::= "λ" χs "." E "."
@@ -33,7 +33,7 @@ Notation: χ in "fv(λ" χs "." E ".)" where:
 - χ in "fv(" E ")"
 
 Notation: χ in "fv(" E0 "(" E1 .. En "))" where:
-- χ in "fv(" Ei ")", i in \{0,..,n\}
+- χ in "fv(" Ei ")", i "in {0"..n"}"
 
 Signature: E "->" E'
 
@@ -49,25 +49,25 @@ Notation: V "(" Vs E Es ")" "->" V "(" Vs E' Es ")" where:
 Signature: E "[" χ "<-" V "]" "≝" E'
 
 Notation: χ "[" χ "<-" V "]" "≝" V where:
-- not(\_χ in "fv(" V ")")
+- not(_χ in "fv(" V ")")
 
 Notation: χ "[" χ' "<-" V "]" "≝" χ where:
 - χ != χ'
-- not(\_χ in "fv(" V ")")
+- not(_χ in "fv(" V ")")
 
 Notation: E0 "(" E1 .. En ")[" χ "<-" V "]" "≝" E0' "(" Es ")" where:
 - E0 "[" χ "<-" V "]" = E0'
 - Es = E1 "[" χ "<-" V "]" .. En "[" χ "<-" V "]"
-- not(\_χ in "fv(" V ")")
+- not(_χ in "fv(" V ")")
 
 Notation: "λ" χs "." E ".[" χ "<-" V "]" "≝" "λ" χs "." E "[" χ "<-" V "]." where:
 - χ not in χs
-- not(\_χ in "fv(" V ")")
+- not(_χ in "fv(" V ")")
 
 Notation: "λ" χs "." E ".[" χ "<-" V "]" "≝" "λ" χs "." E "." where:
 - χ in χs
-- not(\_χ in "fv(" V ")")
-\end{alltt}
+- not(_χ in "fv(" V ")")
+\end{lstlisting}
 
 A nonterminal with no grammar production ranges over its own enumerable set of abstract characters, disjoint from all other characters.
 For example, each variable name in \texttt{χ} is a single character.

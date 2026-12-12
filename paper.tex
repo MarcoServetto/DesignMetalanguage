@@ -2,11 +2,23 @@
 
 \bibliographystyle{plainurl}
 
-\usepackage{alltt}
 \newcommand{\defeq}{\mathrel{\stackrel{\scriptscriptstyle\mathrm{def}}{=}}}
 \DeclareUnicodeCharacter{03C7}{\ensuremath{\chi}}
 \DeclareUnicodeCharacter{03BB}{\ensuremath{\lambda}}
 \DeclareUnicodeCharacter{225D}{\ensuremath{\defeq}}
+
+\lstdefinestyle{designnotation}{
+  basicstyle=\small\ttfamily,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  upquote=true,
+  breaklines=true,
+  breakatwhitespace=true,
+  literate={χ}{{\ensuremath{\chi}}}1
+           {λ}{{\ensuremath{\lambda}}}1
+           {≝}{{\ensuremath{\defeq}}}1
+}
 
 \title{A Design Metalanguage}
 
