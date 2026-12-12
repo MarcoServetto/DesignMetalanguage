@@ -17,7 +17,9 @@ Many different design/modelling languages have been proposed, some graphical~\ci
 
 LLMs find text formats much easier to work with, so we are going to mostly only consider textual design/modelling.
 
-\subsection{When does an agent need a design document?}
+\subsection{When to design/model, when to one-shot}
+How can we tell when a rough prompt is enough, and when the human needs to spend weeks working out a design the agent can start from?
+
 We use one-shotting to mean getting to a working first version in a single conceptual sprint~\cite{Schwaber2001}.
 For a human, this can mean a week or two of work, with much of the design done implicitly.
 An LLM agent one-shots a task \emph{from a given prompt} if it reaches a working first version without further human help.
@@ -33,10 +35,12 @@ A design document can supply guidance as part of the initial prompt.
 From a rough prompt, an agent may be able to work out what it needs for a simple task.
 In our experience, agents can be better than humans at producing a first version this way, but the quality of their results falls off sharply as the task becomes harder and the prompt stays rough.
 Humans, by contrast, can work on designs and implementations over many months or years, well beyond what they could do in one sprint.
-Consider a task the agent cannot one-shot from its initial prompt because it lacks guidance.
-If the agent could write a design document that supplies all the guidance it needs, starting from that same prompt, it could use that document and then implement the software without further human help.
-That would already be a one-shot from the original prompt.
-Supplying the missing guidance in a human-written design document changes the starting prompt.\footnote{Current models are trained to produce code from prompts.
+Consider a task the agent cannot one-shot from a rough prompt because it lacks guidance.
+If the agent could derive all the guidance it needs from that same prompt, it could use that guidance to finish without further human help.
+That would be a one-shot from the original prompt, whether the agent wrote the guidance down or not.
+So to get this agent to complete the task, the human must supply something more, either in a richer initial prompt or during the run.
+The character-by-character example shows that enough help is possible in principle; the question is how to provide it without writing the code ourselves.
+A human-written design document is one way to supply the missing guidance up front.\footnote{Current models are trained to produce code from prompts.
 The exact details of that training are confidential.
 There are speculations that part of this confidential training may include trying to write an `implementation plan'.
 Our experience is that those implementation plans, where the model is asked to write them down in advance, tend to be a double-edged sword.
