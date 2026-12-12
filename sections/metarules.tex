@@ -35,38 +35,38 @@ Notation: x ∈ fv(𝛌xs.e.) where:
 Notation: x ∈ fv(e0(e1 .. en)) where:
 - x ∈ fv(ei), i ∈ {0..n}
 
-Signature: e->e'
+Signature: e→e'
 
-Notation: v(v1 .. vn)->e[x1<-v1] .. [xn<-vn] where:
-- v Space = Space 𝛌x1 .. xn.e.
+Notation: v(v1 .. vn)→e[x1←v1] .. [xn←vn] where:
+- v=𝛌x1 .. xn.e.
 
-Notation: e(es)->e'(es) where:
-- e->e'
+Notation: e(es)→e'(es) where:
+- e→e'
 
-Notation: v(vs e es)->v(vs e' es) where:
-- e->e'
+Notation: v(vs e es)→v(vs e' es) where:
+- e→e'
 
-Signature: e[x<-v]≝e'
+Signature: e[x←v]≝e'
 
-Notation: x[x<-v]≝v where:
-- not(_x ∈ fv(v))
+Notation: x[x←v]≝v where:
+- fv(v)={}
 
-Notation: x[x'<-v]≝x where:
+Notation: x[x'←v]≝x where:
 - x≠x'
-- not(_x ∈ fv(v))
+- fv(v)={}
 
-Notation: e0(e1 .. en)[x<-v]≝e'0(es) where:
-- e0[x<-v] Space = Space e'0
-- es Space = Space e1[x<-v] .. en[x<-v]
-- not(_x ∈ fv(v))
+Notation: e0(e1 .. en)[x←v]≝e'0(es) where:
+- e0[x←v]=e'0
+- es=e1[x←v] .. en[x←v]
+- fv(v)={}
 
-Notation: 𝛌xs.e.[x<-v]≝𝛌xs.e[x<-v]. where:
+Notation: 𝛌xs.e.[x←v]≝𝛌xs.e[x←v]. where:
 - x ∉ xs
-- not(_x ∈ fv(v))
+- fv(v)={}
 
-Notation: 𝛌xs.e.[x<-v]≝𝛌xs.e. where:
+Notation: 𝛌xs.e.[x←v]≝𝛌xs.e. where:
 - x ∈ xs
-- not(_x ∈ fv(v))
+- fv(v)={}
 \end{lstlisting}
 
 The explanations below use the quoted notation for the same rules.
@@ -135,6 +135,7 @@ As you can see, occasionally some non terminal (χs) has to be written different
 \subsection{What are the terminals?}
 ...
 \subsection{Predefined notations, grammars, =def etc.}
+The default notations should support \texttt{x notin xs} as well as \(x \notin xs\).
 ...
 
 \subsection{A Grammar is not a Parser, and not an Algebraic Data Type}
