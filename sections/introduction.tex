@@ -84,9 +84,19 @@ Use the first attempt as an example of what to avoid.
 The human and the agent may spend weeks going back and forth on the design: the agent can propose or review parts of it, but the human makes the design decisions.
 The resulting document gives the agent a starting point for a fresh implementation.
 
+When an agent's context is compacted, it continues with the code and a summary, but it cannot ask its earlier self to explain a decision the summary left out.
+Imagine replacing a programmer who has worked on a project for years with someone who arrives after the programmer has already left, with only the code and some handover notes.
+For an agent, the equivalent of that handover can happen repeatedly in an afternoon.
+
+Parnas describes how software ages when maintainers who do not understand the design make changes that add exceptions to its rules~\cite{Parnas1994}.
+Frequent handovers can compress the timescale of this same process.
+Human teams can make time for outgoing and incoming maintainers to work together and explain the design.
+With context compaction there is no such overlap, and repeatedly reconstructing the design from the code and notes is costly.
+
 The design remains useful once implementation is under way.
 When an iteration changes what the software should do, update the design to reflect that change.
 The agent can then read the current goal as a coherent whole, rather than reconstruct it from a sequence of prompts and corrections.
+For this to work across frequent handovers, the design must be cheap to reread and cheap to update.
 
 \subsection{LLM Agents have no idea what `Design' even is}
 When asked to give a definition of design in the context of an early version of this text, an instance of Opus 5.5 (which is clearly superhuman at both coding and at formal proofs in Lean) wrote the following nonsense:
