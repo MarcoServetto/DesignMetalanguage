@@ -13,7 +13,6 @@ and then lines with a mixture of premises and side conditions.
 This format is much more LLM friendly, and can be uniformly used to represent both 'true' metarules and notations, that in this more formal interpretation of the metarule language, become the same concept.
 
 For example, this is the lambda calculus with many parameters and call by value.
-The variables \texttt{X} are atoms. We evaluate closed programs and substitute only closed values.
 \begin{alltt}
 Grammar:
 E  ::= X | V | E "(" Es ")"
@@ -54,6 +53,10 @@ Notation: "\(\lambda\)" Xs "." E "." "[" X "<-" V "]" \(\defeq\) "\(\lambda\)" X
 Notation: "\(\lambda\)" Xs "." E "." "[" X "<-" V "]" \(\defeq\) "\(\lambda\)" Xs "." E "." where:
 - X in Xs
 \end{alltt}
+
+A nonterminal with no grammar production ranges over its own enumerable set of characters, disjoint from all other characters.
+For example, each variable name in \texttt{X} is a single character.
+The example evaluates closed programs and substitutes only closed values.
 
 We impose clear syntactical rules:
 
