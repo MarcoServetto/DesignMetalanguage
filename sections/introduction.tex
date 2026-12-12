@@ -37,12 +37,13 @@ Whether an agent can one-shot a task depends on the prompt as well as on the tas
 At one extreme, we could tell the agent exactly what to write, character by character.
 A moderately capable agent could follow that prompt, but writing it would amount to writing the code ourselves.
 The practical question is where to spend the human effort: working out a better starting point or guiding changes to the code the agent has already produced.
-A design document can supply guidance as part of the initial prompt.
 
-From a rough prompt, an agent may be able to work out what it needs for a simple task.
-In our experience, agents can be better than humans at producing a first version this way, but the quality of their results falls off sharply as the task becomes harder and the prompt stays rough.
-Humans, by contrast, can build on their own work over months or years, well beyond what they could do in a single sprint.
-For an agent, starting over with better guidance can work better than trying to get the first implementation into shape through thousands of small corrections.
+For a simple task, an agent can produce a good first version from a rough prompt, sometimes better than a human's.
+The comparison changes once there is a first version to improve.
+A human can keep improving that first version over months or years.
+In our experience, on harder projects the agent's progress falls off sharply over successive rounds of revision.
+Even extensive guidance that would let a human implementer keep making progress can yield little improvement with an agent.
+In such cases, giving the agent better guidance and starting over can work better than making thousands of small corrections to the first version.
 
 Suppose an agent cannot one-shot a task from the information in the initial prompt, whatever steps it takes on its own.
 Why not just tell it, `Write a design document first'?
