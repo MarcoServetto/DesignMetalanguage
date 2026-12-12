@@ -7,17 +7,32 @@
 \DeclareUnicodeCharacter{03BB}{\ensuremath{\lambda}}
 \DeclareUnicodeCharacter{225D}{\ensuremath{\defeq}}
 
+\usepackage{accsupp,pdfrender}
+\newcommand{\designchar}[2]{%
+  \BeginAccSupp{method=hex,unicode,ActualText=#1}#2\EndAccSupp{}%
+}
+\newcommand{\designbold}[1]{%
+  \textpdfrender{TextRenderingMode=FillStroke,LineWidth=.30pt}{\textbf{#1}}%
+}
 \lstdefinestyle{designnotation}{
   basicstyle=\small\ttfamily,
+  backgroundcolor={},
   columns=fullflexible,
   keepspaces=true,
   showstringspaces=false,
   upquote=true,
   breaklines=true,
   breakatwhitespace=true,
-  literate={χ}{{\ensuremath{\chi}}}1
-           {λ}{{\ensuremath{\lambda}}}1
-           {≝}{{\ensuremath{\defeq}}}1
+  literate={λ}{{\designchar{03BB}{\ensuremath{\lambda}}}}1
+           {≝}{{\designchar{225D}{\ensuremath{\defeq}}}}1
+           {𝐞}{{\designchar{D835DC1E}{\designbold{e}}}}1
+           {𝐯}{{\designchar{D835DC2F}{\designbold{v}}}}1
+           {𝐱}{{\designchar{D835DC31}{\designbold{x}}}}1
+           {𝐢}{{\designchar{D835DC22}{\designbold{i}}}}1
+           {𝐧}{{\designchar{D835DC27}{\designbold{n}}}}1
+           {𝐬}{{\designchar{D835DC2C}{\designbold{s}}}}1
+           {𝟎}{{\designchar{D835DFCE}{\designbold{0}}}}1
+           {𝟏}{{\designchar{D835DFCF}{\designbold{1}}}}1
 }
 
 \title{A Design Metalanguage}
