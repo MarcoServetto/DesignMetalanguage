@@ -23,7 +23,14 @@ Can we give the agent a rough prompt and get a first version worth refining, or 
 By one-shotting we mean getting to a working first version in a single conceptual sprint~\cite{Schwaber2001}.
 For a human, this can mean a week or two of work, with much of the design done implicitly.
 For an LLM agent, a working first version counts as a one-shot if the agent gets there from the given prompt without further human help.
-The agent may spend hours looping over the task, reading and editing files, running tests, and writing guidance for itself.
+The agent may spend hours looping over the task, reading and editing files, running tests, and writing guidance for itself.\footnote{Current models are trained to produce code from prompts.
+The exact details of that training are confidential.
+There are speculations that part of this confidential training may include trying to write an `implementation plan'.
+Our experience is that those implementation plans, where the model is asked to write them down in advance, tend to be a double-edged sword.
+Occasionally the top-down view helps to write the code.
+In many cases the initial plan in plain English was wrong and the model takes it as a settled requirement and starts doing flips around it to somehow satisfy it.
+If the problem is easy, the implementation plan is also easy to write, so it is unlikely to have mistakes. If the problem is hard, the implementation plan is also likely to contain issues making it even harder for the model to conclude the task.
+Our experience is that to get the best results, the model must avoid making an implementation plan.}
 This definition applies to the run that produces the first version. The human and the agent can still refine that version together afterwards.
 
 Whether an agent can one-shot a task depends on the prompt as well as on the task and the agent.
@@ -37,21 +44,13 @@ In our experience, agents can be better than humans at producing a first version
 Humans, by contrast, can build on their own work over months or years, well beyond what they could do in a single sprint.
 For an agent, starting over with better guidance can work better than trying to get the first implementation into shape through thousands of small corrections.
 
-Consider a task the agent cannot one-shot from a rough prompt because it lacks guidance.
-If the agent could derive all the guidance it needs from that same prompt, it could use that guidance to finish without further human help.
-That would be a one-shot from the original prompt, whether the agent wrote the guidance down or not.
-So to get this agent to complete the task, the human must supply something more, either in a richer initial prompt or during the run.
-The character-by-character example shows that enough help is possible in principle; the question is how to provide it without writing the code ourselves.
-A human-written design document is one way to supply the missing guidance up front.\footnote{Current models are trained to produce code from prompts.
-The exact details of that training are confidential.
-There are speculations that part of this confidential training may include trying to write an `implementation plan'.
-Our experience is that those implementation plans, where the model is asked to write them down in advance, tend to be a double-edged sword.
-Occasionally the top-down view helps to write the code.
-In many cases the initial plan in plain English was wrong and the model takes it as a settled requirement and starts doing flips around it to somehow satisfy it.
-If the problem is easy, the implementation plan is also easy to write, so it is unlikely to have mistakes. If the problem is hard, the implementation plan is also likely to contain issues making it even harder for the model to conclude the task.
-Our experience is that to get the best results, the model must avoid making an implementation plan.
-A future agent trained to iterate between code and formal design documents might be able to write more complex software from the same prompt.
-If it writes and uses those documents without further human help, this still counts as a one-shot.}
+Suppose an agent cannot one-shot a task from the information in the initial prompt, whatever steps it takes on its own.
+Why not just tell it, `Write a design document first'?
+This adds a step, but tells the agent nothing more about the software it is meant to build.
+If the agent could use the information it already has to write a design that gives it all the guidance it needs, it could write that design and use it to produce a working first version without further human help.
+That would be a one-shot, contradicting our assumption.
+So the human must supply some of the missing guidance about the task.
+A design document is one way to supply it up front.
 
 A first attempt from a rough prompt is cheap, so it is worth trying before committing to weeks of design work.
 However, the agent may produce something that looks like working code even when it is a poor basis for further work.
