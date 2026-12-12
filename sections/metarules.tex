@@ -28,11 +28,11 @@ Signature: χ in "fv(" E ")"
 
 Notation: χ in "fv(" χ ")"
 
-Notation: χ in "fv(" "λ" χs "." E "." ")" where:
+Notation: χ in "fv(λ" χs "." E ".)" where:
 - χ not in χs
 - χ in "fv(" E ")"
 
-Notation: χ in "fv(" E0 "(" E1 .. En ")" ")" where:
+Notation: χ in "fv(" E0 "(" E1 .. En "))" where:
 - χ in "fv(" Ei ")", i in \{0,..,n\}
 
 Signature: E "->" E'
@@ -55,16 +55,16 @@ Notation: χ "[" χ' "<-" V "]" "≝" χ where:
 - χ != χ'
 - not(\_χ in "fv(" V ")")
 
-Notation: E0 "(" E1 .. En ")" "[" χ "<-" V "]" "≝" E0' "(" Es ")" where:
+Notation: E0 "(" E1 .. En ")[" χ "<-" V "]" "≝" E0' "(" Es ")" where:
 - E0 "[" χ "<-" V "]" = E0'
 - Es = E1 "[" χ "<-" V "]" .. En "[" χ "<-" V "]"
 - not(\_χ in "fv(" V ")")
 
-Notation: "λ" χs "." E "." "[" χ "<-" V "]" "≝" "λ" χs "." E "[" χ "<-" V "]" "." where:
+Notation: "λ" χs "." E ".[" χ "<-" V "]" "≝" "λ" χs "." E "[" χ "<-" V "]." where:
 - χ not in χs
 - not(\_χ in "fv(" V ")")
 
-Notation: "λ" χs "." E "." "[" χ "<-" V "]" "≝" "λ" χs "." E "." where:
+Notation: "λ" χs "." E ".[" χ "<-" V "]" "≝" "λ" χs "." E "." where:
 - χ in χs
 - not(\_χ in "fv(" V ")")
 \end{alltt}
