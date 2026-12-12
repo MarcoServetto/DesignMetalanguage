@@ -31,19 +31,11 @@ Occasionally the top-down view helps to write the code.
 In many cases the initial plan in plain English was wrong and the model takes it as a settled requirement and starts doing flips around it to somehow satisfy it.
 If the problem is easy, the implementation plan is also easy to write, so it is unlikely to have mistakes. If the problem is hard, the implementation plan is also likely to contain issues making it even harder for the model to conclude the task.
 Our experience is that to get the best results, the model must avoid making an implementation plan.}
-This definition applies to the run that produces the first version. The human and the agent can still refine that version together afterwards.
 
 Whether an agent can one-shot a task depends on the prompt as well as on the task and the agent.
 At one extreme, we could tell the agent exactly what to write, character by character.
 A moderately capable agent could follow that prompt, but writing it would amount to writing the code ourselves.
 The practical question is where to spend the human effort: working out a better starting point or guiding changes to the code the agent has already produced.
-
-For a simple task, an agent can produce a good first version from a rough prompt, sometimes better than a human's.
-The comparison changes once there is a first version to improve.
-A human can keep improving that first version over months or years.
-In our experience, on harder projects the agent's progress falls off sharply over successive rounds of revision.
-Even extensive guidance that would let a human implementer keep making progress can yield little improvement with an agent.
-In such cases, giving the agent better guidance and starting over can work better than making thousands of small corrections to the first version.
 
 Suppose an agent cannot one-shot a task from the information in the initial prompt, whatever steps it takes on its own.
 Why not just tell it, `Write a design document first'?
@@ -52,6 +44,15 @@ If the agent could use the information it already has to write a design that giv
 That would be a one-shot, contradicting our assumption.
 So the human must supply some of the missing guidance about the task.
 A design document is one way to supply it up front.
+
+This definition applies to the run that produces the first version. The human and the agent can still refine that version together afterwards.
+
+For a simple task, an agent can produce a good first version from a rough prompt, sometimes better than a human's.
+The comparison changes once there is a first version to improve.
+A human can keep improving that first version over months or years.
+In our experience, on harder projects the agent's progress falls off sharply over successive rounds of revision.
+Even extensive guidance that would let a human implementer keep making progress can yield little improvement with an agent.
+In such cases, starting over with better guidance can work better than making thousands of small corrections to the first version.
 
 A first attempt from a rough prompt is cheap, so it is worth trying before committing to weeks of design work.
 However, the agent may produce something that looks like working code even when it is a poor basis for further work.
