@@ -15,64 +15,62 @@ This format is much more LLM friendly, and can be uniformly used to represent bo
 For example, this is the lambda calculus with many parameters and call by value.
 \begin{lstlisting}[style=designnotation]
 Grammar:
-E  ::= χ | V | E "(" Es ")"
-V  ::= "λ" χs "." E "."
-Es ::= E1 .. En
-χs ::= χ1 .. χn
-Vs ::= V1 .. Vn
+e  ::= x | v | e(es)
+v  ::= 𝛌xs.e.
+es ::= e1 .. en
+xs ::= x1 .. xn
+vs ::= v1 .. vn
 
 Well formedness:
-in V: V is "λ" χ1 .. χn "." E "." with χ1 .. χn disjoint
+in v: v is 𝛌x1 .. xn.e. with x1 .. xn disjoint
 
-Signature: χ " in fv(" E ")"
+Signature: x ∈ fv(e)
 
-Notation: χ " in fv(" χ ")"
+Notation: x ∈ fv(x)
 
-Notation: χ " in fv(λ" χs "." E ".)" where:
-- χ " not in " χs
-- χ " in fv(" E ")"
+Notation: x ∈ fv(𝛌xs.e.) where:
+- x ∉ xs
+- x ∈ fv(e)
 
-Notation: χ " in fv(" E0 "(" E1 .. En "))" where:
-- χ " in fv(" Ei ")", i "in {0"..n"}"
+Notation: x ∈ fv(e0(e1 .. en)) where:
+- x ∈ fv(ei), i ∈ {0..n}
 
-Signature: E "->" E'
+Signature: e→e'
 
-Notation: V "(" V1 .. Vn ")->" E "[" χ1 "<-" V1 "]" .. "[" χn "<-" Vn "]" where:
-- V " = λ" χ1 .. χn "." E "."
+Notation: v(v1 .. vn)→e[x1←v1] .. [xn←vn] where:
+- v=𝛌x1 .. xn.e.
 
-Notation: E "(" Es ")->" E' "(" Es ")" where:
-- E "->" E'
+Notation: e(es)→e'(es) where:
+- e→e'
 
-Notation: V "(" Vs E Es ")->" V "(" Vs E' Es ")" where:
-- E "->" E'
+Notation: v(vs e es)→v(vs e' es) where:
+- e→e'
 
-Signature: E "[" χ "<-" V "]≝" E'
+Signature: e[x←v]≝e'
 
-Notation: χ "[" χ "<-" V "]≝" V where:
-- not(_χ " in fv(" V ")")
+Notation: x[x←v]≝v where:
+- fv(v)={}
 
-Notation: χ "[" χ' "<-" V "]≝" χ where:
-- χ " != " χ'
-- not(_χ " in fv(" V ")")
+Notation: x[x'←v]≝x where:
+- x≠x'
 
-Notation: E0 "(" E1 .. En ")[" χ "<-" V "]≝" E0' "(" Es ")" where:
-- E0 "[" χ "<-" V "] = " E0'
-- Es " = " E1 "[" χ "<-" V "]" .. En "[" χ "<-" V "]"
-- not(_χ " in fv(" V ")")
+Notation: e0(e1 .. en)[x←v]≝e'0(es) where:
+- e0[x←v]=e'0
+- es=e1[x←v] .. en[x←v]
 
-Notation: "λ" χs "." E ".[" χ "<-" V "]≝" "λ" χs "." E "[" χ "<-" V "]." where:
-- χ " not in " χs
-- not(_χ " in fv(" V ")")
+Notation: 𝛌xs.e.[x←v]≝𝛌xs.e[x←v]. where:
+- x ∉ xs
 
-Notation: "λ" χs "." E ".[" χ "<-" V "]≝" "λ" χs "." E "." where:
-- χ " in " χs
-- not(_χ " in fv(" V ")")
+Notation: 𝛌xs.e.[x←v]≝𝛌xs.e. where:
+- x ∈ xs
 \end{lstlisting}
+
+The explanations below use the quoted notation for the same rules.
 
 A nonterminal with no grammar production ranges over its own enumerable set of abstract characters, disjoint from all other characters.
 For example, each variable name in \texttt{χ} is a single character.
 The relation \texttt{χ in fv(E)} says that \texttt{χ} occurs free in \texttt{E}.
-Each substitution rule requires that no variable occur free in the replacement value \texttt{V}.
+Only the rule that inserts the replacement value requires it to be closed.
 The grammar itself still allows an abstraction with free variables inside a larger expression.
 
 We impose clear syntactical rules:
@@ -133,6 +131,7 @@ As you can see, occasionally some non terminal (χs) has to be written different
 \subsection{What are the terminals?}
 ...
 \subsection{Predefined notations, grammars, =def etc.}
+The default notations should support \texttt{x notin xs} as well as \(x \notin xs\).
 ...
 
 \subsection{A Grammar is not a Parser, and not an Algebraic Data Type}
