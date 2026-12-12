@@ -18,23 +18,25 @@ Many different design/modelling languages have been proposed, some graphical~\ci
 LLMs find text formats much easier to work with, so we are going to mostly only consider textual design/modelling.
 
 \subsection{When to design/model, when to one-shot}
-How can we tell when a rough prompt is enough, and when the human needs to spend weeks working out a design the agent can start from?
+Can we give the agent a rough prompt and get a first version worth refining, or should we spend weeks working with the agent on a design and then start the implementation from that design?
 
-We use one-shotting to mean getting to a working first version in a single conceptual sprint~\cite{Schwaber2001}.
+By one-shotting we mean getting to a working first version in a single conceptual sprint~\cite{Schwaber2001}.
 For a human, this can mean a week or two of work, with much of the design done implicitly.
-An LLM agent one-shots a task \emph{from a given prompt} if it reaches a working first version without further human help.
-The agent may spend hours looping over the task, reading and editing files, and running tests.
-It can also write guidance for itself along the way; the question is whether the human has to provide any more.
+For an LLM agent, a working first version counts as a one-shot if the agent gets there from the given prompt without further human help.
+The agent may spend hours looping over the task, reading and editing files, running tests, and writing guidance for itself.
+This definition applies to the run that produces the first version. The human and the agent can still refine that version together afterwards.
 
 Whether an agent can one-shot a task depends on the prompt as well as on the task and the agent.
 At one extreme, we could tell the agent exactly what to write, character by character.
 A moderately capable agent could follow that prompt, but writing it would amount to writing the code ourselves.
-The practical question is how much human effort to spend on the initial prompt and how much to spend guiding the agent afterwards.
+The practical question is where to spend the human effort: working out a better starting point or guiding changes to the code the agent has already produced.
 A design document can supply guidance as part of the initial prompt.
 
 From a rough prompt, an agent may be able to work out what it needs for a simple task.
 In our experience, agents can be better than humans at producing a first version this way, but the quality of their results falls off sharply as the task becomes harder and the prompt stays rough.
-Humans, by contrast, can work on designs and implementations over many months or years, well beyond what they could do in one sprint.
+Humans, by contrast, can build on their own work over months or years, well beyond what they could do in a single sprint.
+For an agent, starting over with better guidance can work better than trying to get the first implementation into shape through thousands of small corrections.
+
 Consider a task the agent cannot one-shot from a rough prompt because it lacks guidance.
 If the agent could derive all the guidance it needs from that same prompt, it could use that guidance to finish without further human help.
 That would be a one-shot from the original prompt, whether the agent wrote the guidance down or not.
@@ -51,9 +53,8 @@ Our experience is that to get the best results, the model must avoid making an i
 A future agent trained to iterate between code and formal design documents might be able to write more complex software from the same prompt.
 If it writes and uses those documents without further human help, this still counts as a one-shot.}
 
-A first attempt from a rough prompt is cheap.
-If the agent produces a satisfactory first version, writing a design document up front would have been overkill.
-However, the LLM will always produce `a result' that, at first glance, looks like working code.
+A first attempt from a rough prompt is cheap, so it is worth trying before committing to weeks of design work.
+However, the agent may produce something that looks like working code even when it is a poor basis for further work.
 This raises an important question: How to decide if the LLM-produced code is good enough, or if it is just a garbled mess of special cases bolted on top of each other, giving the illusion of something respecting the intention hidden behind the prompt?
 We can ask some targeted questions to a separate agent.
 Preparation: Remove all the comments from the codebase (any cheap agent can do this very easily).
@@ -69,16 +70,22 @@ Then, each question should be asked to a fresh agent that does not know about th
 \end{itemize}
 
 In our experience, those questions have a high probability of forcing the model to explain what is going wrong.
-Crucially, the model will always find something that is going wrong.
-If the stuff going wrong is `minor' and `really interesting strange corner cases', this is a sign that the initial prompt was enough for a working first version. Just ask the model to iterate over it to improve it and debug it for a few days and it would get reasonable. In those cases, direct human guidance can make the model go from this `first version' into a reasonable `final product'. For a `first version' produced from a single well-detailed prompt in 10--20 hours of independent model work, it may take about 3--4 weeks of 8 hours a day of human guidance and the software is sorted.
-If this strategy is applicable, writing a design document is probably overkill.
+The model will always find something; what matters is the kind of problem it finds.
 
+\emph{Refine the first version.}
+If most of the problems are minor bugs or unusual corner cases, the initial prompt was enough to produce a first version worth keeping.
+The human can guide the agent through fixes and improvements without first writing a full design document.
+Even in this case, a first version that took the agent 10--20 hours of independent work can take another 3--4 weeks of full-time human guidance to turn into a finished product.
 
-Crucially, the model will always find something that is going wrong.//Here we need to somehow make clear with formatting that this is two different ways the questions can go
-If the stuff going wrong is `odd behaviour that was obviously not intended', `layers of corner cases', `convoluted design choices', then in our experience the amount of human guidance needed to let the model fix the code would be unsustainable.
-The code from the first attempt should be treated as an `example of what to avoid' and a proper design document should be forged.
-Forging a good design document may take weeks of human work in close supervision with the LLM agent: the LLM agent writes lines and the human reviews every line, or the human writes lines and asks the LLM agent to review them.
-The LLM agent can help, but every decision is taken by the human.
+\emph{Work out the design and start again.}
+If the code shows behaviour that was clearly not intended, layers of special cases, or convoluted design choices, correcting the implementation one issue at a time can take more work than starting over with better guidance.
+Use the first attempt as an example of what to avoid.
+The human and the agent may spend weeks going back and forth on the design: the agent can propose or review parts of it, but the human makes the design decisions.
+The resulting document gives the agent a starting point for a fresh implementation.
+
+The design remains useful once implementation is under way.
+When an iteration changes what the software should do, update the design to reflect that change.
+The agent can then read the current goal as a coherent whole, rather than reconstruct it from a sequence of prompts and corrections.
 
 \subsection{LLM Agents have no idea what `Design' even is}
 When asked to give a definition of design in the context of an early version of this text, an instance of Opus 5.5 (which is clearly superhuman at both coding and at formal proofs in Lean) wrote the following nonsense:
