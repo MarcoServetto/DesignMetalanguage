@@ -24,11 +24,30 @@ Vs ::= V1 .. Vn
 Well formedness:
 in V: V is "\(\lambda\)" X1 .. Xn "." E "." with X1 .. Xn disjoint
 
+Signature: X in fv "(" E ")"
+
+Notation: X in fv "(" X ")"
+
+Notation: X in fv "(" "\(\lambda\)" Xs "." E "." ")" where:
+- X not in Xs
+- X in fv "(" E ")"
+
+Notation: X in fv "(" E "(" Es ")" ")" where:
+- X in fv "(" E ")"
+
+Notation: X in fv "(" E "(" Es E' Es' ")" ")" where:
+- X in fv "(" E' ")"
+
+Grammar:
+CV ::= V
+
+Well formedness:
+in CV: CV = V and not(\_X in fv "(" V ")")
+
 Signature: E "->" E'
 
-Notation: V "(" V1 .. Vn ")" "->" E "[" X1 "<-" V1 "]" .. "[" Xn "<-" Vn "]" where:
+Notation: V "(" CV1 .. CVn ")" "->" E "[" X1 "<-" CV1 "]" .. "[" Xn "<-" CVn "]" where:
 - V = "\(\lambda\)" X1 .. Xn "." E "."
-- all of V1 .. Vn are closed
 
 Notation: E "(" Es ")" "->" E' "(" Es ")" where:
 - E "->" E'
@@ -36,27 +55,29 @@ Notation: E "(" Es ")" "->" E' "(" Es ")" where:
 Notation: V "(" Vs E Es ")" "->" V "(" Vs E' Es ")" where:
 - E "->" E'
 
-Signature: E "[" X "<-" V "]" "\(\defeq\)" E'
+Signature: E "[" X "<-" CV "]" "\(\defeq\)" E'
 
-Notation: X "[" X "<-" V "]" \(\defeq\) V
+Notation: X "[" X "<-" CV "]" \(\defeq\) CV
 
-Notation: X "[" X' "<-" V "]" \(\defeq\) X where:
+Notation: X "[" X' "<-" CV "]" \(\defeq\) X where:
 - X != X'
 
-Notation: E0 "(" E1 .. En ")" "[" X "<-" V "]" \(\defeq\) E0' "(" Es ")" where:
-- E0 "[" X "<-" V "]" = E0'
-- Es = E1 "[" X "<-" V "]" .. En "[" X "<-" V "]"
+Notation: E0 "(" E1 .. En ")" "[" X "<-" CV "]" \(\defeq\) E0' "(" Es ")" where:
+- E0 "[" X "<-" CV "]" = E0'
+- Es = E1 "[" X "<-" CV "]" .. En "[" X "<-" CV "]"
 
-Notation: "\(\lambda\)" Xs "." E "." "[" X "<-" V "]" \(\defeq\) "\(\lambda\)" Xs "." E "[" X "<-" V "]" "." where:
+Notation: "\(\lambda\)" Xs "." E "." "[" X "<-" CV "]" \(\defeq\) "\(\lambda\)" Xs "." E "[" X "<-" CV "]" "." where:
 - X not in Xs
 
-Notation: "\(\lambda\)" Xs "." E "." "[" X "<-" V "]" \(\defeq\) "\(\lambda\)" Xs "." E "." where:
+Notation: "\(\lambda\)" Xs "." E "." "[" X "<-" CV "]" \(\defeq\) "\(\lambda\)" Xs "." E "." where:
 - X in Xs
 \end{alltt}
 
-A nonterminal with no grammar production ranges over its own enumerable set of characters, disjoint from all other characters.
+A nonterminal with no grammar production ranges over its own enumerable set of abstract characters, disjoint from all other characters.
 For example, each variable name in \texttt{X} is a single character.
-The example evaluates closed programs and substitutes only closed values.
+The relation \texttt{X in fv(E)} says that \texttt{X} occurs free in \texttt{E}.
+The well-formedness condition on \texttt{CV} says that the set of free variables is empty.
+The substitution rules take a \texttt{CV}, but the grammar for \texttt{V} still allows an abstraction with free variables inside a larger expression.
 
 We impose clear syntactical rules:
 
@@ -73,7 +94,7 @@ This is not great for the human, but it has proved crucial to dispell LLMs misun
 Since humans and LLMs edit the design documents together, the human can initially write without the "" and ask the LLM to add them for extra precision, then review the result. It works in most of the cases,but not all. The cases where it does not work are exactly the cases where the explicit "" becomes important.
 
 We experimented allowing plurals such as \texttt{Xs} and \texttt{Es} to be implicitly defined, but this caused more harm then good. We decided explicitly defining those rules was more clear for the LLM and it has mininal cost.
-A term nested in a bigger term, as \texttt{E[X<-V]} inside \texttt{\(\lambda\) Xs . E[X<-V] .}, stands for a new metavariable \texttt{E''} with the premise \texttt{E[X<-V] = E''}.
+A term nested in a bigger term, as \texttt{E[X<-CV]} inside \texttt{\(\lambda\) Xs . E[X<-CV] .}, stands for a new metavariable \texttt{E''} with the premise \texttt{E[X<-CV] = E''}.
 Each of these conventions saves metavariables and premises, and thus tokens.
 
 Notations/metarules do define inductivelly defined sets. Arguably, this is the the whole point: the 'language of metarules' as I'm interpreting it in this paper, is really the language of 'inductivelly defined set of strings over an alphabet'
