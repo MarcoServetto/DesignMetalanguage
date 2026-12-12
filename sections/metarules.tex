@@ -24,49 +24,49 @@ Vs ::= V1 .. Vn
 Well formedness:
 in V: V is "λ" χ1 .. χn "." E "." with χ1 .. χn disjoint
 
-Signature: χ in "fv(" E ")"
+Signature: χ " in fv(" E ")"
 
-Notation: χ in "fv(" χ ")"
+Notation: χ " in fv(" χ ")"
 
-Notation: χ in "fv(λ" χs "." E ".)" where:
-- χ not in χs
-- χ in "fv(" E ")"
+Notation: χ " in fv(λ" χs "." E ".)" where:
+- χ " not in " χs
+- χ " in fv(" E ")"
 
-Notation: χ in "fv(" E0 "(" E1 .. En "))" where:
-- χ in "fv(" Ei ")", i "in {0"..n"}"
+Notation: χ " in fv(" E0 "(" E1 .. En "))" where:
+- χ " in fv(" Ei ")", i "in {0"..n"}"
 
 Signature: E "->" E'
 
-Notation: V "(" V1 .. Vn ")" "->" E "[" χ1 "<-" V1 "]" .. "[" χn "<-" Vn "]" where:
-- V = "λ" χ1 .. χn "." E "."
+Notation: V "(" V1 .. Vn ")->" E "[" χ1 "<-" V1 "]" .. "[" χn "<-" Vn "]" where:
+- V " = λ" χ1 .. χn "." E "."
 
-Notation: E "(" Es ")" "->" E' "(" Es ")" where:
+Notation: E "(" Es ")->" E' "(" Es ")" where:
 - E "->" E'
 
-Notation: V "(" Vs E Es ")" "->" V "(" Vs E' Es ")" where:
+Notation: V "(" Vs E Es ")->" V "(" Vs E' Es ")" where:
 - E "->" E'
 
-Signature: E "[" χ "<-" V "]" "≝" E'
+Signature: E "[" χ "<-" V "]≝" E'
 
-Notation: χ "[" χ "<-" V "]" "≝" V where:
-- not(_χ in "fv(" V ")")
+Notation: χ "[" χ "<-" V "]≝" V where:
+- not(_χ " in fv(" V ")")
 
-Notation: χ "[" χ' "<-" V "]" "≝" χ where:
-- χ != χ'
-- not(_χ in "fv(" V ")")
+Notation: χ "[" χ' "<-" V "]≝" χ where:
+- χ " != " χ'
+- not(_χ " in fv(" V ")")
 
-Notation: E0 "(" E1 .. En ")[" χ "<-" V "]" "≝" E0' "(" Es ")" where:
-- E0 "[" χ "<-" V "]" = E0'
-- Es = E1 "[" χ "<-" V "]" .. En "[" χ "<-" V "]"
-- not(_χ in "fv(" V ")")
+Notation: E0 "(" E1 .. En ")[" χ "<-" V "]≝" E0' "(" Es ")" where:
+- E0 "[" χ "<-" V "] = " E0'
+- Es " = " E1 "[" χ "<-" V "]" .. En "[" χ "<-" V "]"
+- not(_χ " in fv(" V ")")
 
-Notation: "λ" χs "." E ".[" χ "<-" V "]" "≝" "λ" χs "." E "[" χ "<-" V "]." where:
-- χ not in χs
-- not(_χ in "fv(" V ")")
+Notation: "λ" χs "." E ".[" χ "<-" V "]≝" "λ" χs "." E "[" χ "<-" V "]." where:
+- χ " not in " χs
+- not(_χ " in fv(" V ")")
 
-Notation: "λ" χs "." E ".[" χ "<-" V "]" "≝" "λ" χs "." E "." where:
-- χ in χs
-- not(_χ in "fv(" V ")")
+Notation: "λ" χs "." E ".[" χ "<-" V "]≝" "λ" χs "." E "." where:
+- χ " in " χs
+- not(_χ " in fv(" V ")")
 \end{lstlisting}
 
 A nonterminal with no grammar production ranges over its own enumerable set of abstract characters, disjoint from all other characters.
