@@ -53,20 +53,16 @@ Notation: x[x←v]≝v where:
 
 Notation: x[x'←v]≝x where:
 - x≠x'
-- fv(v)={}
 
 Notation: e0(e1 .. en)[x←v]≝e'0(es) where:
 - e0[x←v]=e'0
 - es=e1[x←v] .. en[x←v]
-- fv(v)={}
 
 Notation: 𝛌xs.e.[x←v]≝𝛌xs.e[x←v]. where:
 - x ∉ xs
-- fv(v)={}
 
 Notation: 𝛌xs.e.[x←v]≝𝛌xs.e. where:
 - x ∈ xs
-- fv(v)={}
 \end{lstlisting}
 
 The explanations below use the quoted notation for the same rules.
@@ -74,7 +70,7 @@ The explanations below use the quoted notation for the same rules.
 A nonterminal with no grammar production ranges over its own enumerable set of abstract characters, disjoint from all other characters.
 For example, each variable name in \texttt{χ} is a single character.
 The relation \texttt{χ in fv(E)} says that \texttt{χ} occurs free in \texttt{E}.
-Each substitution rule requires that no variable occur free in the replacement value \texttt{V}.
+Only the rule that inserts the replacement value requires it to be closed.
 The grammar itself still allows an abstraction with free variables inside a larger expression.
 
 We impose clear syntactical rules:
