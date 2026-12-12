@@ -15,39 +15,30 @@ This format is much more LLM friendly, and can be uniformly used to represent bo
 For example, this is the lambda calculus with many parameters and call by value.
 \begin{alltt}
 Grammar:
-E  ::= X | V | E "(" Es ")"
-V  ::= "\(\lambda\)" Xs "." E "."
+E  ::= \(\chi\) | V | E "(" Es ")"
+V  ::= "\(\lambda\)" \(\chi\)s "." E "."
 Es ::= E1 .. En
-Xs ::= X1 .. Xn
+\(\chi\)s ::= \(\chi\)1 .. \(\chi\)n
 Vs ::= V1 .. Vn
 
 Well formedness:
-in V: V is "\(\lambda\)" X1 .. Xn "." E "." with X1 .. Xn disjoint
+in V: V is "\(\lambda\)" \(\chi\)1 .. \(\chi\)n "." E "." with \(\chi\)1 .. \(\chi\)n disjoint
 
-Signature: X in fv "(" E ")"
+Signature: \(\chi\) in fv "(" E ")"
 
-Notation: X in fv "(" X ")"
+Notation: \(\chi\) in fv "(" \(\chi\) ")"
 
-Notation: X in fv "(" "\(\lambda\)" Xs "." E "." ")" where:
-- X not in Xs
-- X in fv "(" E ")"
+Notation: \(\chi\) in fv "(" "\(\lambda\)" \(\chi\)s "." E "." ")" where:
+- \(\chi\) not in \(\chi\)s
+- \(\chi\) in fv "(" E ")"
 
-Notation: X in fv "(" E "(" Es ")" ")" where:
-- X in fv "(" E ")"
-
-Notation: X in fv "(" E "(" Es E' Es' ")" ")" where:
-- X in fv "(" E' ")"
-
-Grammar:
-CV ::= V
-
-Well formedness:
-in CV: CV = V and not(\_X in fv "(" V ")")
+Notation: \(\chi\) in fv "(" E0 "(" E1 .. En ")" ")" where:
+- \(\chi\) in fv "(" Ei ")" for some i with 0 <= i <= n
 
 Signature: E "->" E'
 
-Notation: V "(" CV1 .. CVn ")" "->" E "[" X1 "<-" CV1 "]" .. "[" Xn "<-" CVn "]" where:
-- V = "\(\lambda\)" X1 .. Xn "." E "."
+Notation: V "(" V1 .. Vn ")" "->" E "[" \(\chi\)1 "<-" V1 "]" .. "[" \(\chi\)n "<-" Vn "]" where:
+- V = "\(\lambda\)" \(\chi\)1 .. \(\chi\)n "." E "."
 
 Notation: E "(" Es ")" "->" E' "(" Es ")" where:
 - E "->" E'
@@ -55,29 +46,34 @@ Notation: E "(" Es ")" "->" E' "(" Es ")" where:
 Notation: V "(" Vs E Es ")" "->" V "(" Vs E' Es ")" where:
 - E "->" E'
 
-Signature: E "[" X "<-" CV "]" "\(\defeq\)" E'
+Signature: E "[" \(\chi\) "<-" V "]" "\(\defeq\)" E'
 
-Notation: X "[" X "<-" CV "]" \(\defeq\) CV
+Notation: \(\chi\) "[" \(\chi\) "<-" V "]" \(\defeq\) V where:
+- not(\_\(\chi\) in fv "(" V ")")
 
-Notation: X "[" X' "<-" CV "]" \(\defeq\) X where:
-- X != X'
+Notation: \(\chi\) "[" \(\chi\)' "<-" V "]" \(\defeq\) \(\chi\) where:
+- \(\chi\) != \(\chi\)'
+- not(\_\(\chi\) in fv "(" V ")")
 
-Notation: E0 "(" E1 .. En ")" "[" X "<-" CV "]" \(\defeq\) E0' "(" Es ")" where:
-- E0 "[" X "<-" CV "]" = E0'
-- Es = E1 "[" X "<-" CV "]" .. En "[" X "<-" CV "]"
+Notation: E0 "(" E1 .. En ")" "[" \(\chi\) "<-" V "]" \(\defeq\) E0' "(" Es ")" where:
+- E0 "[" \(\chi\) "<-" V "]" = E0'
+- Es = E1 "[" \(\chi\) "<-" V "]" .. En "[" \(\chi\) "<-" V "]"
+- not(\_\(\chi\) in fv "(" V ")")
 
-Notation: "\(\lambda\)" Xs "." E "." "[" X "<-" CV "]" \(\defeq\) "\(\lambda\)" Xs "." E "[" X "<-" CV "]" "." where:
-- X not in Xs
+Notation: "\(\lambda\)" \(\chi\)s "." E "." "[" \(\chi\) "<-" V "]" \(\defeq\) "\(\lambda\)" \(\chi\)s "." E "[" \(\chi\) "<-" V "]" "." where:
+- \(\chi\) not in \(\chi\)s
+- not(\_\(\chi\) in fv "(" V ")")
 
-Notation: "\(\lambda\)" Xs "." E "." "[" X "<-" CV "]" \(\defeq\) "\(\lambda\)" Xs "." E "." where:
-- X in Xs
+Notation: "\(\lambda\)" \(\chi\)s "." E "." "[" \(\chi\) "<-" V "]" \(\defeq\) "\(\lambda\)" \(\chi\)s "." E "." where:
+- \(\chi\) in \(\chi\)s
+- not(\_\(\chi\) in fv "(" V ")")
 \end{alltt}
 
 A nonterminal with no grammar production ranges over its own enumerable set of abstract characters, disjoint from all other characters.
-For example, each variable name in \texttt{X} is a single character.
-The relation \texttt{X in fv(E)} says that \texttt{X} occurs free in \texttt{E}.
-The well-formedness condition on \texttt{CV} says that the set of free variables is empty.
-The substitution rules take a \texttt{CV}, but the grammar for \texttt{V} still allows an abstraction with free variables inside a larger expression.
+For example, each variable name in \texttt{\(\chi\)} is a single character.
+The relation \texttt{\(\chi\) in fv(E)} says that \texttt{\(\chi\)} occurs free in \texttt{E}.
+Each substitution rule requires that no variable occur free in the replacement value \texttt{V}.
+The grammar itself still allows an abstraction with free variables inside a larger expression.
 
 We impose clear syntactical rules:
 
@@ -93,8 +89,8 @@ Terminals are in ""; thus we have to write E "(" Es ")" instead of E(Es).
 This is not great for the human, but it has proved crucial to dispell LLMs misunderstandings.
 Since humans and LLMs edit the design documents together, the human can initially write without the "" and ask the LLM to add them for extra precision, then review the result. It works in most of the cases,but not all. The cases where it does not work are exactly the cases where the explicit "" becomes important.
 
-We experimented allowing plurals such as \texttt{Xs} and \texttt{Es} to be implicitly defined, but this caused more harm then good. We decided explicitly defining those rules was more clear for the LLM and it has mininal cost.
-A term nested in a bigger term, as \texttt{E[X<-CV]} inside \texttt{\(\lambda\) Xs . E[X<-CV] .}, stands for a new metavariable \texttt{E''} with the premise \texttt{E[X<-CV] = E''}.
+We experimented allowing plurals such as \texttt{\(\chi\)s} and \texttt{Es} to be implicitly defined, but this caused more harm then good. We decided explicitly defining those rules was more clear for the LLM and it has mininal cost.
+A term nested in a bigger term, as \texttt{E[\(\chi\)<-V]} inside \texttt{\(\lambda\) \(\chi\)s . E[\(\chi\)<-V] .}, stands for a new metavariable \texttt{E''} with the premise \texttt{E[\(\chi\)<-V] = E''}.
 Each of these conventions saves metavariables and premises, and thus tokens.
 
 Notations/metarules do define inductivelly defined sets. Arguably, this is the the whole point: the 'language of metarules' as I'm interpreting it in this paper, is really the language of 'inductivelly defined set of strings over an alphabet'
@@ -104,14 +100,14 @@ The signature names the set the following notations define.
 
 That is, the example above defines the set composed by elements satifying the grammar E "->" E',
 and injects elements into the set composed by the elements satifying the grammar _ "\(\defeq\)" _;
-those elements will have to also all satisfy the grammar E "[" X "<-" V "]" "\(\defeq\)" E'.
+those elements will have to also all satisfy the grammar E "[" \(\chi\) "<-" V "]" "\(\defeq\)" E'.
 That is, the set _ "\(\defeq\)" _ is quite special; as we will discuss soon.
 
-Crucially, a GrammarLine is also a shortcut for a group of metarules: \texttt{E ::= X | V | E(Es)} stands for the following three notations:
+Crucially, a GrammarLine is also a shortcut for a group of metarules: \texttt{E ::= \(\chi\) | V | E(Es)} stands for the following three notations:
 
 Signature: E
 
-Notation: X
+Notation: \(\chi\)
 
 Notation: V
 
@@ -120,19 +116,19 @@ Notation: E "(" Es ")"
 
 A WellFormednessLine is a side condition on the metarules of its Nonterminal.
 
-V  ::= "\(\lambda\)" Xs "." E "."
+V  ::= "\(\lambda\)" \(\chi\)s "." E "."
 
 Well formedness:
-in V: V is "\(\lambda\)" X1 .. Xn "." E "." with X1 .. Xn disjoint
+in V: V is "\(\lambda\)" \(\chi\)1 .. \(\chi\)n "." E "." with \(\chi\)1 .. \(\chi\)n disjoint
 
 stands for
 
 Signature: V
 
-Notation: "\(\lambda\)" X1 .. Xn "." E "." where:
-- X1 .. Xn disjoint
+Notation: "\(\lambda\)" \(\chi\)1 .. \(\chi\)n "." E "." where:
+- \(\chi\)1 .. \(\chi\)n disjoint
 
-As you can see, occasionally some non terminal (Xs) has to be written differently/expanded in order to allow the notation form.
+As you can see, occasionally some non terminal (\(\chi\)s) has to be written differently/expanded in order to allow the notation form.
 
 \subsection{What are the terminals?}
 ...
@@ -155,7 +151,7 @@ We call this 'synactic subtyping'; and it is a crucial part of what makes the la
 Synactic subtyping is very conventient in a lot of well known cases as follows:
 \begin{itemize}
 \item every \texttt{V} is an \texttt{E}, with no constructor turning a \texttt{V} into an \texttt{E};
-\item with \texttt{Xs ::= X1 .. Xn}, the text \texttt{X1 .. Xn Xs} is an \texttt{Xs'}: joining two lists needs no definition;
+\item with \texttt{\(\chi\)s ::= \(\chi\)1 .. \(\chi\)n}, the text \texttt{\(\chi\)1 .. \(\chi\)n \(\chi\)s} is an \texttt{\(\chi\)s'}: joining two lists needs no definition;
 \item in \texttt{V(Vs E Es)} above, the arguments of a call are split into the values \texttt{Vs}, one argument \texttt{E} and the arguments \texttt{Es}, with no index to find the argument \texttt{E}.
 \end{itemize}
 
@@ -175,7 +171,7 @@ The instincts from those topics feel right here, and are often wrong: for exampl
 \subsection{Underscores}
 A underscore stands for...//this conceptual part should go above, when we show Symbol and the specila meaning of ()
 \texttt{\_E} stands for any text of form \texttt{E}, and \texttt{not(c)} holds when no texts for the \texttt{\_} of \texttt{c} make \texttt{c} hold.
-For example, \texttt{not(E -> \_)} holds when \texttt{E} cannot make a step, and \texttt{not(E[X<-V] = \_E)} holds when \texttt{E[X<-V]} is undefined.
+For example, \texttt{not(E -> \_)} holds when \texttt{E} cannot make a step, and \texttt{not(E[\(\chi\)<-V] = \_E)} holds when \texttt{E[\(\chi\)<-V]} is undefined.
 //It is crucial to say how using not saves us from the need of ever using   "a b c is of form Bar"
 Thus removing the only place where the metavariable means 'the set' instead of 'an element of the set'
 
