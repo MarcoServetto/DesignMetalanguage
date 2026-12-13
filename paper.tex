@@ -6,6 +6,7 @@
 \DeclareUnicodeCharacter{03C7}{\ensuremath{\chi}}
 \DeclareUnicodeCharacter{03BB}{\ensuremath{\lambda}}
 \DeclareUnicodeCharacter{225D}{\ensuremath{\defeq}}
+\DeclareUnicodeCharacter{2190}{\ensuremath{\leftarrow}}
 
 \usepackage{accsupp}
 \newcommand{\designchar}[2]{%
@@ -21,6 +22,7 @@
   breaklines=true,
   breakatwhitespace=true,
   literate={λ}{{\designchar{03BB}{\ensuremath{\lambda}}}}1
+           {𝛌}{{\designchar{03BB}{\ensuremath{\lambda}}}}1
            {≝}{{\designchar{225D}{\ensuremath{\defeq}}}}1
            {≠}{{\designchar{2260}{\ensuremath{\ne}}}}1
            {∈}{{\designchar{2208}{\ensuremath{\in}}}}1
@@ -65,7 +67,10 @@
 \input{sections/introduction}
 \input{sections/english_or_formal}
 \input{sections/design_metalanguage}
+\begingroup
+\lstset{style=designnotation}
 \input{sections/metarules}
+\endgroup
 \input{sections/stories_defines}
 \input{sections/english_in_design}
 \input{sections/questions_answers}
