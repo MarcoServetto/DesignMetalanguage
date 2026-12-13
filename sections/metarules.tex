@@ -15,20 +15,251 @@ This format is much more LLM friendly, and can be uniformly used to represent bo
 
 \subsection{Predefined Characters and Notations}
 \label{sec:predefined-notation}
+% ZeroToHero/designs/DesignSpecification, fe41995d19eb72f32006f6d3c2e5d50ba3cc3d2e.
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Text:
+The Grammar section below is the 'common grammar'.
+Every design can use the Nonterminals of the common grammar.
+No other design defines a Nonterminal of the common grammar.
 
-A character belongs to one of a finite family of disjoint, countably infinite alphabets. A text is a finite sequence of characters. A design document defines one set of derivable texts. A signature describes a shape in that set; the notations following it add texts of that shape. Signatures can overlap, and a text does not carry a tag saying which signature produced it.
+Grammar:
+UnicodeG ::= one Unicode grapheme cluster
+Symbol ::= UnicodeG | one value of a Nonterminal that no GrammarLine defines | ( Symbols ) | [ Symbols ] | { Symbols } | () | [] | {} | Symbol Symbol'
+Symbols ::= Symbol | Symbol , Symbols | Symbol ; Symbols | Symbol = Symbols
+Digit ::= 0 | DigitPos
+DigitPos ::= 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+LowerLetter ::= a | b | c | d | e | f | g | h | i | j | k | l | m | n | o | p | q | r | s | t | u | v | w | x | y | z
+UpperLetter ::= A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | Q | R | S | T | U | V | W | X | Y | Z
+TypedNat ::= 0 | DigitPos Digit1 .. Digitn
+TypedInt ::= TypedNat | - TypedNat
+TypedStr ::= UnicodeG1 .. UnicodeGn
+Set ::= {} | { Symbol0 , .. , Symboln }
+Equality ::= Symbol  =  Symbol'
 
-\Q@Characters:@ declares names that each stand for one fixed character. For example, a declaration \Q@Characters: ab,a,b@ names three distinct characters; \Q@ab@ does not stand for the concatenation of \Q@a@ and \Q@b@. \Q@NonTerminals:@ declares names whose instances are texts. A name cannot be declared in both sections. A nonterminal with no grammar production ranges over its own enumerable set of characters. The common definitions supply names for punctuation and operators used below, including \Q@(@ and \Q@)@, \Q@{@ and \Q@}@, \Q@→@, \Q@≝@, \Q@=@, \Q@≠@, \Q@∈@ and \Q@∉@.
+Well formedness:
+in Symbol: if Symbol = UnicodeG, UnicodeG is none of (, ), [, ], {, }, ,, ;, =.
 
-We read the rule source using eager tokenization: at each position, take the longest token that starts there. If \Q@ab@, \Q@a@ and \Q@b@ are declared, \Q@ab@ uses one token while \Q@ba@ and \Q@a b@ use two. Spaces separate tokens in the source but do not contribute characters to the resulting text. A metavariable's name is its nonterminal name, followed by zero or more apostrophes and an optional numeric index, as in \Q@e@, \Q@e0@, \Q@e'@ and \Q@e'0@. The notation \Q@..@ expands indexed sequences, including sequences of premises; \Q@i ∈ {0..n}@ restricts an index to the indicated inclusive range.
+Text:
+Every value of a Nonterminal is of form Symbols.
+The only exceptions are UnicodeG, TypedStr and the Nonterminals of the first Grammar section of this document.
+The Story below holds.
 
-A notation is a schema for ground rules: replace each metavariable with a text of its nonterminal, consistently across its occurrences and subject to the signature. A rule without premises or side conditions adds its conclusion directly. Otherwise the rule adds its conclusion when its premises are derivable and its predefined side conditions hold.
+Story:
+A fact "foo.bar(34,54)" = _Symbol
+B fact "m(12,3)" = "m(" _Symbol ",3)"
+C fact not("m(1,2,3)" = "m(" _Symbol ",3)") //1,2 is not a Symbol
+D fact "m(1,2,3)" = "m(" _Symbols ",3)"
+E fact "(a, b)" = _Symbol
+F fact not("a, b" = _Symbol)
+G fact "a, b" = _Symbols
+H fact "a b" = _Symbol
+I fact "a b" = _Symbol " " _Symbol
+J fact "f()" = _Symbol
+K fact not("(()" = _Symbols)
+L fact not("a,,b" = _Symbols)
+M fact not("a," = _Symbols)
 
-\subsubsection{Membership and character comparison}
-For a finite sequence of characters, \Q@∈@ holds when the character occurs in the sequence. The default \Q@∉@ rules check that the character is different from every entry, so nonmembership holds for the empty sequence as well. For example, for distinct characters \Q@a@ and \Q@b@, \Q@a ∈ b a@ holds, \Q@a ∉ b b@ holds, and \Q@a ∉ b a@ does not. Each \Q@≠@ check here compares character identity directly as a side condition. It does not ask whether an equality text failed to be derived. The \Q@disjoint@ condition uses the same test on each pair of entries. The defaults should also support the spelling \Q@notin@ for nonmembership.
+Text:
+Str, ℕ and ℤ are Nonterminals of the common grammar, and no GrammarLine defines Str, ℕ or ℤ.
+Each value of Str is a string.
+Each value of ℕ is a natural number.
+Each value of ℤ is an integer number, and every value of ℕ is a value of ℤ.
+A value of ℕ or of ℤ is written "#" followed by the TypedNat or the TypedInt of that value: #200, #-200.
+A value of Str is written "#" followed by a string literal with the characters of that value: #"foo bar".
+This is a design: where the reading is clear, a design leaves out the "#" of a number, and writes 200 for #200.
 
-\subsubsection{Equality and rewriting}
-A text of shape \Q@t ≝ t'@ is a definitional equality. The predefined rules make that relation reflexive, symmetric and transitive. A document can add texts to it under a more specific signature: those texts already belong to the same \Q@≝@ relation. The \Q@=@ test compares concrete texts. When a notation asks for a text of a certain grammatical shape, \Q@≝@ can supply an equivalent text of that shape. Thus character disequality is not the opposite of definitional equality.
+Signature: Str.typed ≝ TypedStr //the characters of the string Str
+
+Signature: ℕ.typed ≝ TypedNat //the digits of ℕ in base ten
+
+Signature: ℤ.typed ≝ TypedInt //the digits of ℤ in base ten, after "-" when ℤ is negative
+
+Text:
+The common grammar has no method that goes back: from a TypedStr to a Str, from a TypedNat to an ℕ, or from a TypedInt to a ℤ.
+A design that needs such a method defines the method with a Notation, as the Notation below.
+
+Notation: TypedNat.n ≝ ℕ where:
+- ℕ.typed = TypedNat
+
+Text:
+The Story below holds.
+
+Story:
+A fact ℕ.typed = "12"
+B fact ℕ = _Symbol
+C fact not(ℕ = _Digit _Digit) //the number twelve is not two Digits; ℕ.typed is two Digits
+D fact "12".n = ℕ
+E fact not("012".n = _ℕ) //012 is no TypedNat, so "012".n is undefined
+F fact "012".n = _ //every Symbol is equal to itself, so this line says nothing about "012".n
+G fact ℤ.typed = "-12"
+H fact not(ℤ = _ℕ)
+I fact ℕ = _ℤ
+J fact Str.typed = "a(b"
+K fact Str = _Symbol
+L fact not(Str.typed = _Symbols)
+M fact #200.typed = "200"
+N fact #200 = _ℕ
+O fact not("200" = _ℕ) //"200" is three Digits
+P fact #-200 = _ℤ
+Q fact not(#-200 = _ℕ)
+R fact "12".n = #12
+S fact #"foo bar" = _Str
+T fact #"foo bar".typed = "foo bar"
+
+Text:
+The Signature and the Notations below give .typed to every Symbols, by following the GrammarLine of Symbol and the GrammarLine of Symbols.
+The .typed of a value of a Nonterminal that no GrammarLine defines is given by the design that has that Nonterminal, as the common grammar gives Str.typed, ℕ.typed and ℤ.typed.
+
+Signature: Symbols.typed ≝ TypedStr
+
+Notation: TypedStr.typed ≝ TypedStr
+
+Notation: (Symbols).typed ≝ ( Symbols.typed )
+
+Notation: [Symbols].typed ≝ [ Symbols.typed ]
+
+Notation: {Symbols}.typed ≝ { Symbols.typed }
+
+Notation: Symbol''.typed ≝ Symbol.typed Symbol'.typed where:
+- Symbol'' = Symbol Symbol'
+
+Notation: Symbols'.typed ≝ Symbol.typed , Symbols.typed where:
+- Symbols' = Symbol , Symbols
+
+Notation: Symbols'.typed ≝ Symbol.typed ; Symbols.typed where:
+- Symbols' = Symbol ; Symbols
+
+Notation: Symbols'.typed ≝ Symbol.typed = Symbols.typed where:
+- Symbols' = Symbol = Symbols
+
+Text:
+The Story below holds.
+
+Story:
+A fact f(#12,#"a(b").typed = "f(12,a(b)"
+B fact f(#12,#"a(b") = _Symbol
+C fact not(f(#12,#"a(b").typed = _Symbols) //the open bracket of the string is a character of the TypedStr
+D fact "(()".typed = "(()"
+E fact {#1;[#-2]}.typed = "{1;[-2]}"
+F fact not(f(Error).typed = _TypedStr) //no design here gives Error.typed, so f(Error).typed is undefined
+
+Text:
+The Grammar section and the Notation below are an example of the way back, from a TypedStr to a form.
+
+Grammar:
+Point ::= p( ℕ , ℤ )
+
+Notation: TypedStr.point ≝ Point where:
+- Point.typed = TypedStr
+
+Text:
+The Story below holds.
+
+Story:
+A fact p(#12,#-3).typed = "p(12,-3)"
+B fact "p(12,-3)".point = p(#12,#-3)
+C fact not("p(12,-3)" = _Point) //eight characters, and no number
+D fact not("p(12,x)".point = _Point) //no Point has the .typed "p(12,x)", so "p(12,x)".point is undefined
+E fact not("p(012,-3)".point = _Point) //012 is no TypedNat
+
+Signature: Symbol ∈ Set
+
+Notation: Symbol ∈ { Symbol1 , .. Symboln , Symbol , Symbol'1 .. , Symbol'm }
+
+Signature: Set ⊆ Set'
+
+Notation: Set ⊆ Set' where:
+- forall Symbol ∈ Set, Symbol ∈ Set'
+
+Notation: Set ≝ Set' where:
+- Set ⊆ Set'
+- Set' ⊆ Set
+
+Text:
+The Story below holds.
+
+Story:
+A fact b ∈ {a,b,c}
+B fact a ∈ {a}
+C fact not(a ∈ {})
+D fact not(d ∈ {a,b,c})
+E fact m(1,2) ∈ {m(1,2),x} //m(1,2) is one Symbol
+F fact not(1 ∈ {m(1,2),x})
+G fact a b ∈ {a b,c} //a space is a character of the Symbol
+H fact {a} ⊆ {a,b}
+I fact not({a,b} ⊆ {a})
+J fact {} ⊆ {a}
+K fact {a,b} = {b,a}
+L fact {a,a,b} = {a,b}
+M fact not({a,b} = {a})
+N fact {} = {}
+
+Signature: Symbol ∉ Set
+
+Notation: Symbol ∉ Set where:
+- not(Symbol ∈ Set)
+
+Signature: Set ∖ Set' ≝ Set''
+
+Notation: Set ∖ Set' ≝ Set'' where:
+- Set'' ⊆ Set
+- forall Symbol ∈ Set'', Symbol ∉ Set'
+- forall Symbol ∈ Set, Symbol ∈ Set' or Symbol ∈ Set''
+
+Text:
+The Story below holds.
+
+Story:
+A fact d ∉ {a,b,c}
+B fact not(a ∉ {a,b,c})
+C fact {a,b,c} ∖ {b} = {a,c}
+D fact {a,b,c} ∖ {b} = {c,a}
+E fact {a} ∖ {a,b} = {}
+F fact {} ∖ {a} = {}
+G fact not({a,b} ∖ {b} = {a,b})
+
+Notation[Equality]: Symbol = Symbol' where:
+- Symbol ≝ Symbol'
+
+Signature: Symbol ≝ Symbol'
+
+Notation: Symbol ≝ Symbol
+
+Notation: Symbol ≝ Symbol' where:
+- Symbol' = Symbol
+
+Notation: Symbol ≝ Symbol'' where:
+- Symbol = Symbol'
+- Symbol' = Symbol''
+
+Notation: UnicodeG1 .. UnicodeGn Symbol UnicodeG'1 .. UnicodeG'm ≝ UnicodeG1 .. UnicodeGn Symbol' UnicodeG'1 .. UnicodeG'm where:
+- Symbol = Symbol'
+
+Text:
+The Story below holds.
+
+Story:
+A fact a = a
+B fact not(a = b)
+C fact not("a = b = a = b" = _Symbol) //a Symbol has no "=" outside brackets
+D fact {{a,b},c} = {{b,a},c}
+E fact f({a,a}) = f({a})
+
+Text:
+The Notation below is an example of a Notation that a design adds to the relation _≝_.
+The Story after that Notation holds with that Notation.
+
+Notation: 2 ≝ 1+1
+
+Story:
+A fact 1+1 = 2
+B fact 2+3 = 1+1+3
+C fact 1+1+3 = 2+3
+D fact 22 = 1+12 //the first 2 of 22 is replaced: a Notation that adds an equality is written with caution
+E fact 22 = 21+1
+\end{lstlisting}
+\end{nolinenumbers}
 
 For example, this is the lambda calculus with many parameters and call by value.
 We have chosen a variant with many parameters to display the use of \Q@..@ %this should be a macro for lstlisting inline
