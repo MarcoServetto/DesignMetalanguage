@@ -6,13 +6,11 @@
 \DeclareUnicodeCharacter{03C7}{\ensuremath{\chi}}
 \DeclareUnicodeCharacter{03BB}{\ensuremath{\lambda}}
 \DeclareUnicodeCharacter{225D}{\ensuremath{\defeq}}
+\DeclareUnicodeCharacter{2190}{\ensuremath{\leftarrow}}
 
-\usepackage{accsupp,pdfrender}
+\usepackage{accsupp}
 \newcommand{\designchar}[2]{%
   \BeginAccSupp{method=hex,unicode,ActualText=#1}#2\EndAccSupp{}%
-}
-\newcommand{\designbold}[1]{%
-  \textpdfrender{TextRenderingMode=FillStroke,LineWidth=.30pt}{\textbf{#1}}%
 }
 \lstdefinestyle{designnotation}{
   basicstyle=\small\ttfamily,
@@ -23,14 +21,20 @@
   upquote=true,
   breaklines=true,
   breakatwhitespace=true,
-  literate={𝛌}{{\designchar{D835DECC}{\textpdfrender{TextRenderingMode=FillStroke,LineWidth=.21pt}{\ensuremath{\boldsymbol{\lambda}}}}}}1
+  literate={λ}{{\designchar{03BB}{\ensuremath{\lambda}}}}1
+           {𝛌}{{\designchar{03BB}{\ensuremath{\lambda}}}}1
            {≝}{{\designchar{225D}{\ensuremath{\defeq}}}}1
            {≠}{{\designchar{2260}{\ensuremath{\ne}}}}1
            {∈}{{\designchar{2208}{\ensuremath{\in}}}}1
            {←}{{\designchar{2190}{\ensuremath{\leftarrow}}}}1
            {→}{{\designchar{2192}{\ensuremath{\rightarrow}}}}1
            {∉}{{\designchar{2209}{\ensuremath{\notin}}}}1
+           {ℕ}{{\designchar{2115}{\ensuremath{\mathbb{N}}}}}1
+           {ℤ}{{\designchar{2124}{\ensuremath{\mathbb{Z}}}}}1
+           {⊆}{{\designchar{2286}{\ensuremath{\subseteq}}}}1
+           {∖}{{\designchar{2216}{\ensuremath{\setminus}}}}1
 }
+\newcommand{\Q}{\lstinline[style=designnotation]}
 
 \title{A Design Metalanguage}
 
@@ -67,7 +71,10 @@
 \input{sections/introduction}
 \input{sections/english_or_formal}
 \input{sections/design_metalanguage}
+\begingroup
+\lstset{style=designnotation}
 \input{sections/metarules}
+\endgroup
 \input{sections/stories_defines}
 \input{sections/english_in_design}
 \input{sections/questions_answers}
