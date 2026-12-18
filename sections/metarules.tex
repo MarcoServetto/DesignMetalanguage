@@ -1,65 +1,63 @@
 \section{Metarules for Agents: Grammars, Well Formedness and Notations}
 \label{sec:pure}
 A design document is a sequence of sections.
-Each section starts with a header. Here we discuss \texttt{Grammar:},\texttt{Well formedness:}, \texttt{Signature:} and \texttt{Notation:}.
-An empty line separate sections.
+Each section starts with a header. Here we discuss \texttt{Grammar:}, \texttt{Well formedness:}, \texttt{Signature:} and \texttt{Notation:}.
+An empty line separates sections.
 
 \subsection{Metarules as Plain Text}
 PL papers write metarules as inference rules: the premises above a line, the conclusion below the line.
-When we need to represent this two dimensional layout on plain text, we often use ASCII art:
+When we need to represent this two-dimensional layout in plain text, we often use ASCII art:
 The line of the metarule is a long sequence of `-' symbols.
 Text is then aligned using a lot of spaces. This format costs many LLM tokens, and while it looks 'regular' for human eyes, it looks exceptionally irregular from the perspective of an LLM.
-In many papers, it is common to write 'notations' in a different form: A line with \emph{the consequence}, the (key?)word `where'
+In many papers, it is common to write 'notations' in a different form: A line with \emph{the consequence}, the keyword `where'
 and then lines with a mixture of premises and side conditions.
 This format is much more LLM friendly, and can be uniformly used to represent both 'true' metarules and notations, that in this more formal interpretation of the metarule language, become the same concept.
 
 \subsection{Predefined Characters and Notations}
 \label{sec:predefined-notation}
 
-Here we show the common grammar and notations.
-every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
+Every design document starts with the common grammar and notations as an implicit preface. We present it here in pieces.
+% TODO: Complete the character and nonterminal declarations.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: =,≝,..//complete this plz
+Characters: =,≝,..
 
 Characters: //also includes all numbers: 0,1,-1,2,-2,3,-3, ...
 
 Characters: //also includes all unicode strings as literals: "", "a", "b", ...
 
-NonTerminals: UnicodeG, Symbol, Symbols,//complete this plz
+NonTerminals: UnicodeG, Symbol, Symbols
 \end{lstlisting}
 \end{nolinenumbers}
 
-Those initial sections are basically a tokenizer.
-Here you can see the predefined tokens. We do standard eager tokenization, so if \Q@ab,a,b@ are tokens, \Q@ba@ is two tokens and \Q@ab@ is one token. Space also separate tokens, so \Q@a b@ is two tokens.
+These sections declare the predefined tokens. We do standard eager tokenization, so if \Q@ab,a,b@ are tokens, \Q@ba@ is two tokens and \Q@ab@ is one token. Spaces also separate tokens, so \Q@a b@ is two tokens.
 
-This also means that those non terminals and characters can not be defined by any design document, since they are defined already in the common preface.
+This also means that those nonterminals and characters cannot be defined by any design document, since they are defined already in the common preface.
 
-Here we show two important things:
-We can repeat sections, as you can see we use multiple \Q@Character:@ sections. 
+Sections can repeat, as the \Q@Characters:@ example shows.
 Any line can have a comment instead of a formal definition when we need/choose to provide an informal definition.
 
-The set of 'named' characters is explicitly declared. The full set of characters contains much more: every NonTerminal that does not have an associated grammar line implicitly contains an infinite set of characters, in the cardinality of the natural numbers.
+The set of 'named' characters is explicitly declared. The full set of characters contains much more: every NonTerminal that does not have an associated grammar line implicitly contains a countably infinite set of characters.
 
-The meaning of multiple sections of kind NonTerminal:,Grammar:,WellFormedness:,../*complete plz*/ is to see them all merged together//bad english.
+Multiple sections of the same kind are treated as one, for example \Q@NonTerminals:@, \Q@Grammar:@, or \Q@Well formedness:@.
 
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Grammar:
-0,1,2,3,4... in ℕ//all natural numbers
-0,1,-1,2,-2,3,-3.. in ℤ::= //all integer numbers
-"", "a", "ab",.. in Str //all unicode string
-... in Character //any character.
+0,1,2,3,4... ∈ ℕ //all natural numbers
+0,1,-1,2,-2,3,-3.. ∈ ℤ //all integers
+"", "a", "ab",.. ∈ Str //all Unicode strings
+... ∈ Character //any character
 \end{lstlisting}
 \end{nolinenumbers}
 A grammar line of form
-\Q@foo,bar in Baz@
+\Q@foo,bar ∈ Baz@
 where \Q@Baz@ does not have a definition in the grammar
-names foo and bar as different characters in the countable infinite set of characters of form Baz.
+names \Q@foo@ and \Q@bar@ as distinct characters of form \Q@Baz@.
 Again, we have to be informal, so we use a comment to clarify what the ... means.
 
-The non terminal \Q@Character@ contains all characters.
+The nonterminal \Q@Character@ contains all characters.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -75,25 +73,25 @@ Symbols ::= Symbol \
   | Symbol ; Symbols
 
 Well formedness:
-in Symbol: Symbol !=(
-in Symbol: Symbol !=)
-in Symbol: Symbol !=[
-in Symbol: Symbol !=]
-in Symbol: Symbol !={
-in Symbol: Symbol !=}
-in Symbol: Symbol !=,
-in Symbol: Symbol !=;
-in Symbol: Symbol !==
-in Symbol: Symbol !=≝
+in Symbol: Symbol ≠ (
+in Symbol: Symbol ≠ )
+in Symbol: Symbol ≠ [
+in Symbol: Symbol ≠ ]
+in Symbol: Symbol ≠ {
+in Symbol: Symbol ≠ }
+in Symbol: Symbol ≠ ,
+in Symbol: Symbol ≠ ;
+in Symbol: Symbol ≠ =
+in Symbol: Symbol ≠ ≝
 \end{lstlisting}
 \end{nolinenumbers}
 
-Here we define Symbol as any sequence of characters with balanced parenthesis, with no = or ≝, and with clear demarcations for comma and semicolon.
+Here we define Symbol as any sequence of characters with balanced delimiters, with no \Q@=@ or \Q@≝@, and with clear demarcations for comma and semicolon.
 This is needed to define clearly how \Q@_@ works, and enables a lot of 'metaprogramming over notations', as the set shown below shows.
 
 We can use \Q@_@ to mean 'any Symbol'.
-\Q@_@ is sugar for \Q@_Symbol@; we can write \Q@_Foo@ to mean 'any element of form Foo.
-The use of \Q@_@ greatly simplify notations.
+\Q@_@ is sugar for \Q@_Symbol@; we can write \Q@_Foo@ to mean any text of form \Q@Foo@.
+This shorthand simplifies notations.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -101,11 +99,11 @@ Grammar:
 Set ::= { Symbol1 ,.., Symboln }
 \end{lstlisting}
 \end{nolinenumbers}
-Here \Q@Symbol1 ,.., Symboln@ is a possibly empty sequence of comma separated Symbol. It is empty when n=0.
-Similarly, \Q@Symbol0 ,.., Symboln@ would be a non empty sequence, \Q@Symbol0 ;..; Symboln@ and \Q@Symbol0 .. Symboln@ would be separated by semicolon or nothing.
+Here \Q@Symbol1 ,.., Symboln@ is a possibly empty sequence of comma-separated \Q@Symbol@ texts. It is empty when n=0.
+Similarly, \Q@Symbol0 ,.., Symboln@ would be a nonempty sequence, \Q@Symbol0 ;..; Symboln@ and \Q@Symbol0 .. Symboln@ would be separated by semicolon or nothing.
 
 \Q@Symbol0 5 Symbol'0 ,.., Symboln 5 Symbol'n@
-Would be a sequence of pair separated by the character associated with number 5.\footnote{Is that character the character '5'? not really, the characters do not have a graphical representation nor an intrinsic meaning. We provide both by adding notations, as shown later.}
+would be a sequence of pairs separated by the character associated with number 5.\footnote{Is that character the character '5'? not really, the characters do not have a graphical representation nor an intrinsic meaning. We provide both by adding notations, as shown later.}
 
 The \Q@..@ is expanded when notations become rules by instantiating metavariables, so the rules do not have \Q@..@ in them.
 
@@ -121,21 +119,20 @@ Notation: Symbol ∈ { Symbol1 , .. Symboln , Symbol , Symbol'1 .. , Symbol'm }
 Here we define how \Q@∈@ works on sets.
 Crucially, we often want to build sets by defining
 \Q@∈@ but getting the actual set as a result.
-In the next few definitions we build toward this goal. 
+In the next few definitions we build toward this goal.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 
-Signature: Symbol not∈ Set
+Signature: Symbol ∉ Set
 
-Notation: Symbol not∈ { Symbol1 , .. Symboln }
-- Symbol != Symbol1
+Notation: Symbol ∉ { Symbol1 , .. Symboln } where:
+- Symbol ≠ Symbol1
 - ..
-- Symbol != Symboln
+- Symbol ≠ Symboln
 \end{lstlisting}
 \end{nolinenumbers}
-Here we define \Q@notin@, by using .. to expand into the right numbers of side conditions.
-Line of form Symbol != Symbol' are side conditions and are a purely syntactical check.
+Here \Q@..@ expands to one side condition per element. A line of the form \Q@Symbol ≠ Symbol'@ compares the two texts syntactically.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -146,35 +143,29 @@ Notation: Symbol ≝ {Symbol1 ,.., Symboln} where:
 - not(_Symbol' ∈ Symbol and _Symbol' ∉ {Symbol1 ,.., Symboln})
 \end{lstlisting}
 \end{nolinenumbers}
-Here we do two very interesting things:
--We add to the inductively defined set something with the character ≝.
--We use the form 'not(..)'
+This rule adds a text containing \Q@≝@ to the inductively defined set and uses a \Q@not(...)@ side condition.
 
-Adding with ≝ is scary for two reasons:
-(A)We often do not think about ≝ or = as characters like any other that can appear in the inductively defined set. Indeed, we usually do not. But this is what this metalanguage does.
-(B)If this is how it works, there will be a lot of notations wanting to add to it; would this allow for any kind of modular reasoning? No, adversarial usage of this metalanguage do break modular reasoning. It is ok, it is not a programming language.
+Adding a text containing \Q@≝@ raises two concerns:
+(A) We often do not think about \Q@≝@ or \Q@=@ as characters like any other that can appear in the inductively defined set. Indeed, we usually do not. But this is what this metalanguage does.
+(B) If this is how it works, there will be a lot of notations wanting to add to it; would this allow for any kind of modular reasoning? No, adversarial use of this metalanguage does break modular reasoning. It is ok, it is not a programming language.
 
-Then for 'not(..)'.
+\Q@not(...)@ and \Q@≠@ are the two kinds of side conditions we support.
 
-'not(..)' and '!=' are the two kinds of side conditions we support.
+\Q@≠@ is purely syntactic.
 
-'!=' is clear and purely syntactical.
+\Q@not(...)@ is more delicate: and if misused can make the whole metalanguage ill founded.
 
-'not(..)' instead is quite dangerous, and if misused can make the whole metalanguage ill founded.
-
-'not(_a -> b)'
-reads as: there is no a such that a -> b in the inductively defined set.
-This make sense only if the fact that such not holds is not required to produce elements of the form a -> b.
-This is not something that can be checked syntactically and or locally.
-Look to the definition of Symbol ≝ Set
-we just made.
-It is supposed to add entries like 
+\Q@not(_a → b)@ means that there is no \Q@a@ such that \Q@a → b@ belongs to the inductively defined set.
+This makes sense only if producing texts of the form \Q@a → b@ does not depend on that absence test.
+This is not something that can be checked syntactically or locally.
+Consider the rule for \Q@Symbol ≝ Set@ above.
+It is supposed to add entries like
 \Q@lessThen(5) ≝ {1,2,3,4}@
-from user notations like 
+from user notations like
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Notation: N in lessThen(N') where:
-- N < N'
+Notation: ℕ ∈ lessThen(ℕ') where:
+- ℕ < ℕ'
 \end{lstlisting}
 \end{nolinenumbers}
 All good in this case, but consider instead
@@ -183,7 +174,7 @@ All good in this case, but consider instead
 ...//insert some logic contradiction on two defines interacting with each other
 \end{lstlisting}
 \end{nolinenumbers}
-What would a design metalanguage containing this means?
+What would a design document containing this mean?
 It means nothing, it is not a well formed design document, and there is no mechanical way to check it.
 
 \begin{nolinenumbers}
@@ -195,8 +186,7 @@ Notation: Set ⊆ Set' where:
 \end{lstlisting}
 \end{nolinenumbers}
 
-Here we see a forall line.
-We can only forall inside finite sets, since forall is just sugar for the following:
+Here \Q@forall@ ranges over a finite set. It is shorthand for the following:
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -221,17 +211,17 @@ Notation: Set ∖ Set' ≝ Set'' where:
 - forall Symbol ∈ Set, Symbol ∈ Set' or Symbol ∈ Set''
 \end{lstlisting}
 \end{nolinenumbers}
-This one extends the second forall to lines like this:
+The second \Q@forall@ can produce premises like this:
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 - Symbol1 ∈ Set' or Symbol1 ∈ Set''
 \end{lstlisting}
 \end{nolinenumbers}
-'or' can be used in preconditions, it is not part of a grammar nor is in the globally defined set, it is just a notation like ..; it expands while metarules become rules, and thus we get a rule with the left and a rule with the right component.
+\Q@or@ can be used in premises. Like \Q@..@, it expands before rules are applied: one rule uses the left disjunct and one uses the right. The \Q@or@ itself is not part of the grammar or of a derivable text.
 
 
-We can now add the default (predefined? what is the right term?) notations for ≝ and =
+We can now add the predefined notations for \Q@≝@ and \Q@=@.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 
@@ -252,26 +242,23 @@ Notation: Symbol ≝ Symbol'' where: //transitivity
 - Symbol' = Symbol''
 \end{lstlisting}
 \end{nolinenumbers}
-As you can see, we have transitivity, commutativity and reflexivity; thus the user only need to add direct equalities and all the relevant consequences are added.
-Also now how we can use conventional comments.
-Crucially, this is a semi formal language, so comments may also be used to further clarify meaning in plain English; they are not 'just ignored'.
+As you can see, we have transitivity, commutativity and reflexivity; thus the user only needs to add direct equalities and all the relevant consequences are added.
+Comments can also clarify meaning in plain English.
 
-Note how we separate = and ≝.
+Note how we separate \Q@=@ and \Q@≝@.
 We do not think it is strictly needed, but it does help a lot with readability and intentional design:
-Any time we use ≝ we are in the act of adding to the 'dangerous and very pervasive' ≝ concept.
-Any time we use = we are just trying to read an existing equality.
+Any time we use \Q@≝@ we are in the act of adding to the \Q@≝@ relation.
+Any time we use \Q@=@ we are just trying to read an existing equality.
 
-Note how 
-a!=b is syntactical, so we can have
-a!=b and a=b both hold.
-'not(a=b)' and a=b should never both hold.
+\Q@a ≠ b@ is syntactic, so it can hold even when \Q@a = b@ holds. By contrast, \Q@not(a = b)@ and \Q@a = b@ should never both hold.
 
-As an exercise, since we do have N and Z for numbers, lets add the default notations for +-*/
-TODO
+% TODO: Add predefined arithmetic notations for ℕ and ℤ.
 
 
 HERE
 
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
 Signature: Str.typed ≝ TypedStr //the characters of the string Str
 
 Signature: ℕ.typed ≝ TypedNat //the digits of ℕ in base ten
