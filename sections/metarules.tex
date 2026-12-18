@@ -181,14 +181,20 @@ Notation: ℕ ∈ lessThen(ℕ') where:
 - ℕ < ℕ'
 \end{lstlisting}
 \end{nolinenumbers}
-% All good in this case, but consider instead
-% \begin{nolinenumbers}
-% \begin{lstlisting}[style=designnotation]
-% ...//insert some logic contradiction on two defines interacting with each other
-% \end{lstlisting}
-% \end{nolinenumbers}
-% What would a design metalanguage containing this means?
-% It means nothing, it is not a well formed design document, and there is no mechanical way to check it.
+Now take just the membership, non-membership and collation rules above, and add:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: a, pool
+
+Signature: Symbol ∈ pool
+
+Notation: a ∈ pool where:
+- pool ≝ {}
+\end{lstlisting}
+\end{nolinenumbers}
+If \Q@a ∈ pool@ is absent, the collation rule gives \Q@pool ≝ {}@, so the new notation derives \Q@a ∈ pool@.
+If \Q@a ∈ pool@ is present, it blocks \Q@pool ≝ {}@, and the only rule that could derive \Q@a ∈ pool@ has no satisfied premise.
+Neither choice agrees with what the rules derive.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
