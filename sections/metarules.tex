@@ -181,14 +181,45 @@ Notation: ℕ ∈ lessThen(ℕ') where:
 - ℕ < ℕ'
 \end{lstlisting}
 \end{nolinenumbers}
-% All good in this case, but consider instead
-% \begin{nolinenumbers}
-% \begin{lstlisting}[style=designnotation]
-% ...//insert some logic contradiction on two defines interacting with each other
-% \end{lstlisting}
-% \end{nolinenumbers}
-% What would a design metalanguage containing this means?
-% It means nothing, it is not a well formed design document, and there is no mechanical way to check it.
+All good in this case, but consider instead the next example
+
+\textbf{User design example (not part of the common preface).}
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: local, remote, queued, running, done, stuck
+
+NonTerminals: Source, Job
+
+Grammar:
+Source ::= local | remote
+Job ::= queued(Source) | running(Source) | done(Source)
+
+Signature: Job → Job'
+
+Notation: queued(Source) → running(Source) //A
+
+Notation: running(local) → done(local) //B
+
+Notation: running(Source) → queued(Source) where: //C
+- stuck(running(Source))
+
+Signature: stuck(Job)
+
+Notation: stuck(running(Source)) where:
+- not(running(Source) → _Job)
+\end{lstlisting}
+\end{nolinenumbers}
+
+\Q@running(local) → done(local)@ is present in the set via (B).
+Thus
+\Q@running(local) → queued(local)@ is not added to the set by (C); \Q@stuck(running(Source))@ clearly does not hold.
+
+Is \Q@running(remote) → queued(remote)@ added to the set by (C) or not?
+If it is not added, we have no other rule to add anything about \Q@running(remote)@, thus \Q@stuck(running(Source))@ holds, thus
+(C) should add \Q@running(remote) → queued(remote)@; but if that is added, then \Q@stuck(running(Source))@ does not hold.
+
+What would a design metalanguage containing this means?
+It means nothing, it is not a well formed design document, and there is no mechanical way to check it.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
