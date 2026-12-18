@@ -53,14 +53,14 @@ The meaning of multiple sections of kind NonTerminal:,Grammar:,WellFormedness:,.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Grammar:
-0,1,2,3,4... ∈ ℕ //all natural numbers
-0,1,-1,2,-2,3,-3.. ∈ ℤ //all integers
-"", "a", "ab",.. ∈ Str //all Unicode strings
-... ∈ Character //any character
+0,1,2,3,4... in ℕ //all natural numbers
+0,1,-1,2,-2,3,-3.. in ℤ //all integers
+"", "a", "ab",.. in Str //all Unicode strings
+... in Character //any character
 \end{lstlisting}
 \end{nolinenumbers}
 A grammar line of form
-\Q@foo,bar ∈ Baz@
+\Q@foo,bar in Baz@
 where \Q@Baz@ does not have a definition in the grammar
 names foo and bar as different characters in the countable infinite set of characters of form Baz.
 Again, we have to be informal, so we use a comment to clarify what the ... means.
