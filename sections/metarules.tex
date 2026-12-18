@@ -7,9 +7,9 @@ An empty line separates sections.
 \subsection{Metarules as Plain Text}
 PL papers write metarules as inference rules: the premises above a line, the conclusion below the line.
 When we need to represent this two dimensional layout on plain text, we often use ASCII art:
-The line of the metarule is a long sequence of `-' symbols.
+The line of the metarule is a long sequence of \Q@-@ symbols.
 Text is then aligned using a lot of spaces. This format costs many LLM tokens, and while it looks 'regular' for human eyes, it looks exceptionally irregular from the perspective of an LLM.
-In many papers, it is common to write 'notations' in a different form: A line with \emph{the consequence}, the (key?)word `where'
+In many papers, it is common to write 'notations' in a different form: A line with \emph{the consequence}, the (key?)word \Q@where@
 and then lines with a mixture of premises and side conditions.
 This format is much more LLM friendly, and can be uniformly used to represent both 'true' metarules and notations, that in this more formal interpretation of the metarule language, become the same concept.
 
@@ -60,8 +60,8 @@ Grammar:
 A grammar line of form
 \Q@foo,bar in Baz@
 where \Q@Baz@ does not have a definition in the grammar
-names foo and bar as different characters in the countable infinite set of characters of form Baz.
-Again, we have to be informal, so we use a comment to clarify what the ... means.
+names \Q@foo@ and \Q@bar@ as different characters in the countable infinite set of characters of form \Q@Baz@.
+Again, we have to be informal, so we use a comment to clarify what the \Q@...@ means.
 
 The non terminal \Q@Character@ contains all characters.
 
@@ -92,11 +92,11 @@ in Symbol: Symbol ≠ ≝
 \end{lstlisting}
 \end{nolinenumbers}
 
-Here we define Symbol as any sequence of characters with balanced parenthesis, with no = or \Q@≝@, and with clear demarcations for comma and semicolon.
+Here we define \Q@Symbol@ as any sequence of characters with balanced parenthesis, with no \Q@=@ or \Q@≝@, and with clear demarcations for comma and semicolon.
 This is needed to define clearly how \Q@_@ works, and enables a lot of 'metaprogramming over notations', as the set shown below shows.
 
-We can use \Q@_@ to mean 'any Symbol'.
-\Q@_@ is sugar for \Q@_Symbol@; we can write \Q@_Foo@ to mean 'any element of form Foo'.
+We can use \Q@_@ to mean 'any \Q@Symbol@'.
+\Q@_@ is sugar for \Q@_Symbol@; we can write \Q@_Foo@ to mean 'any element of form \Q@Foo@'.
 The use of \Q@_@ greatly simplifies notations.
 
 \begin{nolinenumbers}
@@ -105,7 +105,7 @@ Grammar:
 Set ::= { Symbol1 ,.., Symboln }
 \end{lstlisting}
 \end{nolinenumbers}
-Here \Q@Symbol1 ,.., Symboln@ is a possibly empty sequence of comma separated Symbol. It is empty when n=0.
+Here \Q@Symbol1 ,.., Symboln@ is a possibly empty sequence of comma separated \Q@Symbol@. It is empty when \Q@n=0@.
 Similarly, \Q@Symbol0 ,.., Symboln@ would be a non empty sequence, \Q@Symbol0 ;..; Symboln@ and \Q@Symbol0 .. Symboln@ would be separated by semicolon or nothing.
 
 \Q@Symbol0 5 Symbol'0 ,.., Symboln 5 Symbol'n@
@@ -138,7 +138,7 @@ Notation: Symbol ∉ { Symbol1 , .. Symboln } where:
 - Symbol ≠ Symboln
 \end{lstlisting}
 \end{nolinenumbers}
-Here we define \Q@∉@, by using .. to expand into the right number of side conditions.
+Here we define \Q@∉@, by using \Q@..@ to expand into the right number of side conditions.
 Lines of form \Q@Symbol ≠ Symbol'@ are side conditions and are a purely syntactical check.
 
 \begin{nolinenumbers}
@@ -152,23 +152,23 @@ Notation: Symbol ≝ {Symbol1 ,.., Symboln} where:
 \end{nolinenumbers}
 Here we do two very interesting things:
 -We add to the inductively defined set something with the character \Q@≝@.
--We use the form 'not(..)'
+-We use the form \Q@not(..)@
 
 Adding with \Q@≝@ is scary for two reasons:
-(A)We often do not think about \Q@≝@ or = as characters like any other that can appear in the inductively defined set. Indeed, we usually do not. But this is what this metalanguage does.
+(A)We often do not think about \Q@≝@ or \Q@=@ as characters like any other that can appear in the inductively defined set. Indeed, we usually do not. But this is what this metalanguage does.
 (B)If this is how it works, there will be a lot of notations wanting to add to it; would this allow for any kind of modular reasoning? No, adversarial usage of this metalanguage do break modular reasoning. It is ok, it is not a programming language.
 
-Then for 'not(..)'.
+Then for \Q@not(..)@.
 
-'not(..)' and \Q@≠@ are the two kinds of side conditions we support.
+\Q@not(..)@ and \Q@≠@ are the two kinds of side conditions we support.
 
 \Q@≠@ is clear and purely syntactical.
 
-'not(..)' instead is quite dangerous, and if misused can make the whole metalanguage ill founded.
+\Q@not(..)@ instead is quite dangerous, and if misused can make the whole metalanguage ill founded.
 
 \Q@not(_a → b)@
-reads as: there is no a such that \Q@a → b@ in the inductively defined set.
-This make sense only if the fact that such not holds is not required to produce elements of the form \Q@a → b@.
+reads as: there is no \Q@a@ such that \Q@a → b@ in the inductively defined set.
+This make sense only if the fact that such \Q@not@ holds is not required to produce elements of the form \Q@a → b@.
 This is not something that can be checked syntactically and or locally.
 Look to the definition of \Q@Symbol ≝ Set@
 we just made.
@@ -230,8 +230,8 @@ Notation: Set ⊆ Set' where:
 \end{lstlisting}
 \end{nolinenumbers}
 
-Here we see a forall line.
-We can only forall inside finite sets, since forall is just sugar for the following:
+Here we see a \Q@forall@ line.
+We can only \Q@forall@ inside finite sets, since \Q@forall@ is just sugar for the following:
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -256,18 +256,17 @@ Notation: Set ∖ Set' ≝ Set'' where:
 - forall Symbol ∈ Set, Symbol ∈ Set' or Symbol ∈ Set''
 \end{lstlisting}
 \end{nolinenumbers}
-This one extends the second forall to lines like this:
+This one extends the second \Q@forall@ to lines like this:
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 - Symbol1 ∈ Set' or Symbol1 ∈ Set''
 \end{lstlisting}
 \end{nolinenumbers}
-'or' can be used in preconditions, it is not part of a grammar nor is in the globally defined set, it is just a notation like ..; it expands while metarules become rules, and thus we get a rule with the left and a rule with the right component.
+\Q@or@ can be used in preconditions, it is not part of a grammar nor is in the globally defined set, it is just a notation like \Q@..@; it expands while metarules become rules, and thus we get a rule with the left and a rule with the right component.
 
 
-We can now add the default notations for \Q@≝@ and =
-% predefined? what is the right term?
+We can now add the predefined notations for \Q@≝@ and \Q@=@.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 
@@ -292,15 +291,15 @@ As you can see, we have transitivity, commutativity and reflexivity; thus the us
 Also now how we can use conventional comments.
 Crucially, this is a semi formal language, so comments may also be used to further clarify meaning in plain English; they are not 'just ignored'.
 
-Note how we separate = and \Q@≝@.
+Note how we separate \Q@=@ and \Q@≝@.
 We do not think it is strictly needed, but it does help a lot with readability and intentional design:
 Any time we use \Q@≝@ we are in the act of adding to the 'dangerous and very pervasive' \Q@≝@ concept.
-Any time we use = we are just trying to read an existing equality.
+Any time we use \Q@=@ we are just trying to read an existing equality.
 
 Note how
 \Q@a ≠ b@ is syntactical, so we can have
-\Q@a ≠ b@ and a=b both hold.
-'not(a=b)' and a=b should never both hold.
+\Q@a ≠ b@ and \Q@a=b@ both hold.
+\Q@not(a=b)@ and \Q@a=b@ should never both hold.
 
 % As an exercise, since we do have ℕ and ℤ for numbers, lets add the default notations for +-*/
 % TODO
@@ -562,7 +561,7 @@ Notation: 𝛌xs.e.[x←v] ≝ 𝛌 xs.e[x←v]. where:
 In this very syntactical model we are proposing
 \Q@Signature: e[x←v] ≝ e'@ means:
 We are adding elements of this syntactical form; where
-"[,←,],≝" are actual characters.
+\Q@[,←,],≝@ are actual characters.
 There are predefined notations making \Q@_ ≝ _@
 reflexive, transitive and commutative.
 \Q@𝛌xs.e.[x←v] ≝ 𝛌 xs.e[x←v].@
@@ -588,7 +587,7 @@ lines of the form \Q@x ≠ x'@: those are side conditions.
 They are not about checking in the set, they are fully syntactical checks about character identity.
 
 
-The notation below shows that we can use .. to forge an arbitrary number of premises.
+The notation below shows that we can use \Q@..@ to forge an arbitrary number of premises.
 
 Notation: e0(e1 .. en)[x←v] ≝ e'0(e'1..e'n) where:
 - e0[x←v] = e'0
@@ -609,16 +608,16 @@ The grammar itself still allows an abstraction with free variables inside a larg
 We impose clear syntactical rules:
 
 -Non terminals have to start with a character in this set:  //fill up plz
--Metavariables are Non terminals with indexes as follow: 0 or more (') followed by 0 or 1 number. Examples: E, E0, E', E'0
+-Metavariables are Non terminals with indexes as follow: 0 or more (') followed by 0 or 1 number. Examples: \Q@E@, \Q@E0@, \Q@E'@, \Q@E'0@
 
-Dot dot (space .. space ) has a precise formal meaning: It is a meta notation and is expanded before the text is interpreted as a metarule.
-It can come with separators, for example  (space ,.., space ) is a comma separated sequence.
+Dot dot (space \Q@..@ space ) has a precise formal meaning: It is a meta notation and is expanded before the text is interpreted as a metarule.
+It can come with separators, for example  (space \Q@,..,@ space ) is a comma separated sequence.
 That is: a metarule with \texttt{..} stands for one metarule for each \texttt{n}; then, each metarule is further expanded in all the rules where the metavariables are replaced with concrete syntactical terms.
 Crucially everything, in the end, is a 'concrete syntactical term'. We will discuss the details of the alphabet in a moment.
 
-Terminals are in ""; thus we have to write E "(" Es ")" instead of E(Es).
+Terminals are in \Q@""@; thus we have to write \Q@E "(" Es ")"@ instead of \Q@E(Es)@.
 This is not great for the human, but it has proved crucial to dispell LLMs misunderstandings.
-Since humans and LLMs edit the design documents together, the human can initially write without the "" and ask the LLM to add them for extra precision, then review the result. It works in most of the cases,but not all. The cases where it does not work are exactly the cases where the explicit "" becomes important.
+Since humans and LLMs edit the design documents together, the human can initially write without the \Q@""@ and ask the LLM to add them for extra precision, then review the result. It works in most of the cases,but not all. The cases where it does not work are exactly the cases where the explicit \Q@""@ becomes important.
 
 We experimented allowing plurals such as \texttt{χs} and \texttt{Es} to be implicitly defined, but this caused more harm then good. We decided explicitly defining those rules was more clear for the LLM and it has mininal cost.
 A term nested in a bigger term, as \texttt{E[χ<-V]} inside \texttt{λ χs . E[χ<-V] .}, stands for a new metavariable \texttt{E''} with the premise \texttt{E[χ<-V] = E''}.
@@ -629,10 +628,10 @@ Notations/metarules do define inductivelly defined sets. Arguably, this is the t
 A Signature names the set or the relation that a group of Notations defines.
 The signature names the set the following notations define.
 
-That is, the example above defines the set composed by elements satifying the grammar E "->" E',
-and injects elements into the set composed by the elements satifying the grammar \_ "≝" \_;
-those elements will have to also all satisfy the grammar E "[" χ "<-" V "]" "≝" E'.
-That is, the set \_ "≝" \_ is quite special; as we will discuss soon.
+That is, the example above defines the set composed by elements satifying the grammar \Q@E "->" E'@,
+and injects elements into the set composed by the elements satifying the grammar \Q@_ "≝" _@;
+those elements will have to also all satisfy the grammar \Q@E "[" χ "<-" V "]" "≝" E'@.
+That is, the set \Q@_ "≝" _@ is quite special; as we will discuss soon.
 
 Crucially, a GrammarLine is also a shortcut for a group of metarules: \texttt{E ::= χ | V | E(Es)} stands for the following three notations:
 
@@ -659,7 +658,7 @@ Signature: V
 Notation: "λ" χ1 .. χn "." E "." where:
 - χ1 .. χn disjoint
 
-As you can see, occasionally some non terminal (χs) has to be written differently/expanded in order to allow the notation form.
+As you can see, occasionally some non terminal (\Q@χs@) has to be written differently/expanded in order to allow the notation form.
 
 \subsection{What are the terminals?}
 ...
