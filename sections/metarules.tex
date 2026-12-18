@@ -181,20 +181,30 @@ Notation: ℕ ∈ lessThen(ℕ') where:
 - ℕ < ℕ'
 \end{lstlisting}
 \end{nolinenumbers}
-Now take just the membership, non-membership and collation rules above, and add:
+\begin{quote}
+\textbf{User design example (not part of the common preface).}
+A job is stuck if it has no outgoing transition. A stuck job can take a retry transition.
+
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: a, pool
+Characters: job, stuck, retry
 
-Signature: Symbol ∈ pool
+Signature: stuck(job)
 
-Notation: a ∈ pool where:
-- pool ≝ {}
+Notation: stuck(job) where:
+- not(job → _Symbol)
+
+Signature: job → retry
+
+Notation: job → retry where:
+- stuck(job)
 \end{lstlisting}
 \end{nolinenumbers}
-If \Q@a ∈ pool@ is absent, the collation rule gives \Q@pool ≝ {}@, so the new notation derives \Q@a ∈ pool@.
-If \Q@a ∈ pool@ is present, it blocks \Q@pool ≝ {}@, and the only rule that could derive \Q@a ∈ pool@ has no satisfied premise.
+
+If \Q@job → retry@ is absent, the job has no outgoing transition. The first rule derives \Q@stuck(job)@ and the second derives \Q@job → retry@.
+If \Q@job → retry@ is present, the first rule cannot derive \Q@stuck(job)@, so the second has no basis to derive the retry.
 Neither choice agrees with what the rules derive.
+\end{quote}
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
