@@ -183,27 +183,36 @@ Notation: ℕ ∈ lessThen(ℕ') where:
 \end{nolinenumbers}
 \begin{quote}
 \textbf{User design example (not part of the common preface).}
-A job is stuck if it has no outgoing transition. A stuck job can take a retry transition.
+Consider a scheduler for jobs that read from a local file or a remote server. The server is down, so only local jobs can finish. The scheduler tries to recover by requeuing running jobs that have no next step.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: job, stuck, retry
+Characters: local, remote, queued, running, done, stuck
 
-Signature: stuck(job)
+NonTerminals: Source, Job
 
-Notation: stuck(job) where:
-- not(job → _Symbol)
+Grammar:
+Source ::= local | remote
+Job ::= queued(Source) | running(Source) | done(Source)
 
-Signature: job → retry
+Signature: Job → Job'
 
-Notation: job → retry where:
-- stuck(job)
+Notation: queued(Source) → running(Source)
+Notation: running(local) → done(local)
+Notation: running(Source) → queued(Source) where:
+- stuck(running(Source))
+
+Signature: stuck(Job)
+
+Notation: stuck(running(Source)) where:
+- not(running(Source) → _Job)
 \end{lstlisting}
 \end{nolinenumbers}
 
-If \Q@job → retry@ is absent, the job has no outgoing transition. The first rule derives \Q@stuck(job)@ and the second derives \Q@job → retry@.
-If \Q@job → retry@ is present, the first rule cannot derive \Q@stuck(job)@, so the second has no basis to derive the retry.
-Neither choice agrees with what the rules derive.
+A local job can finish, so it is not stuck. A running remote job has no completion step.
+If it has no requeue step either, the last rule marks it stuck and the requeue rule gives it a step.
+If it has the requeue step, it is not stuck, and the only rule that could give it that step cannot apply.
+Neither choice for the remote job agrees with what the rules derive.
 \end{quote}
 
 \begin{nolinenumbers}
