@@ -181,10 +181,9 @@ Notation: ℕ ∈ lessThen(ℕ') where:
 - ℕ < ℕ'
 \end{lstlisting}
 \end{nolinenumbers}
-\begin{quote}
-\textbf{User design example (not part of the common preface).}
-Consider a scheduler for jobs that read from a local file or a remote server. The server is down, so only local jobs can finish. The scheduler tries to recover by requeuing running jobs that have no next step.
+All good in this case, but consider instead the next example
 
+\textbf{User design example (not part of the common preface).}
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Characters: local, remote, queued, running, done, stuck
@@ -197,9 +196,11 @@ Job ::= queued(Source) | running(Source) | done(Source)
 
 Signature: Job → Job'
 
-Notation: queued(Source) → running(Source)
-Notation: running(local) → done(local)
-Notation: running(Source) → queued(Source) where:
+Notation: queued(Source) → running(Source) //A
+
+Notation: running(local) → done(local) //B
+
+Notation: running(Source) → queued(Source) where: //C
 - stuck(running(Source))
 
 Signature: stuck(Job)
@@ -209,11 +210,16 @@ Notation: stuck(running(Source)) where:
 \end{lstlisting}
 \end{nolinenumbers}
 
-A local job can finish, so it is not stuck. A running remote job has no completion step.
-If it has no requeue step either, the last rule marks it stuck and the requeue rule gives it a step.
-If it has the requeue step, it is not stuck, and the only rule that could give it that step cannot apply.
-Neither choice for the remote job agrees with what the rules derive.
-\end{quote}
+\Q@running(local) → done(local)@ is present in the set via (B).
+Thus
+\Q@running(local) → queued(local)@ is not added to the set by (C); \Q@stuck(running(Source))@ clearly does not hold.
+
+Is \Q@running(remote) → queued(remote)@ added to the set by (C) or not?
+If it is not added, we have no other rule to add anything about \Q@running(remote)@, thus \Q@stuck(running(Source))@ holds, thus
+(C) should add \Q@running(remote) → queued(remote)@; but if that is added, then \Q@stuck(running(Source))@ does not hold.
+
+What would a design metalanguage containing this means?
+It means nothing, it is not a well formed design document, and there is no mechanical way to check it.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
