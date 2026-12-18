@@ -17,7 +17,8 @@ This format is much more LLM friendly, and can be uniformly used to represent bo
 \label{sec:predefined-notation}
 
 Every design document starts with the common grammar and notations as an implicit preface. We present it here in pieces.
-% TODO: Complete the character and nonterminal declarations.
+% TODO: Complete the Characters: declaration.
+% TODO: Complete the NonTerminals: declaration.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Characters: =,≝,..
@@ -40,6 +41,7 @@ Any line can have a comment instead of a formal definition when we need/choose t
 The set of 'named' characters is explicitly declared. The full set of characters contains much more: every NonTerminal that does not have an associated grammar line implicitly contains a countably infinite set of characters.
 
 Multiple sections of the same kind are treated as one, for example \Q@NonTerminals:@, \Q@Grammar:@, or \Q@Well formedness:@.
+% TODO: Complete the list of section kinds that are merged.
 
 
 \begin{nolinenumbers}
@@ -168,14 +170,14 @@ Notation: ℕ ∈ lessThen(ℕ') where:
 - ℕ < ℕ'
 \end{lstlisting}
 \end{nolinenumbers}
-All good in this case, but consider instead
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-...//insert some logic contradiction on two defines interacting with each other
-\end{lstlisting}
-\end{nolinenumbers}
-What would a design document containing this mean?
-It means nothing, it is not a well formed design document, and there is no mechanical way to check it.
+% All good in this case, but consider instead
+% \begin{nolinenumbers}
+% \begin{lstlisting}[style=designnotation]
+% TODO: Insert a logical contradiction caused by two definitions interacting.
+% \end{lstlisting}
+% \end{nolinenumbers}
+% What would a design document containing this mean?
+% It means nothing, it is not a well formed design document, and there is no mechanical way to check it.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -252,7 +254,7 @@ Any time we use \Q@=@ we are just trying to read an existing equality.
 
 \Q@a ≠ b@ is syntactic, so it can hold even when \Q@a = b@ holds. By contrast, \Q@not(a = b)@ and \Q@a = b@ should never both hold.
 
-% TODO: Add predefined arithmetic notations for ℕ and ℤ.
+% TODO: Add predefined notations for +, −, ×, and ÷ on ℕ and ℤ.
 
 
 HERE
