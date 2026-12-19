@@ -266,7 +266,10 @@ This one extends the second \Q@forall@ to lines like this:
 - Symbol1 ∈ Set' or Symbol1 ∈ Set''
 \end{lstlisting}
 \end{nolinenumbers}
-\Q@or@ can be used in preconditions, it is not part of a grammar nor is in the globally defined set, it is just a notation like \Q@..@; it expands while metarules become rules, and thus we get a rule with the left and a rule with the right component.
+\Q@or@ can be used in preconditions, it is not part of a grammar nor is in the globally defined set, it is just a notation like \Q@..@; it expands while metarules become rules, and thus we get a rule with the left and a rule with the right component.\footnote{\scantokens{It is tempting to define \Q@Symbol ∈ {Symbol1 ,.., Symboln}@ with the premise \Q@Symbol = Symbol1 or..or Symbol = Symboln@.
+But \Q@=@ and \Q@≠@ are not opposites.
+If \Q@a@ and \Q@b@ are different texts and \Q@a ≝ b@, the proposed rule would derive \Q@a ∈ {b}@ from \Q@a = b@, while the existing rule derives \Q@a ∉ {b}@ from \Q@a ≠ b@.
+The repeated metavariable in the head rule for \Q@∈@ instead requires the same text.}}
 
 
 We can now add the predefined notations for \Q@≝@ and \Q@=@.
