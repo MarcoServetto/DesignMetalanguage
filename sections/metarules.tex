@@ -280,11 +280,11 @@ Signature: Symbol ≝ Symbol'
 Notation: Symbol ≝ Symbol //reflexivity
 
 Notation: Symbol ≝ Symbol' where: //symmetry
-- Symbol' = Symbol
+- Symbol' ≝ Symbol
 
 Notation: Symbol ≝ Symbol'' where: //transitivity
-- Symbol = Symbol'
-- Symbol' = Symbol''
+- Symbol ≝ Symbol'
+- Symbol' ≝ Symbol''
 \end{lstlisting}
 \end{nolinenumbers}
 As you can see, we have transitivity, symmetry and reflexivity; thus the user only need to add direct equalities and all the relevant consequences are added.
@@ -293,8 +293,9 @@ Crucially, this is a semi formal language, so comments may also be used to furth
 
 Note how we separate \Q@=@ and \Q@≝@.
 We do not think it is strictly needed, but it does help a lot with readability and intentional design:
-Any time we use \Q@≝@ we are in the act of adding to the 'dangerous and very pervasive' \Q@≝@ concept.
-Any time we use \Q@=@ we are just trying to read an existing equality.
+We add definitional equalities by using \Q@≝@ in conclusions.
+Symmetry and transitivity also use \Q@≝@ in their premises, so adding a \Q@=@ fact directly does not trigger either rule.
+The predefined notation lets us read a \Q@≝@ fact as a \Q@=@ fact, but not the other way around.
 
 Note how
 \Q@a ≠ b@ is syntactical, so we can have
