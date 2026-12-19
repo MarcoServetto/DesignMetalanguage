@@ -266,7 +266,10 @@ This one extends the second \Q@forall@ to lines like this:
 - Symbol1 ∈ Set' or Symbol1 ∈ Set''
 \end{lstlisting}
 \end{nolinenumbers}
-\Q@or@ can be used in preconditions, it is not part of a grammar nor is in the globally defined set, it is just a notation like \Q@..@; it expands while metarules become rules, and thus we get a rule with the left and a rule with the right component.
+\Q@or@ can be used in preconditions, it is not part of a grammar nor is in the globally defined set, it is just a notation like \Q@..@; it expands while metarules become rules, and thus we get a rule with the left and a rule with the right component.\footnote{It is tempting to define \texttt{Symbol \ensuremath{\in} \{Symbol1 ,.., Symboln\}} with the premise \texttt{Symbol = Symbol1 or..or Symbol = Symboln}.
+But \texttt{=} and \texttt{\ensuremath{\ne}} are not opposites.
+If \texttt{a} and \texttt{b} are different texts and \texttt{a \ensuremath{\defeq} b}, the proposed rule would derive \texttt{a \ensuremath{\in} \{b\}} from \texttt{a = b}, while the existing rule derives \texttt{a \ensuremath{\notin} \{b\}} from \texttt{a \ensuremath{\ne} b}.
+The repeated metavariable in the head rule for \texttt{\ensuremath{\in}} instead requires the same text.}
 
 
 We can now add the predefined notations for \Q@≝@ and \Q@=@.
