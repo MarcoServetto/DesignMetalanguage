@@ -177,9 +177,16 @@ Look to the definition of \Q@Symbol ≝ Set@
 we just made.
 It is supposed to add entries like
 \Q@lessThen(5) ≝ {0,1,2,3,4}@
-from user notations like
+from a user design like the following:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
+Characters: lessThen
+
+Signature: ℕ < ℕ'
+// Add exactly the facts of the usual strict order on natural numbers.
+
+Signature: ℕ ∈ lessThen(ℕ')
+
 Notation: ℕ ∈ lessThen(ℕ') where:
 - ℕ < ℕ'
 \end{lstlisting}
