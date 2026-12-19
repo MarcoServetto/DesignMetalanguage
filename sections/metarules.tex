@@ -20,7 +20,7 @@ Here we show the common grammar and notations.
 Every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, →
+Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, →, succ
 
 Characters: (, ), [, ], {, }, ;
 
@@ -98,6 +98,40 @@ This is needed to define clearly how \Q@_@ works, and enables a lot of 'metaprog
 We can use \Q@_@ to mean 'any \Q@Symbol@'.
 \Q@_@ is sugar for \Q@_Symbol@; we can write \Q@_Foo@ to mean 'any element of form \Q@Foo@'.
 The use of \Q@_@ greatly simplifies notations.
+
+Next we defines some operations on numbers. This is both part of the default design and a useful example to see this metalanguage in action 
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature: succ(ℤ,ℤ')
+// The inductively defined set contains the following texts, one for
+// each integer, with the second argument one greater than the first:
+// Integer: 0           1           -1          2           -2          ...
+// Text:    succ(0,1)   succ(1,2)   succ(-1,0)  succ(2,3)   succ(-2,-1) ...
+
+Signature: ℤ < ℤ'
+
+Notation: ℤ < ℤ' where:
+- succ(ℤ,ℤ')
+
+Notation: ℤ < ℤ'' where:
+- ℤ < ℤ'
+- succ(ℤ',ℤ'')
+
+Signature: ℤ > ℤ' 
+
+Notation: ℤ > ℤ' where:
+- ℤ' < ℤ
+
+Signature: ℤ >= ℤ'//insert unicode 
+
+Notation: ℤ >= ℤ'' where:
+- ℤ > ℤ'
+
+Notation: ℤ >= ℤ
+//same for <=
+
+\end{lstlisting}
+\end{nolinenumbers}
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -177,9 +211,13 @@ Look to the definition of \Q@Symbol ≝ Set@
 we just made.
 It is supposed to add entries like
 \Q@lessThen(5) ≝ {0,1,2,3,4}@
-from user notations like
+from a user design like the following:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
+Characters: lessThen
+
+Signature: ℕ ∈ lessThen(ℕ')
+
 Notation: ℕ ∈ lessThen(ℕ') where:
 - ℕ < ℕ'
 \end{lstlisting}
