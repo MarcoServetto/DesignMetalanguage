@@ -101,18 +101,19 @@ The use of \Q@_@ greatly simplifies notations.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Signature: succ(ℕ,ℕ')
-// Add the facts succ(0,1), succ(1,2), succ(2,3), ...
-// to the inductively defined set, with no premises.
+Signature: succ(ℤ,ℤ')
+// Add these texts to the inductively defined set, with no premises:
+// succ(0,1), succ(1,2), succ(-1,0), succ(2,3), succ(-2,-1), ...
+// The first argument follows the enumeration of ℤ above.
 
-Signature: ℕ < ℕ'
+Signature: ℤ < ℤ'
 
-Notation: ℕ < ℕ' where:
-- succ(ℕ,ℕ')
+Notation: ℤ < ℤ' where:
+- succ(ℤ,ℤ')
 
-Notation: ℕ < ℕ'' where:
-- ℕ < ℕ'
-- succ(ℕ',ℕ'')
+Notation: ℤ < ℤ'' where:
+- ℤ < ℤ'
+- succ(ℤ',ℤ'')
 \end{lstlisting}
 \end{nolinenumbers}
 
