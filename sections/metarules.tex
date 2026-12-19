@@ -209,9 +209,9 @@ Then for \Q@not(..)@.
 
 \Q@not(..)@ instead is quite dangerous, and if misused can make the whole metalanguage ill founded.
 
-\Q@not(_a → b)@
-reads as: there is no \Q@a@ such that \Q@a → b@ in the inductively defined set.
-This make sense only if the fact that such \Q@not@ holds is not required to produce elements of the form \Q@a → b@.
+\Q@not(_Symbol → Symbol')@
+reads as: for the given \Q@Symbol'@, there is no \Q@Symbol@ such that \Q@Symbol → Symbol'@ is in the inductively defined set.
+This makes sense only if the fact that such \Q@not@ holds is not required to produce elements of the form \Q@Symbol → Symbol'@.
 This is not something that can be checked syntactically and or locally.
 Look to the definition of \Q@Symbol ≝ Set@
 we just made.
