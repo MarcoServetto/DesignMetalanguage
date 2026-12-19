@@ -20,7 +20,7 @@ Here we show the common grammar and notations.
 Every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, →, succ
+Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ
 
 Characters: (, ), [, ], {, }, ;
 
@@ -122,13 +122,19 @@ Signature: ℤ > ℤ'
 Notation: ℤ > ℤ' where:
 - ℤ' < ℤ
 
-Signature: ℤ >= ℤ'//insert unicode 
+Signature: ℤ ≥ ℤ'
 
-Notation: ℤ >= ℤ'' where:
+Notation: ℤ ≥ ℤ' where:
 - ℤ > ℤ'
 
-Notation: ℤ >= ℤ
-//same for <=
+Notation: ℤ ≥ ℤ
+
+Signature: ℤ ≤ ℤ'
+
+Notation: ℤ ≤ ℤ' where:
+- ℤ < ℤ'
+
+Notation: ℤ ≤ ℤ
 
 \end{lstlisting}
 \end{nolinenumbers}
