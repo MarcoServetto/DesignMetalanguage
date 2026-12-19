@@ -279,7 +279,7 @@ Signature: Symbol ≝ Symbol'
 
 Notation: Symbol ≝ Symbol //reflexivity
 
-Notation: Symbol ≝ Symbol' where: //commutativity
+Notation: Symbol ≝ Symbol' where: //symmetry
 - Symbol' = Symbol
 
 Notation: Symbol ≝ Symbol'' where: //transitivity
@@ -287,7 +287,7 @@ Notation: Symbol ≝ Symbol'' where: //transitivity
 - Symbol' = Symbol''
 \end{lstlisting}
 \end{nolinenumbers}
-As you can see, we have transitivity, commutativity and reflexivity; thus the user only need to add direct equalities and all the relevant consequences are added.
+As you can see, we have transitivity, symmetry and reflexivity; thus the user only need to add direct equalities and all the relevant consequences are added.
 Also now how we can use conventional comments.
 Crucially, this is a semi formal language, so comments may also be used to further clarify meaning in plain English; they are not 'just ignored'.
 
@@ -563,7 +563,7 @@ In this very syntactical model we are proposing
 We are adding elements of this syntactical form; where
 \Q@[,←,],≝@ are actual characters.
 There are predefined notations making \Q@_ ≝ _@
-reflexive, transitive and commutative.
+reflexive, transitive and symmetric.
 \Q@𝛌xs.e.[x←v] ≝ 𝛌 xs.e[x←v].@
 as written is not of shape \Q@e[x←v] ≝ e'@.
 The right hand side physically contains a \Q@[@ and there is no \Q@[@ in an \Q@e@.
