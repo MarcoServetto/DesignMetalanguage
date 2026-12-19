@@ -20,7 +20,7 @@ Here we show the common grammar and notations.
 Every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, →
+Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, →, succ
 
 Characters: (, ), [, ], {, }, ;
 
@@ -98,6 +98,23 @@ This is needed to define clearly how \Q@_@ works, and enables a lot of 'metaprog
 We can use \Q@_@ to mean 'any \Q@Symbol@'.
 \Q@_@ is sugar for \Q@_Symbol@; we can write \Q@_Foo@ to mean 'any element of form \Q@Foo@'.
 The use of \Q@_@ greatly simplifies notations.
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature: succ(ℕ,ℕ')
+// Add the facts succ(0,1), succ(1,2), succ(2,3), ...
+// to the inductively defined set, with no premises.
+
+Signature: ℕ < ℕ'
+
+Notation: ℕ < ℕ' where:
+- succ(ℕ,ℕ')
+
+Notation: ℕ < ℕ'' where:
+- ℕ < ℕ'
+- succ(ℕ',ℕ'')
+\end{lstlisting}
+\end{nolinenumbers}
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -181,9 +198,6 @@ from a user design like the following:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Characters: lessThen
-
-Signature: ℕ < ℕ'
-// Add exactly the facts of the usual strict order on natural numbers.
 
 Signature: ℕ ∈ lessThen(ℕ')
 
