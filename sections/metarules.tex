@@ -222,9 +222,9 @@ If it is not added, neither (A) nor (B) adds a transition out of \Q@running(remo
 (C) should add \Q@running(remote) → queued(remote)@; but if that is added, then \Q@stuck(running(remote))@ does not hold.
 
 What would a design document containing this mean?
-It means nothing: there is no consistent set of derivable texts for this example.
-Here we can check the contradiction directly.
-In general, no mechanical check can always decide whether such a contradiction occurs: an extra premise on rule (C) could make it depend on whether an arbitrary program halts.
+It means nothing: this is not a well formed design document.
+We chose a small example that can be checked mechanically.
+In general, checking for this kind of contradiction can depend on undecidable derivability questions.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
