@@ -209,9 +209,25 @@ Then for \Q@not(..)@.
 
 \Q@not(..)@ instead is quite dangerous, and if misused can make the whole metalanguage ill founded.
 
-\Q@not(0 < _ℤ and _ℤ < 1)@
-says that no integer lies strictly between \Q@0@ and \Q@1@.
-Both occurrences of \Q@_ℤ@ stand for the same integer.
+\Q@not(_ℕ < 0)@ holds because no natural number is less than \Q@0@.
+\Q@not(_ℤ < 0)@ does not hold: \Q@-1@ is a witness.
+
+Each wildcard occurrence is independent, even when two occurrences have the same spelling.
+In \Q@not(0 < _ℤ and _ℤ < 1)@, the first \Q@_ℤ@ can be \Q@3@ and the second \Q@-5@. Both comparisons hold, so the negation does not.
+The \Q@and@ here is informal. For a nontrivial condition, it is clearer to define a separate notation:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: cond1
+
+Signature: cond1(ℤ)
+
+Notation: cond1(ℤ) where:
+- 0 < ℤ
+- ℤ < 1
+\end{lstlisting}
+\end{nolinenumbers}
+Now \Q@not(cond1(_ℤ))@ holds: no single integer satisfies both premises.
+Unlike repeated wildcards, repeated occurrences of the metavariable \Q@ℤ@ in the notation stand for the same text.
 This kind of check can become circular if its result is needed to derive one of the texts it checks for.
 This is not something that can be checked syntactically and or locally.
 Look to the definition of \Q@Symbol ≝ Set@
