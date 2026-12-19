@@ -209,9 +209,10 @@ Then for \Q@not(..)@.
 
 \Q@not(..)@ instead is quite dangerous, and if misused can make the whole metalanguage ill founded.
 
-\Q@not(_Symbol → Symbol')@
-reads as: for the given \Q@Symbol'@, there is no \Q@Symbol@ such that \Q@Symbol → Symbol'@ is in the inductively defined set.
-This makes sense only if the fact that such \Q@not@ holds is not required to produce elements of the form \Q@Symbol → Symbol'@.
+\Q@not(0 < _ℤ and _ℤ < 1)@
+says that no integer lies strictly between \Q@0@ and \Q@1@.
+Both occurrences of \Q@_ℤ@ stand for the same integer.
+This kind of check can become circular if its result is needed to derive one of the texts it checks for.
 This is not something that can be checked syntactically and or locally.
 Look to the definition of \Q@Symbol ≝ Set@
 we just made.
