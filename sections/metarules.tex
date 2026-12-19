@@ -221,8 +221,10 @@ Is \Q@running(remote) → queued(remote)@ added to the set by (C) or not?
 If it is not added, neither (A) nor (B) adds a transition out of \Q@running(remote)@, thus \Q@stuck(running(remote))@ holds, thus
 (C) should add \Q@running(remote) → queued(remote)@; but if that is added, then \Q@stuck(running(remote))@ does not hold.
 
-What would a design metalanguage containing this means?
-It means nothing, it is not a well formed design document, and there is no mechanical way to check it.
+What would a design document containing this mean?
+It means nothing: this is not a well formed design document.
+We chose a small example that can be checked mechanically.
+In general, checking for this kind of contradiction can depend on undecidable derivability questions.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
