@@ -99,6 +99,7 @@ We can use \Q@_@ to mean 'any \Q@Symbol@'.
 \Q@_@ is sugar for \Q@_Symbol@; we can write \Q@_Foo@ to mean 'any element of form \Q@Foo@'.
 The use of \Q@_@ greatly simplifies notations.
 
+Next we defines some operations on numbers. This is both part of the default design and a useful example to see this metalanguage in action 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Signature: succ(ℤ,ℤ')
@@ -115,6 +116,20 @@ Notation: ℤ < ℤ' where:
 Notation: ℤ < ℤ'' where:
 - ℤ < ℤ'
 - succ(ℤ',ℤ'')
+
+Signature: ℤ > ℤ' 
+
+Notation: ℤ > ℤ' where:
+- ℤ' < ℤ
+
+Signature: ℤ >= ℤ'//insert unicode 
+
+Notation: ℤ >= ℤ'' where:
+- ℤ > ℤ'
+
+Notation: ℤ >= ℤ
+//same for <=
+
 \end{lstlisting}
 \end{nolinenumbers}
 
