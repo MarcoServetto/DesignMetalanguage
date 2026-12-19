@@ -215,11 +215,11 @@ Notation: stuck(running(Source)) where:
 
 \Q@running(local) → done(local)@ is present in the set via (B).
 Thus
-\Q@running(local) → queued(local)@ is not added to the set by (C); \Q@stuck(running(Source))@ clearly does not hold.
+\Q@running(local) → queued(local)@ is not added to the set by (C); \Q@stuck(running(local))@ clearly does not hold.
 
 Is \Q@running(remote) → queued(remote)@ added to the set by (C) or not?
-If it is not added, we have no other rule to add anything about \Q@running(remote)@, thus \Q@stuck(running(Source))@ holds, thus
-(C) should add \Q@running(remote) → queued(remote)@; but if that is added, then \Q@stuck(running(Source))@ does not hold.
+If it is not added, neither (A) nor (B) adds a transition out of \Q@running(remote)@, thus \Q@stuck(running(remote))@ holds, thus
+(C) should add \Q@running(remote) → queued(remote)@; but if that is added, then \Q@stuck(running(remote))@ does not hold.
 
 What would a design metalanguage containing this means?
 It means nothing, it is not a well formed design document, and there is no mechanical way to check it.
