@@ -186,11 +186,17 @@ Lines of form \Q@Symbol ≠ Symbol'@ are side conditions and are a purely syntac
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
+
+Signature: Symbol ∈ ∉ Symbol', Set
+
+Notation: Symbol ∈ ∉ Symbol', Set
+ - Symbol ∈ Symbol'
+ - Symbol ∉ Set
 Notation: Symbol ≝ {Symbol1 ,.., Symboln} where:
 - Symbol1 ∈ Symbol
 - ..
 - Symboln ∈ Symbol
-- not(_Symbol' ∈ Symbol and _Symbol' ∉ {Symbol1 ,.., Symboln})
+- not(_Symbol ∈ ∉ Symbol, {Symbol1 ,.., Symboln})
 \end{lstlisting}
 \end{nolinenumbers}
 Here we do two very interesting things:
