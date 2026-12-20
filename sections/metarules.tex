@@ -20,7 +20,7 @@ Here we show the common grammar and notations.
 Every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, −
+Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -
 
 Characters: (, ), [, ], {, }, ;
 
@@ -414,15 +414,14 @@ Starting from the case where the second operand is zero, we can thus derive the 
 We can then define subtraction in terms of addition.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Signature: ℤ1 − ℤ2 ≝ ℤ3
+Signature: ℤ1 - ℤ2 ≝ ℤ3
 
-Notation: ℤ1 − ℤ2 ≝ ℤ3 where:
+Notation: ℤ1 - ℤ2 ≝ ℤ3 where:
 - ℤ3 + ℤ2 = ℤ1
 \end{lstlisting}
 \end{nolinenumbers}
-We use the Unicode minus sign \Q@−@ (U+2212) for subtraction, not the ASCII \Q@-@ used in negative numerals.
-With eager tokenization, \Q@1-2@ would be the two numerals \Q@1@ and \Q@-2@.
-Thus \Q@1−-2@ is a subtraction with a negative second operand.
+As with \Q@5 6@ and \Q@56@, spaces matter for tokenization.
+\Q@1-2@ is the two numerals \Q@1@ and \Q@-2@, while \Q@1 - 2@ is a subtraction.
 
 % TODO default notations for */
 
