@@ -20,7 +20,7 @@ Here we show the common grammar and notations.
 Every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ
+Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, setValued
 
 Characters: (, ), [, ], {, }, ;
 
@@ -193,13 +193,21 @@ Notation: Symbol ∈ ∉ Symbol', Set where:
 - Symbol ∈ Symbol'
 - Symbol ∉ Set
 
+Signature: setValued(Symbol)
+
+Signature: Symbol ≝ {Symbol1 ,.., Symboln}
+
 Notation: Symbol ≝ {Symbol1 ,.., Symboln} where:
+- setValued(Symbol)
 - Symbol1 ∈ Symbol
 - ..
 - Symboln ∈ Symbol
 - not(_Symbol ∈ ∉ Symbol, {Symbol1 ,.., Symboln})
 \end{lstlisting}
 \end{nolinenumbers}
+The premise \Q@setValued(Symbol)@ opts a text into collection.
+Without it, a text with no members, such as \Q@4@, would be equated with \Q@{}@.
+
 Here we do two very interesting things:
 -We add to the inductively defined set something with the character \Q@≝@.
 -We use the form \Q@not(..)@
@@ -248,12 +256,18 @@ from a user design like the following:
 \begin{lstlisting}[style=designnotation]
 Characters: lessThen
 
+Signature: setValued(lessThen(ℕ))
+
+Notation: setValued(lessThen(ℕ))
+
 Signature: ℕ ∈ lessThen(ℕ')
 
 Notation: ℕ ∈ lessThen(ℕ') where:
 - ℕ < ℕ'
 \end{lstlisting}
 \end{nolinenumbers}
+The opt-in also lets us derive \Q@lessThen(0) ≝ {}@.
+
 This case is good, and im many situations defining a set by definin the containement predicate is great, and we could not do this implcit collection step without the \Q@not(..)@.
 
 However, \Q@not(..)@ side conditions can cause a whole design to become ill founded.
@@ -563,6 +577,10 @@ vs ::= v1 .. vn
 
 Well formedness:
 in v: v is 𝛌 xs.e. with xs disjoint
+
+Signature: setValued(fv(e))
+
+Notation: setValued(fv(e))
 
 Signature: x ∈ fv(e)
 
