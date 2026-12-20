@@ -20,7 +20,7 @@ Here we show the common grammar and notations.
 Every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @
+Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +
 
 Characters: (, ), [, ], {, }, ;
 
@@ -390,8 +390,28 @@ Note how
 \Q@a ≠ b@ and \Q@a=b@ both hold.
 \Q@not(a=b)@ and \Q@a=b@ should never both hold.
 
-% As an exercise, since we do have ℕ and ℤ for numbers, lets add the default notations for +-*/
-% TODO
+Now we can define integer addition using the successor relation introduced earlier.
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature: ℤ1 + ℤ2 ≝ ℤ3
+
+Notation: ℤ + 0 ≝ ℤ
+
+Notation: ℤ1 + ℤ4 ≝ ℤ5 where:
+- ℤ1 + ℤ2 = ℤ3
+- succ(ℤ2,ℤ4)
+- succ(ℤ3,ℤ5)
+
+Notation: ℤ1 + ℤ4 ≝ ℤ5 where:
+- ℤ1 + ℤ2 = ℤ3
+- succ(ℤ4,ℤ2)
+- succ(ℤ5,ℤ3)
+\end{lstlisting}
+\end{nolinenumbers}
+The two recursive rules move the second operand and the result together, one step up or one step down.
+Starting from the case where the second operand is zero, we can thus derive the sum for any two integers.
+
+% TODO default notations for -*/
 
 
 HERE
