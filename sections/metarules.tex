@@ -20,7 +20,7 @@ Here we show the common grammar and notations.
 Every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ
+Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @
 
 Characters: (, ), [, ], {, }, ;
 
@@ -193,13 +193,19 @@ Notation: Symbol ∈ ∉ Symbol', Set where:
 - Symbol ∈ Symbol'
 - Symbol ∉ Set
 
-Notation: Symbol ≝ {Symbol1 ,.., Symboln} where:
+Signature: @Symbol ≝ Set
+
+Notation: @Symbol ≝ {Symbol1 ,.., Symboln} where:
 - Symbol1 ∈ Symbol
 - ..
 - Symboln ∈ Symbol
 - not(_Symbol ∈ ∉ Symbol, {Symbol1 ,.., Symboln})
 \end{lstlisting}
 \end{nolinenumbers}
+\Q|@Symbol| collects the members of \Q@Symbol@.
+The premises still look for membership in \Q@Symbol@, but the conclusion equates \Q|@Symbol| with the braced set, not \Q@Symbol@ itself.
+Thus \Q|@3 ≝ {}| and \Q|@4 ≝ {}| do not imply \Q@3 ≝ 4@.
+
 Here we do two very interesting things:
 -We add to the inductively defined set something with the character \Q@≝@.
 -We use the form \Q@not(..)@
@@ -239,9 +245,9 @@ Notation: cond1(ℤ) where:
 Now \Q@not(cond1(_ℤ))@ holds: no single integer satisfies both premises.
 This \emph{technique} is basically wildcard capture. By defining the notation with a named metavariable, we can use the same concept multiple times, even it if originated as a wildcard.
 
-Not is used in the definition of \Q@Symbol ≝ Set@ we just made.
+Not is used in the definition of \Q|@Symbol ≝ Set| we just made.
 It automatically adds entries like this one
-\Q@lessThen(5) ≝ {0,1,2,3,4}@
+\Q|@lessThen(6) ≝ {0,1,2,3,4,5}|
 in the global set//right term?
 from a user design like the following:
 \begin{nolinenumbers}
@@ -254,6 +260,8 @@ Notation: ℕ ∈ lessThen(ℕ') where:
 - ℕ < ℕ'
 \end{lstlisting}
 \end{nolinenumbers}
+The same rule gives \Q|@lessThen(0) ≝ {}|.
+
 This case is good, and im many situations defining a set by definin the containement predicate is great, and we could not do this implcit collection step without the \Q@not(..)@.
 
 However, \Q@not(..)@ side conditions can cause a whole design to become ill founded.
@@ -590,7 +598,7 @@ Notation: v(vs e es) → v(vs e' es) where:
 Signature: e[x←v] ≝ e'
 
 Notation: x[x←v] ≝ v where:
-- fv(v) = {}
+- @fv(v) = {}
 
 Notation: x[x'←v] ≝ x where:
 - x ≠ x'
