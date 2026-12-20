@@ -20,7 +20,7 @@ Here we show the common grammar and notations.
 Every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, setValued
+Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @
 
 Characters: (, ), [, ], {, }, ;
 
@@ -193,20 +193,18 @@ Notation: Symbol ∈ ∉ Symbol', Set where:
 - Symbol ∈ Symbol'
 - Symbol ∉ Set
 
-Signature: setValued(Symbol)
+Signature: @Symbol ≝ {Symbol1 ,.., Symboln}
 
-Signature: Symbol ≝ {Symbol1 ,.., Symboln}
-
-Notation: Symbol ≝ {Symbol1 ,.., Symboln} where:
-- setValued(Symbol)
+Notation: @Symbol ≝ {Symbol1 ,.., Symboln} where:
 - Symbol1 ∈ Symbol
 - ..
 - Symboln ∈ Symbol
 - not(_Symbol ∈ ∉ Symbol, {Symbol1 ,.., Symboln})
 \end{lstlisting}
 \end{nolinenumbers}
-The premise \Q@setValued(Symbol)@ opts a text into collection.
-Without it, a text with no members, such as \Q@4@, would be equated with \Q@{}@.
+\Q|@Symbol| collects the members of \Q@Symbol@.
+The premises still look for membership in \Q@Symbol@, but the conclusion equates \Q|@Symbol| with the braced set, not \Q@Symbol@ itself.
+Thus \Q|@3 ≝ {}| and \Q|@4 ≝ {}| do not imply \Q@3 ≝ 4@.
 
 Here we do two very interesting things:
 -We add to the inductively defined set something with the character \Q@≝@.
@@ -247,18 +245,14 @@ Notation: cond1(ℤ) where:
 Now \Q@not(cond1(_ℤ))@ holds: no single integer satisfies both premises.
 This \emph{technique} is basically wildcard capture. By defining the notation with a named metavariable, we can use the same concept multiple times, even it if originated as a wildcard.
 
-Not is used in the definition of \Q@Symbol ≝ Set@ we just made.
+Not is used in the definition of \Q|@Symbol ≝ Set| we just made.
 It automatically adds entries like this one
-\Q@lessThen(5) ≝ {0,1,2,3,4}@
+\Q|@lessThen(6) ≝ {0,1,2,3,4,5}|
 in the global set//right term?
 from a user design like the following:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Characters: lessThen
-
-Signature: setValued(lessThen(ℕ))
-
-Notation: setValued(lessThen(ℕ))
 
 Signature: ℕ ∈ lessThen(ℕ')
 
@@ -266,7 +260,7 @@ Notation: ℕ ∈ lessThen(ℕ') where:
 - ℕ < ℕ'
 \end{lstlisting}
 \end{nolinenumbers}
-The opt-in also lets us derive \Q@lessThen(0) ≝ {}@.
+The same rule gives \Q|@lessThen(0) ≝ {}|.
 
 This case is good, and im many situations defining a set by definin the containement predicate is great, and we could not do this implcit collection step without the \Q@not(..)@.
 
@@ -578,10 +572,6 @@ vs ::= v1 .. vn
 Well formedness:
 in v: v is 𝛌 xs.e. with xs disjoint
 
-Signature: setValued(fv(e))
-
-Notation: setValued(fv(e))
-
 Signature: x ∈ fv(e)
 
 Notation: x ∈ fv(x)
@@ -608,7 +598,7 @@ Notation: v(vs e es) → v(vs e' es) where:
 Signature: e[x←v] ≝ e'
 
 Notation: x[x←v] ≝ v where:
-- fv(v) = {}
+- @fv(v) = {}
 
 Notation: x[x'←v] ≝ x where:
 - x ≠ x'
