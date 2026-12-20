@@ -245,11 +245,10 @@ Notation: cond1(ℤ) where:
 Now \Q@not(cond1(_ℤ))@ holds: no single integer satisfies both premises.
 This \emph{technique} is basically wildcard capture. By defining the notation with a named metavariable, we can use the same concept multiple times, even it if originated as a wildcard.
 
-Not is used in the definition of \Q|@Symbol ≝ Set| we just made.
-It automatically adds entries like this one
+\Q@not(..)@ is used in the definition of \Q|@Symbol ≝ Set| we just made.
+The text
 \Q|@lessThen(6) ≝ {0,1,2,3,4,5}|
-in the global set//right term?
-from a user design like the following:
+belongs to the inductively defined set for the following user design:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Characters: lessThen
