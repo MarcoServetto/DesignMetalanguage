@@ -216,8 +216,8 @@ Then for \Q@not(..)@.
 \Q@not(_ℤ < 0)@ does not hold: \Q@-1@ is a witness.
 
 Each wildcard occurrence is independent.
-In \Q@not(0 < _ℤ and _ℤ < 1)@, the first \Q@_ℤ@ can be \Q@3@ and the second \Q@-5@. Both comparisons hold, so the negation does not.
-The \Q@and@ here is informal. For a nontrivial condition, it is clearer to define a separate notation:
+In \Q@not(_ℤ<_ℤ)@, the first \Q@_ℤ@ can be \Q@3@ and the second \Q@5@, so the negation does not hold.
+For a nontrivial condition, it is clearer to define a separate notation:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Characters: cond1
@@ -230,13 +230,12 @@ Notation: cond1(ℤ) where:
 \end{lstlisting}
 \end{nolinenumbers}
 Now \Q@not(cond1(_ℤ))@ holds: no single integer satisfies both premises.
-Unlike repeated wildcards, repeated occurrences of the metavariable \Q@ℤ@ in the notation stand for the same text.
-This kind of check can become circular if its result is needed to derive one of the texts it checks for.
-This is not something that can be checked syntactically and or locally.
-Look to the definition of \Q@Symbol ≝ Set@
-we just made.
-It is supposed to add entries like
+This \emph{technique} is basically wildcard capture. By defining the notation with a named metavariable, we can use the same concept multiple times, even it if originated as a wildcard.
+
+Not is used in the definition of \Q@Symbol ≝ Set@ we just made.
+It automatically adds entries like this one
 \Q@lessThen(5) ≝ {0,1,2,3,4}@
+in the global set//right term?
 from a user design like the following:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -248,7 +247,10 @@ Notation: ℕ ∈ lessThen(ℕ') where:
 - ℕ < ℕ'
 \end{lstlisting}
 \end{nolinenumbers}
-All good in this case, but consider instead the next example
+This case is good, and im many situations defining a set by definin the containement predicate is great, and we could not do this implcit collection step without the \Q@not(..)@.
+
+However, \Q@not(..)@ side conditions can cause a whole design to become ill founded.
+Consider instead the next example
 
 \textbf{User design example (not part of the common preface).}
 \begin{nolinenumbers}
