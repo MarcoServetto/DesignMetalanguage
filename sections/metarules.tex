@@ -184,16 +184,7 @@ Notation: Symbol ∉ { Symbol1 ,.., Symboln } where:
 Here we define \Q@∉@, by using \Q@..@ to expand into the right number of side conditions.
 Lines of form \Q@Symbol ≠ Symbol'@ are side conditions and are a purely syntactical check.
 
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-Notation: Symbol ≝ {Symbol1 ,.., Symboln} where:
-- Symbol1 ∈ Symbol
-- ..
-- Symboln ∈ Symbol
-- not(_Symbol' ∈ Symbol and _Symbol' ∉ {Symbol1 ,.., Symboln})
-\end{lstlisting}
-\end{nolinenumbers}
-Here we do two very interesting things:
+In the set-collection example below, we do two very interesting things:
 -We add to the inductively defined set something with the character \Q@≝@.
 -We use the form \Q@not(..)@
 
@@ -232,22 +223,37 @@ Notation: cond1(ℤ) where:
 Now \Q@not(cond1(_ℤ))@ holds: no single integer satisfies both premises.
 This \emph{technique} is basically wildcard capture. By defining the notation with a named metavariable, we can use the same concept multiple times, even it if originated as a wildcard.
 
-Not is used in the definition of \Q@Symbol ≝ Set@ we just made.
-It automatically adds entries like this one
-\Q@lessThen(5) ≝ {0,1,2,3,4}@
-in the global set//right term?
-from a user design like the following:
+We can use the same technique to collect the members of \Q@lessThen(ℕ)@.
+The following is a user design, not part of the common preface:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: lessThen
+Characters: lessThen, missingMember
 
 Signature: ℕ ∈ lessThen(ℕ')
 
 Notation: ℕ ∈ lessThen(ℕ') where:
 - ℕ < ℕ'
+
+Signature: missingMember(lessThen(ℕ), Set)
+
+Notation: missingMember(lessThen(ℕ), Set) where:
+- Symbol ∈ lessThen(ℕ)
+- Symbol ∉ Set
+
+Signature: lessThen(ℕ) ≝ Set
+
+Notation: lessThen(ℕ) ≝ {Symbol1 ,.., Symboln} where:
+- Symbol1 ∈ lessThen(ℕ)
+- ..
+- Symboln ∈ lessThen(ℕ)
+- not(missingMember(lessThen(ℕ), {Symbol1 ,.., Symboln}))
 \end{lstlisting}
 \end{nolinenumbers}
-This case is good, and im many situations defining a set by definin the containement predicate is great, and we could not do this implcit collection step without the \Q@not(..)@.
+The positive premises check that every listed text is a member.
+The negated check rules out a member missing from the list: both premises of \Q@missingMember@ test the same \Q@Symbol@.
+This gives \Q@lessThen(5) ≝ {0,1,2,3,4}@ and \Q@lessThen(0) ≝ {}@.
+The collection rule applies only to \Q@lessThen(ℕ)@, so it does not equate a bare number with \Q@{}@.
+In many situations it is useful to define a set by its membership predicate and then collect its members using \Q@not(..)@.
 
 However, \Q@not(..)@ side conditions can cause a whole design to become ill founded.
 Consider instead the next example
@@ -583,7 +589,7 @@ Notation: v(vs e es) → v(vs e' es) where:
 Signature: e[x←v] ≝ e'
 
 Notation: x[x←v] ≝ v where:
-- fv(v) = {}
+- not(_x ∈ fv(v))
 
 Notation: x[x'←v] ≝ x where:
 - x ≠ x'
