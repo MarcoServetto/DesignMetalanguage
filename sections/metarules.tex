@@ -209,14 +209,33 @@ Then for \Q@not(..)@.
 
 \Q@not(..)@ instead is quite dangerous, and if misused can make the whole metalanguage ill founded.
 
-\Q@not(_a → b)@
-reads as: there is no \Q@a@ such that \Q@a → b@ in the inductively defined set.
-This make sense only if the fact that such \Q@not@ holds is not required to produce elements of the form \Q@a → b@.
-This is not something that can be checked syntactically and or locally.
-Look to the definition of \Q@Symbol ≝ Set@
-we just made.
-It is supposed to add entries like
+\Q@not(_ℕ < 0)@ reads as: there is no \Q@ℕ@ such that \Q@_ℕ < 0@ is in the inductively defined set.
+
+\Q@not(_ℕ < 0)@ holds because no natural number is less than \Q@0@.
+
+\Q@not(_ℤ < 0)@ does not hold: \Q@-1@ is a witness.
+
+Each wildcard occurrence is independent.
+In \Q@not(_ℤ<_ℤ)@, the first \Q@_ℤ@ can be \Q@3@ and the second \Q@5@, so the negation does not hold.
+For a nontrivial condition, it is clearer to define a separate notation:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: cond1
+
+Signature: cond1(ℤ)
+
+Notation: cond1(ℤ) where:
+- 0 < ℤ
+- ℤ < 1
+\end{lstlisting}
+\end{nolinenumbers}
+Now \Q@not(cond1(_ℤ))@ holds: no single integer satisfies both premises.
+This \emph{technique} is basically wildcard capture. By defining the notation with a named metavariable, we can use the same concept multiple times, even it if originated as a wildcard.
+
+Not is used in the definition of \Q@Symbol ≝ Set@ we just made.
+It automatically adds entries like this one
 \Q@lessThen(5) ≝ {0,1,2,3,4}@
+in the global set//right term?
 from a user design like the following:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -228,7 +247,10 @@ Notation: ℕ ∈ lessThen(ℕ') where:
 - ℕ < ℕ'
 \end{lstlisting}
 \end{nolinenumbers}
-All good in this case, but consider instead the next example
+This case is good, and im many situations defining a set by definin the containement predicate is great, and we could not do this implcit collection step without the \Q@not(..)@.
+
+However, \Q@not(..)@ side conditions can cause a whole design to become ill founded.
+Consider instead the next example
 
 \textbf{User design example (not part of the common preface).}
 \begin{nolinenumbers}
