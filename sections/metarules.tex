@@ -209,10 +209,13 @@ Then for \Q@not(..)@.
 
 \Q@not(..)@ instead is quite dangerous, and if misused can make the whole metalanguage ill founded.
 
+\Q@not(_ℕ < 0)@ reads as: there is no \Q@ℕ@ such that \Q@_ℕ < 0@ is in the inductively defined set.
+
 \Q@not(_ℕ < 0)@ holds because no natural number is less than \Q@0@.
+
 \Q@not(_ℤ < 0)@ does not hold: \Q@-1@ is a witness.
 
-Each wildcard occurrence is independent, even when two occurrences have the same spelling.
+Each wildcard occurrence is independent.
 In \Q@not(0 < _ℤ and _ℤ < 1)@, the first \Q@_ℤ@ can be \Q@3@ and the second \Q@-5@. Both comparisons hold, so the negation does not.
 The \Q@and@ here is informal. For a nontrivial condition, it is clearer to define a separate notation:
 \begin{nolinenumbers}
