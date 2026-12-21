@@ -650,199 +650,41 @@ By symmetry and transitivity of \Q@≝@, the two representations are then also d
 We considered if ADTs were better then grammars as a starting point for our design metalanguage; 
 the thing that made grammar wins was the very natural way we could convert them back and forth with \Q@typed(_)@.
 To model Operative system and file system interactions, unicode is a must.
-With our set up, file contents, file names, shell commands, program arguments etc etc can be \Q@TypedText@ and then, in an instant, parsed as a clear grammar that we can use to formalize transformations over them before simply \Q@typed(..)@ them again into an OS/FS compatible format; allowing bidirection communication between the real world (of OS/FS interactions) and our formalized sub systems.
+With our set up, file contents, file names, shell commands, program arguments etc etc can be \Q@TypedStr@ and then, in an instant, parsed as a clear grammar that we can use to formalize transformations over them before simply \Q@typed(..)@ them again into an OS/FS compatible format; allowing bidirection communication between the real world (of OS/FS interactions) and our formalized sub systems.
 
 
-HERE
-
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-Signature: typed(Str) ≝ TypedStr //the characters of the string Str
-
-Signature: typed(ℕ) ≝ TypedNat //the digits of ℕ in base ten
-
-Signature: typed(ℤ) ≝ TypedInt //the digits of ℤ in base ten, after "-" when ℤ is negative
-
-Text:
-The common grammar has no method that goes back: from a TypedStr to a Str, from a TypedNat to an ℕ, or from a TypedInt to a ℤ.
-A design that needs such a method defines the method with a Notation, as the Notation below.
-
-Notation: TypedNat.n ≝ ℕ where:
-- typed(ℕ) ≡ TypedNat
-
-Notation: Str.ℕ ≝ ℕ where:
-- typed(ℕ) ≡ Str
-
-
-Text:
-The Story below holds.
-
-Story:
-A fact typed(ℕ) ≡ "12"
-B fact ℕ ≡ _Symbol
-C fact not(ℕ ≡ _Digit _Digit) //the number twelve is not two Digits; typed(ℕ) is two Digits
-D fact "12".n ≡ ℕ
-E fact not("012".n ≡ _ℕ) //012 is no TypedNat, so "012".n is undefined
-F fact "012".n ≡ _ //every Symbol is equal to itself, so this line says nothing about "012".n
-G fact typed(ℤ) ≡ "-12"
-H fact not(ℤ ≡ _ℕ)
-I fact ℕ ≡ _ℤ
-J fact typed(Str) ≡ "a(b"
-K fact Str ≡ _Symbol
-L fact not(typed(Str) ≡ _Symbols)
-M fact typed(#200) ≡ "200"
-N fact #200 ≡ _ℕ
-O fact not("200" ≡ _ℕ) //"200" is three Digits
-P fact #-200 ≡ _ℤ
-Q fact not(#-200 ≡ _ℕ)
-R fact "12".n ≡ #12
-S fact #"foo bar" ≡ _Str
-T fact typed(#"foo bar") ≡ "foo bar"
-
-Text:
-The Signature and the Notations below give typed(..) to every Symbols, by following the GrammarLine of Symbol and the GrammarLine of Symbols.
-The typed(..) of a value of a Nonterminal that no GrammarLine defines is given by the design that has that Nonterminal, as the common grammar gives typed(Str), typed(ℕ) and typed(ℤ).
-
-Signature: typed(Symbols) ≝ TypedStr
-
-Notation: typed(TypedStr) ≝ TypedStr
-
-Notation: typed((Symbols)) ≝ ( typed(Symbols) )
-
-Notation: typed([Symbols]) ≝ [ typed(Symbols) ]
-
-Notation: typed({Symbols}) ≝ { typed(Symbols) }
-
-Notation: typed(Symbol'') ≝ typed(Symbol) typed(Symbol') where:
-- Symbol'' = Symbol Symbol'
-
-Notation: typed(Symbols') ≝ typed(Symbol) , typed(Symbols) where:
-- Symbols' = Symbol , Symbols
-
-Notation: typed(Symbols') ≝ typed(Symbol) ; typed(Symbols) where:
-- Symbols' = Symbol ; Symbols
-
-Text:
-The Story below holds.
-
-Story:
-A fact typed(f(#12,#"a(b")) ≡ "f(12,a(b)"
-B fact f(#12,#"a(b") ≡ _Symbol
-C fact not(typed(f(#12,#"a(b")) ≡ _Symbols) //the open bracket of the string is a character of the TypedStr
-D fact typed("(()") ≡ "(()"
-E fact typed({#1;[#-2]}) ≡ "{1;[-2]}"
-F fact not(typed(f(Error)) ≡ _TypedStr) //no design here gives typed(Error), so typed(f(Error)) is undefined
-
-Text:
-The Grammar section and the Notation below are an example of the way back, from a TypedStr to a form.
-
-Grammar:
-Point ::= p( ℕ , ℤ )
-
-Notation: TypedStr.point ≝ Point where:
-- typed(Point) ≡ TypedStr
-
-Text:
-The Story below holds.
-
-Story:
-A fact typed(p(#12,#-3)) ≡ "p(12,-3)"
-B fact "p(12,-3)".point ≡ p(#12,#-3)
-C fact not("p(12,-3)" ≡ _Point) //eight characters, and no number
-D fact not("p(12,x)".point ≡ _Point) //no Point has the typed(..) "p(12,x)", so "p(12,x)".point is undefined
-E fact not("p(012,-3)".point ≡ _Point) //012 is no TypedNat
-
-
-Text:
-The Story below holds.
-
-Story:
-A fact b ∈ {a,b,c}
-B fact a ∈ {a}
-C fact not(a ∈ {})
-D fact not(d ∈ {a,b,c})
-E fact m(1,2) ∈ {m(1,2),x} //m(1,2) is one Symbol
-F fact not(1 ∈ {m(1,2),x})
-G fact a b ∈ {a b,c} //a space is a character of the Symbol
-H fact {a} ⊆ {a,b}
-I fact not({a,b} ⊆ {a})
-J fact {} ⊆ {a}
-K fact {a,b} ≡ {b,a}
-L fact {a,a,b} ≡ {a,b}
-M fact not({a,b} ≡ {a})
-N fact {} ≡ {}
-
-Story:
-A fact d ∉ {a,b,c}
-B fact not(a ∉ {a,b,c})
-C fact {a,b,c} ∖ {b} ≡ {a,c}
-D fact {a,b,c} ∖ {b} ≡ {c,a}
-E fact {a} ∖ {a,b} ≡ {}
-F fact {} ∖ {a} ≡ {}
-G fact not({a,b} ∖ {b} ≡ {a,b})
-
-
-Notation: UnicodeC1 .. UnicodeCn Symbol UnicodeC'1 .. UnicodeC'm ≝ UnicodeC1 .. UnicodeCn Symbol' UnicodeC'1 .. UnicodeC'm where:
-- Symbol ≡ Symbol'
-
-Text:
-The Story below holds.
-
-Story:
-A fact a ≡ a
-B fact not(a ≡ b)
-C fact not("a ≝ b ≝ a ≝ b" ≡ _Symbol) //a Symbol has no "≝" outside brackets
-D fact {{a,b},c} ≡ {{b,a},c}
-E fact f({a,a}) ≡ f({a})
-
-Text:
-The Notation below is an example of a Notation that a design adds to the relation _≝_.
-The Story after that Notation holds with that Notation.
-
-Notation: 2 ≝ 1+1
-
-Story:
-A fact 1+1 ≡ 2
-B fact 2+3 ≡ 1+1+3
-C fact 1+1+3 ≡ 2+3
-D fact 22 ≡ 1+12 //the first 2 of 22 is replaced: a Notation that adds an equality is written with caution
-E fact 22 ≡ 21+1
-\end{lstlisting}
-\end{nolinenumbers}
-
-For example, this is the lambda calculus with many parameters and call by value.
+\subsection{Example: Call-by-Value Lambda Calculus}
+This is the lambda calculus with many parameters and call by value.
 We have chosen a variant with many parameters to display the use of \Q@..@ %this should be a macro for lstlisting inline
 
 \begin{lstlisting}[style=designnotation]
-Characters: 𝛌,.,←,[,],fv
+Characters: λ,.,←,fv
 
 NonTerminals: e,es,x,xs,v,vs
 Grammar:
 e  ::= x | v | e(es)
-v  ::= 𝛌 xs.e.
+v  ::= λ xs.e.
 es ::= e1 .. en
 xs ::= x1 .. xn
 vs ::= v1 .. vn
 
 Well formedness:
-in v: v is 𝛌 xs.e. with xs disjoint
+in v: v is λ xs.e. with xs disjoint
 
 Signature: x ∈ fv(e)
 
 Notation: x ∈ fv(x)
 
-Notation: x ∈ fv(𝛌 xs.e.) where:
-- x ∉ xs
+Notation: x ∈ fv(λ x1 .. xn.e.) where:
+- x ∉ {x1 ,.., xn}
 - x ∈ fv(e)
 
 Notation: x ∈ fv(e0(e1 .. en)) where:
-- x ∈ fv(ei)
-- i ∈ {0..n}
+- x ∈ fv(e0) or..or x ∈ fv(en)
 
 Signature: e → e'
 
-Notation: v(v1 .. vn) → e[x1←v1] .. [xn←vn] where:
-- v = 𝛌 x1 .. xn.e.
+Notation: λ x1 .. xn.e.(v1 .. vn) → e[x1←v1] .. [xn←vn]
 
 Notation: e(es) → e'(es) where:
 - e → e'
@@ -858,16 +700,16 @@ Notation: x[x←v] ≝ v where:
 Notation: x[x'←v] ≝ x where:
 - x ≠ x'
 
-Notation: e0(e1 .. en)[x←v] ≝ e'0(e'1..e'n) where:
+Notation: e0(e1 .. en)[x←v] ≝ e'0(e'1 .. e'n) where:
 - e0[x←v] ≡ e'0
 - ..
 - en[x←v] ≡ e'n
 
-Notation: 𝛌xs.e.[x←v] ≝ 𝛌 xs.e[x←v]. where:
-- x ∉ xs
+Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v]. where:
+- x ∉ {x1 ,.., xn}
 
-Notation: 𝛌xs.e.[x←v] ≝ 𝛌 xs.e. where:
-- x ∈ xs
+Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e. where:
+- x ∈ {x1 ,.., xn}
 \end{lstlisting}
 
 Note how no latex math formatting is used above, just Unicode. That is plain Unicode text, the format the LLMs prefer.
@@ -875,6 +717,61 @@ A couple of year ago I would now be discussing that
 a human can write that by hand by copy-pasting the special Unicode characters around,
 and that a custom editor may help a human wanting to write that by hand. But this is non sense now, just write in any made up notation what you mean and the LLM will insert the correct Unicode for you.
 
+Section \Q@Characters: λ,.,←,fv@
+defines that those symbols correspond to a single character each, all different.
+Here \Q@x@ has no grammar production: each variable is a single character.
+The relation \Q@x ∈ fv(e)@ says that \Q@x@ occurs free in \Q@e@.
+We evaluate closed programs, but the grammar allows abstractions with free variables inside a larger expression.
+Only the substitution rule that inserts the replacement value requires it to be closed, by using \Q|@fv(v) ≡ {}|.
+
+The signature restricts how to instantiate the notation.
+This, in turn, clarify how some syntactic sugar and expansion can be applied.
+Consider
+\begin{lstlisting}[style=designnotation]
+Signature: e[x←v] ≝ e'
+Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v]. where:
+- x ∉ {x1 ,.., xn}
+\end{lstlisting}
+In this very syntactical model we are proposing
+\Q@Signature: e[x←v] ≝ e'@ means:
+We are adding elements of this syntactical form; where
+\Q@[,←,],≝@ are actual characters.
+There are predefined notations making \Q@_ ≝ _@
+reflexive, transitive and symmetric.
+\Q@λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v].@
+as written is not of shape \Q@e[x←v] ≝ e'@.
+The right hand side physically contains a \Q@[@ and there is no \Q@[@ in an \Q@e@.
+Thanks to the signature, we can interpret that
+\Q@e[x←v]@ is not intended as text containing the square brackets, but as an application of a rewriting via \Q@≝@ and \Q@≡@.
+That is,
+\begin{lstlisting}[style=designnotation]
+Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v]. where:
+- x ∉ {x1 ,.., xn}
+\end{lstlisting}
+is sugar for
+\begin{lstlisting}[style=designnotation]
+Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e'. where:
+- x ∉ {x1 ,.., xn}
+- e[x←v] ≡ e'
+\end{lstlisting}
+That is, syntactic sugar is dependent on the signature.
+Line \Q@x ∉ {x1 ,.., xn}@ is a use of the predefined \Q@_ ∉ _@
+notation; it internally uses
+lines of the form \Q@x ≠ x'@: those are side conditions.
+Those side conditions are not about checking in the set, they are fully syntactical checks about character identity.
+
+
+The notation below shows that we can use \Q@..@ to forge an arbitrary number of premises.
+
+\begin{lstlisting}[style=designnotation]
+Notation: e0(e1 .. en)[x←v] ≝ e'0(e'1 .. e'n) where:
+- e0[x←v] ≡ e'0
+- ..
+- en[x←v] ≡ e'n
+\end{lstlisting}
+
+
+\subsection{The Formal Model}
 The metalanguage I'm proposing above is way more formalised that normal metarules as we user in papers, and the semantic is based on:
 \begin{itemize}
 \item character: an element from a finite bunch of unspecified alphabets each with the cardinality of natural numbers.
@@ -882,9 +779,6 @@ The metalanguage I'm proposing above is way more formalised that normal metarule
 \item the set of derivable texts: the inductively defined sets, but all merged together
 \item notations: just metarules with an LLM friendly syntax
 \end{itemize}
-Section \Q@Characters: 𝛌,.,←,[,],fv@
-defines that those symbols correspond to a single character each, all different.
-
 A Signature (eg \Q@e → e'@) defines a grammatical shape elements in the set of derivable texts can have.
 The notations directly after the signature, are the notation adding elements of that form.
 A notation with metavariables stays for the set of all rules where all the metavariables are replaced with concrete text satisfying the grammar of the corresponding nonterminal.
@@ -894,61 +788,6 @@ A rule on a single line, is a base case. The consequence is in the set.
 A rule with multiple lines has premises or side conditions\footnote{We only support a limited set of predefined side conditions.}.
 
 If all the premises are in the set, and all the side conditions hold, the consequence is in the set.
-
-The signature restricts how to instantiate the notation.
-This, in turn, clarify how some syntactic sugar and expansion can be applied.
-Consider
-\begin{lstlisting}
-Signature: e[x←v] ≝ e'
-Notation: 𝛌xs.e.[x←v] ≝ 𝛌 xs.e[x←v]. where:
-- x ∉ xs
-\end{lstlisting}
-In this very syntactical model we are proposing
-\Q@Signature: e[x←v] ≝ e'@ means:
-We are adding elements of this syntactical form; where
-\Q@[,←,],≝@ are actual characters.
-There are predefined notations making \Q@_ ≝ _@
-reflexive, transitive and symmetric.
-\Q@𝛌xs.e.[x←v] ≝ 𝛌 xs.e[x←v].@
-as written is not of shape \Q@e[x←v] ≝ e'@.
-The right hand side physically contains a \Q@[@ and there is no \Q@[@ in an \Q@e@.
-Thanks to the signature, we can interpret that 
-\Q@e[x←v]@ is not intended as text containing the square brackets, but as an application of a rewriting via \Q@≝@ and \Q@≡@.
-That is, 
-\begin{lstlisting}
-Notation: 𝛌xs.e.[x←v] ≝ 𝛌 xs.e[x←v]. where:
-- x ∉ xs
-\end{lstlisting}
-is sugar for
-\begin{lstlisting}
-Notation: 𝛌xs.e.[x←v] ≝ 𝛌 xs.e'. where:
-- x ∉ xs
-- e' ≡ e[x←v]
-\end{lstlisting}
-That is, syntactic sugar is dependent on the signature.
-Line \Q@x ∉ xs@ is a use of the predefined \Q@_ ∉ _@
-grammar; we discuss it later; it internally uses 
-lines of the form \Q@x ≠ x'@: those are side conditions.
-They are not about checking in the set, they are fully syntactical checks about character identity.
-
-
-The notation below shows that we can use \Q@..@ to forge an arbitrary number of premises.
-
-Notation: e0(e1 .. en)[x←v] ≝ e'0(e'1..e'n) where:
-- e0[x←v] ≡ e'0
-- ..
-- en[x←v] ≡ e'n
-
-Grammar:
-Characters
-
-AsThe explanations below use the quoted notation for the same rules.
-
-A nonterminal with no grammar production ranges over its own enumerable set of abstract characters, disjoint from all other characters.
-For example, each variable name in \texttt{χ} is a single character.
-The relation \texttt{χ in fv(E)} says that \texttt{χ} occurs free in \texttt{E}.
-Only the rule that inserts the replacement value requires it to be closed.
-The grammar itself still allows an abstraction with free variables inside a larger expression.
 
 We impose clear syntactical rules:
 
@@ -1011,6 +850,7 @@ As you can see, occasionally some non terminal (\Q@χs@) has to be written diffe
 The default notations should support \texttt{x notin xs} as well as \(x \notin xs\).
 ...
 
+
 \subsection{A Grammar is not a Parser, and not an Algebraic Data Type}
 %A text is a sequence of characters, and a subsequence of a text is a contiguous part of that text.//non sense?
 //Make sure we use 'text' everywhere, also before this point, also always write Nonterminal
@@ -1026,9 +866,9 @@ We call this 'synactic subtyping'; and it is a crucial part of what makes the la
 
 Synactic subtyping is very conventient in a lot of well known cases as follows:
 \begin{itemize}
-\item every \texttt{V} is an \texttt{E}, with no constructor turning a \texttt{V} into an \texttt{E};
-\item with \texttt{χs ::= χ1 .. χn}, the text \texttt{χ1 .. χn χs} is an \texttt{χs'}: joining two lists needs no definition;
-\item in \texttt{V(Vs E Es)} above, the arguments of a call are split into the values \texttt{Vs}, one argument \texttt{E} and the arguments \texttt{Es}, with no index to find the argument \texttt{E}.
+\item every \Q@v@ is an \Q@e@, with no constructor turning a \Q@v@ into an \Q@e@;
+\item with \Q@xs ::= x1 .. xn@, the text \Q@x1 .. xn xs@ is an \Q@xs'@: joining two lists needs no definition;
+\item in \Q@v(vs e es)@ above, the arguments of a call are split into the values \Q@vs@, one argument \Q@e@ and the arguments \Q@es@, with no index to find the argument \Q@e@.
 \end{itemize}
 
 Moreover, this way of reasoning seems to trigger weights into the LLMs that help it to stay attent: every symbol can cause ambiguities, thus every line need to be actually understood for what it is. LLMs love to follow conventions of languages and contexts they are trained into. Ask them to write stuff in a programming language where most of the training data contain 'bad sloppy code' and they are going to write bad sloppy code. Put the LLM in an environment where all the training data is about thinking very carefully for subtle interactions, and the LLM will think very carefully for subtle interations.
