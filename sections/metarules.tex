@@ -32,7 +32,7 @@ Characters: //also includes all unicode strings as literals: "", "a", "b", ...
 
 Characters: .typed, .str, .z
 
-NonTerminals: Character, UnicodeC, TypedStr, PrintPart, Symbol, Symbols, Set, ℕ, ℤ, Str
+NonTerminals: Character, UnicodeC, TypedStr, Symbol, Symbols, Set, ℕ, ℤ, Str
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -565,17 +565,7 @@ Not only \Q@12.typed.str@ give us \Q@"12"@ and not \Q@12@, but most user declare
 
 The same sequence is accepted by \Q@.str@, giving \Q@"012"@.
 
-Consider again the notation we defined above:
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-Signature: Symbols.typed ≝ [TypedStr]
-Notation: Character1 .. Charactern .typed ≝ [TypedStr1 .. TypedStrn] where:
-- Character1.typed ≝ [TypedStr1]
-- ..
-- Charactern.typed ≝ [TypedStrn]
-\end{lstlisting}
-\end{nolinenumbers}
-This only works when every individual character of the text has a \Q@.typed@.
+The character-by-character notation above only works when every individual character of the text has a \Q@.typed@.
 For example, consider a design (not part of the common preface) containing:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -587,26 +577,42 @@ Notation: g(X).typed ≝ ["?"]
 \end{lstlisting}
 \end{nolinenumbers}
 An unnamed character of form \Q@X@ has no \Q@.typed@.
-While the design gives a \Q@.typed@ to \Q@g(X)@ as a whole, the notation above still fails to give a \Q@.typed@ to \Q@f(g(X))@, because it would require a \Q@.typed@ for the individual character \Q@X@.
+While the design gives a \Q@.typed@ to \Q@g(X)@ as a whole, the character-by-character notation cannot give a \Q@.typed@ to \Q@f(g(X))@.
 
-We could try replacing the \Q@Character@ metavariables with \Q@Symbols@ metavariables.
-This would allow \Q@g(X)@ as a part, but would not allow the individual \Q@(@ and \Q@)@ around it: they are not of form \Q@Symbol@ or \Q@Symbols@.
-We could provide separate notations for parentheses, brackets, commas and so on, or we can allow a part to be either a character or a text of form \Q@Symbols@:
+We thus extend the common notations by following the grammar of \Q@Symbol@ and \Q@Symbols@:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Grammar:
-PrintPart ::= Character | Symbols
-
 Signature: Symbols.typed ≝ [TypedStr]
-Notation: PrintPart1 .. PrintPartn .typed ≝ [TypedStr1 .. TypedStrn] where:
-- PrintPart1.typed ≝ [TypedStr1]
-- ..
-- PrintPartn.typed ≝ [TypedStrn]
+
+Notation: (Symbols).typed ≝ ["(" TypedStr ")"] where:
+- Symbols.typed ≝ [TypedStr]
+
+Notation: [Symbols].typed ≝ ["[" TypedStr "]"] where:
+- Symbols.typed ≝ [TypedStr]
+
+Notation: {Symbols}.typed ≝ ["{" TypedStr "}"] where:
+- Symbols.typed ≝ [TypedStr]
+
+Notation: Symbol''.typed ≝ [TypedStr TypedStr'] where:
+- Symbol'' = Symbol Symbol'
+- Symbol.typed ≡ [TypedStr]
+- Symbol'.typed ≡ [TypedStr']
+
+Notation: Symbols'.typed ≝ [TypedStr "," TypedStr'] where:
+- Symbols' = Symbol , Symbols
+- Symbol.typed ≡ [TypedStr]
+- Symbols.typed ≝ [TypedStr']
+
+Notation: Symbols'.typed ≝ [TypedStr ";" TypedStr'] where:
+- Symbols' = Symbol ; Symbols
+- Symbol.typed ≡ [TypedStr]
+- Symbols.typed ≝ [TypedStr']
 \end{lstlisting}
 \end{nolinenumbers}
-Now \Q@f(g(X)).typed@ can give \Q@["f" "(" "?" ")"]@ by decomposing the text into \Q@f@, \Q@(@, \Q@g(X)@ and \Q@)@.
-The text \Q@f(X).typed@ still has no representation.
-This notation has no priority over the others: if two different decompositions of a text give it a \Q@.typed@, they must agree if we intend the representation to be unique.
+Note the use of syntactical equality in the side conditions: we decompose the actual text, not an equivalent text.
+We use \Q@≝@ rather than \Q@≡@ to read \Q@Symbols.typed@, since a \Q@Symbols@ may contain a comma or semicolon outside brackets.
+Now \Q@f(g(X)).typed@ is defined as \Q@["f" "(" "?" ")"]@, while \Q@f(X).typed@ still has no representation.
+If different decompositions of a text give it a \Q@.typed@, they must agree if we intend the representation to be unique.
 
 \textbf{Why do we care about actual Unicode text?}
 We considered if ADTs were better then grammars as a starting point for our design metalanguage; 
