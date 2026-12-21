@@ -558,7 +558,33 @@ Not only \Q@12.typed.str@ give us \Q@"12"@ and not \Q@12@, but most user declare
 
 The same sequence is accepted by \Q@.str@, giving \Q@"012"@.
 
-We can generalize the notation for \Q@Symbols.typed@ to call \Q@.typed@ on whole subtexts rather than only on individual characters.
+Consider again the notation we defined above:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature: Symbols.typed ≝ [TypedStr]
+Notation: Character1 .. Charactern .typed ≝ [TypedStr1 .. TypedStrn] where:
+- Character1.typed ≝ [TypedStr1]
+- ..
+- Charactern.typed ≝ [TypedStrn]
+\end{lstlisting}
+\end{nolinenumbers}
+This only works when every individual character of the text has a \Q@.typed@.
+For example, consider a design (not part of the common preface) containing:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: f, g
+NonTerminals: X
+
+Signature: g(X).typed ≝ [TypedStr]
+Notation: g(X).typed ≝ ["?"]
+\end{lstlisting}
+\end{nolinenumbers}
+An unnamed character of form \Q@X@ has no \Q@.typed@.
+While the design gives a \Q@.typed@ to \Q@g(X)@ as a whole, the notation above still fails to give a \Q@.typed@ to \Q@f(g(X))@, because it would require a \Q@.typed@ for the individual character \Q@X@.
+
+We could try replacing the \Q@Character@ metavariables with \Q@Symbols@ metavariables.
+This would allow \Q@g(X)@ as a part, but would not allow the individual \Q@(@ and \Q@)@ around it: they are not of form \Q@Symbol@ or \Q@Symbols@.
+We could provide separate notations for parentheses, brackets, commas and so on, or we can allow a part to be either a character or a text of form \Q@Symbols@:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Grammar:
@@ -571,24 +597,8 @@ Notation: PrintPart1 .. PrintPartn .typed ≝ [TypedStr1 .. TypedStrn] where:
 - PrintPartn.typed ≝ [TypedStrn]
 \end{lstlisting}
 \end{nolinenumbers}
-The parts can still be individual characters, including parentheses, commas and semicolons.
-
-\noindent\begin{minipage}{\linewidth}
-For example, consider a design (not part of the common preface) containing:
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-Characters: f, g
-NonTerminals: X
-
-Signature: g(X).typed ≝ [TypedStr]
-Notation: g(X).typed ≝ ["?"]
-\end{lstlisting}
-\end{nolinenumbers}
-\end{minipage}
-
-An unnamed character of form \Q@X@ has no \Q@.typed@.
-Thus \Q@f(X).typed@ has no representation, but \Q@f(g(X)).typed@ can give \Q@["f" "(" "?" ")"]@ by decomposing the text into \Q@f@, \Q@(@, \Q@g(X)@ and \Q@)@.
-In general, if a character has no \Q@.typed@, we can still give a \Q@.typed@ to a larger text containing it by defining the representation of a subtext covering that character.
+Now \Q@f(g(X)).typed@ can give \Q@["f" "(" "?" ")"]@ by decomposing the text into \Q@f@, \Q@(@, \Q@g(X)@ and \Q@)@.
+The text \Q@f(X).typed@ still has no representation.
 This notation has no priority over the others: if two different decompositions of a text give it a \Q@.typed@, they must agree if we intend the representation to be unique.
 
 \textbf{Why do we care about actual Unicode text?}
