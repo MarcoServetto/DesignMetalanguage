@@ -571,8 +571,24 @@ Notation: PrintPart1 .. PrintPartn .typed ≝ [TypedStr1 .. TypedStrn] where:
 - PrintPartn.typed ≝ [TypedStrn]
 \end{lstlisting}
 \end{nolinenumbers}
-For example, to give a representation to a text of form \Q@f(Info)@, we can use the representation of \Q@Info@ as a whole, without requiring that every character of \Q@Info@ has a representation in isolation.
 The parts can still be individual characters, including parentheses, commas and semicolons.
+
+\noindent\begin{minipage}{\linewidth}
+For example, consider a design (not part of the common preface) containing:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: f, g
+NonTerminals: X
+
+Signature: g(X).typed ≝ [TypedStr]
+Notation: g(X).typed ≝ ["?"]
+\end{lstlisting}
+\end{nolinenumbers}
+\end{minipage}
+
+An unnamed character of form \Q@X@ has no \Q@.typed@.
+Thus \Q@f(X).typed@ has no representation, but \Q@f(g(X)).typed@ can give \Q@["f" "(" "?" ")"]@ by decomposing the text into \Q@f@, \Q@(@, \Q@g(X)@ and \Q@)@.
+In general, if a character has no \Q@.typed@, we can still give a \Q@.typed@ to a larger text containing it by defining the representation of a subtext covering that character.
 This notation has no priority over the others: if two different decompositions of a text give it a \Q@.typed@, they must agree if we intend the representation to be unique.
 
 \textbf{Why do we care about actual Unicode text?}
