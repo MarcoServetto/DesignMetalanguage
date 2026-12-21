@@ -551,15 +551,21 @@ Notation: [TypedStr].z ≝ ℤ where:
 - ℤ.typed = [TypedStr]
 \end{lstlisting}
 \end{nolinenumbers}
-Note that applying \Q@.typed.str@ does not necessarily give us the original text:
-\Q@12.typed = ["1" "2"]@ and \Q@["1" "2"].str = "12"@, a string atom rather than the number.
-Thus \Q@["-" "1" "2"].z = -12@, while \Q@["0" "1" "2"].z@ has no integer result.
+With the notations above, \Q@["-" "1" "2"].z = -12@, while \Q@["0" "1" "2"].z@ is undefined.
+
+Note that applying \Q@Symbol.typed.str@ does not necessarily give us the original text:
+Not only \Q@12.typed.str@ give us \Q@"12"@ and not \Q@12@, but most user declared non terminal ranging on countable infinite sets define \Q@.typed@ by (of course) producing a \Q@TypedStr@ that loses connection with those original user defined characters.
+
 The same sequence is accepted by \Q@.str@, giving \Q@"012"@.
 
-Why do we care about actual Unicode text in a formal design?
-In the file associations example, an extension is a string atom, but its actual characters must be lowercase letters or digits.
-In the manager example, a message received as Unicode text is matched against the \Q@.typed@ of a message in the grammar.
-The same textual representation is used to construct the message to send and to recognise a received message.
+HERE, insert the generalized thingy that call typed recursivelly on all subterms of a Symbol.
+
+\textbf{Why do we care about actual Unicode text?}
+We considered if ADTs were better then grammars as a starting point for our design metalanguage; 
+the thing that made grammar wins was the very natural way we could convert them back and forth with \Q@_.typed@.
+To model Operative system and file system interactions, unicode is a must.
+With our set up, file contents, file names, shell commands, program arguments etc etc can be \Q@TypedText@ and then, in an instant, parsed as a clear grammar that we can use to formalize transformations over them before simply \Q@.typed@ them again into an OS/FS compatible format; allowing bidirection communication between the real world (of OS/FS interactions) and our formalized sub systems.
+
 
 HERE
 
