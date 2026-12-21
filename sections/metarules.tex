@@ -754,22 +754,6 @@ Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e'. where:
 - x ∉ {x1 ,.., xn}
 - e[x←v] ≡ e'
 \end{lstlisting}
-That is, syntactic sugar is dependent on the signature.
-Line \Q@x ∉ {x1 ,.., xn}@ is a use of the predefined \Q@_ ∉ _@
-notation; it internally uses
-lines of the form \Q@x ≠ x'@: those are side conditions.
-Those side conditions are not about checking in the set, they are fully syntactical checks about character identity.
-
-
-The notation below shows that we can use \Q@..@ to forge an arbitrary number of premises.
-
-\begin{lstlisting}[style=designnotation]
-Notation: e0(e1 .. en)[x←v] ≝ e'0(e'1 .. e'n) where:
-- e0[x←v] ≡ e'0
-- ..
-- en[x←v] ≡ e'n
-\end{lstlisting}
-
 
 \subsection{The Formal Model}
 The metalanguage I'm proposing above is way more formalised that normal metarules as we user in papers, and the semantic is based on:
