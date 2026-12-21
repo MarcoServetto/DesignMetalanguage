@@ -520,6 +520,18 @@ Signature: typed(Character) ≝ [TypedStr]
 // for ℤ we use its decimal representation.
 \end{lstlisting}
 \end{nolinenumbers}
+For example, the comment above implies the following notations:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Notation: typed(() ≝ ["("]
+Notation: typed(+) ≝ ["+"]
+Notation: typed()) ≝ [")"]
+Notation: typed(typed) ≝ ["t" "y" "p" "e" "d"]
+\end{lstlisting}
+\end{nolinenumbers}
+The named character \Q@(@ is different from the string atom \Q@"("@, just as the named character \Q@typed@ is different from the string atom \Q@"typed"@.
+Note that \Q@typed(()@ is not a \Q@Symbol@, but it fits the signature \Q@typed(Character)@.
+
 For a text, we concatenate the representations of its individual characters.
 
 \noindent\begin{minipage}{\linewidth}
@@ -533,6 +545,8 @@ Notation: typed(Character1 .. Charactern) ≝ [TypedStr1 .. TypedStrn] where:
 \end{lstlisting}
 \end{nolinenumbers}
 \end{minipage}
+
+For example, \Q@typed((+)) ≝ ["(" "+" ")"]@ follows by concatenating the three representations above.
 
 The signature guides how replacement is applied, and we apply it as little as possible.
 If a notation already fits its signature, no implicit \Q@≡@ premises are introduced.
