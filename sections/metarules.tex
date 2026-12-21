@@ -444,7 +444,8 @@ Notation: ℤ1 - 1 * ℤ2 ≝ ℤ3 - ℤ2 where:
 This simple exercise allows us to explain the crucial \Q@≝@ replacement syntactic sugar.
 The implicit premises introduced by this sugar use \Q@≡@, so the replaced text and its replacement must both be of form \Q@Symbol@.
 A notation first desugars into metarules, and only then the metarules are instantiated into rules.
-The signature guides how replacement is applied.
+The signature guides how replacement is applied, and we apply it as little as possible.
+If a notation already fits its signature, no implicit \Q@≡@ premises are introduced.
 In \Q@ℤ1 + 1 * ℤ2@ the signature requires an integer before the \Q@*@, thus the \Q@ℤ1 + 1@ needs to be replaced by an integer.
 Similarly, the right hand side of the conclusion needs to be an integer, not the text \Q@ℤ2 + ℤ3@.
 That is, the first recursive notation can only be understood as sugar for
@@ -533,6 +534,9 @@ Notation: typed(Character1 .. Charactern) ≝ [TypedStr1 .. TypedStrn] where:
 \end{lstlisting}
 \end{nolinenumbers}
 \end{minipage}
+
+Note how \Q@typed(1+2) ≝ ["1" "+" "2"]@, even though \Q@1+2 ≡ 3@.
+The text \Q@1+2@ already has the form \Q@Symbols@, so no implicit replacement is applied to it.
 
 Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts, but their \Q@typed(..)@ is the same text \Q@["1" "2"]@.
 For a character not given a name, the design that introduces it needs to define its \Q@typed(..)@ if needed.
