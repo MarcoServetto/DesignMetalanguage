@@ -30,7 +30,7 @@ Characters: //also includes all numbers: 0,1,-1,2,-2,3,-3, ...
 
 Characters: //also includes all unicode strings as literals: "", "a", "b", ...
 
-Characters: .typed, .n
+Characters: .typed, .z
 
 NonTerminals: Character, UnicodeC, TypedStr, Symbol, Symbols, Set, ℕ, ℤ, Str
 \end{lstlisting}
@@ -532,16 +532,16 @@ For a character not given a name, the design that introduces it needs to define 
 
 We use brackets around the result of \Q@.typed@ so that it is a \Q@Symbol@ even when the sequence is empty: \Q@"".typed ≝ []@.
 We can use \Q@.typed@ in reverse to induce a parser.
-For example, the following notation parses the decimal representation of a natural number.
+For example, the following notation parses the decimal representation of an integer.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Signature: [TypedStr].n ≝ ℕ
+Signature: [TypedStr].z ≝ ℤ
 
-Notation: [TypedStr].n ≝ ℕ where:
-- ℕ.typed = [TypedStr]
+Notation: [TypedStr].z ≝ ℤ where:
+- ℤ.typed = [TypedStr]
 \end{lstlisting}
 \end{nolinenumbers}
-Thus \Q@["1" "2"].n = 12@, while \Q@["0" "1" "2"].n@ has no natural number result.
+Thus \Q@["-" "1" "2"].z = -12@, while \Q@["0" "1" "2"].z@ has no integer result.
 
 Why do we care about actual Unicode text in a formal design?
 In the file associations example, an extension is a string atom, but its actual characters must be lowercase letters or digits.
