@@ -507,7 +507,7 @@ Grammar:
 UnicodeC ::= //all Str values of exactly one Unicode code point
 TypedStr ::= UnicodeC1 .. UnicodeCn
 
-Signature: Character.typed ≝ TypedStr
+Signature: Character.typed ≝ [TypedStr]
 // For each named character we use the code points of its spelling.
 // For Str we use the code points of its contents;
 // for ℤ we use its decimal representation.
@@ -518,30 +518,30 @@ For a text, we concatenate the representations of its individual characters.
 \noindent\begin{minipage}{\linewidth}
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Signature: Symbols.typed ≝ TypedStr
-Notation: Character1 .. Charactern .typed ≝ TypedStr1 .. TypedStrn where:
-- Character1.typed ≝ TypedStr1
+Signature: Symbols.typed ≝ [TypedStr]
+Notation: Character1 .. Charactern .typed ≝ [TypedStr1 .. TypedStrn] where:
+- Character1.typed ≝ [TypedStr1]
 - ..
-- Charactern.typed ≝ TypedStrn
+- Charactern.typed ≝ [TypedStrn]
 \end{lstlisting}
 \end{nolinenumbers}
 \end{minipage}
 
-Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts, but their \Q@.typed@ is the same two characters \Q@"1" "2"@.
+Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts, but their \Q@.typed@ is the same text \Q@["1" "2"]@.
 For a character not given a name, the design that introduces it needs to define its \Q@.typed@ if needed.
 
-% TODO the empty string has empty TypedStr; the common equality signatures use Symbol, which excludes empty text. Resolve this before claiming the general inverse.
+We use brackets around the result of \Q@.typed@ so that it is a \Q@Symbol@ even when the sequence is empty: \Q@"".typed ≝ []@.
 We can use \Q@.typed@ in reverse to induce a parser.
 For example, the following notation parses the decimal representation of a natural number.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Signature: TypedStr.n ≝ ℕ
+Signature: [TypedStr].n ≝ ℕ
 
-Notation: TypedStr.n ≝ ℕ where:
-- ℕ.typed = TypedStr
+Notation: [TypedStr].n ≝ ℕ where:
+- ℕ.typed = [TypedStr]
 \end{lstlisting}
 \end{nolinenumbers}
-Thus \Q@"1" "2".n = 12@, while \Q@"0" "1" "2".n@ has no natural number result.
+Thus \Q@["1" "2"].n = 12@, while \Q@["0" "1" "2"].n@ has no natural number result.
 
 Why do we care about actual Unicode text in a formal design?
 In the file associations example, an extension is a string atom, but its actual characters must be lowercase letters or digits.
