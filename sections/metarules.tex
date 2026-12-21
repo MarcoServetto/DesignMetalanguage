@@ -650,8 +650,32 @@ By symmetry and transitivity of \Q@≝@, the two representations are then also d
 We considered if ADTs were better then grammars as a starting point for our design metalanguage; 
 the thing that made grammar wins was the very natural way we could convert them back and forth with \Q@typed(_)@.
 To model Operative system and file system interactions, unicode is a must.
-With our set up, file contents, file names, shell commands, program arguments etc etc can be \Q@TypedText@ and then, in an instant, parsed as a clear grammar that we can use to formalize transformations over them before simply \Q@typed(..)@ them again into an OS/FS compatible format; allowing bidirection communication between the real world (of OS/FS interactions) and our formalized sub systems.
+With our set up, file contents, file names, shell commands, program arguments etc etc can be \Q@TypedStr@ and then, in an instant, parsed as a clear grammar that we can use to formalize transformations over them before simply \Q@typed(..)@ them again into an OS/FS compatible format; allowing bidirection communication between the real world (of OS/FS interactions) and our formalized sub systems.
 
+
+For example, our file associations design uses names of form family identifier, dot, extension for the Windows entries.
+Ignoring the length restrictions for this example, we can describe the two parts with a grammar and parse a string atom into two string atoms:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: .association
+NonTerminals: LowerLetter, Digit, FamilyIdText, ExtensionChar, ExtensionText
+Grammar:
+LowerLetter ::= //the 26 string atoms "a", "b", ..., "z"
+Digit ::= //the 10 string atoms "0", "1", ..., "9"
+FamilyIdText ::= LowerLetter0 .. LowerLettern
+ExtensionChar ::= LowerLetter | Digit
+ExtensionText ::= ExtensionChar0 .. ExtensionCharn
+
+Signature: Str.association ≝ (Str',Str'')
+
+Notation: Str.association ≝ (Str',Str'') where:
+- typed(Str) ≡ [FamilyIdText "." ExtensionText]
+- typed(Str') ≡ [FamilyIdText]
+- typed(Str'') ≡ [ExtensionText]
+\end{lstlisting}
+\end{nolinenumbers}
+Thus \Q@"fearless.py".association ≝ ("fearless","py")@, while \Q@"fearless.".association@ is undefined.
+The grammar describes the contents of the string atoms, not the spelling of their literals.
 
 HERE
 
