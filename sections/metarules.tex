@@ -20,7 +20,7 @@ Here we show the common grammar and notations.
 Every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -, *, /
+Characters: =, ≝, ≡, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -, *, /
 
 Characters: (, ), [, ], {, }, ;
 
@@ -185,6 +185,9 @@ Notation: Symbol ∉ { Symbol1 ,.., Symboln } where:
 \end{nolinenumbers}
 Here we define \Q@∉@, by using \Q@..@ to expand into the right number of side conditions.
 Lines of form \Q@Symbol ≠ Symbol'@ are side conditions and are a purely syntactical check.
+We also support the side condition \Q@Symbol ≡ Symbol'@.
+After instantiating the metavariables, \Q@≡@ holds exactly when the two texts are the same sequence of characters, and \Q@≠@ holds otherwise.
+Neither side condition looks at the inductively defined set.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -218,9 +221,9 @@ Adding with \Q@≝@ is scary for two reasons:
 
 Then for \Q@not(..)@.
 
-\Q@not(..)@ and \Q@≠@ are the two kinds of side conditions we support.
+\Q@not(..)@, \Q@≡@ and \Q@≠@ are the three kinds of side conditions we support.
 
-\Q@≠@ is clear and purely syntactical.
+\Q@≡@ and \Q@≠@ are purely syntactical and are exact opposites.
 
 \Q@not(..)@ instead is quite dangerous, and if misused can make the whole metalanguage ill founded.
 
