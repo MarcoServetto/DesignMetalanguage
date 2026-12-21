@@ -437,10 +437,12 @@ Notation: ℤ1 - 1 * ℤ2 ≝ ℤ3 - ℤ2 where:
 - ℤ1 * ℤ2 = ℤ3
 \end{lstlisting}
 \end{nolinenumbers}
-The signature restricts how to instantiate the notation.
+This simple exercise allows us to explain the crucial \Q@=@ replacement syntactic sugar.
+A notation first desugars into metarules, and only then the metarules are instantiated into rules.
+The signature guides how replacement is applied.
 In \Q@ℤ1 + 1 * ℤ2@ the signature requires an integer before the \Q@*@, thus the \Q@ℤ1 + 1@ needs to be replaced by an integer.
 Similarly, the right hand side of the conclusion needs to be an integer, not the text \Q@ℤ2 + ℤ3@.
-That is, the first recursive notation is sugar for
+That is, the first recursive notation can only be understood as sugar for
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Notation: ℤ4 * ℤ2 ≝ ℤ5 where:
@@ -474,7 +476,6 @@ Notation: ℤ1 + 1 * ℤ2 ≝ ℤ' where:
 \end{lstlisting}
 \end{nolinenumbers}
 In both cases the left hand side can be desugared as before.
-Remember that a notation first desugars into metarules, and only then are the metarules instantiated into rules.
 The first desugaring gives us the metarule we want; the second gives us a different, perfectly valid metarule that does not define multiplication as intended.
 The signature cannot tell us which metarule we mean.
 Thus we need to write at least one premise explicitly, as we did above.
