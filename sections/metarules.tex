@@ -40,7 +40,6 @@ Those initial sections are basically a tokenizer.
 Here you can see the predefined tokens. We do standard eager tokenization, so if \Q@ab,a,b@ are tokens, \Q@ba@ is two tokens and \Q@ab@ is one token. Space also separate tokens, so \Q@a b@ is two tokens.
 
 This also means that those non terminals and characters can not be defined by any design document, since they are defined already in the common preface.
-The symbols \Q@=@, \Q@≠@ and the form \Q@not(..)@ are syntax of the metalanguage, like \Q@where:@, not characters of the texts we define.
 
 Here we show two important things:
 We can repeat sections, as you can see we use multiple \Q@Characters:@ sections.
@@ -221,6 +220,8 @@ Adding with \Q@≝@ is scary for two reasons:
 Then for \Q@not(..)@.
 
 \Q@not(..)@, \Q@=@ and \Q@≠@ are the three kinds of side conditions we support.
+\Q@=@, \Q@≠@ and the form \Q@not(..)@ are not characters of the texts,
+but syntax of the metalanguage like \Q@where:@.
 
 \Q@=@ and \Q@≠@ are purely syntactical and are exact opposites.
 
@@ -471,6 +472,11 @@ In both cases the left hand side can be desugared as before.
 The first desugaring gives us the metarule we want; the second gives us a different, perfectly valid metarule that does not define multiplication as intended.
 The signature cannot tell us which metarule we mean.
 Thus we need to write at least one premise explicitly, as we did above.
+
+We can also opt out of this syntactic sugar by writing \Q@//no ≝ replacement@ at the end of the \Q@Notation:@ line (after \Q@where:@ if present).
+This applies to the whole Notation section: no implicit \Q@≝@ premises are introduced.
+We can still write explicit \Q@≝@ premises and use the other forms of syntactic sugar.
+If the notation does not fit the signatures without this replacement, it is ill formed.
 
 We define exact integer division as the inverse of multiplication.
 \begin{nolinenumbers}
