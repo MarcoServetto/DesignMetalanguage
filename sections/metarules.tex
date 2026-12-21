@@ -742,6 +742,7 @@ and that a custom editor may help a human wanting to write that by hand. But thi
 Section \Q@Characters: λ,.,←,fv@
 defines that those symbols correspond to a single character each, all different.
 Here \Q@x@ has no grammar production: each variable is a single character.
+We experimented allowing plurals such as \Q@xs@ and \Q@es@ to be implicitly defined, but this caused more harm than good. We decided that explicitly defining those rules was clearer for the LLM and has minimal cost.
 The relation \Q@x ∈ fv(e)@ says that \Q@x@ occurs free in \Q@e@.
 We evaluate closed programs, but the grammar allows abstractions with free variables inside a larger expression.
 Only the substitution rule that inserts the replacement value requires it to be closed, by using \Q|@fv(v) ≡ {}|.
@@ -776,16 +777,9 @@ Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e'. where:
 - x ∉ {x1 ,.., xn}
 - e[x←v] ≡ e'
 \end{lstlisting}
+This saves a metavariable and a premise, and thus tokens.
 
 \subsection{Further Details of the Formal Model}
-Terminals are in \Q@""@; thus we have to write \Q@E "(" Es ")"@ instead of \Q@E(Es)@.
-This is not great for the human, but it has proved crucial to dispell LLMs misunderstandings.
-Since humans and LLMs edit the design documents together, the human can initially write without the \Q@""@ and ask the LLM to add them for extra precision, then review the result. It works in most of the cases,but not all. The cases where it does not work are exactly the cases where the explicit \Q@""@ becomes important.
-
-We experimented allowing plurals such as \texttt{χs} and \texttt{Es} to be implicitly defined, but this caused more harm then good. We decided explicitly defining those rules was more clear for the LLM and it has mininal cost.
-A term nested in a bigger term, as \texttt{E[χ<-V]} inside \texttt{λ χs . E[χ<-V] .}, stands for a new metavariable \texttt{E''} with the premise \texttt{E[χ<-V] ≡ E''}.
-Each of these conventions saves metavariables and premises, and thus tokens.
-
 Notations/metarules do define inductivelly defined sets. Arguably, this is the the whole point: the 'language of metarules' as I'm interpreting it in this paper, is really the language of 'inductivelly defined set of strings over an alphabet'
 
 A Signature names the set or the relation that a group of Notations defines.
