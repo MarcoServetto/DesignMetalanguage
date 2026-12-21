@@ -30,7 +30,7 @@ Characters: //also includes all numbers: 0,1,-1,2,-2,3,-3, ...
 
 Characters: //also includes all unicode strings as literals: "", "a", "b", ...
 
-Characters: .typed, .str, .z
+Characters: typed, .str, .z
 
 NonTerminals: Character, UnicodeC, TypedStr, Symbol, Symbols, Set, ℕ, ℤ, Str
 \end{lstlisting}
@@ -444,8 +444,7 @@ Notation: ℤ1 - 1 * ℤ2 ≝ ℤ3 - ℤ2 where:
 This simple exercise allows us to explain the crucial \Q@≝@ replacement syntactic sugar.
 The implicit premises introduced by this sugar use \Q@≡@, so the replaced text and its replacement must both be of form \Q@Symbol@.
 A notation first desugars into metarules, and only then the metarules are instantiated into rules.
-The signature guides how replacement is applied, and we apply it as little as possible.
-If a notation already fits its signature, no implicit \Q@≡@ premises are introduced.
+The signature guides how replacement is applied.
 In \Q@ℤ1 + 1 * ℤ2@ the signature requires an integer before the \Q@*@, thus the \Q@ℤ1 + 1@ needs to be replaced by an integer.
 Similarly, the right hand side of the conclusion needs to be an integer, not the text \Q@ℤ2 + ℤ3@.
 That is, the first recursive notation can only be understood as sugar for
@@ -515,7 +514,7 @@ Grammar:
 UnicodeC ::= //all Str values of exactly one Unicode code point
 TypedStr ::= UnicodeC1 .. UnicodeCn
 
-Signature: Character.typed ≝ [TypedStr]
+Signature: typed(Character) ≝ [TypedStr]
 // For each named character we use the code points of its spelling.
 // For Str we use the code points of its contents;
 // for ℤ we use its decimal representation.
@@ -526,46 +525,43 @@ For a text, we concatenate the representations of its individual characters.
 \noindent\begin{minipage}{\linewidth}
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Signature: Symbols.typed ≝ [TypedStr]
-Notation: Character1 .. Charactern .typed ≝ [TypedStr1 .. TypedStrn] where:
-- Character1.typed ≝ [TypedStr1]
+Signature: typed(Symbols) ≝ [TypedStr]
+Notation: typed(Character1 .. Charactern) ≝ [TypedStr1 .. TypedStrn] where:
+- typed(Character1) ≝ [TypedStr1]
 - ..
-- Charactern.typed ≝ [TypedStrn]
+- typed(Charactern) ≝ [TypedStrn]
 \end{lstlisting}
 \end{nolinenumbers}
 \end{minipage}
 
-For example, \Q@1 + 1 .typed ≝ ["1" "+" "1"]@.
-Even though \Q@1 + 1 ≡ 2@, the text \Q@1 + 1@ already has the form \Q@Symbols@, so no implicit replacement is applied to it.
+Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts, but their \Q@typed(..)@ is the same text \Q@["1" "2"]@.
+For a character not given a name, the design that introduces it needs to define its \Q@typed(..)@ if needed.
 
-Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts, but their \Q@.typed@ is the same text \Q@["1" "2"]@.
-For a character not given a name, the design that introduces it needs to define its \Q@.typed@ if needed.
-
-We use brackets around the result of \Q@.typed@ so that it is a \Q@Symbol@ even when the sequence is empty: \Q@"".typed ≝ []@.
-Without the brackets, we could define \Q@"".typed ≝@ (nothing on the right hand side) under a different signature, but this would not imply \Q@"".typed ≡@.
+We use brackets around the result of \Q@typed(..)@ so that it is a \Q@Symbol@ even when the sequence is empty: \Q@typed("") ≝ []@.
+Without the brackets, we could define \Q@typed("") ≝@ (nothing on the right hand side) under a different signature, but this would not imply \Q@typed("") ≡@.
 Indeed, the predefined notation for \Q@≡@ requires two texts of form \Q@Symbol@, and the empty text is not a \Q@Symbol@.
 This is intentional: we do not want to be able to replace nothing with something.
 The brackets let us talk about an empty sequence without relaxing this restriction.
 
-We can use \Q@.typed@ in reverse to induce a parser.
+We can use \Q@typed(..)@ in reverse to induce a parser.
 For example, the following notations recover a string atom and parse the decimal representation of an integer.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Signature: [TypedStr].str ≝ Str
 
 Notation: [TypedStr].str ≝ Str where:
-- Str.typed ≡ [TypedStr]
+- typed(Str) ≡ [TypedStr]
 
 Signature: [TypedStr].z ≝ ℤ
 
 Notation: [TypedStr].z ≝ ℤ where:
-- ℤ.typed ≡ [TypedStr]
+- typed(ℤ) ≡ [TypedStr]
 \end{lstlisting}
 \end{nolinenumbers}
 With the notations above, \Q@["-" "1" "2"].z ≡ -12@, while \Q@["0" "1" "2"].z@ is undefined.
 
-Note that applying \Q@Symbol.typed.str@ does not necessarily give us the original text:
-Not only \Q@12.typed.str@ give us \Q@"12"@ and not \Q@12@, but most user declared non terminal ranging on countable infinite sets define \Q@.typed@ by (of course) producing a \Q@TypedStr@ that loses connection with those original user defined characters.
+Note that applying \Q@typed(Symbol).str@ does not necessarily give us the original text:
+Not only \Q@typed(12).str@ give us \Q@"12"@ and not \Q@12@, but most user declared non terminal ranging on countable infinite sets define \Q@typed(..)@ by (of course) producing a \Q@TypedStr@ that loses connection with those original user defined characters.
 
 The same sequence is accepted by \Q@.str@, giving \Q@"012"@.
 
@@ -573,90 +569,90 @@ HERE, insert the generalized thingy that call typed recursivelly on all subterms
 
 \textbf{Why do we care about actual Unicode text?}
 We considered if ADTs were better then grammars as a starting point for our design metalanguage; 
-the thing that made grammar wins was the very natural way we could convert them back and forth with \Q@_.typed@.
+the thing that made grammar wins was the very natural way we could convert them back and forth with \Q@typed(_)@.
 To model Operative system and file system interactions, unicode is a must.
-With our set up, file contents, file names, shell commands, program arguments etc etc can be \Q@TypedText@ and then, in an instant, parsed as a clear grammar that we can use to formalize transformations over them before simply \Q@.typed@ them again into an OS/FS compatible format; allowing bidirection communication between the real world (of OS/FS interactions) and our formalized sub systems.
+With our set up, file contents, file names, shell commands, program arguments etc etc can be \Q@TypedText@ and then, in an instant, parsed as a clear grammar that we can use to formalize transformations over them before simply \Q@typed(..)@ them again into an OS/FS compatible format; allowing bidirection communication between the real world (of OS/FS interactions) and our formalized sub systems.
 
 
 HERE
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Signature: Str.typed ≝ TypedStr //the characters of the string Str
+Signature: typed(Str) ≝ TypedStr //the characters of the string Str
 
-Signature: ℕ.typed ≝ TypedNat //the digits of ℕ in base ten
+Signature: typed(ℕ) ≝ TypedNat //the digits of ℕ in base ten
 
-Signature: ℤ.typed ≝ TypedInt //the digits of ℤ in base ten, after "-" when ℤ is negative
+Signature: typed(ℤ) ≝ TypedInt //the digits of ℤ in base ten, after "-" when ℤ is negative
 
 Text:
 The common grammar has no method that goes back: from a TypedStr to a Str, from a TypedNat to an ℕ, or from a TypedInt to a ℤ.
 A design that needs such a method defines the method with a Notation, as the Notation below.
 
 Notation: TypedNat.n ≝ ℕ where:
-- ℕ.typed ≡ TypedNat
+- typed(ℕ) ≡ TypedNat
 
 Notation: Str.ℕ ≝ ℕ where:
-- ℕ.typed ≡ Str
+- typed(ℕ) ≡ Str
 
 
 Text:
 The Story below holds.
 
 Story:
-A fact ℕ.typed ≡ "12"
+A fact typed(ℕ) ≡ "12"
 B fact ℕ ≡ _Symbol
-C fact not(ℕ ≡ _Digit _Digit) //the number twelve is not two Digits; ℕ.typed is two Digits
+C fact not(ℕ ≡ _Digit _Digit) //the number twelve is not two Digits; typed(ℕ) is two Digits
 D fact "12".n ≡ ℕ
 E fact not("012".n ≡ _ℕ) //012 is no TypedNat, so "012".n is undefined
 F fact "012".n ≡ _ //every Symbol is equal to itself, so this line says nothing about "012".n
-G fact ℤ.typed ≡ "-12"
+G fact typed(ℤ) ≡ "-12"
 H fact not(ℤ ≡ _ℕ)
 I fact ℕ ≡ _ℤ
-J fact Str.typed ≡ "a(b"
+J fact typed(Str) ≡ "a(b"
 K fact Str ≡ _Symbol
-L fact not(Str.typed ≡ _Symbols)
-M fact #200.typed ≡ "200"
+L fact not(typed(Str) ≡ _Symbols)
+M fact typed(#200) ≡ "200"
 N fact #200 ≡ _ℕ
 O fact not("200" ≡ _ℕ) //"200" is three Digits
 P fact #-200 ≡ _ℤ
 Q fact not(#-200 ≡ _ℕ)
 R fact "12".n ≡ #12
 S fact #"foo bar" ≡ _Str
-T fact #"foo bar".typed ≡ "foo bar"
+T fact typed(#"foo bar") ≡ "foo bar"
 
 Text:
-The Signature and the Notations below give .typed to every Symbols, by following the GrammarLine of Symbol and the GrammarLine of Symbols.
-The .typed of a value of a Nonterminal that no GrammarLine defines is given by the design that has that Nonterminal, as the common grammar gives Str.typed, ℕ.typed and ℤ.typed.
+The Signature and the Notations below give typed(..) to every Symbols, by following the GrammarLine of Symbol and the GrammarLine of Symbols.
+The typed(..) of a value of a Nonterminal that no GrammarLine defines is given by the design that has that Nonterminal, as the common grammar gives typed(Str), typed(ℕ) and typed(ℤ).
 
-Signature: Symbols.typed ≝ TypedStr
+Signature: typed(Symbols) ≝ TypedStr
 
-Notation: TypedStr.typed ≝ TypedStr
+Notation: typed(TypedStr) ≝ TypedStr
 
-Notation: (Symbols).typed ≝ ( Symbols.typed )
+Notation: typed((Symbols)) ≝ ( typed(Symbols) )
 
-Notation: [Symbols].typed ≝ [ Symbols.typed ]
+Notation: typed([Symbols]) ≝ [ typed(Symbols) ]
 
-Notation: {Symbols}.typed ≝ { Symbols.typed }
+Notation: typed({Symbols}) ≝ { typed(Symbols) }
 
-Notation: Symbol''.typed ≝ Symbol.typed Symbol'.typed where:
+Notation: typed(Symbol'') ≝ typed(Symbol) typed(Symbol') where:
 - Symbol'' = Symbol Symbol'
 
-Notation: Symbols'.typed ≝ Symbol.typed , Symbols.typed where:
+Notation: typed(Symbols') ≝ typed(Symbol) , typed(Symbols) where:
 - Symbols' = Symbol , Symbols
 
-Notation: Symbols'.typed ≝ Symbol.typed ; Symbols.typed where:
+Notation: typed(Symbols') ≝ typed(Symbol) ; typed(Symbols) where:
 - Symbols' = Symbol ; Symbols
 
 Text:
 The Story below holds.
 
 Story:
-A fact f(#12,#"a(b").typed ≡ "f(12,a(b)"
+A fact typed(f(#12,#"a(b")) ≡ "f(12,a(b)"
 B fact f(#12,#"a(b") ≡ _Symbol
-C fact not(f(#12,#"a(b").typed ≡ _Symbols) //the open bracket of the string is a character of the TypedStr
-D fact "(()".typed ≡ "(()"
-E fact {#1;[#-2]}.typed ≡ "{1;[-2]}"
-F fact not(f(Error).typed ≡ _TypedStr) //no design here gives Error.typed, so f(Error).typed is undefined
+C fact not(typed(f(#12,#"a(b")) ≡ _Symbols) //the open bracket of the string is a character of the TypedStr
+D fact typed("(()") ≡ "(()"
+E fact typed({#1;[#-2]}) ≡ "{1;[-2]}"
+F fact not(typed(f(Error)) ≡ _TypedStr) //no design here gives typed(Error), so typed(f(Error)) is undefined
 
 Text:
 The Grammar section and the Notation below are an example of the way back, from a TypedStr to a form.
@@ -665,16 +661,16 @@ Grammar:
 Point ::= p( ℕ , ℤ )
 
 Notation: TypedStr.point ≝ Point where:
-- Point.typed ≡ TypedStr
+- typed(Point) ≡ TypedStr
 
 Text:
 The Story below holds.
 
 Story:
-A fact p(#12,#-3).typed ≡ "p(12,-3)"
+A fact typed(p(#12,#-3)) ≡ "p(12,-3)"
 B fact "p(12,-3)".point ≡ p(#12,#-3)
 C fact not("p(12,-3)" ≡ _Point) //eight characters, and no number
-D fact not("p(12,x)".point ≡ _Point) //no Point has the .typed "p(12,x)", so "p(12,x)".point is undefined
+D fact not("p(12,x)".point ≡ _Point) //no Point has the typed(..) "p(12,x)", so "p(12,x)".point is undefined
 E fact not("p(012,-3)".point ≡ _Point) //012 is no TypedNat
 
 
