@@ -20,7 +20,7 @@ Here we show the common grammar and notations.
 Every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: =, ≝, ≡, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -, *, /
+Characters: ≝, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -, *, /
 
 Characters: (, ), [, ], {, }, ;
 
@@ -40,6 +40,7 @@ Those initial sections are basically a tokenizer.
 Here you can see the predefined tokens. We do standard eager tokenization, so if \Q@ab,a,b@ are tokens, \Q@ba@ is two tokens and \Q@ab@ is one token. Space also separate tokens, so \Q@a b@ is two tokens.
 
 This also means that those non terminals and characters can not be defined by any design document, since they are defined already in the common preface.
+The symbols \Q@=@, \Q@≠@ and the form \Q@not(..)@ are syntax of the metalanguage, like \Q@where:@, not characters of the texts we define.
 
 Here we show two important things:
 We can repeat sections, as you can see we use multiple \Q@Characters:@ sections.
@@ -89,12 +90,11 @@ in Symbol: Symbol ≠ {
 in Symbol: Symbol ≠ }
 in Symbol: Symbol ≠ ,
 in Symbol: Symbol ≠ ;
-in Symbol: Symbol ≠ =
 in Symbol: Symbol ≠ ≝
 \end{lstlisting}
 \end{nolinenumbers}
 
-Here we define \Q@Symbol@ as any sequence of characters with balanced parenthesis, with no \Q@=@ or \Q@≝@, and with clear demarcations for comma and semicolon.
+Here we define \Q@Symbol@ as any sequence of characters with balanced parenthesis, with no \Q@≝@, and with clear demarcations for comma and semicolon.
 This is needed to define clearly how \Q@_@ works, and enables a lot of 'metaprogramming over notations', as the set shown below shows.
 
 We can use \Q@_@ to mean 'any \Q@Symbol@'.
@@ -184,9 +184,8 @@ Notation: Symbol ∉ { Symbol1 ,.., Symboln } where:
 \end{lstlisting}
 \end{nolinenumbers}
 Here we define \Q@∉@, by using \Q@..@ to expand into the right number of side conditions.
-Lines of form \Q@Symbol ≠ Symbol'@ are side conditions and are a purely syntactical check.
-We also support the side condition \Q@Symbol ≡ Symbol'@.
-After instantiating the metavariables, \Q@≡@ holds exactly when the two texts are the same sequence of characters, and \Q@≠@ holds otherwise.
+Lines of form \Q@Symbol ≠ Symbol'@ and \Q@Symbol = Symbol'@ are side conditions and are purely syntactical checks.
+After instantiating the metavariables, \Q@=@ holds exactly when the two texts are the same sequence of characters, and \Q@≠@ holds otherwise.
 Neither side condition looks at the inductively defined set.
 
 \begin{nolinenumbers}
@@ -216,14 +215,14 @@ Here we do two very interesting things:
 -We use the form \Q@not(..)@
 
 Adding with \Q@≝@ is scary for two reasons:
-(A)We often do not think about \Q@≝@ or \Q@=@ as characters like any other that can appear in the inductively defined set. Indeed, we usually do not. But this is what this metalanguage does.
+(A)We often do not think about \Q@≝@ as a character like any other that can appear in the inductively defined set. Indeed, we usually do not. But this is what this metalanguage does.
 (B)If this is how it works, there will be a lot of notations wanting to add to it; would this allow for any kind of modular reasoning? No, adversarial usage of this metalanguage do break modular reasoning. It is ok, it is not a programming language.
 
 Then for \Q@not(..)@.
 
-\Q@not(..)@, \Q@≡@ and \Q@≠@ are the three kinds of side conditions we support.
+\Q@not(..)@, \Q@=@ and \Q@≠@ are the three kinds of side conditions we support.
 
-\Q@≡@ and \Q@≠@ are purely syntactical and are exact opposites.
+\Q@=@ and \Q@≠@ are purely syntactical and are exact opposites.
 
 \Q@not(..)@ instead is quite dangerous, and if misused can make the whole metalanguage ill founded.
 
@@ -353,20 +352,13 @@ This one extends the second \Q@forall@ to lines like this:
 - Symbol1 ∈ Set' or Symbol1 ∈ Set''
 \end{lstlisting}
 \end{nolinenumbers}
-\Q@or@ can be used in preconditions, it is not part of a grammar nor is in the globally defined set, it is just a notation like \Q@..@; it expands while metarules become rules, and thus we get a rule with the left and a rule with the right component.\footnote{\scantokens{It is tempting to define \Q@Symbol ∈ {Symbol1 ,.., Symboln}@ with the premise \Q@Symbol = Symbol1 or..or Symbol = Symboln@.
-But \Q@=@ and \Q@≠@ are not opposites.
-If \Q@a@ and \Q@b@ are different texts and \Q@a ≝ b@, the proposed rule would derive \Q@a ∈ {b}@ from \Q@a = b@, while the existing rule derives \Q@a ∉ {b}@ from \Q@a ≠ b@.
-The repeated metavariable in the head rule for \Q@∈@ instead requires the same text.}}
+\Q@or@ can be used in preconditions, it is not part of a grammar nor is in the globally defined set, it is just a notation like \Q@..@; it expands while metarules become rules, and thus we get a rule with the left and a rule with the right component.\footnote{\scantokens{For a nonempty set we could also define \Q@Symbol ∈ {Symbol1 ,.., Symboln}@ with the line \Q@Symbol = Symbol1 or..or Symbol = Symboln@.
+Using \Q@≝@ instead of \Q@=@ would not work in the same way: if \Q@a@ and \Q@b@ are different texts and \Q@a ≝ b@, such a rule would derive \Q@a ∈ {b}@ while the existing rule derives \Q@a ∉ {b}@ from \Q@a ≠ b@.}}
 
 
-We can now add the predefined notations for \Q@≝@ and \Q@=@.
+We can now add the predefined notations for \Q@≝@.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-
-Signature: Symbol = Symbol'
-
-Notation: Symbol = Symbol' where:
-- Symbol ≝ Symbol'
 
 Signature: Symbol ≝ Symbol'
 
@@ -385,15 +377,10 @@ Also now how we can use conventional comments.
 Crucially, this is a semi formal language, so comments may also be used to further clarify meaning in plain English; they are not 'just ignored'.
 
 Note how we separate \Q@=@ and \Q@≝@.
-We do not think it is strictly needed, but it does help a lot with readability and intentional design:
-We add definitional equalities by using \Q@≝@ in conclusions.
-Symmetry and transitivity also use \Q@≝@ in their premises, so adding a \Q@=@ fact directly does not trigger either rule.
-The predefined notation lets us read a \Q@≝@ fact as a \Q@=@ fact, but not the other way around.
-
-Note how
-\Q@a ≠ b@ is syntactical, so we can have
-\Q@a ≠ b@ and \Q@a=b@ both hold.
-\Q@not(a=b)@ and \Q@a=b@ should never both hold.
+We add definitional equalities by using \Q@≝@ in conclusions, and read them by using \Q@≝@ in premises.
+\Q@=@ and \Q@≠@ instead are syntactical side conditions.
+Thus we can have \Q@a ≠ b@ and \Q@a ≝ b@ both hold, but \Q@a ≠ b@ and \Q@a=b@ can never both hold.
+Similarly, \Q@not(a≝b)@ and \Q@a≝b@ should never both hold.
 
 Now we can define integer addition using the successor relation introduced earlier.
 \begin{nolinenumbers}
@@ -403,12 +390,12 @@ Signature: ℤ1 + ℤ2 ≝ ℤ3
 Notation: ℤ + 0 ≝ ℤ
 
 Notation: ℤ1 + ℤ4 ≝ ℤ5 where:
-- ℤ1 + ℤ2 = ℤ3
+- ℤ1 + ℤ2 ≝ ℤ3
 - succ(ℤ2,ℤ4)
 - succ(ℤ3,ℤ5)
 
 Notation: ℤ1 + ℤ4 ≝ ℤ5 where:
-- ℤ1 + ℤ2 = ℤ3
+- ℤ1 + ℤ2 ≝ ℤ3
 - succ(ℤ4,ℤ2)
 - succ(ℤ5,ℤ3)
 \end{lstlisting}
@@ -422,7 +409,7 @@ We can then define subtraction in terms of addition.
 Signature: ℤ1 - ℤ2 ≝ ℤ3
 
 Notation: ℤ1 - ℤ2 ≝ ℤ3 where:
-- ℤ3 + ℤ2 = ℤ1
+- ℤ3 + ℤ2 ≝ ℤ1
 \end{lstlisting}
 \end{nolinenumbers}
 As with \Q@5 6@ and \Q@56@, spaces matter for tokenization.
@@ -436,13 +423,13 @@ Signature: ℤ1 * ℤ2 ≝ ℤ3
 Notation: 0 * ℤ ≝ 0
 
 Notation: ℤ1 + 1 * ℤ2 ≝ ℤ2 + ℤ3 where:
-- ℤ1 * ℤ2 = ℤ3
+- ℤ1 * ℤ2 ≝ ℤ3
 
 Notation: ℤ1 - 1 * ℤ2 ≝ ℤ3 - ℤ2 where:
-- ℤ1 * ℤ2 = ℤ3
+- ℤ1 * ℤ2 ≝ ℤ3
 \end{lstlisting}
 \end{nolinenumbers}
-This simple exercise allows us to explain the crucial \Q@=@ replacement syntactic sugar.
+This simple exercise allows us to explain the crucial \Q@≝@ replacement syntactic sugar.
 A notation first desugars into metarules, and only then the metarules are instantiated into rules.
 The signature guides how replacement is applied.
 In \Q@ℤ1 + 1 * ℤ2@ the signature requires an integer before the \Q@*@, thus the \Q@ℤ1 + 1@ needs to be replaced by an integer.
@@ -451,9 +438,9 @@ That is, the first recursive notation can only be understood as sugar for
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Notation: ℤ4 * ℤ2 ≝ ℤ5 where:
-- ℤ1 + 1 = ℤ4
-- ℤ1 * ℤ2 = ℤ3
-- ℤ2 + ℤ3 = ℤ5
+- ℤ1 + 1 ≝ ℤ4
+- ℤ1 * ℤ2 ≝ ℤ3
+- ℤ2 + ℤ3 ≝ ℤ5
 \end{lstlisting}
 \end{nolinenumbers}
 The second recursive notation expands in the same way.
@@ -468,16 +455,16 @@ However, there are two ways to desugar the right hand side:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Notation: ℤ1 + 1 * ℤ2 ≝ ℤ' where:
-- ℤ1 * ℤ2 = ℤ
-- ℤ2 + ℤ = ℤ'
+- ℤ1 * ℤ2 ≝ ℤ
+- ℤ2 + ℤ ≝ ℤ'
 \end{lstlisting}
 \end{nolinenumbers}
 or
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Notation: ℤ1 + 1 * ℤ2 ≝ ℤ' where:
-- ℤ2 + ℤ1 = ℤ
-- ℤ * ℤ2 = ℤ'
+- ℤ2 + ℤ1 ≝ ℤ
+- ℤ * ℤ2 ≝ ℤ'
 \end{lstlisting}
 \end{nolinenumbers}
 In both cases the left hand side can be desugared as before.
@@ -498,7 +485,7 @@ Again the signature requires the product on the left hand side to be replaced by
 The division has an integer result only if the divisor is nonzero and divides the dividend exactly: neither \Q@5 / 2@ nor \Q@0 / 0@ has an integer result.
 We could naivelly think that division not defined for 0 derives from how multiplication is defined; it does not. 
 If we remove the side condition \Q@ℤ2 ≠ 0@
-We get \Q@0 / 0 ≝ ℤ@ for every integer \Q@ℤ@, because \Q@ℤ * 0 = 0@.
+We get \Q@0 / 0 ≝ ℤ@ for every integer \Q@ℤ@, because \Q@ℤ * 0 ≝ 0@.
 
 In particular, \Q@0 / 0 ≝ 1@ and \Q@0 / 0 ≝ 2@. By symmetry and transitivity we then get \Q@1 ≝ 2@. So removing that one side condition collapses all integers into the same equivalence class.
 
@@ -534,8 +521,8 @@ Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts, but their \Q@.t
 For a character not given a name, the design that introduces it needs to define its \Q@.typed@ if needed.
 
 We use brackets around the result of \Q@.typed@ so that it is a \Q@Symbol@ even when the sequence is empty: \Q@"".typed ≝ []@.
-Without the brackets, we could define \Q@"".typed ≝@ (nothing on the right hand side), but this would not imply \Q@"".typed =@.
-Indeed, the predefined notation for \Q@=@ requires two texts of form \Q@Symbol@, and the empty text is not a \Q@Symbol@.
+Without the brackets, we could define \Q@"".typed ≝@ (nothing on the right hand side) under a different signature.
+However, the general replacement syntactic sugar applies between two texts of form \Q@Symbol@, and the empty text is not a \Q@Symbol@.
 This is intentional: we do not want to be able to replace nothing with something.
 The brackets let us talk about an empty sequence without relaxing this restriction.
 
@@ -546,15 +533,15 @@ For example, the following notations recover a string atom and parse the decimal
 Signature: [TypedStr].str ≝ Str
 
 Notation: [TypedStr].str ≝ Str where:
-- Str.typed = [TypedStr]
+- Str.typed ≝ [TypedStr]
 
 Signature: [TypedStr].z ≝ ℤ
 
 Notation: [TypedStr].z ≝ ℤ where:
-- ℤ.typed = [TypedStr]
+- ℤ.typed ≝ [TypedStr]
 \end{lstlisting}
 \end{nolinenumbers}
-With the notations above, \Q@["-" "1" "2"].z = -12@, while \Q@["0" "1" "2"].z@ is undefined.
+With the notations above, \Q@["-" "1" "2"].z ≝ -12@, while \Q@["0" "1" "2"].z@ is undefined.
 
 Note that applying \Q@Symbol.typed.str@ does not necessarily give us the original text:
 Not only \Q@12.typed.str@ give us \Q@"12"@ and not \Q@12@, but most user declared non terminal ranging on countable infinite sets define \Q@.typed@ by (of course) producing a \Q@TypedStr@ that loses connection with those original user defined characters.
@@ -585,36 +572,36 @@ The common grammar has no method that goes back: from a TypedStr to a Str, from 
 A design that needs such a method defines the method with a Notation, as the Notation below.
 
 Notation: TypedNat.n ≝ ℕ where:
-- ℕ.typed = TypedNat
+- ℕ.typed ≝ TypedNat
 
 Notation: Str.ℕ ≝ ℕ where:
-- ℕ.typed = Str
+- ℕ.typed ≝ Str
 
 
 Text:
 The Story below holds.
 
 Story:
-A fact ℕ.typed = "12"
-B fact ℕ = _Symbol
-C fact not(ℕ = _Digit _Digit) //the number twelve is not two Digits; ℕ.typed is two Digits
-D fact "12".n = ℕ
-E fact not("012".n = _ℕ) //012 is no TypedNat, so "012".n is undefined
-F fact "012".n = _ //every Symbol is equal to itself, so this line says nothing about "012".n
-G fact ℤ.typed = "-12"
-H fact not(ℤ = _ℕ)
-I fact ℕ = _ℤ
-J fact Str.typed = "a(b"
-K fact Str = _Symbol
-L fact not(Str.typed = _Symbols)
-M fact #200.typed = "200"
-N fact #200 = _ℕ
-O fact not("200" = _ℕ) //"200" is three Digits
-P fact #-200 = _ℤ
-Q fact not(#-200 = _ℕ)
-R fact "12".n = #12
-S fact #"foo bar" = _Str
-T fact #"foo bar".typed = "foo bar"
+A fact ℕ.typed ≝ "12"
+B fact ℕ ≝ _Symbol
+C fact not(ℕ ≝ _Digit _Digit) //the number twelve is not two Digits; ℕ.typed is two Digits
+D fact "12".n ≝ ℕ
+E fact not("012".n ≝ _ℕ) //012 is no TypedNat, so "012".n is undefined
+F fact "012".n ≝ _ //every Symbol is equal to itself, so this line says nothing about "012".n
+G fact ℤ.typed ≝ "-12"
+H fact not(ℤ ≝ _ℕ)
+I fact ℕ ≝ _ℤ
+J fact Str.typed ≝ "a(b"
+K fact Str ≝ _Symbol
+L fact not(Str.typed ≝ _Symbols)
+M fact #200.typed ≝ "200"
+N fact #200 ≝ _ℕ
+O fact not("200" ≝ _ℕ) //"200" is three Digits
+P fact #-200 ≝ _ℤ
+Q fact not(#-200 ≝ _ℕ)
+R fact "12".n ≝ #12
+S fact #"foo bar" ≝ _Str
+T fact #"foo bar".typed ≝ "foo bar"
 
 Text:
 The Signature and the Notations below give .typed to every Symbols, by following the GrammarLine of Symbol and the GrammarLine of Symbols.
@@ -639,19 +626,16 @@ Notation: Symbols'.typed ≝ Symbol.typed , Symbols.typed where:
 Notation: Symbols'.typed ≝ Symbol.typed ; Symbols.typed where:
 - Symbols' = Symbol ; Symbols
 
-Notation: Symbols'.typed ≝ Symbol.typed = Symbols.typed where:
-- Symbols' = Symbol = Symbols
-
 Text:
 The Story below holds.
 
 Story:
-A fact f(#12,#"a(b").typed = "f(12,a(b)"
-B fact f(#12,#"a(b") = _Symbol
-C fact not(f(#12,#"a(b").typed = _Symbols) //the open bracket of the string is a character of the TypedStr
-D fact "(()".typed = "(()"
-E fact {#1;[#-2]}.typed = "{1;[-2]}"
-F fact not(f(Error).typed = _TypedStr) //no design here gives Error.typed, so f(Error).typed is undefined
+A fact f(#12,#"a(b").typed ≝ "f(12,a(b)"
+B fact f(#12,#"a(b") ≝ _Symbol
+C fact not(f(#12,#"a(b").typed ≝ _Symbols) //the open bracket of the string is a character of the TypedStr
+D fact "(()".typed ≝ "(()"
+E fact {#1;[#-2]}.typed ≝ "{1;[-2]}"
+F fact not(f(Error).typed ≝ _TypedStr) //no design here gives Error.typed, so f(Error).typed is undefined
 
 Text:
 The Grammar section and the Notation below are an example of the way back, from a TypedStr to a form.
@@ -660,17 +644,17 @@ Grammar:
 Point ::= p( ℕ , ℤ )
 
 Notation: TypedStr.point ≝ Point where:
-- Point.typed = TypedStr
+- Point.typed ≝ TypedStr
 
 Text:
 The Story below holds.
 
 Story:
-A fact p(#12,#-3).typed = "p(12,-3)"
-B fact "p(12,-3)".point = p(#12,#-3)
-C fact not("p(12,-3)" = _Point) //eight characters, and no number
-D fact not("p(12,x)".point = _Point) //no Point has the .typed "p(12,x)", so "p(12,x)".point is undefined
-E fact not("p(012,-3)".point = _Point) //012 is no TypedNat
+A fact p(#12,#-3).typed ≝ "p(12,-3)"
+B fact "p(12,-3)".point ≝ p(#12,#-3)
+C fact not("p(12,-3)" ≝ _Point) //eight characters, and no number
+D fact not("p(12,x)".point ≝ _Point) //no Point has the .typed "p(12,x)", so "p(12,x)".point is undefined
+E fact not("p(012,-3)".point ≝ _Point) //012 is no TypedNat
 
 
 Text:
@@ -687,33 +671,33 @@ G fact a b ∈ {a b,c} //a space is a character of the Symbol
 H fact {a} ⊆ {a,b}
 I fact not({a,b} ⊆ {a})
 J fact {} ⊆ {a}
-K fact {a,b} = {b,a}
-L fact {a,a,b} = {a,b}
-M fact not({a,b} = {a})
-N fact {} = {}
+K fact {a,b} ≝ {b,a}
+L fact {a,a,b} ≝ {a,b}
+M fact not({a,b} ≝ {a})
+N fact {} ≝ {}
 
 Story:
 A fact d ∉ {a,b,c}
 B fact not(a ∉ {a,b,c})
-C fact {a,b,c} ∖ {b} = {a,c}
-D fact {a,b,c} ∖ {b} = {c,a}
-E fact {a} ∖ {a,b} = {}
-F fact {} ∖ {a} = {}
-G fact not({a,b} ∖ {b} = {a,b})
+C fact {a,b,c} ∖ {b} ≝ {a,c}
+D fact {a,b,c} ∖ {b} ≝ {c,a}
+E fact {a} ∖ {a,b} ≝ {}
+F fact {} ∖ {a} ≝ {}
+G fact not({a,b} ∖ {b} ≝ {a,b})
 
 
 Notation: UnicodeC1 .. UnicodeCn Symbol UnicodeC'1 .. UnicodeC'm ≝ UnicodeC1 .. UnicodeCn Symbol' UnicodeC'1 .. UnicodeC'm where:
-- Symbol = Symbol'
+- Symbol ≝ Symbol'
 
 Text:
 The Story below holds.
 
 Story:
-A fact a = a
-B fact not(a = b)
-C fact not("a = b = a = b" = _Symbol) //a Symbol has no "=" outside brackets
-D fact {{a,b},c} = {{b,a},c}
-E fact f({a,a}) = f({a})
+A fact a ≝ a
+B fact not(a ≝ b)
+C fact not("a ≝ b ≝ a ≝ b" ≝ _Symbol) //a Symbol has no "≝" outside brackets
+D fact {{a,b},c} ≝ {{b,a},c}
+E fact f({a,a}) ≝ f({a})
 
 Text:
 The Notation below is an example of a Notation that a design adds to the relation _≝_.
@@ -722,11 +706,11 @@ The Story after that Notation holds with that Notation.
 Notation: 2 ≝ 1+1
 
 Story:
-A fact 1+1 = 2
-B fact 2+3 = 1+1+3
-C fact 1+1+3 = 2+3
-D fact 22 = 1+12 //the first 2 of 22 is replaced: a Notation that adds an equality is written with caution
-E fact 22 = 21+1
+A fact 1+1 ≝ 2
+B fact 2+3 ≝ 1+1+3
+C fact 1+1+3 ≝ 2+3
+D fact 22 ≝ 1+12 //the first 2 of 22 is replaced: a Notation that adds an equality is written with caution
+E fact 22 ≝ 21+1
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -773,15 +757,15 @@ Notation: v(vs e es) → v(vs e' es) where:
 Signature: e[x←v] ≝ e'
 
 Notation: x[x←v] ≝ v where:
-- @fv(v) = {}
+- @fv(v) ≝ {}
 
 Notation: x[x'←v] ≝ x where:
 - x ≠ x'
 
 Notation: e0(e1 .. en)[x←v] ≝ e'0(e'1..e'n) where:
-- e0[x←v] = e'0
+- e0[x←v] ≝ e'0
 - ..
-- en[x←v] = e'n
+- en[x←v] ≝ e'n
 
 Notation: 𝛌xs.e.[x←v] ≝ 𝛌 xs.e[x←v]. where:
 - x ∉ xs
@@ -833,7 +817,7 @@ reflexive, transitive and symmetric.
 as written is not of shape \Q@e[x←v] ≝ e'@.
 The right hand side physically contains a \Q@[@ and there is no \Q@[@ in an \Q@e@.
 Thanks to the signature, we can interpret that 
-\Q@e[x←v]@ is not intended as text containing the square brackets, but as an application of a rewriting via \Q@≝@ and \Q@=@.
+\Q@e[x←v]@ is not intended as text containing the square brackets, but as an application of a rewriting via \Q@≝@.
 That is, 
 \begin{lstlisting}
 Notation: 𝛌xs.e.[x←v] ≝ 𝛌 xs.e[x←v]. where:
@@ -843,7 +827,7 @@ is sugar for
 \begin{lstlisting}
 Notation: 𝛌xs.e.[x←v] ≝ 𝛌 xs.e'. where:
 - x ∉ xs
-- e' = e[x←v]
+- e' ≝ e[x←v]
 \end{lstlisting}
 That is, syntactic sugar is dependent on the signature.
 Line \Q@x ∉ xs@ is a use of the predefined \Q@_ ∉ _@
@@ -855,9 +839,9 @@ They are not about checking in the set, they are fully syntactical checks about 
 The notation below shows that we can use \Q@..@ to forge an arbitrary number of premises.
 
 Notation: e0(e1 .. en)[x←v] ≝ e'0(e'1..e'n) where:
-- e0[x←v] = e'0
+- e0[x←v] ≝ e'0
 - ..
-- en[x←v] = e'n
+- en[x←v] ≝ e'n
 
 Grammar:
 Characters
@@ -885,7 +869,7 @@ This is not great for the human, but it has proved crucial to dispell LLMs misun
 Since humans and LLMs edit the design documents together, the human can initially write without the \Q@""@ and ask the LLM to add them for extra precision, then review the result. It works in most of the cases,but not all. The cases where it does not work are exactly the cases where the explicit \Q@""@ becomes important.
 
 We experimented allowing plurals such as \texttt{χs} and \texttt{Es} to be implicitly defined, but this caused more harm then good. We decided explicitly defining those rules was more clear for the LLM and it has mininal cost.
-A term nested in a bigger term, as \texttt{E[χ<-V]} inside \texttt{λ χs . E[χ<-V] .}, stands for a new metavariable \texttt{E''} with the premise \texttt{E[χ<-V] = E''}.
+A term nested in a bigger term, as \texttt{E[χ<-V]} inside \texttt{λ χs . E[χ<-V] .}, stands for a new metavariable \texttt{E''} with the premise \texttt{E[χ<-V] ≝ E''}.
 Each of these conventions saves metavariables and premises, and thus tokens.
 
 Notations/metarules do define inductivelly defined sets. Arguably, this is the the whole point: the 'language of metarules' as I'm interpreting it in this paper, is really the language of 'inductivelly defined set of strings over an alphabet'
@@ -967,7 +951,7 @@ The instincts from those topics feel right here, and are often wrong: for exampl
 \subsection{Underscores}
 A underscore stands for...//this conceptual part should go above, when we show Symbol and the specila meaning of ()
 \texttt{\_E} stands for any text of form \texttt{E}, and \texttt{not(c)} holds when no texts for the \texttt{\_} of \texttt{c} make \texttt{c} hold.
-For example, \texttt{not(E -> \_)} holds when \texttt{E} cannot make a step, and \texttt{not(E[χ<-V] = \_E)} holds when \texttt{E[χ<-V]} is undefined.
+For example, \texttt{not(E -> \_)} holds when \texttt{E} cannot make a step, and \texttt{not(E[χ<-V] ≝ \_E)} holds when \texttt{E[χ<-V]} is undefined.
 //It is crucial to say how using not saves us from the need of ever using   "a b c is of form Bar"
 Thus removing the only place where the metavariable means 'the set' instead of 'an element of the set'
 
