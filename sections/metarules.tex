@@ -534,6 +534,11 @@ Notation: typed(Character1 .. Charactern) ≝ [TypedStr1 .. TypedStrn] where:
 \end{nolinenumbers}
 \end{minipage}
 
+The signature guides how replacement is applied, and we apply it as little as possible.
+If a notation already fits its signature, no implicit \Q@≡@ premises are introduced.
+Note how \Q@typed(1+2) ≝ ["1" "+" "2"]@, even though \Q@1+2 ≡ 3@.
+The text \Q@1+2@ already has the form \Q@Symbols@, so no implicit replacement is applied to it.
+
 Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts, but their \Q@typed(..)@ is the same text \Q@["1" "2"]@.
 For a character not given a name, the design that introduces it needs to define its \Q@typed(..)@ if needed.
 
