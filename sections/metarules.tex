@@ -485,6 +485,18 @@ Thus we need to write at least one premise explicitly, as we did above.
 
 HERE
 
+We already have a character for each Unicode string.
+When we need to talk about individual Unicode grapheme clusters, we can use the characters of form \Q@Str@ that represent strings consisting of exactly one grapheme cluster.
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Grammar:
+UnicodeG ::= //all Str values of exactly one Unicode grapheme cluster
+\end{lstlisting}
+\end{nolinenumbers}
+Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts:
+one number character, one string character and a sequence of two characters of form \Q@UnicodeG@, respectively.
+This lets us talk about the individual grapheme clusters without changing how we tokenize numbers and strings.
+
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Signature: Str.typed ≝ TypedStr //the characters of the string Str
