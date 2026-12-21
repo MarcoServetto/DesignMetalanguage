@@ -20,7 +20,7 @@ Here we show the common grammar and notations.
 Every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +
+Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -
 
 Characters: (, ), [, ], {, }, ;
 
@@ -411,7 +411,19 @@ Notation: ℤ1 + ℤ4 ≝ ℤ5 where:
 The two recursive rules move the second operand and the result together, one step up or one step down.
 Starting from the case where the second operand is zero, we can thus derive the sum for any two integers.
 
-% TODO default notations for -*/
+We can then define subtraction in terms of addition.
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature: ℤ1 - ℤ2 ≝ ℤ3
+
+Notation: ℤ1 - ℤ2 ≝ ℤ3 where:
+- ℤ3 + ℤ2 = ℤ1
+\end{lstlisting}
+\end{nolinenumbers}
+As with \Q@5 6@ and \Q@56@, spaces matter for tokenization.
+\Q@1-2@ is the two numerals \Q@1@ and \Q@-2@, while \Q@1 - 2@ is a subtraction.
+
+% TODO default notations for */
 
 
 HERE
