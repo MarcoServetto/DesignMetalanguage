@@ -23,6 +23,7 @@ Our metalanguage gives a more formal interpretation of the metarules normally us
 \end{itemize}
 
 A Signature (e.g. \Q@e → e'@) defines the grammatical shape of the texts that the Notations directly following it can add to the set of derivable texts.
+A text may satisfy more than one signature; signatures do not partition the set.
 A notation, after expanding any syntactic sugar, stands for the set of all rules obtained by replacing its metavariables with concrete texts satisfying the grammar of their corresponding nonterminals.
 
 A rule with no premises or side conditions is a base case: its conclusion is in the set.
@@ -780,16 +781,6 @@ Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e'. where:
 This saves a metavariable and a premise, and thus tokens.
 
 \subsection{Further Details of the Formal Model}
-Notations/metarules do define inductivelly defined sets. Arguably, this is the the whole point: the 'language of metarules' as I'm interpreting it in this paper, is really the language of 'inductivelly defined set of strings over an alphabet'
-
-A Signature names the set or the relation that a group of Notations defines.
-The signature names the set the following notations define.
-
-That is, the example above defines the set composed by elements satifying the grammar \Q@E "->" E'@,
-and injects elements into the set composed by the elements satifying the grammar \Q@_ "≝" _@;
-those elements will have to also all satisfy the grammar \Q@E "[" χ "<-" V "]" "≝" E'@.
-That is, the set \Q@_ "≝" _@ is quite special; as we will discuss soon.
-
 Crucially, a GrammarLine is also a shortcut for a group of metarules: \texttt{E ::= χ | V | E(Es)} stands for the following three notations:
 
 Signature: E
