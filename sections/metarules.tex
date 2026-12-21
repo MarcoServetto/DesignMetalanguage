@@ -56,9 +56,9 @@ Here you can see the predefined tokens. We do standard eager tokenization, so if
 
 This also means that those non terminals and characters can not be defined by any design document, since they are defined already in the common preface.
 
-Nonterminal names are nonempty sequences of Unicode letters, decimal digits, underscores and apostrophes.
-They cannot start with an underscore (reserved for wildcards), or end with a digit or apostrophe.
-After expanding syntactic sugar, metavariables are nonterminal names followed by zero or more apostrophes and optionally a decimal index.
+Nonterminal names are nonempty sequences of Unicode letters, decimal digits and underscores.
+They cannot start with an underscore (reserved for wildcards), or end with a digit.
+After expanding \Q@..@ (discussed below), metavariables are nonterminal names followed by zero or more apostrophes and optionally a decimal index.
 Examples: \Q@E@, \Q@E0@, \Q@E'@, \Q@E'0@.
 
 Here we show two important things:
