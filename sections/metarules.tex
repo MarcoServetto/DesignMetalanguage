@@ -491,7 +491,11 @@ Notation: ℤ1 * ℤ2 / ℤ2 ≝ ℤ1 where:
 \end{nolinenumbers}
 Again the signature requires the product on the left hand side to be replaced by an integer.
 The division has an integer result only if the divisor is nonzero and divides the dividend exactly: neither \Q@5 / 2@ nor \Q@0 / 0@ has an integer result.
+We could naivelly think that division not defined for 0 derives from how multiplication is defined; it does not. 
+If we remove the side condition \Q@ℤ2 ≠ 0@
+We get \Q@0 / 0 ≝ ℤ@ for every integer \Q@ℤ@, because \Q@ℤ * 0 = 0@.
 
+In particular, \Q@0 / 0 ≝ 1@ and \Q@0 / 0 ≝ 2@. By symmetry and transitivity we then get \Q@1 ≝ 2@. So removing that one side condition collapses all integers into the same equivalence class.
 
 HERE
 
