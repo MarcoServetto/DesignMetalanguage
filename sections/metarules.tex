@@ -22,6 +22,12 @@ Our metalanguage gives a more formal interpretation of the metarules normally us
 \item notation: a metarule written in the plain text syntax described above.
 \end{itemize}
 
+A Signature (e.g. \Q@e → e'@) defines the grammatical shape of the texts that the Notations directly following it can add to the set of derivable texts.
+A notation, after expanding any syntactic sugar, stands for the set of all rules obtained by replacing its metavariables with concrete texts satisfying the grammar of their corresponding nonterminals.
+
+A rule with no premises or side conditions is a base case: its conclusion is in the set.
+Otherwise, if all its premises are in the set and all its side conditions hold, its conclusion is in the set.
+
 \subsection{Predefined Characters and Notations}
 \label{sec:predefined-notation}
 
@@ -765,16 +771,6 @@ Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e'. where:
 \end{lstlisting}
 
 \subsection{Further Details of the Formal Model}
-A Signature (eg \Q@e → e'@) defines a grammatical shape elements in the set of derivable texts can have.
-The notations directly after the signature, are the notation adding elements of that form.
-A notation with metavariables stays for the set of all rules where all the metavariables are replaced with concrete text satisfying the grammar of the corresponding nonterminal.
-
-A rule on a single line, is a base case. The consequence is in the set.
-
-A rule with multiple lines has premises or side conditions\footnote{We only support a limited set of predefined side conditions.}.
-
-If all the premises are in the set, and all the side conditions hold, the consequence is in the set.
-
 We impose clear syntactical rules:
 
 -Non terminals have to start with a character in this set:  //fill up plz
