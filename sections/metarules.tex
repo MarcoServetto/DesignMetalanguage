@@ -30,7 +30,9 @@ Characters: //also includes all numbers: 0,1,-1,2,-2,3,-3, ...
 
 Characters: //also includes all unicode strings as literals: "", "a", "b", ...
 
-NonTerminals: Character, UnicodeG, Symbol, Symbols, Set, ℕ, ℤ, Str
+Characters: .typed, .str, .z
+
+NonTerminals: Character, UnicodeC, TypedStr, Symbol, Symbols, Set, ℕ, ℤ, Str
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -497,6 +499,74 @@ We get \Q@0 / 0 ≝ ℤ@ for every integer \Q@ℤ@, because \Q@ℤ * 0 = 0@.
 
 In particular, \Q@0 / 0 ≝ 1@ and \Q@0 / 0 ≝ 2@. By symmetry and transitivity we then get \Q@1 ≝ 2@. So removing that one side condition collapses all integers into the same equivalence class.
 
+We already have a character for each Unicode string.
+We can use a sequence of characters representing single Unicode code points to model the contents of a string.
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Grammar:
+UnicodeC ::= //all Str values of exactly one Unicode code point
+TypedStr ::= UnicodeC1 .. UnicodeCn
+
+Signature: Character.typed ≝ [TypedStr]
+// For each named character we use the code points of its spelling.
+// For Str we use the code points of its contents;
+// for ℤ we use its decimal representation.
+\end{lstlisting}
+\end{nolinenumbers}
+For a text, we concatenate the representations of its individual characters.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature: Symbols.typed ≝ [TypedStr]
+Notation: Character1 .. Charactern .typed ≝ [TypedStr1 .. TypedStrn] where:
+- Character1.typed ≝ [TypedStr1]
+- ..
+- Charactern.typed ≝ [TypedStrn]
+\end{lstlisting}
+\end{nolinenumbers}
+\end{minipage}
+
+Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts, but their \Q@.typed@ is the same text \Q@["1" "2"]@.
+For a character not given a name, the design that introduces it needs to define its \Q@.typed@ if needed.
+
+We use brackets around the result of \Q@.typed@ so that it is a \Q@Symbol@ even when the sequence is empty: \Q@"".typed ≝ []@.
+Without the brackets, we could define \Q@"".typed ≝@ (nothing on the right hand side), but this would not imply \Q@"".typed =@.
+Indeed, the predefined notation for \Q@=@ requires two texts of form \Q@Symbol@, and the empty text is not a \Q@Symbol@.
+This is intentional: we do not want to be able to replace nothing with something.
+The brackets let us talk about an empty sequence without relaxing this restriction.
+
+We can use \Q@.typed@ in reverse to induce a parser.
+For example, the following notations recover a string atom and parse the decimal representation of an integer.
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature: [TypedStr].str ≝ Str
+
+Notation: [TypedStr].str ≝ Str where:
+- Str.typed = [TypedStr]
+
+Signature: [TypedStr].z ≝ ℤ
+
+Notation: [TypedStr].z ≝ ℤ where:
+- ℤ.typed = [TypedStr]
+\end{lstlisting}
+\end{nolinenumbers}
+With the notations above, \Q@["-" "1" "2"].z = -12@, while \Q@["0" "1" "2"].z@ is undefined.
+
+Note that applying \Q@Symbol.typed.str@ does not necessarily give us the original text:
+Not only \Q@12.typed.str@ give us \Q@"12"@ and not \Q@12@, but most user declared non terminal ranging on countable infinite sets define \Q@.typed@ by (of course) producing a \Q@TypedStr@ that loses connection with those original user defined characters.
+
+The same sequence is accepted by \Q@.str@, giving \Q@"012"@.
+
+HERE, insert the generalized thingy that call typed recursivelly on all subterms of a Symbol.
+
+\textbf{Why do we care about actual Unicode text?}
+We considered if ADTs were better then grammars as a starting point for our design metalanguage; 
+the thing that made grammar wins was the very natural way we could convert them back and forth with \Q@_.typed@.
+To model Operative system and file system interactions, unicode is a must.
+With our set up, file contents, file names, shell commands, program arguments etc etc can be \Q@TypedText@ and then, in an instant, parsed as a clear grammar that we can use to formalize transformations over them before simply \Q@.typed@ them again into an OS/FS compatible format; allowing bidirection communication between the real world (of OS/FS interactions) and our formalized sub systems.
+
+
 HERE
 
 \begin{nolinenumbers}
@@ -629,7 +699,7 @@ F fact {} ∖ {a} = {}
 G fact not({a,b} ∖ {b} = {a,b})
 
 
-Notation: UnicodeG1 .. UnicodeGn Symbol UnicodeG'1 .. UnicodeG'm ≝ UnicodeG1 .. UnicodeGn Symbol' UnicodeG'1 .. UnicodeG'm where:
+Notation: UnicodeC1 .. UnicodeCn Symbol UnicodeC'1 .. UnicodeC'm ≝ UnicodeC1 .. UnicodeCn Symbol' UnicodeC'1 .. UnicodeC'm where:
 - Symbol = Symbol'
 
 Text:
