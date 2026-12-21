@@ -30,7 +30,7 @@ Characters: //also includes all numbers: 0,1,-1,2,-2,3,-3, ...
 
 Characters: //also includes all unicode strings as literals: "", "a", "b", ...
 
-Characters: typed, .str, .z
+Characters: .chars, typed, .str, .z
 
 NonTerminals: Character, UnicodeC, TypedStr, Symbol, Symbols, Set, ℕ, ℤ, Str
 \end{lstlisting}
@@ -514,7 +514,7 @@ Grammar:
 UnicodeC ::= //all Str values of exactly one Unicode code point
 TypedStr ::= UnicodeC1 .. UnicodeCn
 
-Signature: typed(Character) ≝ [TypedStr]
+Signature: Character.chars ≝ [TypedStr]
 // For each named character we use the code points of its spelling.
 // For Str we use the code points of its contents;
 // for ℤ we use its decimal representation.
@@ -523,50 +523,69 @@ Signature: typed(Character) ≝ [TypedStr]
 For example, the comment above implies the following notations:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Notation: typed(() ≝ ["("]
-Notation: typed(+) ≝ ["+"]
-Notation: typed()) ≝ [")"]
-Notation: typed(typed) ≝ ["t" "y" "p" "e" "d"]
+Notation: (.chars ≝ ["("]
+Notation: +.chars ≝ ["+"]
+Notation: ).chars ≝ [")"]
+Notation: typed.chars ≝ ["t" "y" "p" "e" "d"]
 \end{lstlisting}
 \end{nolinenumbers}
 The named character \Q@(@ is different from the string atom \Q@"("@, just as the named character \Q@typed@ is different from the string atom \Q@"typed"@.
-Note that \Q@typed(()@ is not a \Q@Symbol@, but it fits the signature \Q@typed(Character)@.
+Note that \Q@).chars@ is not a \Q@Symbol@, but it fits the signature \Q@Character.chars@.
+The operand of \Q@.chars@ is always exactly one character.
 
-It would be nice to be able to write \Q@typed(Symbols)@.
+It would be nice to be able to write \Q@typed(Symbols)@ to obtain the representation of a whole text.
 We follow the grammar of \Q@Symbol@ and \Q@Symbols@:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Signature: typed(Symbols) ≝ [TypedStr]
 
-Notation: typed(()) ≝ ["(" ")"]
+Notation: typed(Symbol) ≝ [TypedStr] where:
+- Symbol = Character
+- Character.chars ≝ [TypedStr]
 
-Notation: typed([]) ≝ ["[" "]"]
+Notation: typed(()) ≝ [TypedStr1 TypedStr2] where:
+- (.chars ≝ [TypedStr1]
+- ).chars ≝ [TypedStr2]
 
-Notation: typed({}) ≝ ["{" "}"]
+Notation: typed([]) ≝ [TypedStr1 TypedStr2] where:
+- [.chars ≝ [TypedStr1]
+- ].chars ≝ [TypedStr2]
 
-Notation: typed((Symbols)) ≝ ["(" TypedStr ")"] where:
-- typed(Symbols) ≡ [TypedStr]
+Notation: typed({}) ≝ [TypedStr1 TypedStr2] where:
+- {.chars ≝ [TypedStr1]
+- }.chars ≝ [TypedStr2]
 
-Notation: typed([Symbols]) ≝ ["[" TypedStr "]"] where:
-- typed(Symbols) ≡ [TypedStr]
+Notation: typed((Symbols)) ≝ [TypedStr1 TypedStr2 TypedStr3] where:
+- (.chars ≝ [TypedStr1]
+- typed(Symbols) ≡ [TypedStr2]
+- ).chars ≝ [TypedStr3]
 
-Notation: typed({Symbols}) ≝ ["{" TypedStr "}"] where:
-- typed(Symbols) ≡ [TypedStr]
+Notation: typed([Symbols]) ≝ [TypedStr1 TypedStr2 TypedStr3] where:
+- [.chars ≝ [TypedStr1]
+- typed(Symbols) ≡ [TypedStr2]
+- ].chars ≝ [TypedStr3]
+
+Notation: typed({Symbols}) ≝ [TypedStr1 TypedStr2 TypedStr3] where:
+- {.chars ≝ [TypedStr1]
+- typed(Symbols) ≡ [TypedStr2]
+- }.chars ≝ [TypedStr3]
 
 Notation: typed(Symbol'') ≝ [TypedStr TypedStr'] where:
 - Symbol'' = Symbol Symbol'
 - typed(Symbol) ≡ [TypedStr]
 - typed(Symbol') ≡ [TypedStr']
 
-Notation: typed(Symbols') ≝ [TypedStr "," TypedStr'] where:
+Notation: typed(Symbols') ≝ [TypedStr1 TypedStr2 TypedStr3] where:
 - Symbols' = Symbol , Symbols
-- typed(Symbol) ≡ [TypedStr]
-- typed(Symbols) ≡ [TypedStr']
+- typed(Symbol) ≡ [TypedStr1]
+- ,.chars ≝ [TypedStr2]
+- typed(Symbols) ≡ [TypedStr3]
 
-Notation: typed(Symbols') ≝ [TypedStr ";" TypedStr'] where:
+Notation: typed(Symbols') ≝ [TypedStr1 TypedStr2 TypedStr3] where:
 - Symbols' = Symbol ; Symbols
-- typed(Symbol) ≡ [TypedStr]
-- typed(Symbols) ≡ [TypedStr']
+- typed(Symbol) ≡ [TypedStr1]
+- ;.chars ≝ [TypedStr2]
+- typed(Symbols) ≡ [TypedStr3]
 \end{lstlisting}
 \end{nolinenumbers}
 Note the use of syntactical equality in the side conditions: we decompose the actual text, not an equivalent text.
@@ -580,10 +599,12 @@ Note how \Q@typed(1+2) ≝ ["1" "+" "2"]@, even though \Q@1+2 ≡ 3@.
 The text \Q@1+2@ already has the form \Q@Symbols@, so no implicit replacement is applied to it.
 
 Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts, but their \Q@typed(..)@ is the same text \Q@["1" "2"]@.
-For a character not given a name, the design that introduces it needs to define its \Q@typed(..)@ if needed.
+For a character not given a name, the design that introduces it needs to define its \Q@.chars@ if needed.
+If a user notation defines \Q@.chars@ for a character, its implicit notation (if any) is suppressed.
+This depends on the left hand side of the instantiated conclusion, not on whether the premises hold.
+Note how the notations for \Q@typed(..)@ use \Q@.chars@ even for brackets and separators: a user can thus change their representation too.
 
-We use brackets around the result of \Q@typed(..)@ so that it is a \Q@Symbol@ even when the sequence is empty: \Q@typed("") ≝ []@.
-Without the brackets, we could define \Q@typed("") ≝@ (nothing on the right hand side) under a different signature, but this would not imply \Q@typed("") ≡@.
+We use brackets around the results of both \Q@.chars@ and \Q@typed(..)@ so that they are of form \Q@Symbol@ even when the sequence is empty: \Q@"".chars ≝ []@ and \Q@typed("") ≝ []@.
 Indeed, the predefined notation for \Q@≡@ requires two texts of form \Q@Symbol@, and the empty text is not a \Q@Symbol@.
 This is intentional: we do not want to be able to replace nothing with something.
 The brackets let us talk about an empty sequence without relaxing this restriction.
