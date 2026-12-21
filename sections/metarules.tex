@@ -11,7 +11,16 @@ The line of the metarule is a long sequence of \Q@-@ symbols.
 Text is then aligned using a lot of spaces. This format costs many LLM tokens, and while it looks 'regular' for human eyes, it looks exceptionally irregular from the perspective of an LLM.
 In many papers, it is common to write 'notations' in a different form: A line with \emph{the consequence}, the (key?)word \Q@where@
 and then lines with a mixture of premises and side conditions.
-This format is much more LLM friendly, and can be uniformly used to represent both 'true' metarules and notations, that in this more formal interpretation of the metarule language, become the same concept.
+This format is much more LLM friendly, and can be uniformly used to represent both 'true' metarules and notations.
+
+\subsection{The Formal Model}
+Our metalanguage gives a more formal interpretation of the metarules normally used in papers. Its semantics is based on:
+\begin{itemize}
+\item character: an element of one of finitely many unspecified alphabets, each with the cardinality of the natural numbers.
+\item text: a finite sequence of characters.
+\item the set of derivable texts: a single inductively defined set of texts, to which all notations contribute.
+\item notation: a metarule written in the plain text syntax described above.
+\end{itemize}
 
 \subsection{Predefined Characters and Notations}
 \label{sec:predefined-notation}
@@ -755,14 +764,7 @@ Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e'. where:
 - e[x←v] ≡ e'
 \end{lstlisting}
 
-\subsection{The Formal Model}
-The metalanguage I'm proposing above is way more formalised that normal metarules as we user in papers, and the semantic is based on:
-\begin{itemize}
-\item character: an element from a finite bunch of unspecified alphabets each with the cardinality of natural numbers.
-\item text: a finite sequence of characters
-\item the set of derivable texts: the inductively defined sets, but all merged together
-\item notations: just metarules with an LLM friendly syntax
-\end{itemize}
+\subsection{Further Details of the Formal Model}
 A Signature (eg \Q@e → e'@) defines a grammatical shape elements in the set of derivable texts can have.
 The notations directly after the signature, are the notation adding elements of that form.
 A notation with metavariables stays for the set of all rules where all the metavariables are replaced with concrete text satisfying the grammar of the corresponding nonterminal.
