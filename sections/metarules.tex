@@ -20,7 +20,7 @@ Here we show the common grammar and notations.
 Every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -, *
+Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -, *, /
 
 Characters: (, ), [, ], {, }, ;
 
@@ -480,7 +480,17 @@ The first desugaring gives us the metarule we want; the second gives us a differ
 The signature cannot tell us which metarule we mean.
 Thus we need to write at least one premise explicitly, as we did above.
 
-% TODO default notations for /
+We define exact integer division as the inverse of multiplication.
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature: ℤ1 / ℤ2 ≝ ℤ3
+
+Notation: ℤ1 * ℤ2 / ℤ2 ≝ ℤ1 where:
+- ℤ2 ≠ 0
+\end{lstlisting}
+\end{nolinenumbers}
+Again the signature requires the product on the left hand side to be replaced by an integer.
+The division has an integer result only if the divisor is nonzero and divides the dividend exactly: neither \Q@5 / 2@ nor \Q@0 / 0@ has an integer result.
 
 
 HERE
