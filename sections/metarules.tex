@@ -56,6 +56,11 @@ Here you can see the predefined tokens. We do standard eager tokenization, so if
 
 This also means that those non terminals and characters can not be defined by any design document, since they are defined already in the common preface.
 
+Nonterminal names are nonempty sequences of Unicode letters, decimal digits, underscores and apostrophes.
+They cannot start with an underscore (reserved for wildcards), or end with a digit or apostrophe.
+After expanding syntactic sugar, metavariables are nonterminal names followed by zero or more apostrophes and optionally a decimal index.
+Examples: \Q@E@, \Q@E0@, \Q@E'@, \Q@E'0@.
+
 Here we show two important things:
 We can repeat sections, as you can see we use multiple \Q@Characters:@ sections.
 Any line can have a comment instead of a formal definition when we need/choose to provide an informal definition.
@@ -771,11 +776,6 @@ Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e'. where:
 \end{lstlisting}
 
 \subsection{Further Details of the Formal Model}
-We impose clear syntactical rules:
-
--Non terminals have to start with a character in this set:  //fill up plz
--Metavariables are Non terminals with indexes as follow: 0 or more (') followed by 0 or 1 number. Examples: \Q@E@, \Q@E0@, \Q@E'@, \Q@E'0@
-
 Dot dot (space \Q@..@ space ) has a precise formal meaning: It is a meta notation and is expanded before the text is interpreted as a metarule.
 It can come with separators, for example  (space \Q@,..,@ space ) is a comma separated sequence.
 That is: a metarule with \texttt{..} stands for one metarule for each \texttt{n}; then, each metarule is further expanded in all the rules where the metavariables are replaced with concrete syntactical terms.
