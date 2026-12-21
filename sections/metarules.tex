@@ -32,7 +32,7 @@ Characters: //also includes all unicode strings as literals: "", "a", "b", ...
 
 Characters: .typed, .str, .z
 
-NonTerminals: Character, UnicodeC, TypedStr, Symbol, Symbols, Set, ℕ, ℤ, Str
+NonTerminals: Character, UnicodeC, TypedStr, PrintPart, Symbol, Symbols, Set, ℕ, ℤ, Str
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -558,13 +558,28 @@ Not only \Q@12.typed.str@ give us \Q@"12"@ and not \Q@12@, but most user declare
 
 The same sequence is accepted by \Q@.str@, giving \Q@"012"@.
 
-HERE, insert the generalized thingy that call typed recursivelly on all subterms of a Symbol.
+We can generalize the notation for \Q@Symbols.typed@ to call \Q@.typed@ on whole subtexts rather than only on individual characters.
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Grammar:
+PrintPart ::= Character | Symbols
+
+Signature: Symbols.typed ≝ [TypedStr]
+Notation: PrintPart1 .. PrintPartn .typed ≝ [TypedStr1 .. TypedStrn] where:
+- PrintPart1.typed ≝ [TypedStr1]
+- ..
+- PrintPartn.typed ≝ [TypedStrn]
+\end{lstlisting}
+\end{nolinenumbers}
+For example, to give a representation to a text of form \Q@f(Info)@, we can use the representation of \Q@Info@ as a whole, without requiring that every character of \Q@Info@ has a representation in isolation.
+The parts can still be individual characters, including parentheses, commas and semicolons.
+This notation has no priority over the others: if two different decompositions of a text give it a \Q@.typed@, they must agree if we intend the representation to be unique.
 
 \textbf{Why do we care about actual Unicode text?}
 We considered if ADTs were better then grammars as a starting point for our design metalanguage; 
 the thing that made grammar wins was the very natural way we could convert them back and forth with \Q@_.typed@.
 To model Operative system and file system interactions, unicode is a must.
-With our set up, file contents, file names, shell commands, program arguments etc etc can be \Q@TypedText@ and then, in an instant, parsed as a clear grammar that we can use to formalize transformations over them before simply \Q@.typed@ them again into an OS/FS compatible format; allowing bidirection communication between the real world (of OS/FS interactions) and our formalized sub systems.
+With our set up, file contents, file names, shell commands, program arguments etc etc can be \Q@TypedStr@ and then, in an instant, parsed as a clear grammar that we can use to formalize transformations over them before simply \Q@.typed@ them again into an OS/FS compatible format; allowing bidirection communication between the real world (of OS/FS interactions) and our formalized sub systems.
 
 
 HERE
