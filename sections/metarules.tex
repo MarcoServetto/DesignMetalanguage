@@ -600,8 +600,7 @@ The text \Q@1+2@ already has the form \Q@Symbols@, so no implicit replacement is
 
 Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts, but their \Q@typed(..)@ is the same text \Q@["1" "2"]@.
 For a character not given a name, the design that introduces it needs to define its \Q@.chars@ if needed.
-If a user notation defines \Q@.chars@ for a character, its implicit notation (if any) is suppressed.
-This depends on the left hand side of the instantiated conclusion, not on whether the premises hold.
+If a user notation starts with \Q@Notation: bla.chars ≝@, the implicit notation for the character \Q@bla@ is not generated.
 Note how the notations for \Q@typed(..)@ use \Q@.chars@ even for brackets and separators: a user can thus change their representation too.
 
 We use brackets around the results of both \Q@.chars@ and \Q@typed(..)@ so that they are of form \Q@Symbol@ even when the sequence is empty: \Q@"".chars ≝ []@ and \Q@typed("") ≝ []@.
