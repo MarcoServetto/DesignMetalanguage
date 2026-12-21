@@ -423,37 +423,35 @@ Notation: ℤ1 - ℤ2 ≝ ℤ3 where:
 As with \Q@5 6@ and \Q@56@, spaces matter for tokenization.
 \Q@1-2@ is the two numerals \Q@1@ and \Q@-2@, while \Q@1 - 2@ is a subtraction.
 
-Multiplication is similar to addition, but the result changes by the first operand rather than by one.
+Multiplication is similar to addition, but the result changes by the second operand rather than by one.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Signature: ℤ1 * ℤ2 ≝ ℤ3
 
-Notation: ℤ * 0 ≝ 0
+Notation: 0 * ℤ ≝ 0
 
-Notation: ℤ1 * ℤ3 ≝ ℤ4 + ℤ1 where:
-- succ(ℤ2,ℤ3)
-- ℤ1 * ℤ2 = ℤ4
+Notation: ℤ1 + 1 * ℤ2 ≝ ℤ3 + ℤ2 where:
+- ℤ1 * ℤ2 = ℤ3
 
-Notation: ℤ1 * ℤ3 ≝ ℤ4 - ℤ1 where:
-- succ(ℤ3,ℤ2)
-- ℤ1 * ℤ2 = ℤ4
+Notation: ℤ1 - 1 * ℤ2 ≝ ℤ3 - ℤ2 where:
+- ℤ1 * ℤ2 = ℤ3
 \end{lstlisting}
 \end{nolinenumbers}
 The signature restricts how to instantiate the notation.
-The right hand side of \Q@ℤ1 * ℤ3 ≝ ℤ4 + ℤ1@ is not of form \Q@ℤ@: it physically contains a \Q@+@ character.
-Thanks to the signature we can interpret the addition not as text to be placed in the conclusion, but as an application of the equality defined for addition.
+In \Q@ℤ1 + 1 * ℤ2@ the signature requires an integer before the \Q@*@, thus the \Q@ℤ1 + 1@ needs to be replaced by an integer.
+Similarly, the right hand side of the conclusion needs to be an integer, not the text \Q@ℤ3 + ℤ2@.
 That is, the first recursive notation is sugar for
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Notation: ℤ1 * ℤ3 ≝ ℤ5 where:
-- succ(ℤ2,ℤ3)
-- ℤ1 * ℤ2 = ℤ4
-- ℤ4 + ℤ1 = ℤ5
+Notation: ℤ4 * ℤ2 ≝ ℤ5 where:
+- ℤ1 + 1 = ℤ4
+- ℤ1 * ℤ2 = ℤ3
+- ℤ3 + ℤ2 = ℤ5
 \end{lstlisting}
 \end{nolinenumbers}
 The second recursive notation expands in the same way.
-Note that the signature alone does not resolve every ambiguity: a nested \Q@ℤ1 * ℤ2 + ℤ1@ could be read as an addition of a product or as a multiplication by a sum.
-In this example we avoid the ambiguity by keeping the recursive multiplication in a premise.
+Note how this does not require operator precedence: the signature tells us which part of the conclusion must have the form of an integer.
+However, where the expected form is just an integer, \Q@2 + 0 * 2@ could be resolved to either \Q@2@ or \Q@4@ by applying the equalities in different orders.
 
 % TODO default notations for /
 
