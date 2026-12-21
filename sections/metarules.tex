@@ -20,7 +20,7 @@ Here we show the common grammar and notations.
 Every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -
+Characters: =, ≝, ≠, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -, *
 
 Characters: (, ), [, ], {, }, ;
 
@@ -423,7 +423,26 @@ Notation: ℤ1 - ℤ2 ≝ ℤ3 where:
 As with \Q@5 6@ and \Q@56@, spaces matter for tokenization.
 \Q@1-2@ is the two numerals \Q@1@ and \Q@-2@, while \Q@1 - 2@ is a subtraction.
 
-% TODO default notations for */
+Multiplication is similar to addition, but the result changes by the first operand rather than by one.
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature: ℤ1 * ℤ2 ≝ ℤ3
+
+Notation: ℤ * 0 ≝ 0
+
+Notation: ℤ1 * ℤ4 ≝ ℤ5 where:
+- ℤ1 * ℤ2 = ℤ3
+- succ(ℤ2,ℤ4)
+- ℤ3 + ℤ1 = ℤ5
+
+Notation: ℤ1 * ℤ4 ≝ ℤ5 where:
+- ℤ1 * ℤ2 = ℤ3
+- succ(ℤ4,ℤ2)
+- ℤ3 - ℤ1 = ℤ5
+\end{lstlisting}
+\end{nolinenumbers}
+
+% TODO default notations for /
 
 
 HERE
