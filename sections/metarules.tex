@@ -430,7 +430,7 @@ Signature: ℤ1 * ℤ2 ≝ ℤ3
 
 Notation: 0 * ℤ ≝ 0
 
-Notation: ℤ1 + 1 * ℤ2 ≝ ℤ3 + ℤ2 where:
+Notation: ℤ1 + 1 * ℤ2 ≝ ℤ2 + ℤ3 where:
 - ℤ1 * ℤ2 = ℤ3
 
 Notation: ℤ1 - 1 * ℤ2 ≝ ℤ3 - ℤ2 where:
@@ -439,19 +439,45 @@ Notation: ℤ1 - 1 * ℤ2 ≝ ℤ3 - ℤ2 where:
 \end{nolinenumbers}
 The signature restricts how to instantiate the notation.
 In \Q@ℤ1 + 1 * ℤ2@ the signature requires an integer before the \Q@*@, thus the \Q@ℤ1 + 1@ needs to be replaced by an integer.
-Similarly, the right hand side of the conclusion needs to be an integer, not the text \Q@ℤ3 + ℤ2@.
+Similarly, the right hand side of the conclusion needs to be an integer, not the text \Q@ℤ2 + ℤ3@.
 That is, the first recursive notation is sugar for
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Notation: ℤ4 * ℤ2 ≝ ℤ5 where:
 - ℤ1 + 1 = ℤ4
 - ℤ1 * ℤ2 = ℤ3
-- ℤ3 + ℤ2 = ℤ5
+- ℤ2 + ℤ3 = ℤ5
 \end{lstlisting}
 \end{nolinenumbers}
 The second recursive notation expands in the same way.
 Note how this does not require operator precedence: the signature tells us which part of the conclusion must have the form of an integer.
-However, where the expected form is just an integer, \Q@2 + 0 * 2@ could be resolved to either \Q@2@ or \Q@4@ by applying the equalities in different orders.
+We may then be tempted to write the first recursive notation without any explicit premise:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Notation: ℤ1 + 1 * ℤ2 ≝ ℤ2 + ℤ1 * ℤ2
+\end{lstlisting}
+\end{nolinenumbers}
+However, there are two ways to desugar the right hand side:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Notation: ℤ1 + 1 * ℤ2 ≝ ℤ' where:
+- ℤ1 * ℤ2 = ℤ
+- ℤ2 + ℤ = ℤ'
+\end{lstlisting}
+\end{nolinenumbers}
+or
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Notation: ℤ1 + 1 * ℤ2 ≝ ℤ' where:
+- ℤ2 + ℤ1 = ℤ
+- ℤ * ℤ2 = ℤ'
+\end{lstlisting}
+\end{nolinenumbers}
+In both cases the left hand side can be desugared as before.
+Remember that a notation first desugars into metarules, and only then are the metarules instantiated into rules.
+The first desugaring gives us the metarule we want; the second gives us a different, perfectly valid metarule that does not define multiplication as intended.
+The signature cannot tell us which metarule we mean.
+Thus we need to write at least one premise explicitly, as we did above.
 
 % TODO default notations for /
 
