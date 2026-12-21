@@ -30,7 +30,7 @@ Characters: //also includes all numbers: 0,1,-1,2,-2,3,-3, ...
 
 Characters: //also includes all unicode strings as literals: "", "a", "b", ...
 
-Characters: typed, .str, .z
+Characters: .chars, typed, .str, .z
 
 NonTerminals: Character, UnicodeC, TypedStr, Symbol, Symbols, Set, ℕ, ℤ, Str
 \end{lstlisting}
@@ -514,7 +514,7 @@ Grammar:
 UnicodeC ::= //all Str values of exactly one Unicode code point
 TypedStr ::= UnicodeC1 .. UnicodeCn
 
-Signature: typed(Character) ≝ [TypedStr]
+Signature: Character.chars ≝ TypedStr
 // For each named character we use the code points of its spelling.
 // For Str we use the code points of its contents;
 // for ℤ we use its decimal representation.
@@ -523,20 +523,25 @@ Signature: typed(Character) ≝ [TypedStr]
 For example, the comment above implies the following notations:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Notation: typed(() ≝ ["("]
-Notation: typed(+) ≝ ["+"]
-Notation: typed()) ≝ [")"]
-Notation: typed(typed) ≝ ["t" "y" "p" "e" "d"]
+Notation: (.chars ≝ "("
+Notation: +.chars ≝ "+"
+Notation: ).chars ≝ ")"
+Notation: typed.chars ≝ "t" "y" "p" "e" "d"
 \end{lstlisting}
 \end{nolinenumbers}
 The named character \Q@(@ is different from the string atom \Q@"("@, just as the named character \Q@typed@ is different from the string atom \Q@"typed"@.
-Note that \Q@typed(()@ is not a \Q@Symbol@, but it fits the signature \Q@typed(Character)@.
+Note that \Q@).chars@ is not a \Q@Symbol@, but it fits the signature \Q@Character.chars@.
+The operand of \Q@.chars@ is always exactly one character.
 
-It would be nice to be able to write \Q@typed(Symbols)@.
+It would be nice to be able to write \Q@typed(Symbols)@ to obtain the representation of a whole text.
 We follow the grammar of \Q@Symbol@ and \Q@Symbols@:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Signature: typed(Symbols) ≝ [TypedStr]
+
+Notation: typed(Symbol) ≝ [TypedStr] where:
+- Symbol = Character
+- Character.chars ≝ TypedStr
 
 Notation: typed(()) ≝ ["(" ")"]
 
@@ -580,10 +585,11 @@ Note how \Q@typed(1+2) ≝ ["1" "+" "2"]@, even though \Q@1+2 ≡ 3@.
 The text \Q@1+2@ already has the form \Q@Symbols@, so no implicit replacement is applied to it.
 
 Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts, but their \Q@typed(..)@ is the same text \Q@["1" "2"]@.
-For a character not given a name, the design that introduces it needs to define its \Q@typed(..)@ if needed.
+For a character not given a name, the design that introduces it needs to define its \Q@.chars@ if needed.
 
 We use brackets around the result of \Q@typed(..)@ so that it is a \Q@Symbol@ even when the sequence is empty: \Q@typed("") ≝ []@.
-Without the brackets, we could define \Q@typed("") ≝@ (nothing on the right hand side) under a different signature, but this would not imply \Q@typed("") ≡@.
+The primitive representation \Q@"".chars ≝@ has nothing on the right hand side, and does not imply \Q@"".chars ≡@.
+The base case of \Q@typed(..)@ reads this representation using \Q@≝@ and wraps it in brackets.
 Indeed, the predefined notation for \Q@≡@ requires two texts of form \Q@Symbol@, and the empty text is not a \Q@Symbol@.
 This is intentional: we do not want to be able to replace nothing with something.
 The brackets let us talk about an empty sequence without relaxing this restriction.
