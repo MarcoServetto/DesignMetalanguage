@@ -570,6 +570,7 @@ Notation: typed(Symbols') ≝ [TypedStr ";" TypedStr'] where:
 \end{lstlisting}
 \end{nolinenumbers}
 Note the use of syntactical equality in the side conditions: we decompose the actual text, not an equivalent text.
+These notations already fit their signatures, so no implicit \Q@≡@ premises are introduced.
 
 For example, \Q@typed((+)) ≝ ["(" "+" ")"]@ follows from \Q@typed(+)@ and the notation for parentheses.
 
@@ -622,7 +623,8 @@ Notation: typed(g(X)) ≝ ["?"]
 \end{nolinenumbers}
 An unnamed character of form \Q@X@ has no representation on its own.
 However, \Q@typed(f(g(X))) ≝ ["f" "(" "?" ")"]@, while \Q@typed(f(X))@ still has no representation.
-If different decompositions of a text give it a representation, they must agree if we intend the representation to be unique.
+If different decompositions of a text give it different representations, both definitional equalities are added to the inductively defined set.
+By symmetry and transitivity of \Q@≝@, the two representations are then also definitionally equal.
 
 \textbf{Why do we care about actual Unicode text?}
 We considered if ADTs were better then grammars as a starting point for our design metalanguage; 
