@@ -30,7 +30,7 @@ Characters: //also includes all numbers: 0,1,-1,2,-2,3,-3, ...
 
 Characters: //also includes all unicode strings as literals: "", "a", "b", ...
 
-Characters: .typed, .z
+Characters: .typed, .str, .z
 
 NonTerminals: Character, UnicodeC, TypedStr, Symbol, Symbols, Set, ℕ, ℤ, Str
 \end{lstlisting}
@@ -531,17 +531,30 @@ Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts, but their \Q@.t
 For a character not given a name, the design that introduces it needs to define its \Q@.typed@ if needed.
 
 We use brackets around the result of \Q@.typed@ so that it is a \Q@Symbol@ even when the sequence is empty: \Q@"".typed ≝ []@.
+Without the brackets, we could define \Q@"".typed ≝@ (nothing on the right hand side), but this would not imply \Q@"".typed =@.
+Indeed, the predefined notation for \Q@=@ requires two texts of form \Q@Symbol@, and the empty text is not a \Q@Symbol@.
+This is intentional: we do not want to be able to replace nothing with something.
+The brackets let us talk about an empty sequence without relaxing this restriction.
+
 We can use \Q@.typed@ in reverse to induce a parser.
-For example, the following notation parses the decimal representation of an integer.
+For example, the following notations recover a string atom and parse the decimal representation of an integer.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
+Signature: [TypedStr].str ≝ Str
+
+Notation: [TypedStr].str ≝ Str where:
+- Str.typed = [TypedStr]
+
 Signature: [TypedStr].z ≝ ℤ
 
 Notation: [TypedStr].z ≝ ℤ where:
 - ℤ.typed = [TypedStr]
 \end{lstlisting}
 \end{nolinenumbers}
+Note that applying \Q@.typed.str@ does not necessarily give us the original text:
+\Q@12.typed = ["1" "2"]@ and \Q@["1" "2"].str = "12"@, a string atom rather than the number.
 Thus \Q@["-" "1" "2"].z = -12@, while \Q@["0" "1" "2"].z@ has no integer result.
+The same sequence is accepted by \Q@.str@, giving \Q@"012"@.
 
 Why do we care about actual Unicode text in a formal design?
 In the file associations example, an extension is a string atom, but its actual characters must be lowercase letters or digits.
