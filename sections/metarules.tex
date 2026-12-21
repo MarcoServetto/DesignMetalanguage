@@ -532,21 +532,46 @@ Notation: typed(typed) ≝ ["t" "y" "p" "e" "d"]
 The named character \Q@(@ is different from the string atom \Q@"("@, just as the named character \Q@typed@ is different from the string atom \Q@"typed"@.
 Note that \Q@typed(()@ is not a \Q@Symbol@, but it fits the signature \Q@typed(Character)@.
 
-For a text, we concatenate the representations of its individual characters.
-
-\noindent\begin{minipage}{\linewidth}
+It would be nice to be able to write \Q@typed(Symbols)@.
+We follow the grammar of \Q@Symbol@ and \Q@Symbols@:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Signature: typed(Symbols) ≝ [TypedStr]
-Notation: typed(Character1 .. Charactern) ≝ [TypedStr1 .. TypedStrn] where:
-- typed(Character1) ≝ [TypedStr1]
-- ..
-- typed(Charactern) ≝ [TypedStrn]
+
+Notation: typed(()) ≝ ["(" ")"]
+
+Notation: typed([]) ≝ ["[" "]"]
+
+Notation: typed({}) ≝ ["{" "}"]
+
+Notation: typed((Symbols)) ≝ ["(" TypedStr ")"] where:
+- typed(Symbols) ≡ [TypedStr]
+
+Notation: typed([Symbols]) ≝ ["[" TypedStr "]"] where:
+- typed(Symbols) ≡ [TypedStr]
+
+Notation: typed({Symbols}) ≝ ["{" TypedStr "}"] where:
+- typed(Symbols) ≡ [TypedStr]
+
+Notation: typed(Symbol'') ≝ [TypedStr TypedStr'] where:
+- Symbol'' = Symbol Symbol'
+- typed(Symbol) ≡ [TypedStr]
+- typed(Symbol') ≡ [TypedStr']
+
+Notation: typed(Symbols') ≝ [TypedStr "," TypedStr'] where:
+- Symbols' = Symbol , Symbols
+- typed(Symbol) ≡ [TypedStr]
+- typed(Symbols) ≡ [TypedStr']
+
+Notation: typed(Symbols') ≝ [TypedStr ";" TypedStr'] where:
+- Symbols' = Symbol ; Symbols
+- typed(Symbol) ≡ [TypedStr]
+- typed(Symbols) ≡ [TypedStr']
 \end{lstlisting}
 \end{nolinenumbers}
-\end{minipage}
+Note the use of syntactical equality in the side conditions: we decompose the actual text, not an equivalent text.
 
-For example, \Q@typed((+)) ≝ ["(" "+" ")"]@ follows by concatenating the three representations above.
+For example, \Q@typed((+)) ≝ ["(" "+" ")"]@ follows from \Q@typed(+)@ and the notation for parentheses.
 
 The signature guides how replacement is applied, and we apply it as little as possible.
 If a notation already fits its signature, no implicit \Q@≡@ premises are introduced.
@@ -584,7 +609,20 @@ Not only \Q@typed(12).str@ give us \Q@"12"@ and not \Q@12@, but most user declar
 
 The same sequence is accepted by \Q@.str@, giving \Q@"012"@.
 
-HERE, insert the generalized thingy that call typed recursivelly on all subterms of a Symbol.
+A design can define a representation for a compound text, even if some of its characters have no representation of their own.
+Consider a design (not part of the common preface) containing:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: f, g
+NonTerminals: X
+
+Signature: typed(g(X)) ≝ [TypedStr]
+Notation: typed(g(X)) ≝ ["?"]
+\end{lstlisting}
+\end{nolinenumbers}
+An unnamed character of form \Q@X@ has no representation on its own.
+However, \Q@typed(f(g(X))) ≝ ["f" "(" "?" ")"]@, while \Q@typed(f(X))@ still has no representation.
+If different decompositions of a text give it a representation, they must agree if we intend the representation to be unique.
 
 \textbf{Why do we care about actual Unicode text?}
 We considered if ADTs were better then grammars as a starting point for our design metalanguage; 
