@@ -798,6 +798,25 @@ A signature with no explicit name, such as \Q@Signature: e → e'@, is sugar for
 We can thus define a nonterminal without writing any grammar lines for it.
 A nonterminal defined by a named signature does not get the implicit set of characters described earlier.
 
+A named Signature together with its Notations looks suspiciously like a line of a grammar: a new NonTerminal is associated with the forms it can have.
+
+What do we actually need from a grammar?
+We need to know whether a particular text is of a particular grammatical form.
+But we can just represent this as another predicate on texts using notations.
+Let us represent grammatical membership itself as a text in our inductively defined set.
+
+We add the following to the common design:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: form
+
+Signature: Character1 .. Charactern ∈ form Str
+\end{lstlisting}
+\end{nolinenumbers}
+The name of the nonterminal is represented by the \Q@Str@.
+For example, \Q@Character1 .. Charactern@ are of form \Q@e@ exactly when \Q@Character1 .. Charactern ∈ form "e"@ is in the inductively defined set.
+
+---
 Crucially, a GrammarLine is also a shortcut for a group of metarules: \texttt{E ::= χ | V | E(Es)} stands for the following three notations:
 
 Signature: E
