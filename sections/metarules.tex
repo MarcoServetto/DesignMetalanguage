@@ -832,14 +832,6 @@ Each alternative of a grammar line becomes a notation under the named Signature,
 
 The notations under \Q@Signature e:@ add the expressions themselves to the set of derivable texts.
 They also determine which texts are of form \Q@e@: a text must be derivable by a notation under that Signature.
-Merely being in the set and fitting the shape of the Signature is not enough.
-For example, assuming \Q@a@ is a character of form \Q@x@, both \Q@λ a.a.@ and \Q@λ a a.a.@ are of form \Q@Symbol@, but only the first is of form \Q@e@.
-We thus identify grammatical forms by the Signatures of the rules deriving the text, rather than by membership in the common set alone.
-
-Now we can also add all the texts of form \Q@Symbol@ to the inductively defined set without asserting arbitrary predicates or equalities.
-For example, \Q@3 < 1@ is a \Q@Symbol@, but \Q@3 < 1 holds@ is not.
-This does not prevent a user from explicitly defining a grammatical form that admits assertion texts, for example by a production with four consecutive \Q@Character@ metavariables.
-Such a production would indeed add \Q@3 < 1 holds@ to the set, just like writing an overly general notation.
 
 ---
 \subsection{What are the terminals?}
