@@ -792,64 +792,56 @@ So far we have written signatures without naming the grammatical form they defin
 We can also give that form a name, for example (with \Q@Reduction@ declared as a nonterminal):
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Signature Reduction: e → e'
+Signature Reduction: e → e' holds
 
-Notation: e(es) → e'(es) where:
-- e → e'
+Notation: e(es) → e'(es) holds where:
+- e → e' holds
 \end{lstlisting}
 \end{nolinenumbers}
 
-This defines \Q@Reduction@ as a grammatical form whose inhabitants are derived by its notations and must have shape \Q@e → e'@.
-A signature with no explicit name, such as \Q@Signature: e → e'@, is sugar for a signature defining an anonymous grammatical form.
+This defines \Q@Reduction@ as a grammatical form whose inhabitants are derived by its notations and must have shape \Q@e → e' holds@.
+A signature with no explicit name, such as \Q@Signature: e → e' holds@, is sugar for a signature defining an anonymous grammatical form.
 We can thus define a nonterminal without writing any grammar lines for it.
 A nonterminal defined by a named signature does not get the implicit set of characters described earlier.
 
 A named Signature together with its Notations looks suspiciously like a line of a grammar: a new NonTerminal is associated with the forms it can have.
 
-What do we actually need from a grammar?
-We need to know whether a particular text is of a particular grammatical form.
-But we can just represent this as another predicate on texts using notations.
-Let us represent grammatical membership itself as a text in our inductively defined set.
-
-We add the following to the common design:
+Consider a variant of our lambda calculus where we expand the alternatives of \Q@e@ directly as \Q@e ::= x | λ x1 .. xn.e. | e(e1 .. en)@, still requiring distinct parameters in abstractions.
+We can express this grammar and its well-formedness condition as follows:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: form
+Characters: duplicate
 
-Signature: Character1 .. Charactern ∈ form Str
+Signature e: Character1 .. Charactern
+
+Notation: x
+
+Notation: λ x1 .. xn.e. where:
+- not(duplicate(x1 .. xn) holds)
+
+Notation: e(e1 .. en)
+
+Signature: duplicate(xs) holds
+
+Notation: duplicate(xs x xs' x xs'') holds
 \end{lstlisting}
 \end{nolinenumbers}
-The name of the nonterminal is represented by the \Q@Str@.
-For example, \Q@Character1 .. Charactern@ are of form \Q@e@ exactly when \Q@Character1 .. Charactern ∈ form "e"@ is in the inductively defined set.
+Here we use the nonterminal \Q@xs@ from the lambda calculus example.
+The notation for \Q@duplicate@ detects a repeated variable anywhere in the sequence.
+Each alternative of a grammar line becomes a notation under the named Signature, with any additional conditions required by the Well formedness lines.
+
+The notations under \Q@Signature e:@ add the expressions themselves to the set of derivable texts.
+They also determine which texts are of form \Q@e@: a text must be derivable by a notation under that Signature.
+Merely being in the set and fitting the shape of the Signature is not enough.
+For example, assuming \Q@a@ is a character of form \Q@x@, both \Q@λ a.a.@ and \Q@λ a a.a.@ are of form \Q@Symbol@, but only the first is of form \Q@e@.
+We thus identify grammatical forms by the Signatures of the rules deriving the text, rather than by membership in the common set alone.
+
+Now we can also add all the texts of form \Q@Symbol@ to the inductively defined set without asserting arbitrary predicates or equalities.
+For example, \Q@3 < 1@ is a \Q@Symbol@, but \Q@3 < 1 holds@ is not.
+This does not prevent a user from explicitly defining a grammatical form that admits assertion texts, for example by a production with four consecutive \Q@Character@ metavariables.
+Such a production would indeed add \Q@3 < 1 holds@ to the set, just like writing an overly general notation.
 
 ---
-Crucially, a GrammarLine is also a shortcut for a group of metarules: \texttt{E ::= χ | V | E(Es)} stands for the following three notations:
-
-Signature: E
-
-Notation: χ
-
-Notation: V
-
-Notation: E "(" Es ")"
-
-
-A WellFormednessLine is a side condition on the metarules of its Nonterminal.
-
-V  ::= "λ" χs "." E "."
-
-Well formedness:
-in V: V is "λ" χ1 .. χn "." E "." with χ1 .. χn disjoint
-
-stands for
-
-Signature: V
-
-Notation: "λ" χ1 .. χn "." E "." where:
-- χ1 .. χn disjoint
-
-As you can see, occasionally some non terminal (\Q@χs@) has to be written differently/expanded in order to allow the notation form.
-
 \subsection{What are the terminals?}
 ...
 \subsection{Predefined notations, grammars, =def etc.}
