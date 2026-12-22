@@ -124,7 +124,7 @@ We can use \Q@_@ to mean 'any \Q@Symbol@'.
 The use of \Q@_@ greatly simplifies notations.
 
 For predicates, we use the character \Q@holds@ at the end of the text: for example, \Q@3 < 1@ is a \Q@Symbol@, while \Q@3 < 1 holds@ would assert the comparison.
-We will use \Q@≝@ instead for definitional equalities.
+For equalities we will use \Q@≝@ and \Q@≡@ instead, as discussed below.
 
 Next we defines some operations on numbers. This is both part of the default design and a useful example to see this metalanguage in action 
 \begin{nolinenumbers}
@@ -392,9 +392,9 @@ We can now add the predefined notations for \Q@≝@ and \Q@≡@.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 
-Signature: Symbol ≡ Symbol' holds
+Signature: Symbol ≡ Symbol'
 
-Notation: Symbol ≡ Symbol' holds where:
+Notation: Symbol ≡ Symbol' where:
 - Symbol ≝ Symbol'
 
 Signature: Symbol ≝ Symbol'
@@ -419,9 +419,9 @@ The predefined notation lets us read a \Q@≝@ fact as a \Q@≡@ fact when both 
 Symmetry and transitivity use \Q@≝@ in their premises, so adding a \Q@≡@ fact directly does not trigger either rule.
 
 \Q@=@ and \Q@≠@ instead are syntactical side conditions.
-Thus we can have \Q@a ≠ b@ and \Q@a ≡ b holds@ both hold, but \Q@a ≠ b@ and \Q@a=b@ can never both hold.
-This is why our membership notation uses \Q@=@ rather than \Q@≡@: if \Q@a@ and \Q@b@ are different texts and \Q@a ≡ b holds@, using \Q@≡@ would derive \Q@a ∈ {b} holds@ while the nonmembership notation derives \Q@a ∉ {b} holds@.
-Similarly, \Q@not(a≡b holds)@ and \Q@a≡b holds@ should never both hold.
+Thus we can have \Q@a ≠ b@ and \Q@a ≡ b@ both hold, but \Q@a ≠ b@ and \Q@a=b@ can never both hold.
+This is why our membership notation uses \Q@=@ rather than \Q@≡@: if \Q@a@ and \Q@b@ are different texts and \Q@a ≡ b@, using \Q@≡@ would derive \Q@a ∈ {b} holds@ while the nonmembership notation derives \Q@a ∉ {b} holds@.
+Similarly, \Q@not(a≡b)@ and \Q@a≡b@ should never both hold.
 
 Now we can define integer addition using the successor relation introduced earlier.
 \begin{nolinenumbers}
@@ -431,12 +431,12 @@ Signature: ℤ1 + ℤ2 ≝ ℤ3
 Notation: ℤ + 0 ≝ ℤ
 
 Notation: ℤ1 + ℤ4 ≝ ℤ5 where:
-- ℤ1 + ℤ2 ≡ ℤ3 holds
+- ℤ1 + ℤ2 ≡ ℤ3
 - succ(ℤ2,ℤ4) holds
 - succ(ℤ3,ℤ5) holds
 
 Notation: ℤ1 + ℤ4 ≝ ℤ5 where:
-- ℤ1 + ℤ2 ≡ ℤ3 holds
+- ℤ1 + ℤ2 ≡ ℤ3
 - succ(ℤ4,ℤ2) holds
 - succ(ℤ5,ℤ3) holds
 \end{lstlisting}
@@ -450,7 +450,7 @@ We can then define subtraction in terms of addition.
 Signature: ℤ1 - ℤ2 ≝ ℤ3
 
 Notation: ℤ1 - ℤ2 ≝ ℤ3 where:
-- ℤ3 + ℤ2 ≡ ℤ1 holds
+- ℤ3 + ℤ2 ≡ ℤ1
 \end{lstlisting}
 \end{nolinenumbers}
 As with \Q@5 6@ and \Q@56@, spaces matter for tokenization.
@@ -464,14 +464,14 @@ Signature: ℤ1 * ℤ2 ≝ ℤ3
 Notation: 0 * ℤ ≝ 0
 
 Notation: ℤ1 + 1 * ℤ2 ≝ ℤ2 + ℤ3 where:
-- ℤ1 * ℤ2 ≡ ℤ3 holds
+- ℤ1 * ℤ2 ≡ ℤ3
 
 Notation: ℤ1 - 1 * ℤ2 ≝ ℤ3 - ℤ2 where:
-- ℤ1 * ℤ2 ≡ ℤ3 holds
+- ℤ1 * ℤ2 ≡ ℤ3
 \end{lstlisting}
 \end{nolinenumbers}
 This simple exercise allows us to explain the crucial \Q@≝@ replacement syntactic sugar.
-The implicit premises introduced by this sugar have shape \Q@Symbol ≡ Symbol' holds@, so the replaced text and its replacement must both be of form \Q@Symbol@.
+The implicit premises introduced by this sugar use \Q@≡@, so the replaced text and its replacement must both be of form \Q@Symbol@.
 A notation first desugars into metarules, and only then the metarules are instantiated into rules.
 The signature guides how replacement is applied.
 In \Q@ℤ1 + 1 * ℤ2@ the signature requires an integer before the \Q@*@, thus the \Q@ℤ1 + 1@ needs to be replaced by an integer.
@@ -480,9 +480,9 @@ That is, the first recursive notation can only be understood as sugar for
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Notation: ℤ4 * ℤ2 ≝ ℤ5 where:
-- ℤ1 + 1 ≡ ℤ4 holds
-- ℤ1 * ℤ2 ≡ ℤ3 holds
-- ℤ2 + ℤ3 ≡ ℤ5 holds
+- ℤ1 + 1 ≡ ℤ4
+- ℤ1 * ℤ2 ≡ ℤ3
+- ℤ2 + ℤ3 ≡ ℤ5
 \end{lstlisting}
 \end{nolinenumbers}
 The second recursive notation expands in the same way.
@@ -497,16 +497,16 @@ However, there are two ways to desugar the right hand side:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Notation: ℤ1 + 1 * ℤ2 ≝ ℤ' where:
-- ℤ1 * ℤ2 ≡ ℤ holds
-- ℤ2 + ℤ ≡ ℤ' holds
+- ℤ1 * ℤ2 ≡ ℤ
+- ℤ2 + ℤ ≡ ℤ'
 \end{lstlisting}
 \end{nolinenumbers}
 or
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Notation: ℤ1 + 1 * ℤ2 ≝ ℤ' where:
-- ℤ2 + ℤ1 ≡ ℤ holds
-- ℤ * ℤ2 ≡ ℤ' holds
+- ℤ2 + ℤ1 ≡ ℤ
+- ℤ * ℤ2 ≡ ℤ'
 \end{lstlisting}
 \end{nolinenumbers}
 In both cases the left hand side can be desugared as before.
@@ -531,7 +531,7 @@ Again the signature requires the product on the left hand side to be replaced by
 The division has an integer result only if the divisor is nonzero and divides the dividend exactly: neither \Q@5 / 2@ nor \Q@0 / 0@ has an integer result.
 We could naivelly think that division not defined for 0 derives from how multiplication is defined; it does not. 
 If we remove the side condition \Q@ℤ2 ≠ 0@
-We get \Q@0 / 0 ≝ ℤ@ for every integer \Q@ℤ@, because \Q@ℤ * 0 ≡ 0 holds@.
+We get \Q@0 / 0 ≝ ℤ@ for every integer \Q@ℤ@, because \Q@ℤ * 0 ≡ 0@.
 
 In particular, \Q@0 / 0 ≝ 1@ and \Q@0 / 0 ≝ 2@. By symmetry and transitivity we then get \Q@1 ≝ 2@. So removing that one side condition collapses all integers into the same equivalence class.
 
@@ -586,35 +586,35 @@ Notation: typed({}) ≝ [TypedStr1 TypedStr2] where:
 
 Notation: typed((Symbols)) ≝ [TypedStr1 TypedStr2 TypedStr3] where:
 - (.chars ≝ [TypedStr1]
-- typed(Symbols) ≡ [TypedStr2] holds
+- typed(Symbols) ≡ [TypedStr2]
 - ).chars ≝ [TypedStr3]
 
 Notation: typed([Symbols]) ≝ [TypedStr1 TypedStr2 TypedStr3] where:
 - [.chars ≝ [TypedStr1]
-- typed(Symbols) ≡ [TypedStr2] holds
+- typed(Symbols) ≡ [TypedStr2]
 - ].chars ≝ [TypedStr3]
 
 Notation: typed({Symbols}) ≝ [TypedStr1 TypedStr2 TypedStr3] where:
 - {.chars ≝ [TypedStr1]
-- typed(Symbols) ≡ [TypedStr2] holds
+- typed(Symbols) ≡ [TypedStr2]
 - }.chars ≝ [TypedStr3]
 
 Notation: typed(Symbol'') ≝ [TypedStr TypedStr'] where:
 - Symbol'' = Symbol Symbol'
-- typed(Symbol) ≡ [TypedStr] holds
-- typed(Symbol') ≡ [TypedStr'] holds
+- typed(Symbol) ≡ [TypedStr]
+- typed(Symbol') ≡ [TypedStr']
 
 Notation: typed(Symbols') ≝ [TypedStr1 TypedStr2 TypedStr3] where:
 - Symbols' = Symbol , Symbols
-- typed(Symbol) ≡ [TypedStr1] holds
+- typed(Symbol) ≡ [TypedStr1]
 - ,.chars ≝ [TypedStr2]
-- typed(Symbols) ≡ [TypedStr3] holds
+- typed(Symbols) ≡ [TypedStr3]
 
 Notation: typed(Symbols') ≝ [TypedStr1 TypedStr2 TypedStr3] where:
 - Symbols' = Symbol ; Symbols
-- typed(Symbol) ≡ [TypedStr1] holds
+- typed(Symbol) ≡ [TypedStr1]
 - ;.chars ≝ [TypedStr2]
-- typed(Symbols) ≡ [TypedStr3] holds
+- typed(Symbols) ≡ [TypedStr3]
 \end{lstlisting}
 \end{nolinenumbers}
 Note the use of syntactical equality in the side conditions: we decompose the actual text, not an equivalent text.
@@ -624,7 +624,7 @@ For example, \Q@typed((+)) ≝ ["(" "+" ")"]@ follows from \Q@typed(+)@ and the 
 
 The signature guides how replacement is applied, and we apply it as little as possible.
 If a notation already fits its signature, no implicit \Q@≡@ premises are introduced.
-Note how \Q@typed(1+2) ≝ ["1" "+" "2"]@, even though \Q@1+2 ≡ 3 holds@.
+Note how \Q@typed(1+2) ≝ ["1" "+" "2"]@, even though \Q@1+2 ≡ 3@.
 The text \Q@1+2@ already has the form \Q@Symbols@, so no implicit replacement is applied to it.
 
 Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts, but their \Q@typed(..)@ is the same text \Q@["1" "2"]@.
@@ -644,15 +644,15 @@ For example, the following notations recover a string atom and parse the decimal
 Signature: [TypedStr].str ≝ Str
 
 Notation: [TypedStr].str ≝ Str where:
-- typed(Str) ≡ [TypedStr] holds
+- typed(Str) ≡ [TypedStr]
 
 Signature: [TypedStr].z ≝ ℤ
 
 Notation: [TypedStr].z ≝ ℤ where:
-- typed(ℤ) ≡ [TypedStr] holds
+- typed(ℤ) ≡ [TypedStr]
 \end{lstlisting}
 \end{nolinenumbers}
-With the notations above, \Q@["-" "1" "2"].z ≡ -12 holds@, while \Q@["0" "1" "2"].z@ is undefined.
+With the notations above, \Q@["-" "1" "2"].z ≡ -12@, while \Q@["0" "1" "2"].z@ is undefined.
 
 Note that applying \Q@typed(Symbol).str@ does not necessarily give us the original text:
 Not only \Q@typed(12).str@ give us \Q@"12"@ and not \Q@12@, but most user declared non terminal ranging on countable infinite sets define \Q@typed(..)@ by (of course) producing a \Q@TypedStr@ that loses connection with those original user defined characters.
@@ -724,15 +724,15 @@ Notation: v(vs e es) → v(vs e' es) holds where:
 Signature: e[x←v] ≝ e'
 
 Notation: x[x←v] ≝ v where:
-- @fv(v) ≡ {} holds
+- @fv(v) ≡ {}
 
 Notation: x[x'←v] ≝ x where:
 - x ≠ x'
 
 Notation: e0(e1 .. en)[x←v] ≝ e'0(e'1 .. e'n) where:
-- e0[x←v] ≡ e'0 holds
+- e0[x←v] ≡ e'0
 - ..
-- en[x←v] ≡ e'n holds
+- en[x←v] ≡ e'n
 
 Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v]. where:
 - x ∉ {x1 ,.., xn} holds
@@ -752,7 +752,7 @@ Here \Q@x@ has no grammar production: each variable is a single character.
 We experimented allowing plurals such as \Q@xs@ and \Q@es@ to be implicitly defined, but this caused more harm than good. We decided that explicitly defining those rules was clearer for the LLM and has minimal cost.
 The relation \Q@x ∈ fv(e) holds@ says that \Q@x@ occurs free in \Q@e@.
 We evaluate closed programs, but the grammar allows abstractions with free variables inside a larger expression.
-Only the substitution rule that inserts the replacement value requires it to be closed, by using \Q|@fv(v) ≡ {} holds|.
+Only the substitution rule that inserts the replacement value requires it to be closed, by using \Q|@fv(v) ≡ {}|.
 
 The signature restricts how to instantiate the notation.
 This, in turn, clarify how some syntactic sugar and expansion can be applied.
@@ -782,7 +782,7 @@ is sugar for
 \begin{lstlisting}[style=designnotation]
 Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e'. where:
 - x ∉ {x1 ,.., xn} holds
-- e[x←v] ≡ e' holds
+- e[x←v] ≡ e'
 \end{lstlisting}
 This saves a metavariable and a premise, and thus tokens.
 
