@@ -816,37 +816,30 @@ Signature: Character1 .. Charactern ∈ form Str
 The name of the nonterminal is represented by the \Q@Str@.
 For example, \Q@Character1 .. Charactern@ are of form \Q@e@ exactly when \Q@Character1 .. Charactern ∈ form "e"@ is in the inductively defined set.
 
-For example, we can replace the grammar line \Q@e ::= x | v | e(es)@ of our lambda calculus with the following notations:
+For example, consider a variant of our lambda calculus where we write the alternatives of \Q@e@ directly as \Q@e ::= x | λ x1 .. xn.e. | e(e1 .. en)@, still requiring distinct parameters in abstractions.
+We can express this grammar and its well-formedness condition as follows:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Signature: Character1 .. Charactern ∈ form Str
+Characters: duplicate
+
+Signature: Character1 .. Charactern ∈ form "e"
 
 Notation: x ∈ form "e"
 
-Notation: v ∈ form "e"
+Notation: λ x1 .. xn.e. ∈ form "e" where:
+- not(duplicate(x1 .. xn))
 
-Notation: e(es) ∈ form "e"
+Notation: e(e1 .. en) ∈ form "e"
+
+Signature: duplicate(xs)
+
+Notation: duplicate(xs x xs' x xs'')
 \end{lstlisting}
 \end{nolinenumbers}
-In the last notation, the recursive use of \Q@e@ is just induction: we can derive the membership text for an application from the membership texts for its constituent \Q@e@ and \Q@es@.
+Here we use the nonterminal \Q@xs@ from the lambda calculus example.
+The notation for \Q@duplicate@ detects a repeated variable anywhere in the sequence.
 
 ---
-A WellFormednessLine is a side condition on the metarules of its Nonterminal.
-
-V  ::= "λ" χs "." E "."
-
-Well formedness:
-in V: V is "λ" χ1 .. χn "." E "." with χ1 .. χn disjoint
-
-stands for
-
-Signature: V
-
-Notation: "λ" χ1 .. χn "." E "." where:
-- χ1 .. χn disjoint
-
-As you can see, occasionally some non terminal (\Q@χs@) has to be written differently/expanded in order to allow the notation form.
-
 \subsection{What are the terminals?}
 ...
 \subsection{Predefined notations, grammars, =def etc.}
