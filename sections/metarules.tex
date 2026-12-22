@@ -799,9 +799,7 @@ We can thus define a nonterminal without writing any grammar lines for it.
 A nonterminal defined by a named signature does not get the implicit set of characters described earlier.
 
 A named Signature together with its Notations looks suspiciously like a line of a grammar: a new NonTerminal is associated with the forms it can have.
-However, the texts of form \Q@Symbol@, for example, must not all be in the set of derivable texts: otherwise we would get \Q@1 < 0@ just by defining the grammar of \Q@Symbol@!
-
-We can instead represent membership in a grammatical form as a text in the same inductively defined set.
+We can make the connection explicit by representing membership in a grammatical form as a text in the same inductively defined set.
 We add the following to the common design:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -840,6 +838,8 @@ Notation: v ∈ form "e"
 Notation: e(es) ∈ form "e"
 \end{lstlisting}
 \end{nolinenumbers}
+
+This distinction is crucial: if a grammar line also added the unqualified texts, we would get \Q@1 < 0@ in the set just by defining the grammar of \Q@Symbol@.
 
 A WellFormednessLine is a side condition on the metarules of its Nonterminal.
 
