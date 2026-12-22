@@ -36,7 +36,7 @@ Here we show the common grammar and notations.
 Every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: ≝, ≡, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -, *, /, form
+Characters: ≝, ≡, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -, *, /
 
 Characters: (, ), [, ], {, }, ;
 
@@ -66,7 +66,7 @@ Here we show two important things:
 We can repeat sections, as you can see we use multiple \Q@Characters:@ sections.
 Any line can have a comment instead of a formal definition when we need/choose to provide an informal definition.
 
-The set of 'named' characters is explicitly declared. The full set of characters contains much more: every NonTerminal that has neither an associated grammar line nor a named Signature defining it implicitly contains an infinite set of characters, in the cardinality of the natural numbers.
+The set of 'named' characters is explicitly declared. The full set of characters contains much more: every NonTerminal that does not have an associated grammar line implicitly contains an infinite set of characters, in the cardinality of the natural numbers.
 
 A design document may span several files. For each of \Q@Characters:@, \Q@NonTerminals:@, \Q@Grammar:@ and \Q@Well formedness:@, all sections of that kind across those files and the common preface are treated as one, regardless of where they occur.
 
@@ -794,92 +794,36 @@ Notation: e(es) → e'(es) where:
 \end{nolinenumbers}
 
 This defines \Q@Reduction@ as a grammatical form whose inhabitants are derived by its notations and must have shape \Q@e → e'@.
-Each signature with no explicit name, such as \Q@Signature: e → e'@, similarly defines an anonymous grammatical form.
+A signature with no explicit name, such as \Q@Signature: e → e'@, is sugar for a signature defining an anonymous grammatical form.
+We can thus define a nonterminal without writing any grammar lines for it.
+A nonterminal defined by a named signature does not get the implicit set of characters described earlier.
 
-We can represent grammatical membership in the same inductively defined set as all our other texts:
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-Signature: Character1 .. Charactern ∈ form Str
-\end{lstlisting}
-\end{nolinenumbers}
-The name of the nonterminal is represented by a string atom, such as \Q@"Reduction"@, not by a metavariable.
-We use arbitrary sequences of characters rather than \Q@Symbol@ because even the empty text or an unmatched bracket can inhabit a grammatical form.
-Naming a signature means that for each derived conclusion we also derive its membership in the named form.
-For example, the notation above also stands for:
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-Notation: e(es) → e'(es) ∈ form "Reduction" where:
-- e → e'
-\end{lstlisting}
-\end{nolinenumbers}
+Crucially, a GrammarLine is also a shortcut for a group of metarules: \texttt{E ::= χ | V | E(Es)} stands for the following three notations:
 
-Now a GrammarLine can be understood as syntactic sugar for notations adding only these grammatical membership texts.
-For example, the grammar line \Q@e ::= x | v | e(es)@ stands for:
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-Signature: Character1 .. Charactern ∈ form Str
+Signature: E
 
-Notation: x ∈ form "e"
+Notation: χ
 
-Notation: v ∈ form "e"
+Notation: V
 
-Notation: e(es) ∈ form "e"
-\end{lstlisting}
-\end{nolinenumbers}
-That is, for any substitution of concrete texts for metavariables, each metavariable of form \Q@N@ contributes an implicit premise asserting membership of its substituted text in \Q@form "N"@.
-The above grammar notations do not add the unqualified expressions to the set.
-Otherwise, since \Q@1 < 0@ is a \Q@Symbol@, merely defining the grammar of \Q@Symbol@ would make \Q@1 < 0@ derivable!
+Notation: E "(" Es ")"
 
-The Well formedness lines contribute additional side conditions to the corresponding grammar notations.
-For instance, from the common grammar, the alternative \Q@Symbol ::= Character@ and the restriction \Q@in Symbol: Symbol ≠ (@ contribute the following notation (omitting the other restrictions here):
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-Notation: Character ∈ form "Symbol" where:
-- Character ≠ (
-\end{lstlisting}
-\end{nolinenumbers}
-Occasionally we need to expand a grammar pattern, for example \Q@xs@ into \Q@x1 .. xn@, to express a well-formedness condition on its individual elements.
 
-Even the primitive grammar can be expressed in this way.
-Here are some of the ground notations induced by the informal enumerations of characters, Unicode strings and numbers in the common grammar.
-The comments with \Q@..@ indicate omitted ground notations; they are not uses of the sequence expansion syntax.
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-Signature: Character1 .. Charactern ∈ form Str
+A WellFormednessLine is a side condition on the metarules of its Nonterminal.
 
-Notation: 0 ∈ form "Character"
-Notation: 1 ∈ form "Character"
-Notation: -1 ∈ form "Character"
-Notation: + ∈ form "Character"
-Notation: "a" ∈ form "Character"
-Notation: "Character" ∈ form "Character"
-Notation: "Str" ∈ form "Character"
-Notation: "ℕ" ∈ form "Character"
-Notation: "ℤ" ∈ form "Character"
-// ..
+V  ::= "λ" χs "." E "."
 
-Notation: "Character" ∈ form "Str"
-Notation: "Str" ∈ form "Str"
-Notation: "ℕ" ∈ form "Str"
-Notation: "ℤ" ∈ form "Str"
-Notation: "a" ∈ form "Str"
-// ..
+Well formedness:
+in V: V is "λ" χ1 .. χn "." E "." with χ1 .. χn disjoint
 
-Notation: 0 ∈ form "ℕ"
-Notation: 1 ∈ form "ℕ"
-// ..
+stands for
 
-Notation: 0 ∈ form "ℤ"
-Notation: 1 ∈ form "ℤ"
-Notation: -1 ∈ form "ℤ"
-// ..
-\end{lstlisting}
-\end{nolinenumbers}
+Signature: V
 
-Note that this fragment is already self-contained: every conclusion satisfies the signature using grammatical membership texts derived by the fragment itself.
-The signature imposes a validity requirement on the conclusions, not a premise of each rule.
-These ground notations are base cases, even though we use their conclusions to establish that they conform to the signature.
-The full primitive grammar merely extends the fragment with all the remaining ground notations.
+Notation: "λ" χ1 .. χn "." E "." where:
+- χ1 .. χn disjoint
+
+As you can see, occasionally some non terminal (\Q@χs@) has to be written differently/expanded in order to allow the notation form.
 
 \subsection{What are the terminals?}
 ...
