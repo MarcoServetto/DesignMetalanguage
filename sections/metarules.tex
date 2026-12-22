@@ -780,7 +780,24 @@ Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e'. where:
 \end{lstlisting}
 This saves a metavariable and a premise, and thus tokens.
 
-\subsection{Further Details of the Formal Model}
+\subsection{Surprise: Grammars Are Notations Too}
+
+So far we have written signatures without naming the grammatical form they define.
+We can also give that form a name, for example (with \Q@Reduction@ declared as a nonterminal):
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature Reduction: e → e'
+
+Notation: e(es) → e'(es) where:
+- e → e'
+\end{lstlisting}
+\end{nolinenumbers}
+
+This defines \Q@Reduction@ as a grammatical form whose inhabitants are derived by its notations and must have shape \Q@e → e'@.
+A signature with no explicit name, such as \Q@Signature: e → e'@, is sugar for a signature defining an anonymous grammatical form.
+We can thus define a nonterminal without writing any grammar lines for it.
+A nonterminal defined by a named signature does not get the implicit set of characters described earlier.
+
 Crucially, a GrammarLine is also a shortcut for a group of metarules: \texttt{E ::= χ | V | E(Es)} stands for the following three notations:
 
 Signature: E
