@@ -22,7 +22,7 @@ Our metalanguage gives a more formal interpretation of the metarules normally us
 \item notation: a metarule written in the plain text syntax described above.
 \end{itemize}
 
-A Signature (e.g. \Q@e → e'@) defines the grammatical shape of the texts that the Notations directly following it can add to the set of derivable texts.
+A Signature (e.g. \Q@e → e' holds@) defines the grammatical shape of the texts that the Notations directly following it can add to the set of derivable texts.
 A text may satisfy more than one signature; signatures do not partition the set.
 A notation, after expanding any syntactic sugar, stands for the set of all rules obtained by replacing its metavariables with concrete texts satisfying the grammar of their corresponding nonterminals.
 
@@ -36,7 +36,7 @@ Here we show the common grammar and notations.
 Every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: ≝, ≡, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -, *, /
+Characters: holds, ≝, ≡, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -, *, /
 
 Characters: (, ), [, ], {, }, ;
 
@@ -112,52 +112,58 @@ in Symbol: Symbol ≠ ,
 in Symbol: Symbol ≠ ;
 in Symbol: Symbol ≠ ≝
 in Symbol: Symbol ≠ ≡
+in Symbol: Symbol ≠ holds
 \end{lstlisting}
 \end{nolinenumbers}
 
-Here we define \Q@Symbol@ as any sequence of characters with balanced parenthesis, with no \Q@≝@ or \Q@≡@, and with clear demarcations for comma and semicolon.
+Here we define \Q@Symbol@ as any sequence of characters with balanced parenthesis, with no \Q@≝@, \Q@≡@ or \Q@holds@, and with clear demarcations for comma and semicolon.
 This is needed to define clearly how \Q@_@ works, and enables a lot of 'metaprogramming over notations', as the set shown below shows.
 
 We can use \Q@_@ to mean 'any \Q@Symbol@'.
 \Q@_@ is sugar for \Q@_Symbol@; we can write \Q@_Foo@ to mean 'any element of form \Q@Foo@'.
 The use of \Q@_@ greatly simplifies notations.
 
+For predicates, we use the character \Q@holds@ at the end of the text: for example, \Q@3 < 1@ is a \Q@Symbol@, while \Q@3 < 1 holds@ would assert the comparison.
+For equalities we will use \Q@≝@ and \Q@≡@ instead, as discussed below.
+
 Next we defines some operations on numbers. This is both part of the default design and a useful example to see this metalanguage in action 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Signature: succ(ℤ,ℤ')
+Signature: succ(ℤ,ℤ') holds
 // The inductively defined set contains the following texts, one for
 // each integer, with the second argument one greater than the first:
-// Integer: 0           1           -1          2           -2          ...
-// Text:    succ(0,1)   succ(1,2)   succ(-1,0)  succ(2,3)   succ(-2,-1) ...
+// Integer: 0                1                -1
+// Text:    succ(0,1) holds  succ(1,2) holds  succ(-1,0) holds
+// Integer: 2                -2                ...
+// Text:    succ(2,3) holds  succ(-2,-1) holds  ...
 
-Signature: ℤ < ℤ'
+Signature: ℤ < ℤ' holds
 
-Notation: ℤ < ℤ' where:
-- succ(ℤ,ℤ')
+Notation: ℤ < ℤ' holds where:
+- succ(ℤ,ℤ') holds
 
-Notation: ℤ < ℤ'' where:
-- ℤ < ℤ'
-- succ(ℤ',ℤ'')
+Notation: ℤ < ℤ'' holds where:
+- ℤ < ℤ' holds
+- succ(ℤ',ℤ'') holds
 
-Signature: ℤ > ℤ' 
+Signature: ℤ > ℤ' holds
 
-Notation: ℤ > ℤ' where:
-- ℤ' < ℤ
+Notation: ℤ > ℤ' holds where:
+- ℤ' < ℤ holds
 
-Signature: ℤ ≥ ℤ'
+Signature: ℤ ≥ ℤ' holds
 
-Notation: ℤ ≥ ℤ' where:
-- ℤ > ℤ'
+Notation: ℤ ≥ ℤ' holds where:
+- ℤ > ℤ' holds
 
-Notation: ℤ ≥ ℤ
+Notation: ℤ ≥ ℤ holds
 
-Signature: ℤ ≤ ℤ'
+Signature: ℤ ≤ ℤ' holds
 
-Notation: ℤ ≤ ℤ' where:
-- ℤ < ℤ'
+Notation: ℤ ≤ ℤ' holds where:
+- ℤ < ℤ' holds
 
-Notation: ℤ ≤ ℤ
+Notation: ℤ ≤ ℤ holds
 
 \end{lstlisting}
 \end{nolinenumbers}
@@ -181,9 +187,9 @@ Each metarule is then instantiated to obtain rules over concrete texts.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 
-Signature: Symbol ∈ Set
+Signature: Symbol ∈ Set holds
 
-Notation: Symbol ∈ { Symbol1 ,.., Symboln } where:
+Notation: Symbol ∈ { Symbol1 ,.., Symboln } holds where:
 - Symbol = Symbol1 or..or Symbol = Symboln
 \end{lstlisting}
 \end{nolinenumbers}
@@ -199,9 +205,9 @@ In the next few definitions we build toward this goal.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 
-Signature: Symbol ∉ Set
+Signature: Symbol ∉ Set holds
 
-Notation: Symbol ∉ { Symbol1 ,.., Symboln } where:
+Notation: Symbol ∉ { Symbol1 ,.., Symboln } holds where:
 - Symbol ≠ Symbol1
 - ..
 - Symbol ≠ Symboln
@@ -216,19 +222,19 @@ Neither side condition looks at the inductively defined set.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 
-Signature: Symbol ∈ ∉ Symbol', Set
+Signature: Symbol ∈ ∉ Symbol', Set holds
 
-Notation: Symbol ∈ ∉ Symbol', Set where:
-- Symbol ∈ Symbol'
-- Symbol ∉ Set
+Notation: Symbol ∈ ∉ Symbol', Set holds where:
+- Symbol ∈ Symbol' holds
+- Symbol ∉ Set holds
 
 Signature: @Symbol ≝ Set
 
 Notation: @Symbol ≝ {Symbol1 ,.., Symboln} where:
-- Symbol1 ∈ Symbol
+- Symbol1 ∈ Symbol holds
 - ..
-- Symboln ∈ Symbol
-- not(_Symbol ∈ ∉ Symbol, {Symbol1 ,.., Symboln})
+- Symboln ∈ Symbol holds
+- not(_Symbol ∈ ∉ Symbol, {Symbol1 ,.., Symboln} holds)
 \end{lstlisting}
 \end{nolinenumbers}
 \Q|@Symbol| collects the members of \Q@Symbol@.
@@ -253,27 +259,27 @@ but syntax of the metalanguage like \Q@where:@.
 
 \Q@not(..)@ instead is quite dangerous, and if misused can make the whole metalanguage ill founded.
 
-\Q@not(_ℕ < 0)@ reads as: there is no \Q@ℕ@ such that \Q@_ℕ < 0@ is in the inductively defined set.
+\Q@not(_ℕ < 0 holds)@ reads as: there is no \Q@ℕ@ such that \Q@_ℕ < 0 holds@ is in the inductively defined set.
 
-\Q@not(_ℕ < 0)@ holds because no natural number is less than \Q@0@.
+\Q@not(_ℕ < 0 holds)@ holds because no natural number is less than \Q@0@.
 
-\Q@not(_ℤ < 0)@ does not hold: \Q@-1@ is a witness.
+\Q@not(_ℤ < 0 holds)@ does not hold: \Q@-1@ is a witness.
 
 Each wildcard occurrence is independent.
-In \Q@not(_ℤ<_ℤ)@, the first \Q@_ℤ@ can be \Q@3@ and the second \Q@5@, so the negation does not hold.
+In \Q@not(_ℤ<_ℤ holds)@, the first \Q@_ℤ@ can be \Q@3@ and the second \Q@5@, so the negation does not hold.
 For a nontrivial condition, it is clearer to define a separate notation:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Characters: cond1
 
-Signature: cond1(ℤ)
+Signature: cond1(ℤ) holds
 
-Notation: cond1(ℤ) where:
-- 0 < ℤ
-- ℤ < 1
+Notation: cond1(ℤ) holds where:
+- 0 < ℤ holds
+- ℤ < 1 holds
 \end{lstlisting}
 \end{nolinenumbers}
-Now \Q@not(cond1(_ℤ))@ holds: no single integer satisfies both premises.
+Now \Q@not(cond1(_ℤ) holds)@ holds: no single integer satisfies both premises.
 This \emph{technique} is basically wildcard capture. By defining the notation with a named metavariable, we can use the same concept multiple times, even it if originated as a wildcard.
 
 \Q@not(..)@ is used in the definition of \Q|@Symbol ≝ Set| we just made.
@@ -284,10 +290,10 @@ belongs to the inductively defined set for the following user design:
 \begin{lstlisting}[style=designnotation]
 Characters: lessThen
 
-Signature: ℕ ∈ lessThen(ℕ')
+Signature: ℕ ∈ lessThen(ℕ') holds
 
-Notation: ℕ ∈ lessThen(ℕ') where:
-- ℕ < ℕ'
+Notation: ℕ ∈ lessThen(ℕ') holds where:
+- ℕ < ℕ' holds
 \end{lstlisting}
 \end{nolinenumbers}
 The same rule gives \Q|@lessThen(0) ≝ {}|.
@@ -308,29 +314,29 @@ Grammar:
 Source ::= local | remote
 Job ::= queued(Source) | running(Source) | done(Source)
 
-Signature: Job → Job'
+Signature: Job → Job' holds
 
-Notation: queued(Source) → running(Source) //A
+Notation: queued(Source) → running(Source) holds //A
 
-Notation: running(local) → done(local) //B
+Notation: running(local) → done(local) holds //B
 
-Notation: running(Source) → queued(Source) where: //C
-- stuck(running(Source))
+Notation: running(Source) → queued(Source) holds where: //C
+- stuck(running(Source)) holds
 
-Signature: stuck(Job)
+Signature: stuck(Job) holds
 
-Notation: stuck(running(Source)) where:
-- not(running(Source) → _Job)
+Notation: stuck(running(Source)) holds where:
+- not(running(Source) → _Job holds)
 \end{lstlisting}
 \end{nolinenumbers}
 
-\Q@running(local) → done(local)@ is present in the set via (B).
+\Q@running(local) → done(local) holds@ is present in the set via (B).
 Thus
-\Q@running(local) → queued(local)@ is not added to the set by (C); \Q@stuck(running(local))@ clearly does not hold.
+\Q@running(local) → queued(local) holds@ is not added to the set by (C); \Q@stuck(running(local)) holds@ is clearly not derivable.
 
-Is \Q@running(remote) → queued(remote)@ added to the set by (C) or not?
-If it is not added, neither (A) nor (B) adds a transition out of \Q@running(remote)@, thus \Q@stuck(running(remote))@ holds, thus
-(C) should add \Q@running(remote) → queued(remote)@; but if that is added, then \Q@stuck(running(remote))@ does not hold.
+Is \Q@running(remote) → queued(remote) holds@ added to the set by (C) or not?
+If it is not added, neither (A) nor (B) adds a transition out of \Q@running(remote)@, thus \Q@stuck(running(remote)) holds@ is derivable, thus
+(C) should add \Q@running(remote) → queued(remote) holds@; but if that is added, then \Q@stuck(running(remote)) holds@ is not derivable.
 
 What would a design document containing this mean?
 It means nothing: this is not a well formed design document.
@@ -339,10 +345,10 @@ In general, checking for this kind of contradiction can depend on undecidable de
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Signature: Set ⊆ Set'
+Signature: Set ⊆ Set' holds
 
-Notation: Set ⊆ Set' where:
-- forall Symbol ∈ Set, Symbol ∈ Set'
+Notation: Set ⊆ Set' holds where:
+- forall Symbol ∈ Set, Symbol ∈ Set' holds
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -351,13 +357,13 @@ We can only \Q@forall@ inside finite sets, since \Q@forall@ is just sugar for th
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Signature: Set ⊆ Set'
+Signature: Set ⊆ Set' holds
 
-Notation: Set ⊆ Set' where:
+Notation: Set ⊆ Set' holds where:
 - Set = {Symbol1 ,.., Symboln}
-- Symbol1 ∈ Set'
+- Symbol1 ∈ Set' holds
 - ..
-- Symboln ∈ Set'
+- Symboln ∈ Set' holds
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -367,16 +373,16 @@ Notation: Set ⊆ Set' where:
 Signature: Set ∖ Set' ≝ Set''
 
 Notation: Set ∖ Set' ≝ Set'' where:
-- Set'' ⊆ Set
-- forall Symbol ∈ Set'', Symbol ∉ Set'
-- forall Symbol ∈ Set, Symbol ∈ Set' or Symbol ∈ Set''
+- Set'' ⊆ Set holds
+- forall Symbol ∈ Set'', Symbol ∉ Set' holds
+- forall Symbol ∈ Set, Symbol ∈ Set' holds or Symbol ∈ Set'' holds
 \end{lstlisting}
 \end{nolinenumbers}
 This one extends the second \Q@forall@ to lines like this:
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-- Symbol1 ∈ Set' or Symbol1 ∈ Set''
+- Symbol1 ∈ Set' holds or Symbol1 ∈ Set'' holds
 \end{lstlisting}
 \end{nolinenumbers}
 As before, \Q@or@ gives us one metarule with the left alternative and one with the right alternative.
@@ -414,7 +420,7 @@ Symmetry and transitivity use \Q@≝@ in their premises, so adding a \Q@≡@ fac
 
 \Q@=@ and \Q@≠@ instead are syntactical side conditions.
 Thus we can have \Q@a ≠ b@ and \Q@a ≡ b@ both hold, but \Q@a ≠ b@ and \Q@a=b@ can never both hold.
-This is why our membership notation uses \Q@=@ rather than \Q@≡@: if \Q@a@ and \Q@b@ are different texts and \Q@a ≡ b@, using \Q@≡@ would derive \Q@a ∈ {b}@ while the nonmembership notation derives \Q@a ∉ {b}@.
+This is why our membership notation uses \Q@=@ rather than \Q@≡@: if \Q@a@ and \Q@b@ are different texts and \Q@a ≡ b@, using \Q@≡@ would derive \Q@a ∈ {b} holds@ while the nonmembership notation derives \Q@a ∉ {b} holds@.
 Similarly, \Q@not(a≡b)@ and \Q@a≡b@ should never both hold.
 
 Now we can define integer addition using the successor relation introduced earlier.
@@ -426,13 +432,13 @@ Notation: ℤ + 0 ≝ ℤ
 
 Notation: ℤ1 + ℤ4 ≝ ℤ5 where:
 - ℤ1 + ℤ2 ≡ ℤ3
-- succ(ℤ2,ℤ4)
-- succ(ℤ3,ℤ5)
+- succ(ℤ2,ℤ4) holds
+- succ(ℤ3,ℤ5) holds
 
 Notation: ℤ1 + ℤ4 ≝ ℤ5 where:
 - ℤ1 + ℤ2 ≡ ℤ3
-- succ(ℤ4,ℤ2)
-- succ(ℤ5,ℤ3)
+- succ(ℤ4,ℤ2) holds
+- succ(ℤ5,ℤ3) holds
 \end{lstlisting}
 \end{nolinenumbers}
 The two recursive rules move the second operand and the result together, one step up or one step down.
@@ -694,26 +700,26 @@ vs ::= v1 .. vn
 Well formedness:
 in v: v is λ xs.e. with xs disjoint
 
-Signature: x ∈ fv(e)
+Signature: x ∈ fv(e) holds
 
-Notation: x ∈ fv(x)
+Notation: x ∈ fv(x) holds
 
-Notation: x ∈ fv(λ x1 .. xn.e.) where:
-- x ∉ {x1 ,.., xn}
-- x ∈ fv(e)
+Notation: x ∈ fv(λ x1 .. xn.e.) holds where:
+- x ∉ {x1 ,.., xn} holds
+- x ∈ fv(e) holds
 
-Notation: x ∈ fv(e0(e1 .. en)) where:
-- x ∈ fv(e0) or..or x ∈ fv(en)
+Notation: x ∈ fv(e0(e1 .. en)) holds where:
+- x ∈ fv(e0) holds or..or x ∈ fv(en) holds
 
-Signature: e → e'
+Signature: e → e' holds
 
-Notation: λ x1 .. xn.e.(v1 .. vn) → e[x1←v1] .. [xn←vn]
+Notation: λ x1 .. xn.e.(v1 .. vn) → e[x1←v1] .. [xn←vn] holds
 
-Notation: e(es) → e'(es) where:
-- e → e'
+Notation: e(es) → e'(es) holds where:
+- e → e' holds
 
-Notation: v(vs e es) → v(vs e' es) where:
-- e → e'
+Notation: v(vs e es) → v(vs e' es) holds where:
+- e → e' holds
 
 Signature: e[x←v] ≝ e'
 
@@ -729,10 +735,10 @@ Notation: e0(e1 .. en)[x←v] ≝ e'0(e'1 .. e'n) where:
 - en[x←v] ≡ e'n
 
 Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v]. where:
-- x ∉ {x1 ,.., xn}
+- x ∉ {x1 ,.., xn} holds
 
 Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e. where:
-- x ∈ {x1 ,.., xn}
+- x ∈ {x1 ,.., xn} holds
 \end{lstlisting}
 
 Note how no latex math formatting is used above, just Unicode. That is plain Unicode text, the format the LLMs prefer.
@@ -744,7 +750,7 @@ Section \Q@Characters: λ,.,←,fv@
 defines that those symbols correspond to a single character each, all different.
 Here \Q@x@ has no grammar production: each variable is a single character.
 We experimented allowing plurals such as \Q@xs@ and \Q@es@ to be implicitly defined, but this caused more harm than good. We decided that explicitly defining those rules was clearer for the LLM and has minimal cost.
-The relation \Q@x ∈ fv(e)@ says that \Q@x@ occurs free in \Q@e@.
+The relation \Q@x ∈ fv(e) holds@ says that \Q@x@ occurs free in \Q@e@.
 We evaluate closed programs, but the grammar allows abstractions with free variables inside a larger expression.
 Only the substitution rule that inserts the replacement value requires it to be closed, by using \Q|@fv(v) ≡ {}|.
 
@@ -754,7 +760,7 @@ Consider
 \begin{lstlisting}[style=designnotation]
 Signature: e[x←v] ≝ e'
 Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v]. where:
-- x ∉ {x1 ,.., xn}
+- x ∉ {x1 ,.., xn} holds
 \end{lstlisting}
 In this very syntactical model we are proposing
 \Q@Signature: e[x←v] ≝ e'@ means:
@@ -770,12 +776,12 @@ Thanks to the signature, we can interpret that
 That is,
 \begin{lstlisting}[style=designnotation]
 Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v]. where:
-- x ∉ {x1 ,.., xn}
+- x ∉ {x1 ,.., xn} holds
 \end{lstlisting}
 is sugar for
 \begin{lstlisting}[style=designnotation]
 Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e'. where:
-- x ∉ {x1 ,.., xn}
+- x ∉ {x1 ,.., xn} holds
 - e[x←v] ≡ e'
 \end{lstlisting}
 This saves a metavariable and a premise, and thus tokens.
