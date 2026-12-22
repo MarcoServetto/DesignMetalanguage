@@ -691,6 +691,7 @@ Characters: λ,.,←,fv
 
 NonTerminals: e,es,x,xs,v,vs
 Grammar:
+a,b,c in x
 e  ::= x | v | e(es)
 v  ::= λ xs.e.
 es ::= e1 .. en
@@ -748,11 +749,12 @@ and that a custom editor may help a human wanting to write that by hand. But thi
 
 Section \Q@Characters: λ,.,←,fv@
 defines that those symbols correspond to a single character each, all different.
-Here \Q@x@ has no grammar production: each variable is a single character.
+Here \Q@x@ has no grammar production: each variable is a single character. The line \Q@a,b,c in x@ names three of these characters.
 We experimented allowing plurals such as \Q@xs@ and \Q@es@ to be implicitly defined, but this caused more harm than good. We decided that explicitly defining those rules was clearer for the LLM and has minimal cost.
 The relation \Q@x ∈ fv(e) holds@ says that \Q@x@ occurs free in \Q@e@.
 We evaluate closed programs, but the grammar allows abstractions with free variables inside a larger expression.
 Only the substitution rule that inserts the replacement value requires it to be closed, by using \Q|@fv(v) ≡ {}|.
+For example, we can derive \Q@λ a.a.(λ b.b.) → λ b.b. holds@.
 
 The signature restricts how to instantiate the notation.
 This, in turn, clarify how some syntactic sugar and expansion can be applied.
@@ -834,7 +836,7 @@ The notations under \Q@Signature e:@ add the expressions themselves to the set o
 They also determine which texts are of form \Q@e@: a text must be derivable by a notation under that Signature.
 
 What texts does \Q@Signature e:@ add to the set that were not derivable before?
-None: every such text is already of form \Q@Symbol@, for example \Q@a(b c)@ (with \Q@a@, \Q@b@ and \Q@c@ variable characters).
+None: every such text is already of form \Q@Symbol@, for example \Q@a(b c)@.
 However, metavariables are instantiated with texts of their corresponding grammatical forms.
 Thus the side condition
 \begin{nolinenumbers}
