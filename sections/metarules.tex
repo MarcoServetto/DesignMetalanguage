@@ -799,7 +799,12 @@ We can thus define a nonterminal without writing any grammar lines for it.
 A nonterminal defined by a named signature does not get the implicit set of characters described earlier.
 
 A named Signature together with its Notations looks suspiciously like a line of a grammar: a new NonTerminal is associated with the forms it can have.
-We can make the connection explicit by representing membership in a grammatical form as a text in the same inductively defined set.
+
+What do we actually need from a grammar?
+We need to know whether a particular text is of a particular grammatical form.
+But this is just another predicate on texts, and we already know how to express such predicates using notations.
+Let us represent grammatical membership itself as a text in our inductively defined set.
+
 We add the following to the common design:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -808,38 +813,19 @@ Characters: form
 Signature: Character1 .. Charactern ∈ form Str
 \end{lstlisting}
 \end{nolinenumbers}
-The name of the nonterminal is a string atom, for example \Q@"Reduction"@.
-We use a sequence of characters rather than \Q@Symbol@ since even the empty text or an unmatched bracket can be of some grammatical form.
+The name of the nonterminal is represented by a string atom.
+For example, a text is of form \Q@e@ exactly when that text followed by \Q@∈ form "e"@ is in the inductively defined set.
 
-The named signature and notation above are thus sugar for the following:
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-Signature: e → e'
+Crucially, a GrammarLine is also a shortcut for a group of metarules: \texttt{E ::= χ | V | E(Es)} stands for the following three notations:
 
-Notation: e(es) → e'(es) where:
-- e → e'
+Signature: E
 
-Signature: Character1 .. Charactern ∈ form Str
+Notation: χ
 
-Notation: e(es) → e'(es) ∈ form "Reduction" where:
-- e → e'
-\end{lstlisting}
-\end{nolinenumbers}
-In contrast, a grammar line adds only the qualified texts.
-For example, \Q@e ::= x | v | e(es)@ stands for:
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-Signature: Character1 .. Charactern ∈ form Str
+Notation: V
 
-Notation: x ∈ form "e"
+Notation: E "(" Es ")"
 
-Notation: v ∈ form "e"
-
-Notation: e(es) ∈ form "e"
-\end{lstlisting}
-\end{nolinenumbers}
-
-This distinction is crucial: if a grammar line also added the unqualified texts, we would get \Q@1 < 0@ in the set just by defining the grammar of \Q@Symbol@.
 
 A WellFormednessLine is a side condition on the metarules of its Nonterminal.
 
