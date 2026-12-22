@@ -816,18 +816,21 @@ Signature: Character1 .. Charactern ∈ form Str
 The name of the nonterminal is represented by the \Q@Str@.
 For example, \Q@Character1 .. Charactern@ are of form \Q@e@ exactly when \Q@Character1 .. Charactern ∈ form "e"@ is in the inductively defined set.
 
+For example, we can replace the grammar line \Q@e ::= x | v | e(es)@ of our lambda calculus with the following notations:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature: Character1 .. Charactern ∈ form Str
+
+Notation: x ∈ form "e"
+
+Notation: v ∈ form "e"
+
+Notation: e(es) ∈ form "e"
+\end{lstlisting}
+\end{nolinenumbers}
+In the last notation, the recursive use of \Q@e@ is just induction: we can derive the membership text for an application from the membership texts for its constituent \Q@e@ and \Q@es@.
+
 ---
-Crucially, a GrammarLine is also a shortcut for a group of metarules: \texttt{E ::= χ | V | E(Es)} stands for the following three notations:
-
-Signature: E
-
-Notation: χ
-
-Notation: V
-
-Notation: E "(" Es ")"
-
-
 A WellFormednessLine is a side condition on the metarules of its Nonterminal.
 
 V  ::= "λ" χs "." E "."
