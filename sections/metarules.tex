@@ -833,6 +833,18 @@ Each alternative of a grammar line becomes a notation under the named Signature,
 The notations under \Q@Signature e:@ add the expressions themselves to the set of derivable texts.
 They also determine which texts are of form \Q@e@: a text must be derivable by a notation under that Signature.
 
+What texts does \Q@Signature e:@ add to the set that were not derivable before?
+None: every such text is already of form \Q@Symbol@, for example \Q@a(b c)@ (with \Q@a@, \Q@b@ and \Q@c@ variable characters).
+However, metavariables are instantiated with texts of their corresponding grammatical forms.
+Thus the side condition
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+- Symbol Symbol' = e
+\end{lstlisting}
+\end{nolinenumbers}
+where \Q@e@ is a fresh metavariable, constrains the concatenation of \Q@Symbol@ and \Q@Symbol'@ to be of form \Q@e@.
+In practice, grammars are useful precisely because they constrain Symbols to specific grammatical forms.
+
 ---
 \subsection{What are the terminals?}
 ...
