@@ -1,2 +1,20 @@
 \section{Real World Behaviour: Stories and Defines}
 \label{sec:stories}
+
+Stories are about something that CAN happen.
+
+So
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+A action fs$write("baz.beer","hello")
+B fact the desk now contains file "baz.beer" with content "hello"
+\end{lstlisting}
+\end{nolinenumbers}
+just says that this CAN happen.
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+A action fs$write("baz.beer","hello")
+B after the desk now contains file "baz.beer" with content "hello"
+\end{lstlisting}
+\end{nolinenumbers}
+This MANDATES that the desk does have the baz file given the success of the call, and that this change is 'caused' by the call and not by other unrelated events.
