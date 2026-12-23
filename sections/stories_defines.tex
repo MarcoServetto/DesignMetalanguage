@@ -41,10 +41,11 @@ The text after \Q@action@ describes one way in which the operation can go.
 
 As a convention, when using \emph{method call like} syntax, we use dot starting method names for mostly functional operations and dollar starting method names for conceptually imperative operations.
 
-Stories are about something that can potentially happen.
-An \Q@action@ line is about things the modelled behaviour choses to do, so the story before says that the modelled behaviour can chose to read that file, can chose to write it, and \Q@after@ that, if the file is read again, it contains the new data.
+Stories constrain the possible executions of the design.
+An \Q@action@ line describes a step in such an execution.
+In the Story above, we first read the file, then write it, and \Q@after@ that, if the file is read again, it contains the new data.
 An \Q@after@ line mandates that a condition holds after the last \Q@action@; the action can establish that condition or preserve it.
-A \Q@fact@ line instead just say that this observed thing do hold.
+A \Q@fact@ line instead restricts the executions considered by the Story to those in which this observation holds.
 Such \Q@after@ line \textbf{mandates} that the file system does have that file and file content given the success of the call; and that this change is caused by the call and not by other unrelated events.
 
 
@@ -495,10 +496,14 @@ C and D have the same text but refer to different points in the execution.
 Between the end of one action and the start of the next, time may pass and the Externals may change independently of our actions.
 Thus, to use a condition established by an \Q@after@ as a premise for the next action, we repeat it as a \Q@fact@ if it is not otherwise known to persist.
 Repeating the condition does not mandate that it still holds.
-If D does not hold, or E does not occur as described, the Story imposes no obligation F.
+F is a postcondition of E: the obligation applies only if D holds and E occurs as described.
 This does not remove the obligation C, which must hold whenever A holds and B occurs as described, irrespective of what happens later.
 If external changes are structurally impossible between C and D, then D necessarily holds, so F must hold whenever the next action E occurs as described.
 
 In general, each action has a group of facts before it and a group of afters following it.
 Either group may be empty.
 The facts restrict the executions to which the next condition applies, while the afters of each matching action are obligations that must hold even if that execution does not match the rest of the Story.
+
+Notice that these partial correctness conditions tell us what must hold after an action, but not whether that action has to occur.
+For a single-action Story, the initial facts together with the actual occurrence of the action determine whether the Story applies.
+For a multiple-action Story, we need to distinguish this initial applicability from any obligations to continue once the Story has started.
