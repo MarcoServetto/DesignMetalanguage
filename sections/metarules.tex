@@ -847,6 +847,49 @@ Thus the side condition
 where \Q@e@ is a fresh metavariable, constrains the concatenation of \Q@Symbol@ and \Q@Symbol'@ to be of form \Q@e@.
 In practice, grammars are useful precisely because they constrain Symbols to specific grammatical forms.
 
+The grammar of \Q@Symbol@ and \Q@Symbols@ in the common preface can be written as follows:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature Symbol: Character1 .. Charactern
+
+Notation: Character where:
+- Character ≠ (
+- Character ≠ )
+- Character ≠ [
+- Character ≠ ]
+- Character ≠ {
+- Character ≠ }
+- Character ≠ ,
+- Character ≠ ;
+- Character ≠ ≝
+- Character ≠ ≡
+- Character ≠ holds
+
+Notation: (Symbols)
+
+Notation: [Symbols]
+
+Notation: {Symbols}
+
+Notation: ()
+
+Notation: []
+
+Notation: {}
+
+Notation: Symbol Symbol'
+
+Signature Symbols: Character1 .. Charactern
+
+Notation: Symbol
+
+Notation: Symbol , Symbols
+
+Notation: Symbol ; Symbols
+\end{lstlisting}
+\end{nolinenumbers}
+The original well-formedness conditions only need to be attached to the first notation: the other alternatives for \Q@Symbol@ all produce texts of at least two characters.
+
 ---
 \subsection{What are the terminals?}
 ...
