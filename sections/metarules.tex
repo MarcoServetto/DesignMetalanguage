@@ -847,6 +847,55 @@ Thus the side condition
 where \Q@e@ is a fresh metavariable, constrains the concatenation of \Q@Symbol@ and \Q@Symbol'@ to be of form \Q@e@.
 In practice, grammars are useful precisely because they constrain Symbols to specific grammatical forms.
 
+Even the primitive grammar in the common preface can be understood in this way: the informal enumerations of characters, strings and numbers stand for infinitely many ground notations.
+Here are some of them:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature Character: Character
+
+Notation: 0
+Notation: 1
+Notation: -1
+Notation: 2
+Notation: -2
+Notation: ""
+Notation: "a"
+Notation: "ab"
+Notation: (
+Notation: holds
+Notation: ≝
+Notation: ≡
+// ..
+
+Signature Str: Character
+
+Notation: ""
+Notation: "a"
+Notation: "ab"
+// ..
+
+Signature ℕ: Character
+
+Notation: 0
+Notation: 1
+Notation: 2
+// ..
+
+Signature ℤ: Character
+
+Notation: 0
+Notation: 1
+Notation: -1
+Notation: 2
+Notation: -2
+// ..
+\end{lstlisting}
+\end{nolinenumbers}
+Note that \Q@Notation: 0@ under \Q@Signature Character:@ has no metavariables or premises.
+It establishes that \Q@0@ is of form \Q@Character@, rather than requiring that this already be established.
+Thus its own conclusion satisfies the shape required by the Signature.
+The informal enumeration is what ensures that each of these notations concludes precisely one character of the alphabet.
+
 ---
 \subsection{What are the terminals?}
 ...
