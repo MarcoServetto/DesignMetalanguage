@@ -358,3 +358,18 @@ C require not(fs$writeFile(Str,"") throws _Symbol)
 The first Story only constrains what happens after a successful write.
 The second Story requires a successful outcome to be possible and an error outcome not to be possible.
 Without line B of the second Story, the write could be undefined; without line C, it could have only error outcomes.
+
+We can express the two Stories above as a single Story using syntactic sugar:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A fact Str allowsUpdateTo "Hi"
+B action require fs$writeFile(Str,"") returns done
+C after Str hasContent ""
+\end{lstlisting}
+\end{nolinenumbers}
+
+For a Story with a single action of this form, \Q@action require@ expands into the two Stories shown above.
+The first is obtained by just removing \Q@require@ from the action line.
+The second retains the facts before the action and adds two \Q@require@ lines, using the text preceding \Q@returns@ to require an outcome and rule out any \Q@throws@ outcome.
