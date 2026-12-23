@@ -513,3 +513,23 @@ One has an old and unreliable disk: the same write succeeds on one computer and 
 These are two different states of the world, even though the facts about files and free space do not distinguish them.
 We consider the state of the world to include whatever determines the outcome of an action, even if we do not explicitly model those details.
 With \Q@fact fs$writeFile(Str,"Hi") returns done@ we express just enough about that state to know that the write would succeed, without having to model what is wrong with the disk.
+
+A Story starts when its first action occurs in a state where its premises hold.
+Once the Story reaches the premises of a subsequent action, if they all hold, that action is required to occur.
+Its premises include the implicit fact of the action itself.
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A action fs$readFile(Str) returns Str'
+B action fs$writeFile(Str,"Hi") returns done
+C after Str hasContent "Hi"
+
+Story:
+A action fs$readFile(Str) returns Str'
+B action fs$writeFile(Str,"Hi") throws Error
+\end{lstlisting}
+\end{nolinenumbers}
+
+After A, if the write would succeed, the first Story requires it to be performed and C to hold.
+If the write would throw an error, the second Story requires it to be performed with that error as its outcome.
