@@ -335,3 +335,26 @@ A fact not(hasOutcome(fs$readFile(Str)))
 Note how this desugaring uses a \Q@fact@ line; it expresses that the design provides neither a result nor an error for that call.
 In this way an undefined \Q@Define@ is never being just half executed.
 An error already specified by the design for the call is still propagated unchanged by the expansion shown before. This \Q@fact@ expansion is an additional one.
+
+\subsection{Requiring the Outcome of an Action}
+
+Suppose that whenever updating a file to contain \Q@"Hi"@ is possible, we also want to be able to clear it without an error.
+We can express this with two Stories:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A fact Str allowsUpdateTo "Hi"
+B action fs$writeFile(Str,"") returns done
+C after Str hasContent ""
+
+Story:
+A fact Str allowsUpdateTo "Hi"
+B require hasOutcome(fs$writeFile(Str,""))
+C require not(fs$writeFile(Str,"") throws _Symbol)
+\end{lstlisting}
+\end{nolinenumbers}
+
+The first Story only constrains what happens after a successful write.
+The second Story requires a successful outcome to be possible and an error outcome not to be possible.
+Without line B of the second Story, the write could be undefined; without line C, it could have only error outcomes.
