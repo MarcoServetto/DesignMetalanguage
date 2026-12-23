@@ -534,6 +534,7 @@ B action fs$writeFile(Str,"Hi") throws Error
 After A, if the write would succeed, the first Story requires it to be performed and C to hold.
 If the write would throw an error, the second Story requires it to be performed with that error as its outcome.
 
+If the write is undefined when we reach B, neither of the two Stories requires it to be performed: neither implicit fact at B holds.
 To require that the write following A succeeds, we can use the \Q@action require@ sugar introduced earlier:
 
 \begin{nolinenumbers}
