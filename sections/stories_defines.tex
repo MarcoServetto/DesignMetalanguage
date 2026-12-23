@@ -40,8 +40,9 @@ As a convention, when using \emph{method call like} syntax, we use dot starting 
 
 Stories are about something that can potentially happen.
 An \Q@action@ line is about things the modelled behaviour choses to do, so the story before says that the modelled behaviour can chose to read that file, can chose to write it, and \Q@after@ that, if the file is read again, it contains the new data.
-An \Q@after@ line imposes that, after the last \Q@action@, some stuff is observably different.
-A \Q@fact@ line instead just say that this observed thing do hold.
+An \Q@after@ line imposes that an observation is guaranteed by the last \Q@action@, when that action ends as described in the story.
+This need not be an observable change: writing \Q@"Hi"@ to a file already containing \Q@"Hi"@ can still guarantee its content.
+A \Q@fact@ line instead just says that the observation holds.
 Such \Q@after@ line \textbf{mandates} that the file system does have that file and file content given the success of the call; and that this change is caused by the call and not by other unrelated events.
 
 
