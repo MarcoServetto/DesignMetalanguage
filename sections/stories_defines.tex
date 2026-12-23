@@ -533,3 +533,44 @@ B action fs$writeFile(Str,"Hi") throws Error
 
 After A, if the write would succeed, the first Story requires it to be performed and C to hold.
 If the write would throw an error, the second Story requires it to be performed with that error as its outcome.
+
+If the write is undefined when we reach B, neither of the two Stories requires it to be performed: neither implicit fact at B holds.
+To require that the write be performed, allowing either outcome, we add a third Story:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A action fs$readFile(Str) returns Str'
+B require hasOutcome(fs$writeFile(Str,"Hi"))
+\end{lstlisting}
+\end{nolinenumbers}
+
+To require instead that the write following A succeeds, we can use the \Q@action require@ sugar introduced earlier:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A action fs$readFile(Str) returns Str'
+B action require fs$writeFile(Str,"Hi") returns done
+C after Str hasContent "Hi"
+\end{lstlisting}
+\end{nolinenumbers}
+
+The expansion retains the part of the Story preceding the required action in both Stories:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A action fs$readFile(Str) returns Str'
+B action fs$writeFile(Str,"Hi") returns done
+C after Str hasContent "Hi"
+
+Story:
+A action fs$readFile(Str) returns Str'
+B require hasOutcome(fs$writeFile(Str,"Hi"))
+B require not(fs$writeFile(Str,"Hi") throws _Symbol)
+\end{lstlisting}
+\end{nolinenumbers}
+
+The second Story requires that the write have a successful outcome at the continuation stage B.
+The first Story then requires the write to actually take place with that outcome.
