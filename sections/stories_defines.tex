@@ -682,3 +682,24 @@ C after "b" hasContent Str
 If the write would succeed and \Q@"b"@ contains \Q@"Bye"@, both bodies apply, with \Q@Str@ instantiated to \Q@"Bye"@ in the second body.
 They prescribe the same action, so we perform the write once.
 Both afters must hold: \Q@"a"@ must contain \Q@"Hi"@ and \Q@"b"@ must still contain \Q@"Bye"@.
+
+\subsection{Invariant Facts}
+
+Sometimes we want a fact to remain true throughout a Story.
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A invariant fact "backup.txt" hasContent Str
+B action fs$readFile("work.txt") returns Str'
+C action fs$writeFile("work.txt","Hi") returns done
+D after "work.txt" hasContent "Hi"
+\end{lstlisting}
+\end{nolinenumbers}
+
+At A, an invariant fact plays the same role as an ordinary fact in determining whether the Story applies.
+However, once the Story starts, the invariant fact is required to hold throughout the Story.
+In this example, even temporarily changing the content of \Q@"backup.txt"@ and later restoring it to \Q@Str@ would violate the invariant.
+
+Repeating an ordinary fact before C would only restrict the states in which C is required to happen.
+An invariant fact instead requires the property to be preserved, including between actions.
