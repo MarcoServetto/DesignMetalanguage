@@ -10,6 +10,8 @@ Up to now we have defined a very precise, very formal metalanguage that can be u
 Our design metalanguage uses an imperative shell strongly inspired by user stories.
 
 A section can be \Q@Story:@ followed by lines starting with \Q@A@, \Q@B@, \Q@C@, \Q@D@, etc.
+These letters label the stages of the Story, rather than its individual lines.
+Multiple statements about the same state share the same letter; changing the letter advances to the next stage.
 This encourages the agent to generate short stories with short lines:
 alphabetically labelled lists in its training data tend to have neither very long lines nor very many lines.
 
@@ -64,21 +66,41 @@ This set of stories further clarifies the meaning of action, after, fact
 \begin{lstlisting}[style=designnotation]
 Story:
 A fact fs$readFile("Hello.txt") returns "Hello World"
-//line A does not require to read the file; it means: if the file was read, we would get "Hello World"
-B fact fs$writeFile("Hello.txt", "Hi") returns done
-//line B does not write the file, a fact line can not propagate changes.
+//the first fact does not require to read the file; it means: if the file was read, we would get "Hello World"
+A fact fs$writeFile("Hello.txt", "Hi") returns done
+//the second fact does not write the file, a fact line can not propagate changes.
 //it means: if we were to write the file, we would succede.
-C fact fs$readFile("Hello.txt") returns "Hello World"
+A fact fs$readFile("Hello.txt") returns "Hello World"
 //file is unchanged
 
 Story:
 A action fs$writeFile("Hello.txt", "Hi") returns done
 //we do write the file, thus after must observe it
-C after fs$readFile("Hello.txt") returns "Hi"
-C after fs$writeFile("Hello.txt","Nope") returns done
-//line C do not write the file, it assert that, since we succeded writing "Hi" we must now
+B after fs$readFile("Hello.txt") returns "Hi"
+B after fs$writeFile("Hello.txt","Nope") returns done
+//the second after does not write the file, it assert that, since we succeded writing "Hi" we must now
 //be in an environment where we woul succede if we were to write "Nope"
-C fact fs$readFile("Hello.txt") returns "Hi"
+B fact fs$readFile("Hello.txt") returns "Hi"
+\end{lstlisting}
+\end{nolinenumbers}
+
+In a Notation, we can use \Q@..@ to expand a sequence of premises:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+- foo(X1)
+- ..
+- foo(Xn)
+\end{lstlisting}
+\end{nolinenumbers}
+
+In a Story, the same notation expands to multiple statements in the same stage:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+A fact foo(X1)
+A ..
+A fact foo(Xn)
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -114,12 +136,12 @@ Consider this story:
 \begin{lstlisting}[style=designnotation]
 Story:
 A fact "Hello.txt" hasContent "Hello World"
-B fact "Hello.txt" allowsUpdateTo "Hi"
-C fact "Hello.txt" hasContent "Hello World"
+A fact "Hello.txt" allowsUpdateTo "Hi"
+A fact "Hello.txt" hasContent "Hello World"
 \end{lstlisting}
 \end{nolinenumbers}
-If we were to look at this as if it was a programming language, we might think that line B calls \Q@allowsUpdateTo@ and thus changes the file content.
-Instead, line C still observes the original content.
+If we were to look at this as if it was a programming language, we might think that the second fact calls \Q@allowsUpdateTo@ and thus changes the file content.
+Instead, the third fact still observes the original content.
 
 Inside a Terminology, however, an action in one line can affect what is observed in the following lines.
 This allows us to compare observations made before and after a hypothetical action.
@@ -203,13 +225,13 @@ Consider the following Story, where we use \Q@Symbols@ as in the signature of \Q
 \begin{lstlisting}[style=designnotation]
 Story:
 A fact typed(Symbols) ≡ [TypedStr]
-B fact typed(Symbols) ≡ [TypedStr']
-C action $none
-D after TypedStr = TypedStr'
+A fact typed(Symbols) ≡ [TypedStr']
+B action $none
+C after TypedStr = TypedStr'
 \end{lstlisting}
 \end{nolinenumbers}
 
-Here lines A and B make no changes and \Q@$none@ is applicable in every state.
+Here the two facts in stage A make no changes and \Q@$none@ is applicable in every state.
 Thus for every instantiation where the two facts hold, the representations must be syntactically equal.
 We can use a \Q@require@ line as sugar for the two last lines:
 
@@ -217,12 +239,12 @@ We can use a \Q@require@ line as sugar for the two last lines:
 \begin{lstlisting}[style=designnotation]
 Story:
 A fact typed(Symbols) ≡ [TypedStr]
-B fact typed(Symbols) ≡ [TypedStr']
-C require TypedStr = TypedStr'
+A fact typed(Symbols) ≡ [TypedStr']
+B require TypedStr = TypedStr'
 \end{lstlisting}
 \end{nolinenumbers}
 
-A sequence of \Q@require@ lines after initial facts expands into a single \Q@action $none@ followed by the corresponding sequence of \Q@after@ lines.
+A sequence of \Q@require@ lines sharing a letter after initial facts expands into a single \Q@action $none@ followed by the corresponding sequence of \Q@after@ lines sharing the next letter.
 Thus we can impose multiple conditions on the same unchanged state.
 
 We include this Story in the common preface.
@@ -236,8 +258,8 @@ We also add the following Stories to the common preface:
 \begin{lstlisting}[style=designnotation]
 Story:
 A fact Character.chars ≝ [TypedStr]
-B fact Character.chars ≝ [TypedStr']
-C require TypedStr = TypedStr'
+A fact Character.chars ≝ [TypedStr']
+B require TypedStr = TypedStr'
 
 Story:
 A fact ℤ ≡ ℤ'
@@ -350,13 +372,13 @@ C after Str hasContent ""
 Story:
 A fact Str allowsUpdateTo "Hi"
 B require hasOutcome(fs$writeFile(Str,""))
-C require not(fs$writeFile(Str,"") throws _Symbol)
+B require not(fs$writeFile(Str,"") throws _Symbol)
 \end{lstlisting}
 \end{nolinenumbers}
 
 The first Story only constrains what happens after a successful write.
 The second Story requires a successful outcome to be possible and an error outcome not to be possible.
-Without line B of the second Story, the write could be undefined; without line C, it could have only error outcomes.
+Without the first requirement of the second Story, the write could be undefined; without the second requirement, it could have only error outcomes.
 
 We can express the two Stories above as a single Story using syntactic sugar:
 
@@ -398,7 +420,7 @@ C after Error = unavailableSource
 Story:
 A fact not(hasOutcome(fs$readFile(Str)))
 B require hasOutcome(fs$readAndClear(Str))
-C require not(fs$readAndClear(Str) returns _Symbol)
+B require not(fs$readAndClear(Str) returns _Symbol)
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -414,6 +436,10 @@ However, \Q@propagate@ generates Defines describing what to do when an action fa
 A Story with one action has a partial correctness reading, as in Hoare logic~\cite{Hoare1969}.
 The initial \Q@fact@ lines form the precondition $P$, the \Q@action@ line describes $C$, and the \Q@after@ lines form the postcondition $Q$.
 For each instantiation of the metavariables, we require $\{P\}\ C\ \{Q\}$ to hold.
+
+All the initial \Q@fact@ lines refer to the same state, immediately before the action starts; they are not a sequence of observations made by the running program.
+For example, if another application changes a file before our action starts, whether the Story applies depends on the new file content, not on the content observed earlier.
+Similarly, all the \Q@after@ lines refer to the state immediately after the action ends, before any further external changes.
 
 However, it is not immediately obvious how to deal with metavariables introduced in the \Q@action@ line.
 Consider again the following Story: what restricts the instantiation of \Q@Error@, which does not appear in the initial facts?
@@ -434,13 +460,13 @@ Thus, we can write the same Story as
 \begin{lstlisting}[style=designnotation]
 Story:
 A fact not(hasOutcome(fs$readFile(Str)))
-B fact fs$readAndClear(Str) throws Error
-C action fs$readAndClear(Str) throws Error
-D after Error = unavailableSource
+A fact fs$readAndClear(Str) throws Error
+B action fs$readAndClear(Str) throws Error
+C after Error = unavailableSource
 \end{lstlisting}
 \end{nolinenumbers}
 
 Now all the restrictions on the metavariables are explicit in the initial facts.
-In particular, line B restricts \Q@Error@ to errors that can actually be thrown in the initial state.
+In particular, the second fact restricts \Q@Error@ to errors that can actually be thrown in the initial state.
 The action itself still describes a transition with that outcome.
 Thus the \Q@fact@ lines are the premises, and the \Q@after@ lines must hold following the matching action.
