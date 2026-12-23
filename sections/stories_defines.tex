@@ -506,3 +506,10 @@ The facts restrict the executions to which the next condition applies, while the
 
 These partial correctness conditions tell us what must hold after an action, but not whether that action has to occur.
 To discuss how a multiple-action Story continues, we need to make more precise what we mean by a \Q@fact@ about the outcome of an action.
+
+The facts in a Story describe only a small part of the state of the world.
+Consider two computers with the same files, file contents and amount of free disk space.
+One has an old and unreliable disk: the same write succeeds on one computer and fails on the other.
+These are two different states of the world, even though the facts about files and free space do not distinguish them.
+We consider the state of the world to include whatever determines the outcome of an action, even if we do not explicitly model those details.
+With \Q@fact fs$writeFile(Str,"Hi") returns done@ we express just enough about that state to know that the write would succeed, without having to model what is wrong with the disk.
