@@ -830,7 +830,7 @@ Notation: duplicate(xs x xs' x xs'') holds
 \end{nolinenumbers}
 Here we use the nonterminal \Q@xs@ from the lambda calculus example.
 The notation for \Q@duplicate@ detects a repeated variable anywhere in the sequence.
-Each alternative of a grammar line becomes a notation under the named Signature, with any additional conditions required by the Well formedness lines.
+Each alternative of a grammar production becomes a notation under the named Signature, with any additional conditions required by the Well formedness lines.
 
 The notations under \Q@Signature e:@ add the expressions themselves to the set of derivable texts.
 They also determine which texts are of form \Q@e@: a text must be derivable by a notation under that Signature.
@@ -847,54 +847,11 @@ Thus the side condition
 where \Q@e@ is a fresh metavariable, constrains the concatenation of \Q@Symbol@ and \Q@Symbol'@ to be of form \Q@e@.
 In practice, grammars are useful precisely because they constrain Symbols to specific grammatical forms.
 
-Even the primitive grammar in the common preface can be understood in this way: the informal enumerations of characters, strings and numbers stand for infinitely many ground notations.
-Here are some of them:
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-Signature Character: Character
-
-Notation: 0
-Notation: 1
-Notation: -1
-Notation: 2
-Notation: -2
-Notation: ""
-Notation: "a"
-Notation: "ab"
-Notation: (
-Notation: holds
-Notation: ≝
-Notation: ≡
-// ..
-
-Signature Str: Character
-
-Notation: ""
-Notation: "a"
-Notation: "ab"
-// ..
-
-Signature ℕ: Character
-
-Notation: 0
-Notation: 1
-Notation: 2
-// ..
-
-Signature ℤ: Character
-
-Notation: 0
-Notation: 1
-Notation: -1
-Notation: 2
-Notation: -2
-// ..
-\end{lstlisting}
-\end{nolinenumbers}
-Note that \Q@Notation: 0@ under \Q@Signature Character:@ has no metavariables or premises.
-It establishes that \Q@0@ is of form \Q@Character@, rather than requiring that this already be established.
-Thus its own conclusion satisfies the shape required by the Signature.
-The informal enumeration is what ensures that each of these notations concludes precisely one character of the alphabet.
+Note that this does not apply to lines such as \Q@a,b,c in x@.
+Despite appearing in the \Q@Grammar:@ section, these lines name characters in an alphabet; they are not grammar productions.
+Likewise, the informal enumerations of numbers and string atoms introduce characters.
+We cannot use \Q@Notation: 1@ to introduce the character named \Q@1@: the notation already needs that character to exist.
+The definitions of characters and declarations of NonTerminals thus remain primitive, while grammar productions and their well-formedness conditions are syntactic sugar.
 
 ---
 \subsection{What are the terminals?}
