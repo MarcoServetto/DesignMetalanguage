@@ -83,3 +83,36 @@ C fact fs$readFile("Hello.txt") ends with value "Hi"
 
 As you may be guessing, this is way less formal then before, and we basically have to express the semantic via examples because no precise formal semantic exists.
 Stories and externals are one notch up into the 'informal' ladder.
+
+\subsection{Terminology}
+
+It is convenient to give names to the predicates we use in stories.
+Unlike predicates defined by Notations, these predicates may depend on the current state of the Externals.
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Terminology Str has content Str':
+A fact fs$readFile(Str) ends with value Str'
+
+Terminology Str can be updated to Str':
+A action fs$writeFile(Str,Str') ends with value done
+B after Str has content Str'
+\end{lstlisting}
+\end{nolinenumbers}
+
+Each Terminology section describes one way in which the predicate in its header holds.
+However, all the actions in a Terminology section are hypothetical.
+In the second example, we consider the state after the hypothetical write to interpret line B.
+We do not actually write the file in order to establish that the predicate holds.
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A fact "Hello.txt" has content "Hello World"
+B fact "Hello.txt" can be updated to "Hi"
+C fact "Hello.txt" has content "Hello World"
+\end{lstlisting}
+\end{nolinenumbers}
+
+Line B says that the content can be updated, not that it is updated.
+This is why line C can still hold, even though the Terminology section describing line B contains an action that writes the file.
