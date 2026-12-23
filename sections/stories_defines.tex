@@ -16,25 +16,26 @@ alphabetically labelled lists in its training data tend to have neither very lon
 Here is an example of a story:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: $readFile,$writeFile,done
+Characters: $readFile,$writeFile,returns,done
 
 Externals: os,fs
 
 Story:
-A action fs$readFile("Hello.txt") ends with value "Hello World"
-B action fs$writeFile("Hello.txt", "Hi") ends with value done
-C after fs$readFile("Hello.txt") ends with value "Hi"
+A action fs$readFile("Hello.txt") returns "Hello World"
+B action fs$writeFile("Hello.txt", "Hi") returns done
+C after fs$readFile("Hello.txt") returns "Hi"
 
-Signature: fs$readFile(Str) ends with value Str'
+Signature: fs$readFile(Str) returns Str'
 
-Signature: fs$writeFile(Str,Str') ends with value done
+Signature: fs$writeFile(Str,Str') returns done
 \end{lstlisting}
 \end{nolinenumbers}
 
 Here we declare \Q@Externals@ \Q@os@ and \Q@fs@ for operative system and file system.
-Externals are globally visible singleton mutable objects that work as the source of mutation in this formal metalanguage
-\Q@ends with value@ is syntax of the metalanguage like \Q@where@ or \Q@Signature@
-and denotes an actual running operation that in addition of being occasionally undefined, it may also loop or end with error as shown later.
+Externals are globally visible singleton mutable objects that work as the source of mutation in this formal metalanguage.
+\Q@returns@ and \Q@done@ are just characters declared by this design.
+The \Q@action@ line describes an actual running operation that, in addition to being occasionally undefined, may also loop or end with an error as shown later.
+The text after \Q@action@ describes one way in which the operation can go.
 
 As a convention, when using \emph{method call like} syntax, we use dot starting method names for mostly functional operations and dollar starting method names for conceptually imperative operations.
 
@@ -48,9 +49,9 @@ Such \Q@after@ line \textbf{mandates} that the file system does have that file a
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Story:
-A action fs$readFile("Hello.txt") ends with value "Hello World"
-B action fs$writeFile("Hello.txt", "Hi") ends with value done
-C fact fs$readFile("Hello.txt") ends with value "Hi"
+A action fs$readFile("Hello.txt") returns "Hello World"
+B action fs$writeFile("Hello.txt", "Hi") returns done
+C fact fs$readFile("Hello.txt") returns "Hi"
 \end{lstlisting}
 \end{nolinenumbers}
 Here we say that if we were to read the file, we would succede and find the value "Hi", but do not guarantee that this is because of the call before, it may hold because of something else writing there, or it may not hold and then the story does not hold.
@@ -62,22 +63,22 @@ This set of stories further clarifies the meaning of action, after, fact
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Story:
-A fact fs$readFile("Hello.txt") ends with value "Hello World"
+A fact fs$readFile("Hello.txt") returns "Hello World"
 //line A does not require to read the file; it means: if the file was read, we would get "Hello World"
-B fact fs$writeFile("Hello.txt", "Hi") ends with value done
+B fact fs$writeFile("Hello.txt", "Hi") returns done
 //line B does not write the file, a fact line can not propagate changes.
 //it means: if we were to write the file, we would succede.
-C fact fs$readFile("Hello.txt") ends with value "Hello World"
+C fact fs$readFile("Hello.txt") returns "Hello World"
 //file is unchanged
 
 Story:
-A action fs$writeFile("Hello.txt", "Hi") ends with value done
+A action fs$writeFile("Hello.txt", "Hi") returns done
 //we do write the file, thus after must observe it
-C after fs$readFile("Hello.txt") ends with value "Hi"
-C after fs$writeFile("Hello.txt","Nope") ends with value done
+C after fs$readFile("Hello.txt") returns "Hi"
+C after fs$writeFile("Hello.txt","Nope") returns done
 //line C do not write the file, it assert that, since we succeded writing "Hi" we must now
 //be in an environment where we woul succede if we were to write "Nope"
-C fact fs$readFile("Hello.txt") ends with value "Hi"
+C fact fs$readFile("Hello.txt") returns "Hi"
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -93,10 +94,10 @@ The meaning can depend on the current state of the Externals.
 \begin{lstlisting}[style=designnotation]
 Characters: hasContent,allowsUpdateTo
 Terminology Str hasContent Str':
-A fact fs$readFile(Str) ends with value Str'
+A fact fs$readFile(Str) returns Str'
 
 Terminology Str allowsUpdateTo Str':
-A action fs$writeFile(Str,Str') ends with value done
+A action fs$writeFile(Str,Str') returns done
 B after Str hasContent Str'
 \end{lstlisting}
 \end{nolinenumbers}
@@ -128,12 +129,12 @@ Here \Q@fs$freeSpace(Str)@ reports the free space on the file system containing 
 \begin{lstlisting}[style=designnotation]
 Characters: $freeSpace,canFreeSpaceByTruncation
 
-Signature: fs$freeSpace(Str) ends with value ℕ
+Signature: fs$freeSpace(Str) returns ℕ
 
 Terminology Str canFreeSpaceByTruncation:
-A action fs$freeSpace(Str) ends with value ℕ
-B action fs$writeFile(Str,"") ends with value done
-C action fs$freeSpace(Str) ends with value ℕ'
+A action fs$freeSpace(Str) returns ℕ
+B action fs$writeFile(Str,"") returns done
+C action fs$freeSpace(Str) returns ℕ'
 D fact ℕ < ℕ' holds
 \end{lstlisting}
 \end{nolinenumbers}
@@ -145,4 +146,88 @@ Line D compares the two observed values: successfully writing the empty string i
 If we compare the design metalanguage with a regular programming language, \Q@Define@ is a function declaration by cases.
 If we compare it with user stories, defines are ways to summarize multiple steps that are often repeated under a common reusable shape.
 
+\subsection{Results and Error Propagation}
 
+The head of a Define is a text describing an operation and one way it can end.
+Here we introduce the character \Q@throws@ to describe its error outcome.
+As with Terminology, a metavariable in the head can obtain its value from the lines below.
+Thus we need neither a special return line nor a special error line.
+Consider an operation that reads and clears a file, returning its original content if both operations succeed.
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: $readAndClear,throws
+NonTerminals: Error
+
+Signature: fs$readFile(Str) throws Error
+
+Signature: fs$writeFile(Str,Str') throws Error
+
+//Signature: fs$readAndClear(Str) returns Str' no, we have the define, so no signature.
+//Signature: fs$readAndClear(Str) throws Error
+
+Define fs$readAndClear(Str) returns Str':
+A action fs$readFile(Str) returns Str'
+B action fs$writeFile(Str,"") returns done
+
+Define fs$readAndClear(Str) throws Error:
+A action fs$readFile(Str) throws Error
+
+Define fs$readAndClear(Str) throws Error:
+A action fs$readFile(Str) returns Str'
+B action fs$writeFile(Str,"") throws Error
+\end{lstlisting}
+\end{nolinenumbers}
+
+In the first Define the value we read becomes the result of the whole operation.
+The two failing cases differ not only in the origin of the error but also in which actions happen.
+If reading fails, we do not attempt to clear the file.
+If writing fails, the read has already happened.
+In both cases the metavariable \Q@Error@ in the head is the same as the one in the failing action.
+
+Writing all three Defines is cumbersome.
+When the desired behaviour is to propagate errors, we can write just the successful case, annotated with \Q@propagate@:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Define fs$readAndClear(Str) returns Str':
+A action propagate fs$readFile(Str) returns Str'
+B action propagate fs$writeFile(Str,"") returns done
+\end{lstlisting}
+\end{nolinenumbers}
+
+This is sugar for exactly the three Defines above.
+First we get the successful Define by removing every \Q@propagate@.
+For each \Q@propagate@ line in the original we get one more Define: we keep the lines before that action from the successful Define, change the action outcome and the Define head outcome to \Q@throws Error@ with the same fresh metavariable, and discard the subsequent lines.
+The design is free to use other shapes for its ordinary Define heads and actions; but this sugar only works for the shown \Q@returns@ and \Q@throws@ shapes, by pure syntactical expansion as we have shown.
+
+An operation being undefined in the design is different from it throwing an error.
+We can also give an explicit error for the undefined case.
+For example, we can name a specific error:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Grammar:
+unavailableSource in Error
+
+Define fs$readAndClear(Str) returns Str':
+A action propagate[unavailableSource] fs$readFile(Str) returns Str'
+B action propagate fs$writeFile(Str,"") returns done
+\end{lstlisting}
+\end{nolinenumbers}
+
+we obtain the three Defines above plus this one:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Define fs$readAndClear(Str) throws unavailableSource:
+A fact not(fs$readFile(Str) returns _Str)
+B fact not(fs$readFile(Str) throws _Error)
+\end{lstlisting}
+\end{nolinenumbers}
+Note how this desugaring uses \Q@fact@ lines; thus an undefined \Q@define@ is never being half executed.
+
+The two facts express that the design provides neither a result nor an error for that call.
+They are not actions: we do not execute an undefined operation.
+In this way an undefined \Q@define@ is never being just half executed.
+An error already specified by the design for the call is still propagated unchanged by the expansion shown before. This \Q@fact@ expansion is an additional one.
