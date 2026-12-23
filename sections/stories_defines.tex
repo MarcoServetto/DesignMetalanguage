@@ -163,9 +163,8 @@ Signature: fs$readFile(Str) throws Error
 
 Signature: fs$writeFile(Str,Str') throws Error
 
-Signature: fs$readAndClear(Str) returns Str'
-
-Signature: fs$readAndClear(Str) throws Error
+//Signature: fs$readAndClear(Str) returns Str' no, we have the define, so no signature.
+//Signature: fs$readAndClear(Str) throws Error
 
 Define fs$readAndClear(Str) returns Str':
 A action fs$readFile(Str) returns Str'
@@ -200,7 +199,7 @@ B action propagate fs$writeFile(Str,"") returns done
 This is sugar for exactly the three Defines above.
 First we get the successful Define by removing every \Q@propagate@.
 For each \Q@propagate@ line in the original we get one more Define: we keep the lines before that action from the successful Define, change the action outcome and the Define head outcome to \Q@throws Error@ with the same fresh metavariable, and discard the subsequent lines.
-The design is free to use other shapes for its ordinary Define heads and actions; this sugar is for the conventional \Q@returns@ and \Q@throws@ shapes.
+The design is free to use other shapes for its ordinary Define heads and actions; but this sugar only works for the shown \Q@returns@ and \Q@throws@ shapes, by pure syntactical expansion as we have shown.
 
 An operation being undefined in the design is different from it throwing an error.
 We can also give an explicit error for the undefined case.
@@ -210,14 +209,10 @@ For example, we can name a specific error:
 \begin{lstlisting}[style=designnotation]
 Grammar:
 unavailableSource in Error
-\end{lstlisting}
-\end{nolinenumbers}
 
-If we replace line A of the sugary Define with
-
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
+Define fs$readAndClear(Str) returns Str':
 A action propagate[unavailableSource] fs$readFile(Str) returns Str'
+B action propagate fs$writeFile(Str,"") returns done
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -230,9 +225,9 @@ A fact not(fs$readFile(Str) returns _Str)
 B fact not(fs$readFile(Str) throws _Error)
 \end{lstlisting}
 \end{nolinenumbers}
+Note how this desugaring uses \Q@fact@ lines; thus an undefined \Q@define@ is never being half executed.
 
 The two facts express that the design provides neither a result nor an error for that call.
 They are not actions: we do not execute an undefined operation.
-An error already specified by the design for the call is still propagated unchanged.
-This describes an additional case in the design, not a runtime test for nontermination.
-
+In this way an undefined \Q@define@ is never being just half executed.
+An error already specified by the design for the call is still propagated unchanged by the expansion shown before. This \Q@fact@ expansion is an additional one.
