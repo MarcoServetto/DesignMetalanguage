@@ -1,5 +1,37 @@
-\section{Real World Behaviour: Stories and Defines}
+\section{Imperative Shell, Functional Core}
 \label{sec:stories}
+
+Up to now we have defined a very precise, very formal metalanguage that can be used for a lot of things, but has trouble expressing real-world interactions.
+
+\textbf{Imperative shell, functional core} is a common programming pattern: a well-defined external layer mediates all the side effects and delegates to a logical core that can, in principle, be written in a functional programming language without any side effects.
+
+\textbf{User stories} are a requirements analysis tool designed to describe informally, at a high level, what the software should do in various cases.
+
+Our design metalanguage uses an imperative shell strongly inspired by user stories.
+
+A section can be \Q@Story:@ followed by lines starting with \Q@A@, \Q@B@, \Q@C@, \Q@D@, etc.
+This encourages the agent to generate short stories with short lines:
+alphabetically labelled lists in its training data tend to have neither very long lines nor very many lines.
+
+Here is an example of a story:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: $,readFile,writeFile,done
+
+Externals: os,fs
+
+Story:
+A action fs$readFile("Hello.txt") ends with value "Hello World"
+B action fs$writeFile("Hello.txt", "Hi")
+C after fs$readFile("Hello.txt") ends with value "Hi"
+
+Signature: fs$readFile(Str) ends with value Str'
+
+Signature: fs$writeFile(Str,Str') ends with value done
+\end{lstlisting}
+\end{nolinenumbers}
+
+---
 
 Stories are about something that CAN happen.
 
