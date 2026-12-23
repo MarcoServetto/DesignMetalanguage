@@ -890,6 +890,18 @@ Notation: Symbol ; Symbols
 \end{nolinenumbers}
 The original well-formedness conditions only need to be attached to the first notation: the other alternatives for \Q@Symbol@ all produce texts of at least two characters.
 
+We can now summarize the foundations of the metalanguage:
+\begin{itemize}
+\item There is an alphabet of characters, and a text is a finite sequence of characters from that alphabet.
+\item There is a single set of derivable texts.
+\item A Signature together with its Notations is the mechanism for deriving texts. It both contributes to the set of derivable texts and defines a (possibly anonymous) grammatical form.
+\item Grammar productions and Well formedness lines are just syntactic sugar for Signatures and Notations.
+\item We can declare new primitive characters and new nonterminals. A nonterminal with no defining Signature denotes a countably infinite set of characters, and \Q@foo,bar in Baz@ gives names to two distinct characters of such a nonterminal.
+\end{itemize}
+
+Thus the metalanguage has a uniform semantic core: grammars, equations and predicates are all defined using the same mechanism.
+The common preface is not a separate semantic layer. Even the grammar of \Q@Symbol@ and the operations on numbers are expressed using the same constructs available to the author of a design.
+
 ---
 \subsection{What are the terminals?}
 ...
