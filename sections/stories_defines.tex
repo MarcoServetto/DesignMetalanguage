@@ -82,6 +82,24 @@ C fact fs$readFile("Hello.txt") returns "Hi"
 \end{lstlisting}
 \end{nolinenumbers}
 
+In a Notation, we can use \Q@..@ to expand a sequence of premises:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+- foo(X1)
+- ..
+- foo(Xn)
+\end{lstlisting}
+\end{nolinenumbers}
+
+In a Story, we use the following form to expand a line into multiple statements of the same kind:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+A fact foo(X1) .. foo(Xn)
+\end{lstlisting}
+\end{nolinenumbers}
+
 As you may be guessing, this is way less formal then before, and we basically have to express the semantic via examples because no precise formal semantic exists.
 Stories and externals are one notch up into the 'informal' ladder.
 
