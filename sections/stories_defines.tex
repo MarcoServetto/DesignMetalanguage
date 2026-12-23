@@ -682,3 +682,42 @@ C after "b" hasContent Str
 If the write would succeed and \Q@"b"@ contains \Q@"Bye"@, both bodies apply, with \Q@Str@ instantiated to \Q@"Bye"@ in the second body.
 They prescribe the same action, so we perform the write once.
 Both afters must hold: \Q@"a"@ must contain \Q@"Hi"@ and \Q@"b"@ must still contain \Q@"Bye"@.
+
+\subsection{Invariant Facts}
+
+Sometimes we want a fact to remain true throughout a Story.
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A invariant fact "reserved/backup.txt" hasContent Str
+B action fs$readFile("reserved/work.txt") returns Str'
+C action fs$writeFile("reserved/work.txt","Hi") returns done
+D after "reserved/work.txt" hasContent "Hi"
+\end{lstlisting}
+\end{nolinenumbers}
+
+There are two possible interpretations of an invariant fact: it could restrict the applicability of the whole Story to executions where the fact never stops holding, or it could impose a requirement on the implementation.
+We use the second interpretation.
+At A the fact must hold for the Story to apply, just as for an ordinary fact.
+Once the Story starts, allowing the fact to stop holding is a bug in the implementation, even if it holds again at the end.
+In particular, temporarily changing the content of \Q@"reserved/backup.txt"@ and later restoring it to \Q@Str@ violates this Story rather than making it inapplicable.
+
+What if no implementation can guarantee the invariant?
+For example, another application may modify the backup file while this Story is taking place.
+If no implementation can prevent this, there is no correct implementation of this design.
+
+\subsection{Axioms}
+
+An Axiom is an assumption about the world, expressed in natural language.
+It restricts the circumstances under which the implementation is required to satisfy the design.
+For example, we may add the following Axiom to the design above:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Axiom: No other application modifies files in the reserved folder.
+\end{lstlisting}
+\end{nolinenumbers}
+
+This is not a requirement for our application to prevent other applications from writing there.
+It is an assumption on which our implementation can rely.
