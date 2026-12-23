@@ -411,6 +411,27 @@ However, \Q@propagate@ generates Defines describing what to do when an action fa
 
 \subsection{Connection with Hoare Logic}
 
+Consider again the following Story and an alternative way of expressing it:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A fact not(hasOutcome(fs$readFile(Str)))
+B action fs$readAndClear(Str) throws Error
+C after Error = unavailableSource
+
+Story:
+A fact not(hasOutcome(fs$readFile(Str)))
+B fact fs$readAndClear(Str) throws Error
+C action fs$readAndClear(Str) throws Error
+D after Error = unavailableSource
+\end{lstlisting}
+\end{nolinenumbers}
+
+The two Stories have the same meaning.
+The added fact in the second Story is redundant: whenever the action happens with that error, the fact that this outcome was possible in the initial state must hold.
+The second form makes all the premises restricting the instantiation of the Story explicit as initial facts, including the possibility of the outcome described in the action line.
+
 A Story with one action has a partial correctness reading, as in Hoare logic~\cite{Hoare1969}.
 For each instantiation of its metavariables, the initial \Q@fact@ lines form the precondition $P$, the action gives the transition relation $C$, and the \Q@after@ lines form the postcondition $Q$.
 That is, we require $\{P\}\ C\ \{Q\}$ to hold.
