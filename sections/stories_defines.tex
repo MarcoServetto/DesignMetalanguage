@@ -108,30 +108,38 @@ A term holds if there is a \Q@Terminology@ section defining that term so that,
 for the needed instantiation of the metavariables in the head, there is an instantiaiton of the metavariables in the story lines so that the story hold as a whole holds.
 
 As for facts, all the actions in a Terminology do not actually happen outside of the terminology, but only in the hypothetical world of the terminology story itself.
-In a terminomogy story, an action in one line can be observed in the lines after it.
-This example shows this semantics in more detail:
+Consider this story:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: allowsUpdateFromTo
-
-Terminology Str allowsUpdateFromTo(Str',Str''):
-A action fs$readFile(Str) ends with value Str'
-B action fs$writeFile(Str,Str'') ends with value done
-C action fs$readFile(Str) ends with value Str''
-
 Story:
 A fact "Hello.txt" hasContent "Hello World"
 B fact "Hello.txt" allowsUpdateTo "Hi"
 C fact "Hello.txt" hasContent "Hello World"
-D fact "Hello.txt" allowsUpdateFromTo("Hello World","Hi")
-E fact "Hello.txt" hasContent "Hello World"
 \end{lstlisting}
 \end{nolinenumbers}
-If we were to look at this as if it was a programming language, we may thing that Line D
-calls \Q@allowsUpdateFromTo@; thus changes the file content. 
-Instead, line E still observes the original content.
-Note how line C of allowsUpdateFromTo... not good. this is where we placed after instead of action before, so one would just get confused.
-We need some actual example where actually reading the change is relevant, not an action vs after.
+If we were to look at this as if it was a programming language, we might think that line B calls \Q@allowsUpdateTo@ and thus changes the file content.
+Instead, line C still observes the original content.
+
+Inside a Terminology, however, an action in one line can affect what is observed in the following lines.
+This allows us to compare observations made before and after a hypothetical action.
+Here \Q@fs$freeSpace(Str)@ reports the free space on the file system containing the file named by \Q@Str@.
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: $freeSpace,canFreeSpaceByTruncation
+
+Signature: fs$freeSpace(Str) ends with value ℕ
+
+Terminology Str canFreeSpaceByTruncation:
+A action fs$freeSpace(Str) ends with value ℕ
+B action fs$writeFile(Str,"") ends with value done
+C action fs$freeSpace(Str) ends with value ℕ'
+D fact ℕ < ℕ' holds
+\end{lstlisting}
+\end{nolinenumbers}
+
+Here \Q@ℕ@ and \Q@ℕ'@ are two observations made within the same hypothetical sequence, one before and one after truncating the file.
+Line D compares the two observed values: successfully writing the empty string is not enough, we also need to observe an increase in free space.
 
 \Q@Define@ sections are like terminology, but they do happen in the outer story;
 If we compare the design metalanguage with a regular programming language, \Q@Define@ is a function declaration by cases.
