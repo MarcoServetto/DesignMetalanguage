@@ -373,3 +373,39 @@ C after Str hasContent ""
 For a Story with a single action of this form, \Q@action require@ expands into the two Stories shown above.
 The first is obtained by just removing \Q@require@ from the action line.
 The second retains the facts before the action and adds two \Q@require@ lines, using the text preceding \Q@returns@ to require an outcome and rule out any \Q@throws@ outcome.
+
+The sugar also works symmetrically with \Q@throws@.
+Consider the last Define of \Q@fs$readAndClear@ above.
+When reading is undefined, we want the operation to throw \Q@unavailableSource@ instead of being undefined itself.
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A fact not(hasOutcome(fs$readFile(Str)))
+B action require fs$readAndClear(Str) throws Error
+C after Error = unavailableSource
+\end{lstlisting}
+\end{nolinenumbers}
+
+This expands to:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A fact not(hasOutcome(fs$readFile(Str)))
+B action fs$readAndClear(Str) throws Error
+C after Error = unavailableSource
+
+Story:
+A fact not(hasOutcome(fs$readFile(Str)))
+B require hasOutcome(fs$readAndClear(Str))
+C require not(fs$readAndClear(Str) returns _Symbol)
+\end{lstlisting}
+\end{nolinenumbers}
+
+The second Story requires an error outcome and rules out successful outcomes.
+The first constrains every such error to be \Q@unavailableSource@.
+
+Note the symmetry between \Q@action propagate@ and \Q@action require@.
+Both are syntactic sugar based on the shape of the action text.
+However, \Q@propagate@ generates Defines describing what to do when an action fails, while \Q@require@ generates Stories constraining the possible outcomes of an action.
