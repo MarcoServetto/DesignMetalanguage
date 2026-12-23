@@ -613,9 +613,9 @@ The two case Stories describe what to do for each answer; the third requires an 
 
 \subsection{Applicability of Defines}
 
-To determine which Define cases are applicable to a call, we momentarily ignore their \Q@after@ lines.
-A case is applicable if, for the given call, there is an instantiation of its remaining metavariables for which the body without its afters could be executed starting from the initial state of the call.
-For any call, we require at most one applicable case.
+For a given call, we collect the instantiations of the metavariables occurring in the heads, facts and actions of all its Define cases for which the body without the \Q@after@ lines can be executed from the initial state of the call.
+All the collected instantiations must have the same sequence of instantiated actions; otherwise the design is ill-formed for that call.
+This condition holds vacuously if there are no such instantiations; the operation is then undefined.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -632,14 +632,9 @@ B after "b" hasContent "Hi"
 \end{nolinenumbers}
 
 In any state in which \Q@$foo@ is called, at most one of these two write operations can have a successful outcome.
-If both writes would succeed, the two Defines are applicable and the design is ill-formed for that call, regardless of whether their afters would hold.
+If both writes would succeed, the two Define bodies give different actions and the design is ill-formed for that call, regardless of whether their afters would hold.
 If neither would succeed, \Q@$foo@ is undefined in that state.
 
-If exactly one case is applicable, a correct implementation must execute that case with an instantiation of its metavariables for which all its lines hold, including the afters.
-For example, suppose that only the first case is applicable.
-If the implementation of \Q@$foo@ performs the successful write to \Q@"a"@, but immediately afterwards the file does not contain \Q@"Hi"@, this is a bug in the implementation, rather than a reason to consider the first case inapplicable.
-
-The uniqueness requirement is on the applicable Define case, not on the instantiation of its metavariables.
 Consider replacing the two Defines above with a single one:
 
 \begin{nolinenumbers}
@@ -651,5 +646,11 @@ C after Str hasContent "Hi"
 \end{lstlisting}
 \end{nolinenumbers}
 
-If both writes would succeed, there is still only one applicable Define case, with two possible instantiations of \Q@Str@.
-Here we explicitly leave the choice of which of the two files to write to the implementation, provided the after holds for the chosen file.
+If both writes would succeed, there are two instantiations of \Q@Str@ giving different actions.
+This design is ill-formed for the same reason as the previous one, even though there is only one Define body.
+
+When there is at least one collected instantiation and the design is well-formed for the call, a correct implementation must execute the common sequence of actions.
+For each collected instantiation, all its \Q@after@ lines must hold at the corresponding points in that execution.
+Metavariables occurring only in the afters are instantiated existentially for each such check.
+For example, if only the write to \Q@"a"@ would succeed, the implementation must write to \Q@"a"@.
+If it performs the successful write but immediately afterwards the file does not contain \Q@"Hi"@, this is a bug in the implementation, rather than a reason to consider the corresponding Define instantiation inapplicable.
