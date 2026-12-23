@@ -663,3 +663,22 @@ For each collected instantiation, all its \Q@after@ lines must hold at the corre
 Metavariables occurring only in the afters are instantiated existentially for each such check.
 For example, if only the write to \Q@"a"@ would succeed, the implementation must write to \Q@"a"@.
 If it performs the successful write but immediately afterwards the file does not contain \Q@"Hi"@, this is a bug in the implementation, rather than a reason to consider the corresponding Define instantiation inapplicable.
+
+Now consider these two Defines instead:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Define $foo:
+A action fs$writeFile("a","Hi") returns done
+B after "a" hasContent "Hi"
+
+Define $foo:
+A fact "b" hasContent Str
+B action fs$writeFile("a","Hi") returns done
+C after "b" hasContent Str
+\end{lstlisting}
+\end{nolinenumbers}
+
+If the write would succeed and \Q@"b"@ contains \Q@"Bye"@, both bodies apply, with \Q@Str@ instantiated to \Q@"Bye"@ in the second body.
+They prescribe the same action, so we perform the write once.
+Both afters must hold: \Q@"a"@ must contain \Q@"Hi"@ and \Q@"b"@ must still contain \Q@"Bye"@.
