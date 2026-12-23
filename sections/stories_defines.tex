@@ -127,9 +127,11 @@ D fact "Hello.txt" allowsUpdateFromTo("Hello World","Hi")
 E fact "Hello.txt" hasContent "Hello World"
 \end{lstlisting}
 \end{nolinenumbers}
-In line D, the two hypothetical reads observe different contents of the same file.
-Line E still observes the original content, since all three actions of the Terminology section happened only in its hypothetical world.
-
+If we were to look at this as if it was a programming language, we may thing that Line D
+calls \Q@allowsUpdateFromTo@; thus changes the file content. 
+Instead, line E still observes the original content.
+Note how line C of allowsUpdateFromTo... not good. this is where we placed after instead of action before, so one would just get confused.
+We need some actual example where actually reading the change is relevant, not an action vs after.
 
 \Q@Define@ sections are like terminology, but they do happen in the outer story;
 If we compare the design metalanguage with a regular programming language, \Q@Define@ is a function declaration by cases.
