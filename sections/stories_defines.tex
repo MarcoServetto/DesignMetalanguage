@@ -109,19 +109,29 @@ for the needed instantiation of the metavariables in the head, there is an insta
 
 As for facts, all the actions in a Terminology do not actually happen outside of the terminology, but only in the hypothetical world of the terminology story itself.
 In a terminomogy story, an action in one line can be observed in the lines after it.
-This example show this semantic in the detail:
+This example shows this semantics in more detail:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
+Characters: allowsUpdateFromTo
+
+Terminology Str allowsUpdateFromTo(Str',Str''):
+A action fs$readFile(Str) ends with value Str'
+B action fs$writeFile(Str,Str'') ends with value done
+C action fs$readFile(Str) ends with value Str''
+
 Story:
 A fact "Hello.txt" hasContent "Hello World"
 B fact "Hello.txt" allowsUpdateTo "Hi"
 C fact "Hello.txt" hasContent "Hello World"
-//TODO: add more, another notation actualy doing 'internal observation'
+D fact "Hello.txt" allowsUpdateFromTo("Hello World","Hi")
+E fact "Hello.txt" hasContent "Hello World"
 \end{lstlisting}
 \end{nolinenumbers}
+In line D, the two hypothetical reads observe different contents of the same file.
+Line E still observes the original content, since all three actions of the Terminology section happened only in its hypothetical world.
 
 
-\@Define@ sections are like terminology, but they do happen in the outer story;
+\Q@Define@ sections are like terminology, but they do happen in the outer story;
 If we compare the design metalanguage with a regular programming language, \Q@Define@ is a function declaration by cases.
 If we compare it with user stories, defines are ways to summarize multiple steps that are often repeated under a common reusable shape.
 
