@@ -170,7 +170,7 @@ If we compare the design metalanguage with a regular programming language, \Q@De
 A Define is not simply an abbreviation for a piece of a Story: the two differ in how they instantiate metavariables.
 A Story with metavariables stands for one Story for each instantiation of its metavariables, including those that occur only in an \Q@after@ line.
 All these Stories must hold.
-For a given instantiation of the metavariables in the head of a Define, the Define is applicable if there is an instantiation of the remaining metavariables for which the lines of the Define hold.
+For a given instantiation of the metavariables in the head of a Define, we look for an instantiation of the remaining metavariables for which the lines of the Define hold.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -610,3 +610,26 @@ B require validClearChoice(Str)
 \end{nolinenumbers}
 
 The two case Stories describe what to do for each answer; the third requires an answer from the alternatives listed in the Terminology.
+
+\subsection{Applicability of Defines}
+
+To determine which Define cases are applicable to a call, we momentarily ignore their \Q@after@ lines.
+A case is applicable if, for the given call, there is an instantiation of its remaining metavariables for which the body without its afters could be executed starting from the initial state of the call.
+For any call, we require at most one applicable case.
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: $foo
+
+Define $foo:
+A action fs$writeFile("a","Hi") returns done
+
+Define $foo:
+A action fs$writeFile("b","Hi") returns done
+\end{lstlisting}
+\end{nolinenumbers}
+
+In any state in which \Q@$foo@ is called, at most one of these two write operations can have a successful outcome.
+If both writes would succeed, the two Defines are applicable and the design is ambiguous.
+It is not enough for the implementation to choose one of them.
+If neither would succeed, \Q@$foo@ is undefined in that state.
