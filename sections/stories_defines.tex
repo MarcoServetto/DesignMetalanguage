@@ -358,7 +358,3 @@ C require not(fs$writeFile(Str,"") throws _Symbol)
 The first Story only constrains what happens after a successful write.
 The second Story requires a successful outcome to be possible and an error outcome not to be possible.
 Without line B of the second Story, the write could be undefined; without line C, it could have only error outcomes.
-
-We could replace line B with \Q@require fs$writeFile(Str,"") returns done@, but we would still need line C: being able to return a value does not rule out being able to throw an error.
-In general, we cannot use \Q@returns _Symbol@ in place of \Q@hasOutcome@, since that wildcard in a Story would require every result rather than some result.
-These requirements do not rule out a separate nonterminating execution.
