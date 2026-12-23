@@ -313,3 +313,79 @@ A fact not(hasOutcome(fs$readFile(Str)))
 Note how this desugaring uses a \Q@fact@ line; it expresses that the design provides neither a result nor an error for that call.
 In this way an undefined \Q@Define@ is never being just half executed.
 An error already specified by the design for the call is still propagated unchanged by the expansion shown before. This \Q@fact@ expansion is an additional one.
+
+\subsection{Requiring the Outcome of an Action}
+
+Consider the write operation from the earlier example.
+Suppose that whenever updating a file to contain some text is possible, we want to rule out error outcomes of the write.
+We can express this with two Stories:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A fact Str allowsUpdateTo "Hi"
+B action fs$writeFile(Str,"Hi") returns done
+C after Str hasContent "Hi"
+
+Story:
+A fact Str allowsUpdateTo "Hi"
+B require hasOutcome(fs$writeFile(Str,"Hi"))
+C require not(fs$writeFile(Str,"Hi") throws _Symbol)
+\end{lstlisting}
+\end{nolinenumbers}
+
+In the first Story, line B only describes one possible outcome of the action, and line C constrains what happens in that case.
+The second Story requires that under the same initial facts the operation does have an outcome and has no error outcome.
+With the signature of \Q@fs$writeFile@ above, this leaves only \Q@returns done@ as a possible outcome of these forms. In this example the initial fact already witnesses a successful outcome, but the expansion does not need to recognize that.
+We can combine the two Stories with syntactic sugar:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A fact Str allowsUpdateTo "Hi"
+B action require fs$writeFile(Str,"Hi") returns done
+C after Str hasContent "Hi"
+\end{lstlisting}
+\end{nolinenumbers}
+
+The sugar applies symmetrically to an action with a \Q@throws@ outcome.
+Consider the last Define of \Q@fs$readAndClear@ above.
+When reading is undefined, we want that operation to throw \Q@unavailableSource@ rather than itself being undefined.
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A fact not(hasOutcome(fs$readFile(Str)))
+B action require fs$readAndClear(Str) throws Error
+C after Error = unavailableSource
+\end{lstlisting}
+\end{nolinenumbers}
+
+This expands to:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A fact not(hasOutcome(fs$readFile(Str)))
+B action fs$readAndClear(Str) throws Error
+C after Error = unavailableSource
+
+Story:
+A fact not(hasOutcome(fs$readFile(Str)))
+B require hasOutcome(fs$readAndClear(Str))
+C require not(fs$readAndClear(Str) returns _Symbol)
+\end{lstlisting}
+\end{nolinenumbers}
+
+For a Story with a single \Q@action require@, the first expanded Story just removes the \Q@require@ keyword from the action.
+The second keeps the initial facts and has two \Q@require@ lines: one for \Q@hasOutcome@ of the text before \Q@returns@ or \Q@throws@, and one ruling out any outcome of the opposite form.
+
+The particular error is constrained by the \Q@after@ line of the first Story.
+We do not require the operation to throw every possible error: the metavariable in the action is used to express a property of whichever error is thrown.
+The same applies to results; to constrain all results, the action needs a result pattern covering all results in the signature.
+
+Note the symmetry between \Q@action propagate@ and \Q@action require@.
+In both cases the expansion depends on the syntactical shape of the action text.
+However, \Q@propagate@ generates additional Defines that describe what to do when a call fails, while \Q@require@ generates additional Stories that constrain which outcomes can occur under the given initial facts.
+Neither form prescribes a particular implementation strategy.
+The requirement of an outcome concerns the specified outcomes of the operation; it does not rule out a separate nonterminating execution.
