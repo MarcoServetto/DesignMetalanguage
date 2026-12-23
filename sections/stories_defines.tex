@@ -574,3 +574,39 @@ B require not(fs$writeFile(Str,"Hi") throws _Symbol)
 
 The second Story requires that the write have a successful outcome at the continuation stage B.
 The first Story then requires the write to actually take place with that outcome.
+
+We can also require a choice between specific alternatives using a Terminology.
+Consider a user requesting to clear a file, followed by a confirmation dialog.
+The dialog must receive either a positive or a negative answer.
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Externals: user
+Characters: $requestClear,$confirm,validClearChoice
+
+Signature: user$requestClear(Str)
+Signature: user$confirm(Str) returns Str'
+
+Terminology validClearChoice(Str):
+A fact user$confirm(Str) returns "yes"
+
+Terminology validClearChoice(Str):
+A fact user$confirm(Str) returns "no"
+
+Story:
+A action user$requestClear(Str)
+B action user$confirm(Str) returns "yes"
+C action require fs$writeFile(Str,"") returns done
+D after Str hasContent ""
+
+Story:
+A action user$requestClear(Str)
+B action user$confirm(Str) returns "no"
+
+Story:
+A action user$requestClear(Str)
+B require validClearChoice(Str)
+\end{lstlisting}
+\end{nolinenumbers}
+
+The two case Stories describe what to do for each answer; the third requires an answer from the alternatives listed in the Terminology.
