@@ -613,9 +613,7 @@ The two case Stories describe what to do for each answer; the third requires an 
 
 \subsection{Applicability of Defines}
 
-For a given call, we collect the instantiations of the metavariables occurring in the heads, facts and actions of all its Define cases for which the body without the \Q@after@ lines can be executed from the initial state of the call.
-All the collected instantiations must have the same sequence of instantiated actions; otherwise the design is ill-formed for that call.
-This condition holds vacuously if there are no such instantiations; the operation is then undefined.
+Consider the following two Defines for the same operation:
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -631,9 +629,11 @@ B after "b" hasContent "Hi"
 \end{lstlisting}
 \end{nolinenumbers}
 
-In any state in which \Q@$foo@ is called, at most one of these two write operations can have a successful outcome.
-If both writes would succeed, the two Define bodies give different actions and the design is ill-formed for that call, regardless of whether their afters would hold.
-If neither would succeed, \Q@$foo@ is undefined in that state.
+When \Q@$foo@ is called, which action should the implementation perform?
+For now we ignore the afters.
+If only one of the two writes would succeed in the initial state of the call, then that is the action to be performed.
+If both writes would succeed, the two Define bodies prescribe different actions, and the design is ill-formed for that call.
+If neither would succeed, \Q@$foo@ is undefined.
 
 Consider replacing the two Defines above with a single one:
 
@@ -648,6 +648,15 @@ C after Str hasContent "Hi"
 
 If both writes would succeed, there are two instantiations of \Q@Str@ giving different actions.
 This design is ill-formed for the same reason as the previous one, even though there is only one Define body.
+
+In general, given a call and its initial state:
+\begin{enumerate}
+\item We temporarily remove the \Q@after@ lines from all Defines.
+\item We consider all instantiations of the remaining metavariables for which the instantiated head is the text of the call.
+\item We collect those instantiations whose facts and actions describe an execution that could take place starting from the given initial state.
+\end{enumerate}
+All the collected instantiations must give the same sequence of instantiated action texts.
+This is vacuously true if the collection is empty; the operation is then undefined.
 
 When there is at least one collected instantiation and the design is well-formed for the call, a correct implementation must execute the common sequence of actions.
 For each collected instantiation, all its \Q@after@ lines must hold at the corresponding points in that execution.
