@@ -130,8 +130,26 @@ E fact "Hello.txt" hasContent "Hello World"
 If we were to look at this as if it was a programming language, we may thing that Line D
 calls \Q@allowsUpdateFromTo@; thus changes the file content. 
 Instead, line E still observes the original content.
-Note how line C of allowsUpdateFromTo... not good. this is where we placed after instead of action before, so one would just get confused.
-We need some actual example where actually reading the change is relevant, not an action vs after.
+Consider a slightly more interesting terminology.
+Here \Q@fs$freeSpace(Str)@ reports the free space on the file system containing the file named by \Q@Str@.
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: $freeSpace,canFreeSpaceByTruncation
+
+Signature: fs$freeSpace(Str) ends with value ℕ
+
+Terminology Str canFreeSpaceByTruncation:
+A action fs$freeSpace(Str) ends with value ℕ
+B action fs$writeFile(Str,"") ends with value done
+C action fs$freeSpace(Str) ends with value ℕ'
+D fact ℕ < ℕ' holds
+\end{lstlisting}
+\end{nolinenumbers}
+
+Here neither \Q@ℕ@ nor \Q@ℕ'@ occurs in the Terminology header.
+They are two observations made within the same hypothetical sequence, one before and one after truncating the file.
+Line D compares the two observed values: successfully writing the empty string is not enough, we also need to observe an increase in free space.
 
 \Q@Define@ sections are like terminology, but they do happen in the outer story;
 If we compare the design metalanguage with a regular programming language, \Q@Define@ is a function declaration by cases.
