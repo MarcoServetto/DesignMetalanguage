@@ -623,13 +623,18 @@ Characters: $foo
 
 Define $foo:
 A action fs$writeFile("a","Hi") returns done
+B after "a" hasContent "Hi"
 
 Define $foo:
 A action fs$writeFile("b","Hi") returns done
+B after "b" hasContent "Hi"
 \end{lstlisting}
 \end{nolinenumbers}
 
 In any state in which \Q@$foo@ is called, at most one of these two write operations can have a successful outcome.
-If both writes would succeed, the two Defines are applicable and the design is ambiguous.
-It is not enough for the implementation to choose one of them.
+If both writes would succeed, the two Defines are applicable and the design is ill-formed for that call, regardless of whether their afters would hold.
 If neither would succeed, \Q@$foo@ is undefined in that state.
+
+If exactly one case is applicable, a correct implementation must execute that case with an instantiation of its metavariables for which all its lines hold, including the afters.
+For example, suppose that only the first case is applicable.
+If the implementation of \Q@$foo@ performs the successful write to \Q@"a"@, but immediately afterwards the file does not contain \Q@"Hi"@, this is a bug in the implementation, rather than a reason to consider the first case inapplicable.
