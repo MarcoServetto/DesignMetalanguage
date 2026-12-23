@@ -109,19 +109,31 @@ for the needed instantiation of the metavariables in the head, there is an insta
 
 As for facts, all the actions in a Terminology do not actually happen outside of the terminology, but only in the hypothetical world of the terminology story itself.
 In a terminomogy story, an action in one line can be observed in the lines after it.
-This example show this semantic in the detail:
+This example shows this semantics in more detail:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
+Characters: allowsUpdateFromTo
+
+Terminology Str allowsUpdateFromTo(Str',Str''):
+A action fs$readFile(Str) ends with value Str'
+B action fs$writeFile(Str,Str'') ends with value done
+C action fs$readFile(Str) ends with value Str''
+
 Story:
 A fact "Hello.txt" hasContent "Hello World"
 B fact "Hello.txt" allowsUpdateTo "Hi"
 C fact "Hello.txt" hasContent "Hello World"
-//TODO: add more, another notation actualy doing 'internal observation'
+D fact "Hello.txt" allowsUpdateFromTo("Hello World","Hi")
+E fact "Hello.txt" hasContent "Hello World"
 \end{lstlisting}
 \end{nolinenumbers}
+If we were to look at this as if it was a programming language, we may thing that Line D
+calls \Q@allowsUpdateFromTo@; thus changes the file content. 
+Instead, line E still observes the original content.
+Note how line C of allowsUpdateFromTo... not good. this is where we placed after instead of action before, so one would just get confused.
+We need some actual example where actually reading the change is relevant, not an action vs after.
 
-
-\@Define@ sections are like terminology, but they do happen in the outer story;
+\Q@Define@ sections are like terminology, but they do happen in the outer story;
 If we compare the design metalanguage with a regular programming language, \Q@Define@ is a function declaration by cases.
 If we compare it with user stories, defines are ways to summarize multiple steps that are often repeated under a common reusable shape.
 
