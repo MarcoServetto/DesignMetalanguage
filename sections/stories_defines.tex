@@ -378,8 +378,8 @@ B require not(fs$writeFile(Str,"") throws _Symbol)
 \end{nolinenumbers}
 
 The first Story only constrains what happens after a successful write.
-The second Story requires a successful outcome to be possible and an error outcome not to be possible.
-Without the first requirement of the second Story, the write could be undefined; without the second requirement, it could have only error outcomes.
+The second Story requires the write to have an outcome and not to throw an error.
+Without the first requirement of the second Story, the write could be undefined; without the second requirement, it could instead throw an error.
 
 We can express the two Stories above as a single Story using syntactic sugar:
 
@@ -454,7 +454,7 @@ C after Error = unavailableSource
 \end{lstlisting}
 \end{nolinenumbers}
 
-An \Q@action@ line is implicitly also a \Q@fact@ line: if that action actually happens, then it must have been possible.
+An \Q@action@ line is implicitly also a \Q@fact@ line: if an action happens with the described outcome, then the corresponding hypothetical action in its initial state has that outcome.
 Thus, we can write the same Story as
 
 \begin{nolinenumbers}
@@ -468,7 +468,7 @@ C after Error = unavailableSource
 \end{nolinenumbers}
 
 Now all the restrictions on the metavariables are explicit in the initial facts.
-In particular, the second fact restricts \Q@Error@ to errors that can actually be thrown in the initial state.
+In particular, the second fact restricts \Q@Error@ to the error that the call would throw in the initial state.
 The action itself still describes a transition with that outcome.
 Thus the \Q@fact@ lines are the premises, and the \Q@after@ lines must hold following the matching action.
 
@@ -504,6 +504,5 @@ In general, each action has a group of facts before it and a group of afters fol
 Either group may be empty.
 The facts restrict the executions to which the next condition applies, while the afters of each matching action are obligations that must hold even if that execution does not match the rest of the Story.
 
-Notice that these partial correctness conditions tell us what must hold after an action, but not whether that action has to occur.
-For a single-action Story, the initial facts together with the actual occurrence of the action determine whether the Story applies.
-For a multiple-action Story, we need to distinguish this initial applicability from any obligations to continue once the Story has started.
+These partial correctness conditions tell us what must hold after an action, but not whether that action has to occur.
+To discuss how a multiple-action Story continues, we need to make more precise what we mean by a \Q@fact@ about the outcome of an action.
