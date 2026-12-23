@@ -84,35 +84,45 @@ C fact fs$readFile("Hello.txt") ends with value "Hi"
 As you may be guessing, this is way less formal then before, and we basically have to express the semantic via examples because no precise formal semantic exists.
 Stories and externals are one notch up into the 'informal' ladder.
 
-\subsection{Terminology}
+\subsection{Terminology, Define}
 
 Terminology sections explain the meaning of terms used in stories.
 The meaning can depend on the current state of the Externals.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Terminology Str has content Str':
+Characters: hasContent,allowsUpdateTo
+Terminology Str hasContent Str':
 A fact fs$readFile(Str) ends with value Str'
 
-Terminology Str can be updated to Str':
+Terminology Str allowsUpdateTo Str':
 A action fs$writeFile(Str,Str') ends with value done
-B after Str has content Str'
+B after Str hasContent Str'
 \end{lstlisting}
 \end{nolinenumbers}
 
 Each Terminology section describes one way in which the text in its header holds.
-However, all the actions in a Terminology section are hypothetical.
-In the second example, we consider the state after the hypothetical write to interpret line B.
-We do not actually write the file in order to establish that the text holds.
+Multiple \Q@Terminology@ sections can collaborate to define the same terms.
+Terminology headers are actual texts, so we need to declare the character, and Metavariables are expanded.
+A term holds if there is a \Q@Terminology@ section defining that term so that,
+for the needed instantiation of the metavariables in the head, there is an instantiaiton of the metavariables in the story lines so that the story hold as a whole holds.
 
+As for facts, all the actions in a Terminology do not actually happen outside of the terminology, but only in the hypothetical world of the terminology story itself.
+In a terminomogy story, an action in one line can be observed in the lines after it.
+This example show this semantic in the detail:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Story:
-A fact "Hello.txt" has content "Hello World"
-B fact "Hello.txt" can be updated to "Hi"
-C fact "Hello.txt" has content "Hello World"
+A fact "Hello.txt" hasContent "Hello World"
+B fact "Hello.txt" allowsUpdateTo "Hi"
+C fact "Hello.txt" hasContent "Hello World"
+//TODO: add more, another notation actualy doing 'internal observation'
 \end{lstlisting}
 \end{nolinenumbers}
 
-Line B says that the content can be updated, not that it is updated.
-This is why line C can still hold, even though the Terminology section describing line B contains an action that writes the file.
+
+\@Define@ sections are like terminology, but they do happen in the outer story;
+If we compare the design metalanguage with a regular programming language, \Q@Define@ is a function declaration by cases.
+If we compare it with user stories, defines are ways to summarize multiple steps that are often repeated under a common reusable shape.
+
+
