@@ -145,27 +145,29 @@ Line D compares the two observed values: successfully writing the empty string i
 \Q@Define@ sections are like terminology, but they do happen in the outer story;
 If we compare the design metalanguage with a regular programming language, \Q@Define@ is a function declaration by cases.
 A Define is not simply an abbreviation for a piece of a Story: the two differ in how they instantiate metavariables.
-A Story with metavariables stands for one Story for each instantiation of its metavariables, and all these Stories must hold.
-For a given instantiation of the metavariables in the head of a Define, the Define is applicable if there is an instantiation of the remaining metavariables that makes the lines of the Define hold.
+A Story with metavariables stands for one Story for each instantiation of its metavariables, including those that occur only in an \Q@after@ line.
+All these Stories must hold.
+For a given instantiation of the metavariables in the head of a Define, the Define is applicable if there is an instantiation of the remaining metavariables for which the lines of the Define hold.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Story:
-A action fs$readFile(Str) returns Str'
+A action fs$writeFile(Str,"Hi") returns done
 B after Str hasContent Str'
 
-Characters: $readAndDiscard
+Characters: $writeHi
 
-Define fs$readAndDiscard(Str):
-A action fs$readFile(Str) returns Str'
+Define fs$writeHi(Str):
+A action fs$writeFile(Str,"Hi") returns done
 B after Str hasContent Str'
 \end{lstlisting}
 \end{nolinenumbers}
 
-For the Story, we consider every pair of strings \Q@Str@ and \Q@Str'@: whenever the read has that outcome, line B must hold.
-This does not mean that reading a particular file must be able to return every string.
-For the Define, given a file name \Q@Str@, it suffices that there is some \Q@Str'@ for which the lines hold.
-Replacing the action \Q@fs$readAndDiscard(Str)@ in a Story with the lines of its Define would lose this distinction in the scope of \Q@Str'@.
+The Story is clearly not what we want: for every successful write, line B must hold for every \Q@Str'@, not just for \Q@"Hi"@.
+The Define instead only needs one \Q@Str'@ for which line B holds, for example \Q@"Hi"@.
+Replacing the action \Q@fs$writeHi(Str)@ in a Story with the lines of its Define would lose this distinction.
+Replacing \Q@Str'@ with a wildcard would not change the meaning: outside \Q@not(..)@ a wildcard is just a fresh metavariable.
+If we want to express existence in an \Q@after@ line of a Story, we can use a Terminology with the existentially quantified metavariable local to its body.
 
 \subsection{Predefined Terminology and Stories}
 
