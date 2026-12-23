@@ -415,6 +415,10 @@ A Story with one action has a partial correctness reading, as in Hoare logic~\ci
 The initial \Q@fact@ lines form the precondition $P$, the \Q@action@ line describes $C$, and the \Q@after@ lines form the postcondition $Q$.
 For each instantiation of the metavariables, we require $\{P\}\ C\ \{Q\}$ to hold.
 
+All the initial \Q@fact@ lines refer to the same state, immediately before the action starts; they are not a sequence of observations made by the running program.
+For example, if another application changes a file before our action starts, whether the Story applies depends on the new file content, not on the content observed earlier.
+Similarly, all the \Q@after@ lines refer to the state immediately after the action ends, before any further external changes.
+
 However, it is not immediately obvious how to deal with metavariables introduced in the \Q@action@ line.
 Consider again the following Story: what restricts the instantiation of \Q@Error@, which does not appear in the initial facts?
 
