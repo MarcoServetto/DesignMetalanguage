@@ -56,7 +56,7 @@ B action fs$writeFile("Hello.txt", "Hi") returns done
 C fact fs$readFile("Hello.txt") returns "Hi"
 \end{lstlisting}
 \end{nolinenumbers}
-Here we say that if we were to read the file, we would succede and find the value "Hi", but do not guarantee that this is because of the call before, it may hold because of something else writing there, or it may not hold and then the story does not hold.
+Here we say that if we were to read the file, we would succede and find the value "Hi", but do not guarantee that this is because of the call before, it may hold because of something else writing there, or it may not hold, in which case that execution does not match the Story.
 
 The signatures sections \Q@fs$readFile(Str)@ and \Q@fs$writeFile(Str,Str')@ are not provided an implementation.
 The agent implementing the design is then required to triangulate the intended behaviour from the given stories, in the same way in Test driven developement TTD [cite] the programmer relies on the tests to specify the intended behaviour of code still to be written.
@@ -470,3 +470,35 @@ Now all the restrictions on the metavariables are explicit in the initial facts.
 In particular, the second fact restricts \Q@Error@ to errors that can actually be thrown in the initial state.
 The action itself still describes a transition with that outcome.
 Thus the \Q@fact@ lines are the premises, and the \Q@after@ lines must hold following the matching action.
+
+\subsection{Stories with Multiple Actions}
+
+A Story with multiple actions describes a sequence of Hoare conditions, where the later conditions apply only to executions that reach the corresponding stages through the previous ones.
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A fact Str hasContent "Hello World"
+B action fs$writeFile(Str,"Hi") returns done
+C after Str hasContent "Hi"
+D fact Str hasContent "Hi"
+E action fs$writeFile(Str,"") returns done
+F after Str hasContent ""
+\end{lstlisting}
+\end{nolinenumbers}
+
+Stages A, B and C form the first condition.
+Stages D, E and F form the second, but only for executions reaching D through the preceding stages.
+Note that the fact in A need not still hold at D: it refers to the state before B.
+
+C and D have the same text but refer to different points in the execution.
+Between the end of one action and the start of the next, time may pass and the Externals may change independently of our actions.
+Thus, to use a condition established by an \Q@after@ as a premise for the next action, we repeat it as a \Q@fact@ if it is not otherwise known to persist.
+Repeating the condition does not mandate that it still holds.
+If D does not hold, or E does not occur as described, the Story imposes no obligation F.
+This does not remove the obligation C, which must hold whenever A holds and B occurs as described, irrespective of what happens later.
+If external changes are structurally impossible between C and D, then D necessarily holds, so F must hold whenever the next action E occurs as described.
+
+In general, each action has a group of facts before it and a group of afters following it.
+Either group may be empty.
+The facts restrict the executions to which the next condition applies, while the afters of each matching action are obligations that must hold even if that execution does not match the rest of the Story.
