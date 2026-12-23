@@ -492,9 +492,12 @@ Stages D, E and F form the second, but only for executions reaching D through th
 Note that the fact in A need not still hold at D: it refers to the state before B.
 
 C and D have the same text but refer to different points in the execution.
-C must hold immediately after B, whereas D is a premise for E; external changes may occur in between.
+Between the end of one action and the start of the next, time may pass and the Externals may change independently of our actions.
+Thus, to use a condition established by an \Q@after@ as a premise for the next action, we repeat it as a \Q@fact@ if it is not otherwise known to persist.
+Repeating the condition does not mandate that it still holds.
 If D does not hold, or E does not occur as described, the Story imposes no obligation F.
 This does not remove the obligation C, which must hold whenever A holds and B occurs as described, irrespective of what happens later.
+If external changes are structurally impossible between C and D, then D necessarily holds, so F must hold whenever the next action E occurs as described.
 
 In general, each action has a group of facts before it and a group of afters following it.
 Either group may be empty.
