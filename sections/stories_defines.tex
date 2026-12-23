@@ -514,22 +514,22 @@ These are two different states of the world, even though the facts about files a
 We consider the state of the world to include whatever determines the outcome of an action, even if we do not explicitly model those details.
 With \Q@fact fs$writeFile(Str,"Hi") returns done@ we express just enough about that state to know that the write would succeed, without having to model what is wrong with the disk.
 
-This allows us to require subsequent actions of a Story whenever their preceding facts hold, without requiring incompatible outcomes of the same action.
+A Story starts when its first action occurs in a state where its premises hold.
+Once the Story reaches the premises of a subsequent action, if they all hold, that action is required to occur.
+Its premises include the implicit fact of the action itself.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Story:
 A action fs$readFile(Str) returns Str'
-B fact fs$writeFile(Str,"Hi") returns done
-C action fs$writeFile(Str,"Hi") returns done
-D after Str hasContent "Hi"
+B action fs$writeFile(Str,"Hi") returns done
+C after Str hasContent "Hi"
 
 Story:
 A action fs$readFile(Str) returns Str'
-B fact fs$writeFile(Str,"Hi") throws Error
-C action fs$writeFile(Str,"Hi") throws Error
+B action fs$writeFile(Str,"Hi") throws Error
 \end{lstlisting}
 \end{nolinenumbers}
 
-After the common action A, the fact B selects the states of the world in which we require the continuation C.
-For a given state at B, at most one of these outcome facts holds, including the choice of instantiation for \Q@Error@.
+After A, if the write would succeed, the first Story requires it to be performed and C to hold.
+If the write would throw an error, the second Story requires it to be performed with that error as its outcome.
