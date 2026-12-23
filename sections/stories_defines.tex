@@ -1,20 +1,85 @@
-\section{Real World Behaviour: Stories and Defines}
+\section{Imperative Shell, Functional Core}
 \label{sec:stories}
 
-Stories are about something that CAN happen.
+Up to now we have defined a very precise, very formal metalanguage that can be used for a lot of things, but has trouble expressing real-world interactions.
 
-So
+\textbf{Imperative shell, functional core} is a common programming pattern: a well-defined external layer mediates all the side effects and delegates to a logical core that can, in principle, be written in a functional programming language without any side effects.
+
+\textbf{User stories} are a requirements analysis tool designed to describe informally, at a high level, what the software should do in various cases.
+
+Our design metalanguage uses an imperative shell strongly inspired by user stories.
+
+A section can be \Q@Story:@ followed by lines starting with \Q@A@, \Q@B@, \Q@C@, \Q@D@, etc.
+This encourages the agent to generate short stories with short lines:
+alphabetically labelled lists in its training data tend to have neither very long lines nor very many lines.
+
+Here is an example of a story:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-A action fs$write("baz.beer","hello")
-B fact the desk now contains file "baz.beer" with content "hello"
+Characters: $readFile,$writeFile,done
+
+Externals: os,fs
+
+Story:
+A action fs$readFile("Hello.txt") ends with value "Hello World"
+B action fs$writeFile("Hello.txt", "Hi") ends with value done
+C after fs$readFile("Hello.txt") ends with value "Hi"
+
+Signature: fs$readFile(Str) ends with value Str'
+
+Signature: fs$writeFile(Str,Str') ends with value done
 \end{lstlisting}
 \end{nolinenumbers}
-just says that this CAN happen.
+
+Here we declare \Q@Externals@ \Q@os@ and \Q@fs@ for operative system and file system.
+Externals are globally visible singleton mutable objects that work as the source of mutation in this formal metalanguage
+\Q@ends with value@ is syntax of the metalanguage like \Q@where@ or \Q@Signature@
+and denotes an actual running operation that in addition of being occasionally undefined, it may also loop or end with error as shown later.
+
+As a convention, when using \emph{method call like} syntax, we use dot starting method names for mostly functional operations and dollar starting method names for conceptually imperative operations.
+
+Stories are about something that can potentially happen.
+An \Q@action@ line is about things the modelled behaviour choses to do, so the story before says that the modelled behaviour can chose to read that file, can chose to write it, and \Q@after@ that, if the file is read again, it contains the new data.
+An \Q@after@ line imposes that, after the last \Q@action@, some stuff is observably different.
+A \Q@fact@ line instead just say that this observed thing do hold.
+Such \Q@after@ line \textbf{mandates} that the file system does have that file and file content given the success of the call; and that this change is caused by the call and not by other unrelated events.
+
+
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-A action fs$write("baz.beer","hello")
-B after the desk now contains file "baz.beer" with content "hello"
+Story:
+A action fs$readFile("Hello.txt") ends with value "Hello World"
+B action fs$writeFile("Hello.txt", "Hi") ends with value done
+C fact fs$readFile("Hello.txt") ends with value "Hi"
 \end{lstlisting}
 \end{nolinenumbers}
-This MANDATES that the desk does have the baz file given the success of the call, and that this change is 'caused' by the call and not by other unrelated events.
+Here we say that if we were to read the file, we would succede and find the value "Hi", but do not guarantee that this is because of the call before, it may hold because of something else writing there, or it may not hold and then the story does not hold.
+
+The signatures sections \Q@fs$readFile(Str)@ and \Q@fs$writeFile(Str,Str')@ are not provided an implementation.
+The agent implementing the design is then required to triangulate the intended behaviour from the given stories, in the same way in Test driven developement TTD [cite] the programmer relies on the tests to specify the intended behaviour of code still to be written.
+
+This set of stories further clarifies the meaning of action, after, fact
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A fact fs$readFile("Hello.txt") ends with value "Hello World"
+//line A does not require to read the file; it means: if the file was read, we would get "Hello World"
+B fact fs$writeFile("Hello.txt", "Hi") ends with value done
+//line B does not write the file, a fact line can not propagate changes.
+//it means: if we were to write the file, we would succede.
+C fact fs$readFile("Hello.txt") ends with value "Hello World"
+//file is unchanged
+
+Story:
+A action fs$writeFile("Hello.txt", "Hi") ends with value done
+//we do write the file, thus after must observe it
+C after fs$readFile("Hello.txt") ends with value "Hi"
+C after fs$writeFile("Hello.txt","Nope") ends with value done
+//line C do not write the file, it assert that, since we succeded writing "Hi" we must now
+//be in an environment where we woul succede if we were to write "Nope"
+C fact fs$readFile("Hello.txt") ends with value "Hi"
+\end{lstlisting}
+\end{nolinenumbers}
+
+As you may be guessing, this is way less formal then before, and we basically have to express the semantic via examples because no precise formal semantic exists.
+Stories and externals are one notch up into the 'informal' ladder.
