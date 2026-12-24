@@ -310,7 +310,11 @@ but syntax of the metalanguage like \Q@where:@.
 
 \Q@=@ and \Q@≠@ are purely syntactical and are exact opposites.
 
-\Q@not(..)@ instead is quite dangerous, and if misused can make the whole metalanguage ill founded.
+Inside \Q@not(..)@ we can write either a premise or a side condition of the form \Q@=@ or \Q@≠@.
+The \Q@not(..)@ side condition holds if there is no instantiation of its local metavariables that makes its argument hold.
+For a premise this checks whether the resulting text is in the inductively defined set; for \Q@=@ and \Q@≠@ it compares the instantiated texts syntactically.
+
+When used to test the absence of a derivable text, \Q@not(..)@ is quite dangerous, and if misused can make the whole metalanguage ill founded.
 
 \Q@not(_ℕ < 0 holds)@ reads as: there is no \Q@ℕ@ such that \Q@_ℕ < 0 holds@ is in the inductively defined set.
 
@@ -321,6 +325,11 @@ but syntax of the metalanguage like \Q@where:@.
 Each wildcard ranges over individual texts of its grammatical form, not the set of those texts.
 Each wildcard occurrence is independent.
 In \Q@not(_ℤ<_ℤ holds)@, the first \Q@_ℤ@ can be \Q@3@ and the second \Q@5@, so the negation does not hold.
+
+For example, \Q@not(1 = _ℕ → _ℕ)@ holds: the text \Q@1@ is not of the form of two natural numbers separated by an arrow.
+Instead \Q@not(1 → 2 = _ℕ → _ℕ)@ does not hold, since the two wildcards can be instantiated with \Q@1@ and \Q@2@ respectively.
+Note how both \Q@not(1 = _ℕ)@ and \Q@not(1 ≠ _ℕ)@ fail: the first has the witness \Q@1@, and the second has the witness \Q@2@.
+
 For a nontrivial condition, it is clearer to define a separate notation:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
