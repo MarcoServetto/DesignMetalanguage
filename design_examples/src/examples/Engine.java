@@ -173,6 +173,7 @@ final class Engine implements Guide{
       var built= Pat.build(r.arguments().get(i), env);
       if (built.isEmpty()){ doubt(blind); return; }
       if (!isHole(e.goal.relation.holes.get(i), built.get())){ return; }
+      if (built.get().characters.stream().anyMatch(c -> values.isUnnamed(c) && !characters(e.goal).contains(c))){ doubt(blind); }
       arguments.add(built.get());
     }
     e.answers.add(List.copyOf(arguments));
@@ -258,6 +259,7 @@ final class Engine implements Guide{
       top().low = Math.min(top().low, e.depth);
       if (e.doubt == blind){ because(e); }
       if (found.isEmpty() && e.doubt == blind){ continue; }
+      if (guide == this && e.doubt == blind){ found.forEach(x -> premises(rest, x, guide, out)); continue; }
       doubt(e.doubt);
       guide.some(List.copyOf(found)).forEach(x -> premises(rest, x, guide, out));
       return;
@@ -271,10 +273,14 @@ final class Engine implements Guide{
   @Override public List<Env> guess(List<Premise> todo, Env env){
     var unknown= todo.stream().flatMap(p -> p.unknown(env).stream()).distinct().toList();
     var small= unknown.stream().filter(v -> values.all(v.nonTerminal()).isPresent()).findFirst();
+    var generic= unknown.stream().filter(v -> values.isGeneric(v.nonTerminal())).findFirst();
     if (small.isPresent()){ return with(small.get(), values.all(small.get().nonTerminal()).get().stream().filter(t -> isMember(small.get().nonTerminal(), t)), env); }
+    if (generic.isPresent()){ return with(generic.get(), values.generic(generic.get().nonTerminal(), used(env)).stream(), env); }
     doubt(blind);
     return unknown.stream().filter(v -> !values.hasGrammar(v.nonTerminal())).findFirst().map(v -> with(v, values.characters(v.nonTerminal()).stream(), env)).orElse(List.of());
   }
+  private static Set<String> characters(Goal g){ return g.arguments.stream().flatMap(t -> t.characters.stream()).collect(Collectors.toSet()); }
+  private Set<String> used(Env env){ return Stream.concat(env.values().values().stream().flatMap(t -> t.characters.stream()), characters(top().goal).stream()).collect(Collectors.toSet()); }
   private static List<Env> with(Pat.Var v, Stream<Txt> texts, Env env){ return texts.map(t -> env.with(env.name(v).get(), t)).toList(); }
   boolean areHoles(Relation r, List<Txt> arguments){ return IntStream.range(0, arguments.size()).filter(i -> arguments.get(i) != Txt.unknown).allMatch(i -> isHole(r.holes.get(i), arguments.get(i))); }
   List<Env> matching(List<List<Pat>> patterns, List<Txt> arguments, Env env){

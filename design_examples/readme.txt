@@ -59,6 +59,8 @@ How a design is read
 - An operation inside a text that is not of the form of any Signature is only text:
   with "inc(ℕ) ≝ ℕ'" the tool does not decide if "inc(inc(0)) ≡ 2".
 - "forall" is read only after desugaring; a "forall" that is still there is not decided.
+- "a, b in X" names some characters of an infinite set: the characters with no name all behave in the
+  same way, so one new character stands for all of them. Nothing is known about their ".chars".
 - An index is never negative: "X1 .. X(n-1)" has no reading for n = 0.
 - Two results of the same operation are equal texts. Two different numbers never are.
 - The Notations that a design adds for "+", "-", "*", "/" give more results;

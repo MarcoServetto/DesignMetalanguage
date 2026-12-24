@@ -75,7 +75,10 @@ final class Builtin{
       case "Set ⊆ Set holds" -> as(elements(y).containsAll(elements(x)), as);
       case "Set ∖ Set ≝ Set" -> List.of(List.of(x, y, sameSet(z, set(elements(x).stream().filter(e -> !elements(y).contains(e))))));
       case "@ Symbol ≝ Set" -> engine.membersOf(x).stream().map(all -> List.of(x, sameSet(y, set(all.stream())))).toList();
-      case "Character .chars ≝ [ TypedStr ]" -> as(!engine.values.isUnnamed(x.get(0)), List.of(x, characters(x)));
+      case "Character .chars ≝ [ TypedStr ]" -> {
+        if (engine.values.isUnnamed(x.get(0))){ engine.doubt(Engine.blind); yield List.of(); }
+        yield List.of(List.of(x, characters(x)));
+      }
       case "[ TypedStr ] .str ≝ Str" -> read(x, y, "\"");
       case "[ TypedStr ] .ℤ ≝ ℤ" -> read(x, y, "");
       default -> throw new AssertionError();

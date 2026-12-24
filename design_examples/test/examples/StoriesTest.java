@@ -177,10 +177,10 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- Person = Person2
-- Pet = Pet1
+- Person = Person1
+- Pet = Pet3
 "Person owns Pet holds" does not hold.
-"Person2", "Pet1" are characters with no name in the design: any other one of the same nonterminal gives the same result.
+"Person1", "Pet3" are characters with no name in the design: any other one of the same nonterminal gives the same result.
 Error BrokenStory
 """, """
 Characters: owns, by
@@ -232,9 +232,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- Item = pen
-- List = pen pen
-- List' = pen
+- Item = cup
+- List = cup cup
+- List' = cup
 Every "fact" holds, but "not(Item isIn List' holds)" does not.
 Error BrokenStory
 """, """

@@ -102,4 +102,60 @@ Story:
 A fact least(ℕ) holds
 B require ℕ = 0
 """); }
+  @Test void oneNewCharacterStandsForAllTheCharactersWithNoName(){ ok("""
+a.design line 22: holds.
+""", """
+Characters: ↦, isLost, points
+
+NonTerminals: Cell, Sheet
+
+Grammar:
+a1, b1 in Cell
+Sheet ::= [Cell ↦ Cell']
+
+Signature: points(Sheet,Cell,Cell') holds
+
+Notation: points([Cell ↦ Cell'],Cell,Cell') holds
+
+Notation: points([Cell ↦ Cell'],Cell'',Cell'') holds where:
+- Cell ≠ Cell''
+
+Signature: isLost(Sheet) holds
+
+Notation: isLost(Sheet) holds where:
+- not(points(Sheet,Cell,Cell) holds)
+- not(points(Sheet,Cell,a1) holds)
+
+Story:
+A require not(isLost([a1 ↦ a1]) holds)
+"""); }
+  @Test void nothingIsKnownAboutTheSpellingOfANewCharacter(){ ok("""
+a.design line 13: holds.
+
+In file: a.design
+
+010| Notation: spells(Str) holds where:
+011| - Cell.chars.str ≡ Str
+   |   ^^^^
+
+While inspecting the Notation section
+"Cell" occurs only here, so any "Cell" is accepted.
+If this is on purpose, write "_Cell".
+Warning AnyText
+""", """
+Characters: spells
+
+NonTerminals: Cell
+
+Grammar:
+a1, b1 in Cell
+
+Signature: spells(Str) holds
+
+Notation: spells(Str) holds where:
+- Cell.chars.str ≡ Str
+
+Story:
+A require not(spells("c1") holds)
+"""); }
 }
