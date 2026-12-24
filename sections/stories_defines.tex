@@ -724,29 +724,45 @@ It is an assumption on which our implementation can rely.
 \subsection{Aim and Accept Stories}
 
 In our experience, a crucial aspect of a design is to document intention.
-An intention may be impossible to realize, but it still pulls the implementation in one direction rather than another.
-Arguably, without the intention we have an implementation draft, not a design.
+Even an intention that we cannot realize today can guide the evolution of the implementation.
+If we only describe the behaviour we can currently achieve, arguably we are writing an implementation draft, not a design.
 
-An Aim Story expresses the Story we would ideally like to require.
-The Accept Stories directly following it describe the compromises we accept when the world prevents us from achieving that aim.
-We can also document techniques for achieving the aim that we have considered and rejected, together with the reason for rejecting them.
-
-Here is a simplified example from our FileAssociations design, where a library allows programs to change the file associations of the desk:
+Consider the operation of refreshing a window of the file manager after a change to the desk metadata.
+Ideally, the window should display the new icons while preserving the user's selection.
+On some desks the available mechanism for refreshing a window also clears the selection.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Aim Story (the API calls of several programs behave atomically):
-Rejected because fragile: a lock file named after the library
-A fact several programs that use fileAssociations are running
-B action the programs make API calls at the same time
-C after the desk and the results of the calls match some sequential order of the calls
+Externals: desk
+NonTerminals: Window, Icon
+Characters: .storedIcon,.shownIcon,.selectedFiles,$refresh
+
+Todo: desk.storedIcon(Str) returns Icon
+Todo: desk.shownIcon(Window,Str) returns Icon
+Todo: desk.selectedFiles(Window) returns Set
+Todo: desk$refresh(Window) returns done
+
+Aim Story:
+Rejected because fragile: simulate mouse clicks to restore the selection
+A fact desk.shownIcon(Window,Str) returns Icon'
+A fact desk.storedIcon(Str) returns Icon
+A fact desk.selectedFiles(Window) returns Set
+B action desk$refresh(Window) returns done
+C after desk.shownIcon(Window,Str) returns Icon
+C after desk.selectedFiles(Window) returns Set
 
 Accept Story:
-A fact several programs that use fileAssociations are running
-B action the programs make API calls at the same time
-C after each call locked the metadata files while changing them, where the desk allows locking
+A fact desk.shownIcon(Window,Str) returns Icon'
+A fact desk.storedIcon(Str) returns Icon
+A fact desk.selectedFiles(Window) returns Set
+B action desk$refresh(Window) returns done
+C after desk.shownIcon(Window,Str) returns Icon
+C after desk.selectedFiles(Window) returns {}
 \end{lstlisting}
 \end{nolinenumbers}
 
-Here we accept per-file locking if we cannot obtain atomicity across calls without resorting to fragile techniques.
-The aim remains in the design, even if the current implementation can only satisfy the Accept Story.
+An Aim Story expresses the behaviour we want.
+The Accept Stories directly following it describe behaviours we accept if we cannot implement the Aim Story on the given desk.
+In both cases we require the icon to be updated, but we accept losing the selection rather than using a fragile workaround.
+A \Q@Rejected because@ line documents such a rejected approach and the reason for rejecting it.
+The aim remains in the design even when the current implementation has to satisfy an Accept Story.
