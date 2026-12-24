@@ -107,17 +107,7 @@ A fact foo(Xn)
 \end{lstlisting}
 \end{nolinenumbers}
 
-Unlike in the functional core, we do not define the meaning of each Todo in the design.
-We can, however, discuss the semantics relative to a model of the world.
-Consider a set $W$ of world states; we do not need a grammatical form describing those states.
-For each concrete Todo text $t$, the model provides a relation $R_t \subseteq W \times W$.
-A pair $(w,w')$ in $R_t$ says that the operation described by $t$ can take the world from $w$ to $w'$.
-
-For example, the relation for \Q@fs$writeFile("Hello.txt","Hi") returns done@ describes the transitions corresponding to a successful write of that file.
-In a state $w$, the corresponding \Q@fact@ line holds if there is a state $w'$ such that $(w,w')$ is in that relation; the actual state remains $w$.
-The \Q@action@ line instead describes an actual transition from $w$ to $w'$.
-An \Q@after@ line requires its condition to hold at the resulting state.
-The relations for Todos are supplied by the model, rather than being constructed by the Notations of the functional core.
+The imperative shell is already one step up in informality from the functional core: formally specifying the shape of a Todo does not formally define its meaning.
 
 \subsection{Terminology, Define}
 
@@ -816,3 +806,13 @@ The Accept Stories directly following it describe behaviours we accept if we can
 In both cases we require the icon to be updated, but we accept losing the selection rather than using a fragile workaround.
 A \Q@Rejected because@ line documents such a rejected approach and the reason for rejecting it.
 The aim remains in the design even when the current implementation has to satisfy an Accept Story.
+
+\subsection{The Degree of Formality of the Imperative Shell}
+
+The imperative shell is deliberately less formal than the functional core.
+In particular:
+\begin{itemize}
+\item For Todos, we precisely define the shape of the texts, but their intended semantics is only triangulated from the surrounding design, rather than being defined by metarules.
+\item For an Aim Story followed by Accept Stories, we want the aim to hold whenever possible, and otherwise to accept one of the alternatives. What exactly counts as possible is deliberately left informal.
+\item The interpretation of \Q@fact@, \Q@action@ and \Q@after@ follows the general shape of Hoare logic as described above. However, we do not define a complete Hoare logic and its axioms for reasoning about the operations of the imperative shell.
+\end{itemize}
