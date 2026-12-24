@@ -2,7 +2,7 @@
 \label{sec:pure}
 A design document is a sequence of sections.
 Each section starts with a header. Here we discuss \texttt{Grammar:}, \texttt{Well formedness:}, \texttt{Signature:} and \texttt{Notation:}.
-Exactly one empty line separates two sections.
+One or more empty lines separate sections.
 
 \subsection{Metarules as Plain Text}
 PL papers write metarules as inference rules: the premises above a line, the conclusion below the line.
@@ -64,8 +64,9 @@ Examples: \Q@E@, \Q@E0@, \Q@E'@, \Q@E'0@.
 
 Here we show two important things:
 We can repeat sections, as you can see we use multiple \Q@Characters:@ sections.
-Any line can have a comment instead of a formal definition when we need/choose to provide an informal definition.
-Outside comments, a formal line never contains English: every word of the line is a declared token.
+Comments have no semantic effect.
+Formal lines are made of declared characters, metavariables and the syntax of the metalanguage.
+In this paper we sometimes use comments to abbreviate entire families of predefined declarations and notations in the common preface; those comments describe what the preface contains, rather than being a mechanism of the metalanguage.
 
 The set of 'named' characters is explicitly declared. The full set of characters contains much more: every NonTerminal that does not have an associated grammar line implicitly contains an infinite set of characters, in the cardinality of the natural numbers.
 
@@ -85,7 +86,7 @@ A grammar line of form
 \Q@foo,bar in Baz@
 where \Q@Baz@ does not have a definition in the grammar
 names \Q@foo@ and \Q@bar@ as different characters in the countable infinite set of characters of form \Q@Baz@.
-Again, we have to be informal, so we use a comment to clarify what the \Q@...@ means.
+Here the lists and comments describe the predefined infinite families without listing each element.
 
 The non terminal \Q@Character@ contains all characters.
 
@@ -414,8 +415,6 @@ Notation: Symbol ≝ Symbol'' where: //transitivity
 \end{lstlisting}
 \end{nolinenumbers}
 As you can see, we have transitivity, symmetry and reflexivity; thus the user only need to add direct equalities and all the relevant consequences are added.
-Also now how we can use conventional comments.
-Crucially, this is a semi formal language, so comments may also be used to further clarify meaning in plain English; they are not 'just ignored'.
 
 Note how we separate \Q@≡@ and \Q@≝@.
 We add definitional equalities by using \Q@≝@ in conclusions, and usually read them by using \Q@≡@ in premises.
@@ -518,9 +517,9 @@ The first desugaring gives us the metarule we want; the second gives us a differ
 The signature cannot tell us which metarule we mean.
 Thus we need to write at least one premise explicitly, as we did above.
 
-We can also opt out of this syntactic sugar by writing \Q@//no ≝ replacement@ at the end of the \Q@Notation:@ line (after \Q@where:@ if present).
-By opting out, no implicit \Q@≡@ premises are introduced across the whole Notation section.
-Of course, we can still write \Q@≡@ explicitly.
+We can also opt out of this syntactic sugar by writing \Q@Notation noReplacement:@ instead of \Q@Notation:@.
+No implicit \Q@≡@ premises are introduced in such a section.
+Other syntactic sugar is still applied, and we can still write \Q@≡@ explicitly.
 
 We define exact integer division as the inverse of multiplication.
 \begin{nolinenumbers}
@@ -636,7 +635,7 @@ The text \Q@1+2@ already has the form \Q@Symbols@, so no implicit replacement is
 
 Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts, but their \Q@typed(..)@ is the same text \Q@["1" "2"]@.
 For a character not given a name, the design that introduces it needs to define its \Q@.chars@ if needed.
-If a user notation starts with \Q@Notation: bla.chars ≝@, the implicit notation for the character \Q@bla@ is not generated.
+If a user notation has a conclusion starting with \Q@bla.chars ≝@, the implicit notation for the character \Q@bla@ is not generated.
 The symbols of the metalanguage, such as \Q@=@ and \Q@|@, cannot be declared as characters.
 This is rarely a problem: the string atom \Q@"="@ is not the \Q@=@ of the metalanguage, so the grammar of a language with an equal sign can simply contain \Q@"="@.
 In the rare design where that equal sign must also be different from the string atom \Q@"="@, we can declare a character \Q@eq@ and write \Q@Notation: eq.chars ≝ ["="]@.
