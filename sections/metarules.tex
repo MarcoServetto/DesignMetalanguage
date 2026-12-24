@@ -2,7 +2,7 @@
 \label{sec:pure}
 A design document is a sequence of sections.
 Each section starts with a header. Here we discuss \texttt{Grammar:}, \texttt{Well formedness:}, \texttt{Signature:} and \texttt{Notation:}.
-An empty line separates sections.
+Exactly one empty line separates two sections.
 
 \subsection{Metarules as Plain Text}
 PL papers write metarules as inference rules: the premises above a line, the conclusion below the line.
@@ -46,7 +46,7 @@ Characters: //also includes all numbers: 0,1,-1,2,-2,3,-3, ...
 
 Characters: //also includes all unicode strings as literals: "", "a", "b", ...
 
-Characters: .chars, typed, .str, .z
+Characters: .chars, typed, .str, .int
 
 NonTerminals: Character, UnicodeC, TypedStr, Symbol, Symbols, Set, ℕ, ℤ, Str
 \end{lstlisting}
@@ -65,6 +65,7 @@ Examples: \Q@E@, \Q@E0@, \Q@E'@, \Q@E'0@.
 Here we show two important things:
 We can repeat sections, as you can see we use multiple \Q@Characters:@ sections.
 Any line can have a comment instead of a formal definition when we need/choose to provide an informal definition.
+Outside comments, a formal line never contains English: every word of the line is a declared token.
 
 The set of 'named' characters is explicitly declared. The full set of characters contains much more: every NonTerminal that does not have an associated grammar line implicitly contains an infinite set of characters, in the cardinality of the natural numbers.
 
@@ -182,6 +183,7 @@ Similarly, \Q@Symbol0 ,.., Symboln@ would be a non empty sequence, \Q@Symbol0 ;.
 would be a sequence of pairs separated by the character associated with number 5.\footnote{Is that character the character '5'? not really, the characters do not have a graphical representation nor an intrinsic meaning. We provide both by adding notations, as shown later.}
 
 The sequence notation (including its separators, if any) is separated from its neighbours by spaces.
+% To clarify: which text does '..' repeat? The sentence above does not cover e(e1 .. en), xn.e. and e[x1<-v1] .. [xn<-vn], where the sequence touches its neighbours with no space.
 The expansion of \Q@..@ happens before instantiating metavariables, producing a metarule for each possible value of \Q@n@.
 Each metarule is then instantiated to obtain rules over concrete texts.
 
@@ -308,19 +310,19 @@ Consider instead the next example
 \textbf{User design example (not part of the common preface).}
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: local, remote, queued, running, done, stuck
+Characters: local, remote, queued, running, finished, stuck
 
 NonTerminals: Source, Job
 
 Grammar:
 Source ::= local | remote
-Job ::= queued(Source) | running(Source) | done(Source)
+Job ::= queued(Source) | running(Source) | finished(Source)
 
 Signature: Job → Job' holds
 
 Notation: queued(Source) → running(Source) holds //A
 
-Notation: running(local) → done(local) holds //B
+Notation: running(local) → finished(local) holds //B
 
 Notation: running(Source) → queued(Source) holds where: //C
 - stuck(running(Source)) holds
@@ -332,7 +334,7 @@ Notation: stuck(running(Source)) holds where:
 \end{lstlisting}
 \end{nolinenumbers}
 
-\Q@running(local) → done(local) holds@ is present in the set via (B).
+\Q@running(local) → finished(local) holds@ is present in the set via (B).
 Thus
 \Q@running(local) → queued(local) holds@ is not added to the set by (C); \Q@stuck(running(local)) holds@ is clearly not derivable.
 
@@ -555,8 +557,11 @@ For example, the comment above implies the following notations:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Notation: (.chars ≝ ["("]
+
 Notation: +.chars ≝ ["+"]
+
 Notation: ).chars ≝ [")"]
+
 Notation: typed.chars ≝ ["t" "y" "p" "e" "d"]
 \end{lstlisting}
 \end{nolinenumbers}
@@ -632,6 +637,9 @@ The text \Q@1+2@ already has the form \Q@Symbols@, so no implicit replacement is
 Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts, but their \Q@typed(..)@ is the same text \Q@["1" "2"]@.
 For a character not given a name, the design that introduces it needs to define its \Q@.chars@ if needed.
 If a user notation starts with \Q@Notation: bla.chars ≝@, the implicit notation for the character \Q@bla@ is not generated.
+The symbols of the metalanguage, such as \Q@=@ and \Q@|@, cannot be declared as characters.
+This is rarely a problem: the string atom \Q@"="@ is not the \Q@=@ of the metalanguage, so the grammar of a language with an equal sign can simply contain \Q@"="@.
+In the rare design where that equal sign must also be different from the string atom \Q@"="@, we can declare a character \Q@eq@ and write \Q@Notation: eq.chars ≝ ["="]@.
 Note how the notations for \Q@typed(..)@ use \Q@.chars@ even for brackets and separators: a user can thus change their representation too.
 
 We use brackets around the results of both \Q@.chars@ and \Q@typed(..)@ so that they are of form \Q@Symbol@ even when the sequence is empty: \Q@"".chars ≝ []@ and \Q@typed("") ≝ []@.
@@ -648,13 +656,13 @@ Signature: [TypedStr].str ≝ Str
 Notation: [TypedStr].str ≝ Str where:
 - typed(Str) ≡ [TypedStr]
 
-Signature: [TypedStr].z ≝ ℤ
+Signature: [TypedStr].int ≝ ℤ
 
-Notation: [TypedStr].z ≝ ℤ where:
+Notation: [TypedStr].int ≝ ℤ where:
 - typed(ℤ) ≡ [TypedStr]
 \end{lstlisting}
 \end{nolinenumbers}
-With the notations above, \Q@["-" "1" "2"].z ≡ -12@, while \Q@["0" "1" "2"].z@ is undefined.
+With the notations above, \Q@["-" "1" "2"].int ≡ -12@, while \Q@["0" "1" "2"].int@ is undefined.
 
 Note that applying \Q@typed(Symbol).str@ does not necessarily give us the original text:
 Not only \Q@typed(12).str@ give us \Q@"12"@ and not \Q@12@, but most user declared non terminal ranging on countable infinite sets define \Q@typed(..)@ by (of course) producing a \Q@TypedStr@ that loses connection with those original user defined characters.
@@ -666,9 +674,11 @@ Consider a design (not part of the common preface) containing:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Characters: f, g
+
 NonTerminals: X
 
 Signature: typed(g(X)) ≝ [TypedStr]
+
 Notation: typed(g(X)) ≝ ["?"]
 \end{lstlisting}
 \end{nolinenumbers}
@@ -689,9 +699,10 @@ This is the lambda calculus with many parameters and call by value.
 We have chosen a variant with many parameters to display the use of \Q@..@ %this should be a macro for lstlisting inline
 
 \begin{lstlisting}[style=designnotation]
-Characters: λ,.,←,fv
+Characters: λ,.,←,fv,duplicate
 
 NonTerminals: e,es,x,xs,v,vs
+
 Grammar:
 a,b,c in x
 e  ::= x | v | e(es)
@@ -701,7 +712,11 @@ xs ::= x1 .. xn
 vs ::= v1 .. vn
 
 Well formedness:
-in v: v is λ xs.e. with xs disjoint
+in v: not(duplicate(xs) holds)
+
+Signature: duplicate(xs) holds
+
+Notation: duplicate(xs x xs' x xs'') holds
 
 Signature: x ∈ fv(e) holds
 
@@ -749,10 +764,11 @@ A couple of year ago I would now be discussing that
 a human can write that by hand by copy-pasting the special Unicode characters around,
 and that a custom editor may help a human wanting to write that by hand. But this is non sense now, just write in any made up notation what you mean and the LLM will insert the correct Unicode for you.
 
-Section \Q@Characters: λ,.,←,fv@
+Section \Q@Characters: λ,.,←,fv,duplicate@
 defines that those symbols correspond to a single character each, all different.
 Here \Q@x@ has no grammar production: each variable is a single character. The line \Q@a,b,c in x@ names three of these characters.
 We experimented allowing plurals such as \Q@xs@ and \Q@es@ to be implicitly defined, but this caused more harm than good. We decided that explicitly defining those rules was clearer for the LLM and has minimal cost.
+The notation for \Q@duplicate@ detects a repeated variable anywhere in the sequence.
 The relation \Q@x ∈ fv(e) holds@ says that \Q@x@ occurs free in \Q@e@.
 We evaluate closed programs, but the grammar allows abstractions with free variables inside a larger expression.
 Only the substitution rule that inserts the replacement value requires it to be closed, by using \Q|@fv(v) ≡ {}|.
@@ -763,6 +779,7 @@ This, in turn, clarify how some syntactic sugar and expansion can be applied.
 Consider
 \begin{lstlisting}[style=designnotation]
 Signature: e[x←v] ≝ e'
+
 Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v]. where:
 - x ∉ {x1 ,.., xn} holds
 \end{lstlisting}
@@ -814,8 +831,6 @@ Consider a variant of our lambda calculus where we expand the alternatives of \Q
 We can express this grammar and its well-formedness condition as follows:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: duplicate
-
 Signature e: Character1 .. Charactern
 
 Notation: x
@@ -824,14 +839,9 @@ Notation: λ x1 .. xn.e. where:
 - not(duplicate(x1 .. xn) holds)
 
 Notation: e(e1 .. en)
-
-Signature: duplicate(xs) holds
-
-Notation: duplicate(xs x xs' x xs'') holds
 \end{lstlisting}
 \end{nolinenumbers}
-Here we use the nonterminal \Q@xs@ from the lambda calculus example.
-The notation for \Q@duplicate@ detects a repeated variable anywhere in the sequence.
+Here we use \Q@duplicate@ from the lambda calculus example.
 Each alternative of a grammar line becomes a notation under the named Signature, with any additional conditions required by the Well formedness lines.
 
 The notations under \Q@Signature e:@ add the expressions themselves to the set of derivable texts.

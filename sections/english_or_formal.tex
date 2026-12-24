@@ -36,7 +36,8 @@ As discussed in \cref{sec:not_english}, LLMs use the ambiguities of English to d
 Our hypothesis (\cref{sec:precise_meaning}) is that a notation that looks mathematical makes the LLM behave as in a precision task, where its training rewards being correct.
 
 Finally, metarules already mix a formal skeleton with informal premises: side conditions written in English are standard in PL papers.
-In Z, B, Alloy or TLA+~\cite{Spivey1992,Abrial1996,Jackson2012,Lamport2002}, informal English can only appear as commentary around the formal text; in a metarule, an informal side condition is a premise of the metarule itself.
+In Z, B, Alloy or TLA+~\cite{Spivey1992,Abrial1996,Jackson2012,Lamport2002}, informal English can only appear as commentary around the formal text; in our metalanguage, an informal condition is a premise of the metarule itself.
+That premise is still a formal text made of declared characters; only the meaning of that text is informal, and is explained by a comment.
 Thus a single metarule can be formal where precision matters, and informal where, as discussed in \cref{sec:not_formal}, full formality is not appropriate.
 Grammars complement metarules by giving a precise name to every kind of thing: the opposite of the pronoun `it' discussed in \cref{sec:not_english}.
 
