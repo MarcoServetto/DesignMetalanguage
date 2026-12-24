@@ -70,6 +70,8 @@ public final class Language{
     productions.computeIfAbsent(nonTerminal, _ -> new ArrayList<>()).add(Item.of(text));
     shown.computeIfAbsent(nonTerminal, _ -> new ArrayList<>()).add(printer.text(text));
   }
+  ///The left sides of the equalities that the design adds.
+  List<Shape> operations(){ return equalities.stream().map(Equality::left).filter(s -> !s.block().head().code().predefined()).toList(); }
   String alternatives(String nonTerminal){
     if (predefined.contains(nonTerminal)){ return ""; }
     var ps= productions.getOrDefault(nonTerminal, List.of());

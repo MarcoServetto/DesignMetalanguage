@@ -92,9 +92,15 @@ final class FormErr{
     if (n.rest.isEmpty()){ return before+" the text should end, but "+found; }
     return before+" that form needs "+switch(n.rest.getFirst()){
       case Item.Lit l -> disp(l.text())+", but "+found;
-      case Item.Form f -> "a text of form "+disp(f.nonTerminal())+", but "+found+text.language().alternatives(f.nonTerminal());
+      case Item.Form f -> "a text of form "+disp(f.nonTerminal())+", but "+found+inside(text, n, f.nonTerminal());
       case Item.Repeat r -> "a sequence with elements of form "+disp(Item.show(r.element()))+", but "+found;
     };
+  }
+  ///The part can be a wrong use of an operation.
+  private static String inside(Text text, Near n, String nonTerminal){
+    var ts= text.tokens().subList(n.i, n.i == text.tokens().size() ? n.i : partEnd(text.tokens(), n));
+    var part= Text.of(text.language(), ts, true);
+    return closest(part, text.language().operations()).map(o -> "\nThe closest operation is the "+o.shape.where()+".\n"+why(part, o)).orElseGet(() -> text.language().alternatives(nonTerminal));
   }
   ///The end of the balanced part that starts at the item n.i.
   private static int partEnd(List<Token> ts, Near n){
