@@ -375,8 +375,10 @@ A require size(rev(xs)) ≡ size(xs)
 \end{lstlisting}
 \end{nolinenumbers}
 
-The two operands of \Q@≡@ are already of form \Q@Symbol@, so no replacement is needed to fit the signature of \Q@≡@.
-If we wanted to extend the replacement sugar to express the intended nested computation, the position of the new equalities would matter.
+To fit the signature of \Q@size@, its argument must be of form \Q@xs@.
+But \Q@rev(xs)@ starts with the character \Q@rev@, not with an opening bracket.
+We need to introduce an intermediate metavariable of form \Q@xs@ and an equality relating it to \Q@rev(xs)@, as in the replacement sugar for Notations.
+Where do we put this equality in a Story?
 Consider the following attempt:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
