@@ -911,17 +911,14 @@ This is crucially different from parsing as it is implemented in most compilers.
 There are no parse trees and no nodes in our semantic model: there are texts, and each text is an instance of some set of Nonterminals.
 For example, with \Q@E ::= ℕ | E + E'@, the text \Q@1+2+3+4@ is of form \Q@E@.
 Its contiguous subsequences \Q@1+2@, \Q@2+3@ and \Q@3+4@ are all of form \Q@E@ too, while no parse tree of \Q@1+2+3+4@ has both \Q@1+2@ and \Q@2+3@ as nodes.
-We call this 'synactic subtyping'; and it is a crucial part of what makes the language of metarules, as understood in this paper, very compact and declarative.
+We call this 'syntactic subtyping'; and it is a crucial part of what makes the language of metarules, as understood in this paper, very compact and declarative.
 
-Synactic subtyping is very conventient in a lot of well known cases as follows:
+Syntactic subtyping is very convenient in a lot of well known cases as follows:
 \begin{itemize}
 \item every \Q@v@ is an \Q@e@, with no constructor turning a \Q@v@ into an \Q@e@;
 \item with \Q@xs ::= x1 .. xn@, the text \Q@x1 .. xn xs@ is an \Q@xs'@: joining two lists needs no definition;
 \item in \Q@v(vs e es)@ above, the arguments of a call are split into the values \Q@vs@, one argument \Q@e@ and the arguments \Q@es@, with no index to find the argument \Q@e@.
 \end{itemize}
-
-Moreover, this way of reasoning seems to trigger weights into the LLMs that help it to stay attent: every symbol can cause ambiguities, thus every line need to be actually understood for what it is. LLMs love to follow conventions of languages and contexts they are trained into. Ask them to write stuff in a programming language where most of the training data contain 'bad sloppy code' and they are going to write bad sloppy code. Put the LLM in an environment where all the training data is about thinking very carefully for subtle interactions, and the LLM will think very carefully for subtle interations.
-The language of metarules is perfect here. As a community, we spent a very long amount of time, and produced a very large amount of papers, about think very carefully about subtle interations, and how to embed them into clean readable grammars.
 
 To push the LLMs further into interpreting the design carefully, this text is present in the design guide given to LLMs:
 \begin{quote}//put the actual snippet here
