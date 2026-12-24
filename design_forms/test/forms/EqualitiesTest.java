@@ -166,6 +166,18 @@ In file: a.design
    |       ^^^^^
 
 While inspecting the Notation section
+This condition is always true.
+No text can be both "T" and "3".
+Error NeverEqual
+
+In file: a.design
+
+010| Notation: isBase(T) holds where:
+   | ... 2 lines ...
+013| - not(T ≠ 3)
+   |       ^^^^^
+
+While inspecting the Notation section
 This condition is always false.
 No text can be both "T" and "3".
 Error NeverEqual
@@ -182,5 +194,6 @@ Signature: isBase(T) holds
 Notation: isBase(T) holds where:
 - not(T = 3)
 - not((T → T') = (_T → _T))
+- not(T ≠ 3)
 """); }
 }

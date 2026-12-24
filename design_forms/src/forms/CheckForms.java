@@ -118,6 +118,8 @@ public final class CheckForms{
   private void condition(Cond c, List<Shape> shapes, boolean replace){
     switch(c){
       case Cond.Text t -> text(t.tokens(), shapes, replace);
+      case Cond.Not(Cond.Same s) -> compare(s.left().tokens(), s.right().tokens(), "true");
+      case Cond.Not(Cond.Different d) -> compare(d.left().tokens(), d.right().tokens(), "false");
       case Cond.Not n -> condition(n.body(), shapes, replace);
       case Cond.Or o -> o.alternatives().forEach(a -> condition(a, shapes, replace));
       case Cond.Forall f -> {
