@@ -166,7 +166,7 @@ In file: a.design
    |       ^^^^^
 
 While inspecting the Notation section
-This condition is always true.
+This condition is always false.
 No text can be both "T" and "3".
 Error NeverEqual
 """, """

@@ -84,6 +84,17 @@ final class Desugar{
     }
     return List.copyOf(res);
   }
+  ///The metavariables of the text before the replacements. The elements of a sequence are one text in brackets.
+  List<List<Token>> arguments(){
+    var all= IntStream.range(0, ts.size()).mapToObj(i -> parts.stream().filter(p -> p.isWild && p.from == i).findFirst().map(p -> replaced.get(p).getFirst()).orElse(ts.get(i))).toList();
+    return IntStream.range(0, ts.size()).filter(i -> all.get(i) instanceof Token.Meta).mapToObj(i -> argument(all, i)).toList();
+  }
+  private List<Token> argument(List<Token> all, int i){
+    var at= new Part(i, i + 1, List.of(), false);
+    var dots= IntStream.range(0, ts.size()).filter(d -> ts.get(d) instanceof Token.Seq && isInElement(at, d) && !all.get(i).is(all.get(other(i, d)).text())).boxed().min(Comparator.comparing(this::size));
+    return dots.map(d -> Stream.of(scope.tokens("["), List.of(all.get(Math.min(i, other(i, d)))), scope.tokens(".."), List.of(all.get(Math.max(i, other(i, d)))), scope.tokens("]")).flatMap(List::stream).toList()).orElse(List.of(all.get(i)));
+  }
+  private int other(int i, int dots){ return i < dots ? i + size(dots) + 1 : i - size(dots) - 1; }
   private Optional<Twin> twin(Part p){
     return IntStream.range(p.to, ts.size()).filter(i -> ts.get(i) instanceof Token.Seq && i - size(i) <= p.from).mapToObj(this::twin).findFirst();
   }
