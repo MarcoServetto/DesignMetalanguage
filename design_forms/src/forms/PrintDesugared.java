@@ -2,7 +2,9 @@ package forms;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -27,9 +29,16 @@ import printer.Printer;
 public final class PrintDesugared{
   static void main(String[] args){ main.Folder.run(args, PrintDesugared::of); }
   public static String of(Design d){
+    return files(d).entrySet().stream().map(e -> "//file "+e.getKey().source().name()+"\n\n"+e.getValue().stream().map(Piece::text).collect(Collectors.joining("\n\n"))).collect(Collectors.joining("\n\n"));
+  }
+  ///One section with no sugar, and the section that it comes from.
+  public record Piece(Section origin, String text){}
+  public static Map<Design.File,List<Piece>> files(Design d){
     CheckForms.of(d);
     var sugar= new PrintDesugared(d);
-    return d.files().stream().map(f -> "//file "+f.source().name()+"\n\n"+String.join("\n\n", sugar.file(f))).collect(Collectors.joining("\n\n"));
+    var res= new LinkedHashMap<Design.File,List<Piece>>();
+    d.files().forEach(f -> res.put(f, sugar.file(f)));
+    return res;
   }
   private final CheckForms forms;
   private final Lexer lexer;
@@ -42,11 +51,12 @@ public final class PrintDesugared{
     lexer = new Lexer(d.table());
     printer = new Printer(lexer);
   }
-  private List<String> file(Design.File f){
-    var res= new ArrayList<String>();
+  private List<Piece> file(Design.File f){
+    var pieces= new ArrayList<Piece>();
     Signature last= null;
     for (var s : f.sections()){
       if (s instanceof Signature g){ last = g; }
+      var res= new ArrayList<String>();
       switch(s){
         case Grammar g -> grammar(res, g);
         case WellFormedness _ -> {}
@@ -54,8 +64,9 @@ public final class PrintDesugared{
         case Story t -> stories(res, t);
         case Plain _, Declaration _, Signature _, Todo _ -> res.add(printer.section(s));
       }
+      res.forEach(t -> pieces.add(new Piece(s, t)));
     }
-    return res;
+    return pieces;
   }
   private void grammar(List<String> res, Grammar g){
     var namings= g.rules().stream().filter(r -> r instanceof Naming).toList();

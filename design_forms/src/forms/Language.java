@@ -15,6 +15,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import model.Cond;
+import model.Design;
 import model.Section;
 import model.Section.*;
 import model.Table;
@@ -24,7 +25,7 @@ import parser.Lexer;
 import printer.Printer;
 
 ///What each nonterminal can be, and the equalities "left ≝ right" of the Signatures.
-final class Language{
+public final class Language{
   record Equality(Shape left, List<Token> result, List<Item> right){}
   private record Goal(List<Item> text, List<Item> form){}
   ///The spelling of the characters of the predefined families.
@@ -39,6 +40,7 @@ final class Language{
   private final Map<String,List<String>> shown= new HashMap<>();
   private final Set<String> predefined;
   private final Printer printer;
+  public static Language of(Design design){ return of(design.table(), Stream.concat(Stream.of(design.preface()), design.files().stream()).flatMap(f -> f.sections().stream()).toList()); }
   static Language of(Table table, List<Section> sections){
     var written= new Language(table, sections, (_, _) -> true);
     return new Language(table, sections, (g, n) -> Text.of(written, n.conclusion(), false).maybe().has(Item.of(g.text())));
@@ -111,6 +113,8 @@ final class Language{
   private Set<String> families(String character){
     return Stream.concat(characters.keySet().stream().filter(f -> character.matches(characters.get(f))), named.keySet().stream().filter(f -> named.get(f).contains(character))).collect(Collectors.toSet());
   }
+  ///Some texts are both.
+  public boolean canBe(List<Token> text, String nonTerminal){ return canBe(Item.of(text), List.of(new Item.Form(nonTerminal))); }
   ///Some of the texts have the form.
   boolean canBe(List<Item> text, List<Item> form){ return some.get(new Goal(text, form)); }
   private Function<Goal,Boolean> some(){
