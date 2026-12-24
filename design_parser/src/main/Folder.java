@@ -17,7 +17,7 @@ import parser.Parser;
 
 public final class Folder{
   private static final String extension= ".design";
-  static void run(String[] args, Function<Design,String> f){
+  public static void run(String[] args, Function<Design,String> f){
     var folder= args.length == 1 ? Path.of(args[0]) : Path.of("");
     if (!folder.isAbsolute() || !Files.isDirectory(folder)){ end(2, "Expected one argument: the absolute path of a folder containing "+extension+" files."); }
     var sources= sources(folder);
