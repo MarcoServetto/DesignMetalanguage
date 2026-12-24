@@ -482,20 +482,28 @@ Story:
 A action $none
 B after [a1 .. an] in $x
 """); }
-  @Test void indexesThatMeanSomething(){ fail("""
-In file: a.design
+  @Test void indexesThatMeanSomething(){ ok("""
+Characters: f,g
 
-015| Notation: g([a1 .. an]) holds where:
-   | ... 3 lines ...
-019| - ..
-   | ^^^^
+NonTerminals: a
 
-While inspecting the Notation section
-The lines before and after ".." are not the first and the last element of a sequence.
-The first contains "1" where the last contains "m".
-The first and the last element can differ only in the index of some metavariables:
-that index must be 0 or 1 in the first element, and an upper bound in the last one, as in "X1 .. Xn".
-Error BadSequence
+Grammar:
+a ::= 1 | (a)
+
+Signature: f([a1 .. an],ℕ) ≝ a
+
+Notation: f([a1 .. an],k) ≝ ak where:
+- k < n + 1 holds
+
+Signature: g([a1 .. an]) holds
+
+Notation: g([a1 .. an]) holds where:
+- a(n-1) = a1
+- a'(n-1) = a'(n-1)
+- f([a1 .. an],n) ≡ a'1
+- ..
+- f([a1 .. an],n) ≡ a'm
+- a''k = a''(n-k)
 """, """
 Characters: f, g
 
@@ -514,8 +522,9 @@ Signature: g([a1 .. an]) holds
 Notation: g([a1 .. an]) holds where:
 - a(n-1) = a1
 - a'(n-1) = a'(n-1)
-- f([a1 .. an],1) ≡ a1
+- f([a1 .. an],n) ≡ a'1
 - ..
-- f([a1 .. an],m) ≡ am
+- f([a1 .. an],n) ≡ a'm
+- a''k = a''(n-k)
 """); }
 }
