@@ -174,8 +174,9 @@ Signature: size([Rows],Col,Val) ≝ ℕ
 Notation: size([Row1 .. Rown],Col,Val) ≝ n - m where:
 - others([Row1 .. Rown],Col,Val) ≡ [Row'1 .. Row'm]
 
-Story: //filtering twice
+Story: //filtering twice, when each condition has a value for each row
 A fact filter(filter([Rows],Cond),Cond') ≡ [Rows']
+A fact filter([Rows],Cond') ≡ [_Rows]
 B require filter([Rows],(Cond ∧ Cond')) ≡ [Rows']
 
 Story: //null is not equal to null
