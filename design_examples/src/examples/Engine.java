@@ -103,13 +103,19 @@ final class Engine implements Guide{
     var r= design.nonTerminals.get(nonTerminal);
     return r == null || nonTerminal.equals("Symbol") ? values.isMember(nonTerminal, t) : !solve(new Goal(r, List.of(t))).answers.isEmpty();
   }
+  ///The answers found by the Sampler, using all the equal texts known now.
+  private final Map<Goal,Entry> learned= new HashMap<>();
   ///The next answers use all the equal texts known now.
-  void forget(){ table.clear(); }
+  void forget(){
+    table.clear();
+    table.putAll(learned);
+  }
   ///Remembers an answer found by the Sampler.
   void learn(Goal g){
     var e= new Entry(g, last);
     e.answers.add(g.arguments);
     table.put(g, e);
+    learned.put(g, e);
   }
   ///The answers of the operations with many results.
   final Map<Relation,Set<List<Txt>>> many= new HashMap<>();
@@ -148,7 +154,7 @@ final class Engine implements Guide{
     if (e.doubt == blind && e.why == null && (unknown == -1 || isOperation)){ e.why = e.goal; }
     if (!isOperation || e.answers.size() < 2 || level % 2 == 1){ return; }
     if (many.isEmpty()){ levels.forEach(l -> l.values().removeIf(x -> x.depth == last)); }
-    many.computeIfAbsent(e.goal.relation, _ -> new LinkedHashSet<>()).addAll(e.answers);
+    if (many.computeIfAbsent(e.goal.relation, _ -> new LinkedHashSet<>()).addAll(e.answers)){ learned.clear(); }
     var first= group(e.answers.getFirst().getLast());
     e.answers.stream().map(a -> group(a.getLast())).filter(t -> !t.equals(first)).forEach(t -> group.put(t, first));
   }

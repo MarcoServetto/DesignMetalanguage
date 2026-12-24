@@ -93,7 +93,7 @@ public final class CheckStories{
     this.origin = origin;
   }
   private void check(Search s){
-    s.broken.ifPresent(b -> errors.attempt(s.origin.block(), () -> { throw broken(s.origin, b); }));
+    s.broken(engine).ifPresent(b -> errors.attempt(s.origin.block(), () -> { throw broken(s.origin, b); }));
     if (s.isPredefined()){ return; }
     if (s.examples.isEmpty() && !s.isRead()){ unread.add(s.origin); return; }
     var head= s.origin.block().head().code();

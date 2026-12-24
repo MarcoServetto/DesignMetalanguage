@@ -388,4 +388,33 @@ Story:
 A fact isWarm(Color) holds
 B require Color = red
 """); }
+  @Test void aDifferenceWithAWildcardIsAlmostAlwaysTrue(){ fail("""
+In file: a.design
+
+013| Story:
+014| A require not(isBase((T → T')) holds)
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Story section
+This Story does not hold with these values:
+- T = Int
+- T' = Int
+"not(isBase((T → T')) holds)" does not hold.
+Error BrokenStory
+""", """
+Characters: Int, isBase
+
+NonTerminals: T
+
+Grammar:
+T ::= Int | (T → T')
+
+Signature: isBase(T) holds
+
+Notation: isBase(T) holds where:
+- T ≠ (_T → _T)
+
+Story:
+A require not(isBase((T → T')) holds)
+"""); }
 }
