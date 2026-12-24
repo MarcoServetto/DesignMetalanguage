@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 record Env(Map<String,Txt> values){
   static final Env empty= new Env(Map.of());
   private static final Pattern term= Pattern.compile("([+-]?)([0-9]+|[^+-]+)");
+  private static final Pattern metavariable= Pattern.compile("(.+?)('*)([0-9]*|[nmkij])");
   Env with(String name, Txt value){
     var res= new HashMap<>(values);
     res.put(name, value);
@@ -36,16 +37,21 @@ record Env(Map<String,Txt> values){
   }
   private OptionalInt value(String term){
     if (Character.isDigit(term.charAt(0))){ return OptionalInt.of(Integer.parseInt(term)); }
-    return Optional.ofNullable(get(term)).map(t -> OptionalInt.of(t.number())).orElse(OptionalInt.empty());
+    return name(metavariable(term)).map(this::get).map(t -> OptionalInt.of(t.number())).orElse(OptionalInt.empty());
   }
   ///The metavariables of an index with no value.
-  List<String> unknown(String text){ return term.matcher(text).results().map(m -> m.group(2)).filter(t -> value(t).isEmpty()).distinct().toList(); }
+  List<Pat.Var> unknown(String text){ return term.matcher(text).results().map(m -> m.group(2)).filter(t -> value(t).isEmpty()).flatMap(t -> Pat.unknown(List.of(metavariable(t)), this)).distinct().toList(); }
+  private static Pat.Var metavariable(String term){
+    var m= metavariable.matcher(term);
+    if (!m.matches()){ throw new AssertionError(); }
+    return new Pat.Var(m.group(1), m.group(2).length(), m.group(3));
+  }
   ///Gives a value to an index that has at most one unknown metavariable.
   Optional<Env> withIndex(String text, int value){
     var unknown= unknown(text);
     if (unknown.isEmpty()){ return index(text).getAsInt() == value ? Optional.of(this) : Optional.empty(); }
     if (unknown.size() > 1){ return Optional.empty(); }
-    var name= unknown.getFirst();
+    var name= name(unknown.getFirst()).get();
     var rest= value - with(name, Txt.of(0)).index(text).getAsInt();
     return rest < 0 ? Optional.empty() : Optional.of(with(name, Txt.of(rest)));
   }

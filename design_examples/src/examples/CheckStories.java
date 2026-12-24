@@ -58,11 +58,11 @@ public final class CheckStories{
     var self= new CheckStories(new Compiler(plain), new Lexer(plain.table()));
     preface.forEach(s -> self.check(s, s));
     IntStream.range(0, sections.size()).forEach(i -> self.check(sections.get(i), origins.get(i)));
-    IntStream.range(0, sections.size()).forEach(i -> self.onlyInNot(sections.get(i), origins.get(i).block()));
     var origin= new IdentityHashMap<Section,Section>();
     IntStream.range(0, sections.size()).forEach(i -> origin.put(sections.get(i), origins.get(i)));
     self.checkRelations(origins, origin);
     self.errors.endRound();
+    d.files().stream().flatMap(f -> f.sections().stream()).forEach(self::anyText);
     if (!self.unread.isEmpty()){ self.report.add((self.unread.size() == 1 ? "1 Story is" : self.unread.size()+" Stories are")+" not checked: only the Stories about Notations are."); }
     return (String.join("\n", self.report)+"\n\n"+self.warnings.text()).strip();
   }
@@ -96,15 +96,29 @@ public final class CheckStories{
     origins.stream().map(Section::block).distinct().filter(b -> !found.getOrDefault(b, true)).forEach(this::noExample);
     Stream.concat(all.stream(), engine.design.nonTerminals.values().stream().filter(r -> origin.containsKey(r.section))).forEach(r -> paradox(r, origin.get(r.section).block()));
   }
-  private void onlyInNot(Section plain, Block b){
-    if (!(plain instanceof Notation n)){ return; }
-    n.premises().stream().filter(p -> p.condition() instanceof Cond.Not).forEach(p -> {
-      var others= Stream.concat(n.conclusion().stream(), n.premises().stream().filter(o -> o != p).flatMap(o -> o.tokens().stream())).flatMap(CheckStories::name).toList();
-      p.tokens().stream().flatMap(CheckStories::name).filter(m -> !others.contains(m)).findFirst().ifPresent(m -> onlyInNot(m, p.tokens(), b));
-    });
+  private void anyText(Section s){
+    switch(s){
+      case Notation n -> {
+        var at= IntStream.range(0, n.conclusion().size()).filter(i -> n.conclusion().get(i).is("≝")).findFirst().orElse(n.conclusion().size());
+        var premises= n.premises().stream().map(Section.Premise::tokens);
+        anyText(s, n.conclusion().subList(at, n.conclusion().size()), Stream.concat(Stream.of(n.conclusion().subList(0, at)), premises), true, "occurs only in the result, so any %1$s is a result.\nIf this is on purpose, write %2$s.");
+        n.premises().forEach(p -> anyText(s, p.tokens(), p.condition(), Stream.concat(Stream.of(n.conclusion()), n.premises().stream().filter(o -> o != p).map(Section.Premise::tokens))));
+      }
+      case WellFormedness w -> w.constraints().forEach(c -> anyText(s, c.tokens(), c.condition(), Stream.of(c.production())));
+      default -> {}
+    }
   }
-  private void onlyInNot(String name, List<Token> not, Block b){
-    warnings.attempt(b, () -> { throw new DesignError(Code.OnlyInNot, b.head().code(), disp(name)+" occurs only in "+disp(text(not))+".\nOne "+disp(name)+" for which this condition is true is enough. With \"_"+name.replace("'", "")+"\" the condition must be true for every "+disp(name.replace("'", ""))+"."); });
+  private void anyText(Section s, List<Token> condition, Cond cond, Stream<List<Token>> others){
+    if (cond instanceof Cond.Not){ anyText(s, condition, others, false, "occurs only inside this \"not(..)\", so one %1$s for which the text does not hold is enough.\nIf the text must hold for no %1$s, write %2$s."); return; }
+    anyText(s, condition, others, true, "occurs only here, so any %1$s is accepted.\nIf this is on purpose, write %2$s.");
+  }
+  private void anyText(Section s, List<Token> part, Stream<List<Token>> others, boolean isOnce, String why){
+    var known= others.flatMap(List::stream).map(Token::text).toList();
+    var free= part.stream().filter(t -> t instanceof Token.Meta m && m.index().isEmpty() && !m.nonTerminal().matches("[nmkij]") && !known.contains(m.text())).toList();
+    free.stream().filter(t -> !isOnce || free.stream().filter(o -> o.is(t.text())).count() == 1).findFirst().ifPresent(t -> warnings.attempt(s.block(), () -> {
+      var kind= ((Token.Meta)t).nonTerminal();
+      throw new DesignError(Code.AnyText, t.at(), disp(t.text())+" "+why.formatted(disp(kind), disp("_"+kind)));
+    }));
   }
   private static Stream<String> name(Token t){ return t instanceof Token.Meta m ? Stream.of(m.nonTerminal()+"'".repeat(m.primes())) : Stream.of(); }
   private void paradox(Relation r, Block b){

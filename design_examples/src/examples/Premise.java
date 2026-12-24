@@ -62,7 +62,7 @@ sealed interface Premise{
     }).distinct().toList();
   }
   private static Stream<Pat.Var> unknown(Each e, Env env){
-    var bounds= Stream.concat(Pat.indexes(e.from, env), Pat.indexes(e.to, env)).toList();
+    var bounds= Stream.concat(env.unknown(e.from).stream(), env.unknown(e.to).stream()).toList();
     return bounds.isEmpty() ? e.positions(env).stream().flatMap(p -> p.unknown(env).stream()) : bounds.stream();
   }
 }

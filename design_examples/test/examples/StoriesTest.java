@@ -324,4 +324,22 @@ Story:
 A require next(0) ≡ 1
 A require next(1) ≡ 1
 """); }
+  @Test void anIndexWithAnApostrophe(){ ok("""
+a.design line 13: holds in 1 example.
+""", """
+Characters: removeLast, of
+
+NonTerminals: Item, Items
+
+Grammar:
+pen, cup in Item
+Items ::= Item0 .. Itemn
+
+Signature: removeLast ℕ of [Items] ≝ [Items']
+
+Notation: removeLast ℕ of [Item0 .. Item(k'+ℕ)] ≝ [Item0 .. Item(k'+0)]
+
+Story:
+A require removeLast 1 of [pen cup] ≡ [pen]
+"""); }
 }

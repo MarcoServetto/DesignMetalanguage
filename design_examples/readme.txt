@@ -43,7 +43,9 @@ Warnings
 ManyResults  An operation equal to two different texts that are not numbers or strings.
              This can be intended: "≝" does not need to be a function.
 NoExample    A Notation that was never used, although every relation it needs has a Notation.
-OnlyInNot    A metavariable of a Notation that occurs only inside one "not(..)".
+AnyText      A metavariable that any text satisfies, while the author can have meant a precise one:
+             it occurs only in the result of a Notation, only inside one "not(..)", or only once in
+             a condition of a Notation or of a Well formedness line.
 
 How the examples are found
 --------------------------

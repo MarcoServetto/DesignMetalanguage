@@ -76,13 +76,12 @@ sealed interface Pat{
   static Stream<Var> unknown(List<Pat> ps, Env env){
     return ps.stream().flatMap(p -> switch(p){
       case Lit _, Wild _ -> Stream.<Var>of();
-      case Var v -> Stream.concat(indexes(v.index, env), env.name(v).map(env::get).isPresent() || env.name(v).isEmpty() ? Stream.of() : Stream.of(v));
+      case Var v -> Stream.concat(env.unknown(v.index).stream(), env.name(v).map(env::get).isPresent() || env.name(v).isEmpty() ? Stream.of() : Stream.of(v));
       case Seq s -> unknown(s, env);
     });
   }
-  static Stream<Var> indexes(String index, Env env){ return env.unknown(index).stream().map(n -> new Var(n, 0, "")); }
   private static Stream<Var> unknown(Seq s, Env env){
-    var bounds= Stream.concat(indexes(s.from, env), indexes(s.to, env)).toList();
+    var bounds= Stream.concat(env.unknown(s.from).stream(), env.unknown(s.to).stream()).toList();
     if (!bounds.isEmpty()){ return bounds.stream(); }
     return IntStream.rangeClosed(env.index(s.from).getAsInt(), env.index(s.to).getAsInt()).boxed().flatMap(i -> unknown(at(s.element, i), env));
   }

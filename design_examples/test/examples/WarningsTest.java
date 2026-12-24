@@ -116,12 +116,13 @@ B require UnicodeC = "a"
 In file: a.design
 
 014| Notation: isStuck(Job) holds where:
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+015| - not(Job ~> Job' holds)
+   |              ^^^^
 
 While inspecting the Notation section
-"Job'" occurs only in "not(Job ~> Job' holds)".
-One "Job'" for which this condition is true is enough. With "_Job" the condition must be true for every "Job".
-Warning OnlyInNot
+"Job'" occurs only inside this "not(..)", so one "Job" for which the text does not hold is enough.
+If the text must hold for no "Job", write "_Job".
+Warning AnyText
 """, """
 Characters: isStuck, ~>, queued, finished
 
@@ -142,13 +143,14 @@ Notation: isStuck(Job) holds where:
   @Test void aWellFormednessAboutAnyText(){ ok("""
 In file: a.design
 
-005| Grammar:
-   | ^^^^^^^^
+009| Well formedness:
+010| in Items ::= {Item1 ,.., Itemn} : not(twice(Items) holds)
+   |                                             ^^^^^
 
-While inspecting the Grammar section
-"Items" occurs only in "not(twice(Items) holds)".
-One "Items" for which this condition is true is enough. With "_Items" the condition must be true for every "Items".
-Warning OnlyInNot
+While inspecting the Well formedness section
+"Items" occurs only inside this "not(..)", so one "Items" for which the text does not hold is enough.
+If the text must hold for no "Items", write "_Items".
+Warning AnyText
 """, """
 Characters: twice
 
@@ -164,5 +166,75 @@ in Items ::= {Item1 ,.., Itemn} : not(twice(Items) holds)
 Signature: twice(Items) holds
 
 Notation: twice({Item,Item}) holds
+"""); }
+  @Test void aMetavariableOnlyOnce(){ ok("""
+In file: a.design
+
+018| Notation: State ~>> State'' holds where:
+019| - State ~> State' holds
+   |            ^^^^^^
+
+While inspecting the Notation section
+"State'" occurs only here, so any "State" is accepted.
+If this is on purpose, write "_State".
+Warning AnyText
+""", """
+Characters: ~>, ~>>
+
+NonTerminals: State
+
+Grammar:
+start, middle, end in State
+
+Signature: State ~> State' holds
+
+Notation: start ~> middle holds
+
+Notation: middle ~> end holds
+
+Signature: State ~>> State' holds
+
+Notation: State ~>> State holds
+
+Notation: State ~>> State'' holds where:
+- State ~> State' holds
+- State ~>> State'' holds
+"""); }
+  @Test void aMetavariableOnlyInTheResult(){ ok("""
+In file: a.design
+
+008| Signature: sub(α,τ,τ') ≝ τ''
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Signature section
+"sub(α2,α2,α2)" is equal to "(α3 ⇒ α4)" and to "α1" and to "(α1 ⇒ α4)".
+The design gives no name to "α1", "α2", "α3", "α4": any other character of the same nonterminal gives the same result.
+Warning ManyResults
+
+In file: a.design
+
+010| Notation: sub(α,τ,α) ≝ τ'
+   |                        ^^
+
+While inspecting the Notation section
+"τ'" occurs only in the result, so any "τ" is a result.
+If this is on purpose, write "_τ".
+Warning AnyText
+""", """
+Characters: ⇒, sub
+
+NonTerminals: τ, α
+
+Grammar:
+τ ::= α | (τ ⇒ τ')
+
+Signature: sub(α,τ,τ') ≝ τ''
+
+Notation: sub(α,τ,α) ≝ τ'
+
+Notation: sub(α,τ,α') ≝ α' where:
+- α ≠ α'
+
+Notation: sub(α,τ,(τ' ⇒ τ'')) ≝ (sub(α,τ,τ') ⇒ sub(α,τ,τ''))
 """); }
 }
