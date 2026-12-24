@@ -162,12 +162,36 @@ final class Compiler{
   private boolean canBeOperation(List<Pat> text){ return text.size() == 1 && text.getFirst() instanceof Pat.Var v && relations.stream().anyMatch(r -> r.isEquality && language.canBe(left(((Signature)r.section).text()), v.nonTerminal())); }
   private static final Token any= new Token.Meta("Symbols", 0, "", null);
   ///Maybe a metavariable has a part in two holes, or a character of the relation: align does not find these ways to read the text.
-  private boolean isCut(Relation r, List<Token> ts){
-    var parts= IntStream.range(1, r.left.size()).anyMatch(i -> isHole(r.left.get(i - 1)) && isHole(r.left.get(i))) ? Stream.of(List.of(any, any)) : Stream.<List<Token>>of();
-    var characters= r.characters.stream().filter(c -> Builtin.depth(c) == 0).<Token>map(c -> new Token.Char(c, null)).<List<Token>>flatMap(c -> Stream.of(List.of(c), List.of(any, c), List.of(c, any), List.of(any, c, any)));
-    var all= Stream.concat(parts, characters).toList();
-    return ts.stream().anyMatch(t -> t instanceof Token.Seq && all.contains(List.of(any, any)) || (t instanceof Token.Meta || t instanceof Token.Wild) && all.stream().anyMatch(p -> language.canBe(p, nonTerminal(t))));
+  private boolean isCut(Relation r, List<Token> ts){ return IntStream.range(0, ts.size()).filter(i -> !(ts.get(i) instanceof Token.Char)).anyMatch(i -> IntStream.range(0, r.left.size()).anyMatch(k -> isCut(r.left, k, ts, i))); }
+  private boolean isCut(List<Pat> pattern, int k, List<Token> ts, int i){
+    var isHole= isHole(pattern.get(k));
+    var isPossible= isHole ? k > 0 && isHole(pattern.get(k - 1)) && (ts.get(i) instanceof Token.Seq || canBe(ts.get(i), List.of(any, any))) : canMeet(pattern, k, ts, i);
+    return isPossible && depth(ts, 0, i) <= depth(pattern, k) && canMeet(pattern, 0, k, ts, 0, i + 1) && canMeet(pattern, isHole ? k : k + 1, pattern.size(), ts, i, ts.size());
   }
+  ///Each character of the text has a place in the pattern, and each character of the pattern has a place in the text.
+  private boolean canMeet(List<Pat> pattern, int from, int to, List<Token> ts, int start, int end){
+    var isText= IntStream.range(start, end).filter(i -> ts.get(i) instanceof Token.Char).allMatch(i -> IntStream.range(from, to).anyMatch(k -> canMeet(pattern, k, ts, i)));
+    return isText && IntStream.range(from, to).filter(k -> !isHole(pattern.get(k))).allMatch(k -> IntStream.range(start, end).anyMatch(i -> canMeet(pattern, k, ts, i)));
+  }
+  ///The character on one side can be the same character, or inside of a hole or of a metavariable, on the other side.
+  private boolean canMeet(List<Pat> pattern, int k, List<Token> ts, int i){
+    var p= pattern.get(k);
+    var t= ts.get(i);
+    var deeper= depth(pattern, k) - depth(ts, 0, i);
+    if (t instanceof Token.Char c){ return p instanceof Pat.Lit l ? deeper == 0 && c.is(l.text()) : deeper < 0 || deeper == 0 && around(c.text()).anyMatch(a -> canBe(a, p)); }
+    return p instanceof Pat.Lit l && (deeper > 0 || deeper == 0 && (t instanceof Token.Seq || around(l.text()).anyMatch(a -> canBe(t, a))));
+  }
+  ///The parts that have this character outside of brackets. An open bracket is together with its closed one, and no part starts inside of a bracket.
+  private static Stream<List<Token>> around(String character){
+    var c= new Token.Char(character, null);
+    if (Builtin.depth(character) == 0){ return around(List.of(c)); }
+    if (Builtin.depth(character) < 0){ return Stream.of(); }
+    var end= new Token.Char(")]}".charAt("([{".indexOf(character))+"", null);
+    return Stream.concat(around(List.of(c, end)), around(List.of(c, any, end)));
+  }
+  private static Stream<List<Token>> around(List<Token> ts){ return Stream.of(List.<Token>of(), List.of(any)).flatMap(a -> Stream.of(List.<Token>of(), List.of(any)).map(b -> Stream.of(a, ts, b).flatMap(List::stream).toList())); }
+  private boolean canBe(Token t, List<Token> part){ return (t instanceof Token.Meta || t instanceof Token.Wild) && language.canBe(part, nonTerminal(t)); }
+  private static int depth(List<Pat> pattern, int end){ return pattern.stream().limit(end).mapToInt(p -> p instanceof Pat.Lit l ? Builtin.depth(l.text()) : 0).sum(); }
   private static boolean isHole(Pat p){ return !(p instanceof Pat.Lit); }
   private static String nonTerminal(Token t){ return t instanceof Token.Meta m ? m.nonTerminal() : ((Token.Wild)t).nonTerminal(); }
   private static boolean isPart(List<Token> ts, int from, int to){

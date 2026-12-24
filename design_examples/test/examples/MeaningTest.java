@@ -822,7 +822,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-"p(3) holds" depends on its own negation, so it is neither true nor false.
+"p(0) holds" depends on its own negation, so it is neither true nor false.
 Error Paradox
 
 In file: a.design
@@ -831,7 +831,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-"r(1003) holds" depends on its own negation, so it is neither true nor false.
+"r(0) holds" depends on its own negation, so it is neither true nor false.
 Error Paradox
 """, """
 Characters: p, r, count
@@ -911,7 +911,7 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- ℕ1 = 3
+- ℕ1 = 10
 Every "fact" holds, but "even(ℕ1) holds .. even(ℕn) holds" does not.
 Error BrokenStory
 """, """
@@ -1013,9 +1013,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- a = 8
-- a1 = 8
-- a2 = 9
+- a = 7
+- a1 = 7
+- a2 = 6
 - k = 2
 Every "fact" holds, but "a = ak" does not.
 Error BrokenStory
@@ -1028,24 +1028,11 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- a1 = 6
+- a1 = 2
 - a2 = 1
 - k = 2
 "get([a1 .. an],1) ≡ ak" does not hold.
-"get([6 1],1)" is equal to "6".
-Error BrokenStory
-
-In file: a.design
-
-070| Story:
-071| A require f([a1 .. an],next(ak)) holds
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-While inspecting the Story section
-This Story does not hold with these values:
-- a1 = 2
-- k = 1
-"f([a1 .. an],next(ak)) holds" does not hold.
+"get([2 1],1)" is equal to "2".
 Error BrokenStory
 """, """
 Characters: f, g, get, last, pair, two, next
@@ -1119,5 +1106,129 @@ Notation: next(ℕ) ≝ ℕ + 1
 
 Story:
 A require f([a1 .. an],next(ak)) holds
+"""); }
+  @Test void equalTextsThatDoNotClash(){ ok("""
+a.design line 32: holds.
+a.design line 42: holds.
+
+In file: a.design
+
+036| Signature: pick(ℕ) ≝ Set
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Signature section
+"pick(1)" is equal to "{1,2}" and to "{2,1}".
+Warning ManyResults
+""", """
+Characters: foo, pick, red, blue
+
+NonTerminals: Color
+
+Grammar:
+Color ::= red | blue
+
+Signature: foo(ℤ) ≝ ℤ'
+
+Notation: foo(ℤ) ≝ ℤ + 1
+
+Characters: clash
+
+Signature: clash(Symbol,Symbol') holds
+
+Notation: clash(Symbol,Symbol') holds where:
+- clash(Symbol',Symbol) holds
+
+Notation: clash(ℤ,ℤ') holds where:
+- ℤ ≠ ℤ'
+
+Notation: clash(Str,Str') holds where:
+- Str ≠ Str'
+
+Notation: clash([TypedStr],[TypedStr']) holds where:
+- TypedStr ≠ TypedStr'
+
+Notation: clash(Set,Set') holds where:
+- Symbol ∈ Set holds
+- forall Symbol' ∈ Set', clash(Symbol,Symbol') holds
+
+Story:
+A fact Symbol ≡ Symbol'
+B require not(clash(Symbol,Symbol') holds)
+
+Signature: pick(ℕ) ≝ Set
+
+Notation: pick(ℕ) ≝ {1,2}
+
+Notation: pick(ℕ) ≝ {2,1}
+
+Story:
+A require not(clash(foo(2),3) holds)
+A require not(clash({foo(2)},{3}) holds)
+A require not(clash({1,2},{2,1,1}) holds)
+A require not(clash({{1,2}},{{2,1}}) holds)
+A require clash({1,2},{2,3}) holds
+A require clash({},{1}) holds
+A require clash({{1}},{{1,2}}) holds
+"""); }
+  @Test void equalTextsThatClash(){ fail("""
+In file: a.design
+
+032| Story:
+033| A fact Symbol ≡ Symbol'
+034| B require not(clash(Symbol,Symbol') holds)
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Story section
+This Story does not hold with these values:
+- Symbol = blue
+- Symbol' = red
+Every "fact" holds, but "not(clash(Symbol,Symbol') holds)" does not.
+Error BrokenStory
+""", """
+Characters: foo, pick, red, blue
+
+NonTerminals: Color
+
+Grammar:
+Color ::= red | blue
+
+Signature: foo(ℤ) ≝ ℤ'
+
+Notation: foo(ℤ) ≝ ℤ + 1
+
+Characters: clash
+
+Signature: clash(Symbol,Symbol') holds
+
+Notation: clash(Symbol,Symbol') holds where:
+- clash(Symbol',Symbol) holds
+
+Notation: clash(ℤ,ℤ') holds where:
+- ℤ ≠ ℤ'
+
+Notation: clash(Str,Str') holds where:
+- Str ≠ Str'
+
+Notation: clash([TypedStr],[TypedStr']) holds where:
+- TypedStr ≠ TypedStr'
+
+Notation: clash(Set,Set') holds where:
+- Symbol ∈ Set holds
+- forall Symbol' ∈ Set', clash(Symbol,Symbol') holds
+
+Story:
+A fact Symbol ≡ Symbol'
+B require not(clash(Symbol,Symbol') holds)
+
+Signature: clash(Color,Color') holds
+
+Notation: clash(Color,Color') holds where:
+- Color ≠ Color'
+
+Signature: pick(ℕ) ≝ Color
+
+Notation: pick(ℕ) ≝ red
+
+Notation: pick(ℕ) ≝ blue
 """); }
 }

@@ -160,7 +160,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-"same(plus(10,3),1000)" is equal to "plus(3,10)" and to "plus(10,3)".
+"same(plus(0,10),10)" is equal to "plus(10,0)" and to "plus(0,10)".
 Warning ManyResults
 """, """
 Characters: same, plus

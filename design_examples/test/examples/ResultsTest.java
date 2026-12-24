@@ -31,7 +31,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-`get({"b" ↦ "b","b" ↦ "a"},"b")` is equal to `"a"` and to `"b"`.
+`get({"" ↦ "","" ↦ "a"},"")` is equal to `"a"` and to `""`.
 Two different numbers, or two different strings, are never equal.
 Error TwoResults
 """, """
@@ -58,8 +58,8 @@ In file: common preface
 While inspecting the Story section
 This Story does not hold with these values:
 - Symbols = bob
-- TypedStr = "b"
-- TypedStr' = "b" "o" "b"
+- TypedStr = "b" "o" "b"
+- TypedStr' = "b"
 Every "fact" holds, but "TypedStr = TypedStr'" does not.
 Error BrokenStory
 """, """

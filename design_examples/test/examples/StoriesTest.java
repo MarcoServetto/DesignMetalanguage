@@ -64,7 +64,7 @@ In file: a.design
 While inspecting the Story section
 This Story does not hold with these values:
 - T = Bool
-- e = isZero((if false then -1 else 0))
+- e = isZero((if true then 3 else 10))
 Every "fact" holds, but "canStep(e) holds" does not.
 Error BrokenStory
 """, """
@@ -131,9 +131,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- T = Bool
-- e = (if false then true else 3)
-- e' = 3
+- T = Num
+- e = (if false then 3 else false)
+- e' = false
 Every "fact" holds, but "⊢ e' : T holds" does not.
 Error BrokenStory
 """, """
@@ -178,9 +178,9 @@ In file: a.design
 While inspecting the Story section
 This Story does not hold with these values:
 - Person = Person1
-- Pet = Pet2
+- Pet = Pet4
 "Person owns Pet holds" does not hold.
-"Person1", "Pet2" are characters with no name in the design: any other one of the same nonterminal gives the same result.
+"Person1", "Pet4" are characters with no name in the design: any other one of the same nonterminal gives the same result.
 Error BrokenStory
 """, """
 Characters: owns, by
@@ -294,9 +294,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- ℕ = 1
+- ℕ = 10
 "next(ℕ) ≡ ℕ" does not hold.
-"next(1)" is equal to "2".
+"next(10)" is equal to "11".
 Error BrokenStory
 
 In file: a.design

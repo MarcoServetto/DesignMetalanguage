@@ -125,8 +125,20 @@ final class Sampler implements Guide{
     for (var p : random.nextInt(3) == 0 ? List.<Premise>of() : some(unknown, unknown.size())){
       var known= some(calls(p), 1).stream().flatMap(c -> some(List.copyOf(samples(c.relation())), 200).stream().flatMap(a -> engine.matching(c.arguments(), a, env).stream())).toList();
       if (!known.isEmpty()){ return some(known); }
+      var same= p instanceof Equal e ? same(e, env) : List.<Env>of();
+      if (!same.isEmpty()){ return same; }
     }
     return some(unknown.stream().flatMap(p -> p.unknown(env).stream()).distinct().toList(), 1).stream().flatMap(v -> values(v, env, width).stream()).toList();
+  }
+  ///Two equal texts: an operation with known arguments, and its results.
+  private List<Env> same(Equal e, Env env){
+    var samples= some(some(engine.design.relations.stream().filter(r -> r.isEquality && !samples(r).isEmpty()).toList(), 1).stream().flatMap(r -> samples(r).stream().map(a -> new Engine.Goal(r, a))).toList(), 1);
+    return samples.stream().flatMap(g -> {
+      var arguments= g.arguments().subList(0, g.arguments().size() - 1);
+      var results= samples(g.relation()).stream().filter(a -> a.subList(0, arguments.size()).equals(arguments)).map(List::getLast);
+      var all= some(Stream.concat(Stream.of(g.relation().with(arguments)), results).toList(), 2);
+      return engine.matching(List.of(e.left().text(), e.right().text()), all, env).stream();
+    }).toList();
   }
   ///The other side of an equality is the last argument.
   private static List<Call> calls(Premise p){
