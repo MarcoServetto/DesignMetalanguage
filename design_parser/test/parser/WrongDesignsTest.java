@@ -69,8 +69,8 @@ In file: commands.design
 
 While inspecting the Define section
 The text of this "action propagate" and the head "editor$type(Str)" of this "Define" do not have the form "text returns text".
-"action propagate" is sugar that needs both outcomes: an error of the action becomes an error of the "Define".
-An "action" with no "propagate" can have no outcome.
+"action propagate" is sugar that rewrites the "returns" of the action and the "returns" of the "Define" into "throws".
+An action with no "returns" has no error to propagate: its keyword is just "action".
 Error BadStoryLine
 """, """
 B action editor$edit([TypedStr TypedStr'' ▮ TypedStr'])""", """
