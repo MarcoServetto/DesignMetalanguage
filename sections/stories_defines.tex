@@ -27,9 +27,9 @@ A action fs$readFile("Hello.txt") returns "Hello World"
 B action fs$writeFile("Hello.txt", "Hi") returns done
 C after fs$readFile("Hello.txt") returns "Hi"
 
-Signature: fs$readFile(Str) returns Str'
+Todo: fs$readFile(Str) returns Str'
 
-Signature: fs$writeFile(Str,Str') returns done
+Todo: fs$writeFile(Str,Str') returns done
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -59,8 +59,10 @@ C fact fs$readFile("Hello.txt") returns "Hi"
 \end{nolinenumbers}
 Here we say that if we were to read the file, we would succede and find the value "Hi", but do not guarantee that this is because of the call before, it may hold because of something else writing there, or it may not hold, in which case that execution does not match the Story.
 
-The signatures sections \Q@fs$readFile(Str)@ and \Q@fs$writeFile(Str,Str')@ are not provided an implementation.
-The agent implementing the design is then required to triangulate the intended behaviour from the given stories, in the same way in Test driven developement TTD [cite] the programmer relies on the tests to specify the intended behaviour of code still to be written.
+A \Q@Todo@ section declares the shape of a text whose meaning the implementer has to decide and implement, rather than defining it with Notations.
+The agent implementing the design is then required to triangulate the intended behaviour from the given stories, in the same way in test-driven development (TDD) [cite] the programmer relies on the tests to specify the intended behaviour of code still to be written.
+Todos use metavariables, thus the grammar of those NonTerminals define the signature of the Todo, and notation on that grammar guide the implementation, describing that it can be done on those.
+In this way, the grammar constraints the Todos from the bottom, while the stories contains it from the top.
 
 This set of stories further clarifies the meaning of action, after, fact
 \begin{nolinenumbers}
@@ -152,7 +154,7 @@ Here \Q@fs$freeSpace(Str)@ reports the free space on the file system containing 
 \begin{lstlisting}[style=designnotation]
 Characters: $freeSpace,canFreeSpaceByTruncation
 
-Signature: fs$freeSpace(Str) returns ℕ
+Todo: fs$freeSpace(Str) returns ℕ
 
 Terminology Str canFreeSpaceByTruncation:
 A action fs$freeSpace(Str) returns ℕ
@@ -289,12 +291,9 @@ Consider an operation that reads and clears a file, returning its original conte
 Characters: $readAndClear
 NonTerminals: Error
 
-Signature: fs$readFile(Str) throws Error
+Todo: fs$readFile(Str) throws Error
 
-Signature: fs$writeFile(Str,Str') throws Error
-
-//Signature: fs$readAndClear(Str) returns Str' no, we have the define, so no signature.
-//Signature: fs$readAndClear(Str) throws Error
+Todo: fs$writeFile(Str,Str') throws Error
 
 Define fs$readAndClear(Str) returns Str':
 A action fs$readFile(Str) returns Str'
@@ -584,8 +583,8 @@ The dialog must receive either a positive or a negative answer.
 Externals: user
 Characters: $requestClear,$confirm,validClearChoice
 
-Signature: user$requestClear(Str)
-Signature: user$confirm(Str) returns Str'
+Todo: user$requestClear(Str)
+Todo: user$confirm(Str) returns Str'
 
 Terminology validClearChoice(Str):
 A fact user$confirm(Str) returns "yes"
