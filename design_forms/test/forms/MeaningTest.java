@@ -584,9 +584,9 @@ Define $withRev(xs) returns Symbol:
 A fact rev(xs) ≡ xs'
 B action set(xs') returns Symbol
 
-Define $withRev(xs) throws Symbol:
+Define $withRev(xs) throws Symbol':
 A fact rev(xs) ≡ xs'
-B action set(xs') throws Symbol
+B action set(xs') throws Symbol'
 
 Story:
 A action $withRev(xs) returns done
@@ -621,10 +621,10 @@ A fact rev(xs) ≡ xs'
 A fact rev(xs') ≡ xs''
 B action set(xs'') returns Symbol
 
-Define $with4Rev(xs) throws Symbol:
+Define $with4Rev(xs) throws Symbol':
 A fact rev(xs) ≡ xs'
 A fact rev(xs') ≡ xs''
-B action set(xs'') throws Symbol
+B action set(xs'') throws Symbol'
 
 Define reset(xs):
 A action $with4Rev(xs) returns done
@@ -635,9 +635,9 @@ Define $with5Rev(xs) returns Symbol:
 A fact rev(xs) ≡ xs''
 B action set(xs'') returns Symbol
 
-Define $with5Rev(xs) throws Symbol:
+Define $with5Rev(xs) throws Symbol':
 A fact rev(xs) ≡ xs''
-B action set(xs'') throws Symbol
+B action set(xs'') throws Symbol'
 
 Define both(xs) returns xs':
 A action $with5Rev(xs) returns done
@@ -684,5 +684,179 @@ A action set(rev(rev(xs))) returns done
 Define both(xs) returns xs':
 A action propagate[noRev] set(rev(xs)) returns done
 B action propagate get(xs) returns xs'
+"""); }
+  @Test void replacementsBeforeAndInsideTheOutcomeOfAnAction(){ desugared("""
+Characters: $x,is,rev,size,add,$push,$clear,item,exists
+
+NonTerminals: xs,T
+
+Modules: store
+
+Signature xs: Character1 .. Charactern
+
+Notation: [ℤ1 .. ℤn]
+
+Signature T: Character1 .. Charactern
+
+Notation: item(ℤ)
+
+Signature: rev(xs) ≝ xs'
+
+Notation: rev([ℤ]) ≝ [ℤ]
+
+Signature: size(xs) ≝ ℕ
+
+Notation: size([ℤ1 .. ℤn]) ≝ n
+
+Todo: store is xs
+
+Todo: store$push(T) returns ℕ
+
+Todo: store$push(T) throws Symbol
+
+Todo: store$clear
+
+Characters: $withResult
+
+Define $withResult(ℤ) returns ℕ:
+A fact ℤ + 1 ≡ ℤ'
+B action store$push(item(ℤ')) returns ℕ
+
+Define $withResult(ℤ) throws Symbol:
+A fact ℤ + 1 ≡ ℤ'
+B action store$push(item(ℤ')) throws Symbol
+
+Characters: existsRev
+
+Terminology existsRev([ℤ1 .. ℤn]):
+A fact rev([ℤ1 .. ℤn]) ≡ xs'
+A fact store is xs'
+
+Characters: exists2Rev
+
+Terminology exists2Rev(xs''):
+A fact rev(xs'') ≡ xs'''
+A fact store is xs'''
+
+Story: //sums in the arguments
+A fact store is xs
+A fact rev([ℤ]) ≡ xs
+A fact size([ℤ1 .. ℤn]) ≡ ℕ
+A fact ℕ + 1 ≡ ℕ'
+B action $withResult(ℤ) returns ℕ'
+C after existsRev([ℤ1 .. ℤn])
+D action store$clear
+E after not(store is rev([_ℤ]))
+E after exists2Rev(xs'')
+
+Characters: $with2Result
+
+Define $with2Result(ℤ) returns ℕ':
+A fact ℤ * 2 ≡ ℤ'
+B action store$push(item(ℤ')) returns ℕ'
+
+Define $with2Result(ℤ) throws Symbol:
+A fact ℤ * 2 ≡ ℤ'
+B action store$push(item(ℤ')) throws Symbol
+
+Terminology exists(ℤ):
+A fact store$push(item(ℤ')) returns ℕ
+A fact ℤ * 2 ≡ ℤ'
+A fact ℕ + 1 ≡ ℕ'
+A fact rev([ℤ]) ≡ xs
+B action $with2Result(ℤ) returns ℕ'
+C fact store is xs
+
+Characters: $with3Result
+
+Define $with3Result(ℤ) returns Symbol':
+A fact ℤ + 1 ≡ ℤ'
+B action store$push(item(ℤ')) returns Symbol'
+
+Define $with3Result(ℤ) throws Symbol'':
+A fact ℤ + 1 ≡ ℤ'
+B action store$push(item(ℤ')) throws Symbol''
+
+Aim Story:
+A action $with3Result(ℤ) throws Symbol
+B after Symbol = 3
+
+Aim Story:
+A action $none
+B after hasOutcome($with3Result(ℤ))
+B after not($with3Result(ℤ) returns _Symbol)
+
+Characters: $with4Result
+
+Define $with4Result(ℤ1) returns ℕ:
+A fact ℤ1 + 1 ≡ ℤ'
+B action store$push(item(ℤ')) returns ℕ
+
+Define $with4Result(ℤ1) throws Symbol:
+A fact ℤ1 + 1 ≡ ℤ'
+B action store$push(item(ℤ')) throws Symbol
+
+Characters: $with5Result
+
+Define $with5Result(ℤ1) returns ℕ':
+A fact ℤ1 + 1 ≡ ℤ''
+B action store$push(item(ℤ'')) returns ℕ'
+
+Define $with5Result(ℤ1) throws Symbol':
+A fact ℤ1 + 1 ≡ ℤ''
+B action store$push(item(ℤ'')) throws Symbol'
+
+Story:
+A fact ℤ1 + 2 ≡ ℕ
+A fact ℤ1 + 2 ≡ ℕ'
+B action $with4Result(ℤ1) returns ℕ
+C action $with5Result(ℤ1) returns ℕ'
+""", """
+Characters: $x, is, rev, size, add, $push, $clear, item, exists
+
+NonTerminals: xs, T
+
+Modules: store
+
+Grammar:
+xs ::= [ℤ1 .. ℤn]
+T ::= item(ℤ)
+
+Signature: rev(xs) ≝ xs'
+
+Notation: rev([ℤ]) ≝ [ℤ]
+
+Signature: size(xs) ≝ ℕ
+
+Notation: size([ℤ1 .. ℤn]) ≝ n
+
+Todo: store is xs
+
+Todo: store$push(T) returns ℕ
+
+Todo: store$push(T) throws Symbol
+
+Todo: store$clear
+
+Story: //sums in the arguments
+A fact store is rev([ℤ])
+B action store$push(item(ℤ + 1)) returns size([ℤ1 .. ℤn]) + 1
+C after store is rev([ℤ1 .. ℤn])
+D action store$clear
+E after not(store is rev([_ℤ]))
+E after store is rev(_xs)
+
+Terminology exists(ℤ):
+A fact store$push(item(ℤ * 2)) returns ℕ
+B action store$push(item(ℤ * 2)) returns ℕ + 1
+C fact store is rev([ℤ])
+
+Aim Story:
+A action require store$push(item(ℤ + 1)) throws Symbol
+B after Symbol = 3
+
+Story:
+A action store$push(item(ℤ1 + 1)) returns ℤ1 + 2
+B action store$push(item(ℤ1 + 1)) returns ℤ1 + 2
 """); }
 }
