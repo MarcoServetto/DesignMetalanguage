@@ -61,6 +61,8 @@ Here we say that if we were to read the file, we would succede and find the valu
 
 A \Q@Todo@ section declares the shape of a text whose meaning the implementer has to decide and implement, rather than defining it with Notations.
 The agent implementing the design is then required to triangulate the intended behaviour from the given stories, in the same way in test-driven development (TDD) [cite] the programmer relies on the tests to specify the intended behaviour of code still to be written.
+Todos use metavariables, thus the grammar of those NonTerminals define the signature of the Todo, and notation on that grammar guide the implementation, describing that it can be done on those.
+In this way, the grammar constraints the Todos from the bottom, while the stories contains it from the top.
 
 This set of stories further clarifies the meaning of action, after, fact
 \begin{nolinenumbers}
@@ -292,9 +294,6 @@ NonTerminals: Error
 Todo: fs$readFile(Str) throws Error
 
 Todo: fs$writeFile(Str,Str') throws Error
-
-//Todo: fs$readAndClear(Str) returns Str' no, we have the define, so no Todo.
-//Todo: fs$readAndClear(Str) throws Error
 
 Define fs$readAndClear(Str) returns Str':
 A action fs$readFile(Str) returns Str'
