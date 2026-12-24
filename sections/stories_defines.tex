@@ -363,6 +363,59 @@ The first Story imposes functionality of \Q@.chars@ (we use \Q@≝@ since, for e
 The other two Stories prevent definitional equality from identifying different integer atoms or different string atoms.
 For example, the accidental definition of division by zero discussed earlier would violate the Story for integers.
 
+\subsection{Replacement and Existential Metavariables in Stories}
+
+Consider a design where \Q@xs@ is the grammatical form of bracketed lists and we have notations under the signatures
+\Q@rev(xs) ≝ xs'@ and \Q@size(xs) ≝ ℕ@.
+We would like to require that reversing any list produces a list of the same size, and may be tempted to write
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A require size(rev(xs)) ≡ size(xs)
+\end{lstlisting}
+\end{nolinenumbers}
+
+The two operands of \Q@≡@ are already of form \Q@Symbol@, so no replacement is needed to fit the signature of \Q@≡@.
+If we wanted to extend the replacement sugar to express the intended nested computation, the position of the new equalities would matter.
+Consider the following attempt:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A action $none
+B after rev(xs) ≡ xs'
+B after size(xs') ≡ size(xs)
+\end{lstlisting}
+\end{nolinenumbers}
+Here we require the first equality to hold for every instantiation of \Q@xs'@, not just for the result of reversing \Q@xs@.
+
+Moving that equality into a fact gives a different property:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Story:
+A fact rev(xs) ≡ xs'
+B require size(xs') ≡ size(xs)
+\end{lstlisting}
+\end{nolinenumbers}
+Now we constrain the results of reversal, but if reversal is undefined the initial fact holds for no instantiation of \Q@xs'@, so the Story requires nothing for that list.
+
+To require the existence of a reversed list with the same numerical size, we can use a Terminology:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: preservesSize
+
+Terminology preservesSize(xs):
+A fact rev(xs) ≡ xs'
+A fact size(xs') ≡ ℕ
+A fact size(xs) ≡ ℕ
+
+Story:
+A require preservesSize(xs)
+\end{lstlisting}
+\end{nolinenumbers}
+For each list \Q@xs@, there must be some \Q@xs'@ and some \Q@ℕ@ satisfying the three facts.
+The local metavariables of the Terminology are existential, while the metavariables of the Story are universal.
+Thus, sugar introducing intermediate results in an after or require line may need to generate a new Terminology, rather than just introducing more lines in the Story.
+
 \subsection{Results and Error Propagation}
 
 The head of a Define is a text describing an operation and one way it can end.
