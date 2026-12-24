@@ -14,9 +14,9 @@ Entries ::= Entry1 .. Entryn
 Well formedness:
 in Entries ::= Entry1 .. Entryn : not(repeated(Entry1 .. Entryn) holds)
 
-Signature: repeated(Entries) holds
+Signature: repeated(Entry1 .. Entryn) holds
 
-Notation: repeated(_Entries Key ↦ _Str until _ℕ _Entries Key ↦ _Str until _ℕ _Entries) holds
+Notation: repeated(Entry1 .. Entryn Key ↦ Str until ℕ Entry'1 .. Entry'm Key ↦ Str' until ℕ' Entry''1 .. Entry''k) holds
 
 Signature: [Entries] without Key ≝ [Entries']
 
