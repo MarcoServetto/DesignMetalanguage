@@ -11,7 +11,7 @@ In file: a.design
 
 While inspecting the Characters section
 The name "a" is already declared as a character in "a.design" line 1.
-A name is declared only once in the whole design.
+A name can be declared only once in the whole design.
 Error AlreadyDeclared
 """, """
 Characters: a, b, a
@@ -23,8 +23,7 @@ In file: a.design
    |                ^^^^^
 
 While inspecting the Characters section
-The name "holds" is already declared as a character in the common preface, which is part of every design.
-A name is declared only once in the whole design.
+The name "holds" is already declared in the common preface, which is part of every design.
 Error AlreadyDeclared
 """, """
 Characters: a, holds
@@ -37,7 +36,7 @@ In file: a.design
 
 While inspecting the NonTerminals section
 The name "a" is already declared as a character in "a.design" line 1.
-A name is declared only once in the whole design.
+A name can be declared only once in the whole design.
 Error AlreadyDeclared
 """, """
 Characters: a
@@ -84,8 +83,8 @@ In file: a.design
    |             ^^
 
 While inspecting the declaration of "e1"
-The name "e1" is also a metavariable of the nonterminal "e".
-A nonterminal followed by an index is a metavariable, and "n", "m", "k", "i", "j" are indexes.
+The name "e1" is also the nonterminal "e" with index "1".
+The nonterminal "e" is declared in "a.design" line 1, and an index is an integer or one of "n", "m", "k", "i", "j".
 Error AmbiguousName
 
 In file: a.design
@@ -94,8 +93,8 @@ In file: a.design
    |                 ^^
 
 While inspecting the declaration of "in"
-The name "in" is also a metavariable of the nonterminal "i".
-A nonterminal followed by an index is a metavariable, and "n", "m", "k", "i", "j" are indexes.
+The name "in" is also the nonterminal "i" with index "n".
+The nonterminal "i" is declared in the common preface, and an index is an integer or one of "n", "m", "k", "i", "j".
 Error AmbiguousName
 """, """
 NonTerminals: e, en
@@ -119,7 +118,7 @@ In file: a.design
    |                  ^^^
 
 While inspecting the Characters section
-The name `"a"` contains a quote.
+The name `"a"` is a string literal.
 Every string literal is already a character, with no declaration.
 Error BadName
 
@@ -140,7 +139,7 @@ In file: a.design
 
 While inspecting the Characters section
 A name is empty.
-A comma separates two names.
+Here "," separates the names; the character "," is already declared in the common preface.
 Error BadName
 
 In file: a.design
@@ -178,8 +177,8 @@ In file: a.design
    |                   ^^^
 
 While inspecting the NonTerminals section
-The name "a+b" contains a symbol.
-The name of a nonterminal is made of letters, digits and underscores.
+The name "a+b" is not made of letters, digits and underscores.
+The name of a nonterminal must be made only of letters, digits and underscores.
 Error BadName
 """, """
 Characters: a b, "a", 12, , _a, a..b

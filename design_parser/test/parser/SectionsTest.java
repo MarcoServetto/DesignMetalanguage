@@ -12,7 +12,19 @@ In file: a.design
 
 While inspecting the NonTerminals section
 This header is inside another section.
-An empty line separates two sections.
+An empty line must separate two sections.
+Error MissingEmptyLine
+
+In file: a.design
+
+001| NonTerminals: e
+002| Characters: a
+003| Grammar:
+   | ^^^^^^^^
+
+While inspecting the NonTerminals section
+This header is inside another section.
+An empty line must separate two sections.
 Error MissingEmptyLine
 """, """
 NonTerminals: e
@@ -27,8 +39,8 @@ In file: a.design
    | ^^^^^^^^^
 
 While inspecting the file
-After an empty line a new section starts, but this line is not a header.
-This line looks like a premise, and premises directly follow the first line of their "Notation:".
+This line starts a section, but it is not a header.
+It looks like a premise, and premises must directly follow the first line of their "Notation:".
 Error UnknownHeader
 """, """
 Characters: a
@@ -47,7 +59,7 @@ In file: a.design
 
 While inspecting the Story section
 This "Story:" section has no content.
-The content directly follows the header, with no empty line between them.
+The content must directly follow the header, with no empty line between them.
 Error MissingContent
 
 In file: a.design
@@ -56,8 +68,8 @@ In file: a.design
    | ^^^^^^^^
 
 While inspecting the file
-After an empty line a new section starts, but this line is not a header.
-This line looks like a stage of a Story, and stages directly follow the header of their section.
+This line starts a section, but it is not a header.
+It looks like a line of a Story, and these lines must directly follow the header of their section.
 Error UnknownHeader
 """, """
 Characters: a
@@ -73,8 +85,8 @@ In file: a.design
    | ^^^^^^^^^^^^^^^
 
 While inspecting the file
-After an empty line a new section starts, but this line is not a header.
-The header is written "Characters:".
+This line starts a section, but it is not a header.
+Did you mean "Characters:" ?
 Error UnknownHeader
 """, """
 Character: a, b
@@ -86,8 +98,8 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^
 
 While inspecting the file
-After an empty line a new section starts, but this line is not a header.
-The header is written "NonTerminals:".
+This line starts a section, but it is not a header.
+Did you mean "NonTerminals:" ?
 Error UnknownHeader
 """, """
 Nonterminals: a, b
@@ -99,8 +111,8 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the file
-After an empty line a new section starts, but this line is not a header.
-The header is written "Implementation notes:".
+This line starts a section, but it is not a header.
+Did you mean "Implementation notes:" ?
 Error UnknownHeader
 """, """
 Implementation Notes: foo
@@ -112,7 +124,7 @@ In file: a.design
    | ^^^^^^^^^^^^^
 
 While inspecting the file
-After an empty line a new section starts, but this line is not a header.
+This line starts a section, but it is not a header.
 The headers are "Characters:", "NonTerminals:", "Modules:", "Grammar:", "Well formedness:", "Signature:", "Notation:", "Notation noReplacement:", "Todo:", "Terminology ..:", "Define ..:", "Story:", "Aim Story:", "Accept Story:", "Axiom:", "Implementation notes:".
 Error UnknownHeader
 """, """
@@ -125,8 +137,8 @@ In file: a.design
    | ^^^^^^^^^^^
 
 While inspecting the file
-After an empty line a new section starts, but this line is not a header.
-The header is written "Define ..:", with a text between the word and the colon.
+This line starts a section, but it is not a header.
+Did you mean "Define ..:" ?
 Error UnknownHeader
 """, """
 Characters: foo
@@ -141,8 +153,8 @@ In file: a.design
    | ^^^^^^^^^^
 
 While inspecting the file
-After an empty line a new section starts, but this line is not a header.
-The header is written "Define ..:", with a text between the word and the colon.
+This line starts a section, but it is not a header.
+The header "Define ..:" must end with the colon; the stages start on the next line.
 Error UnknownHeader
 """, """
 Characters: foo
@@ -157,8 +169,8 @@ In file: a.design
    | ^^^^^^^^^^
 
 While inspecting the Signature section
-The text of a "Signature:" section is missing.
-The text is on the same line as the header.
+No text follows the header "Signature:" on the same line.
+The text of this section must start on the line of the header.
 Error MissingContent
 """, """
 Characters: foo
@@ -173,8 +185,8 @@ In file: a.design
    |          ^^^^^^^
 
 While inspecting the Grammar section
-The header "Grammar:" is alone on its line.
-The content of the section starts on the next line.
+A text follows the header "Grammar:" on the same line.
+The content of this section must start on the next line.
 Error HeaderShape
 """, """
 NonTerminals: e
@@ -189,8 +201,8 @@ In file: a.design
    |   ^^^^
 
 While inspecting the Characters section
-A "Characters:" section has a single line, and an empty line separates two sections.
-All its names are on the same line as the header; a section of the same kind can declare more names.
+A "Characters:" section must have a single line, and an empty line must separate two sections.
+Many sections of the same kind can declare names.
 Error UnexpectedLine
 """, """
 Characters: a, b,
@@ -204,8 +216,8 @@ In file: a.design
    | ^^^^
 
 While inspecting the Characters section
-A "Characters:" section has a single line, and an empty line separates two sections.
-All its names are on the same line as the header; a section of the same kind can declare more names.
+A "Characters:" section must have a single line, and an empty line must separate two sections.
+Many sections of the same kind can declare names.
 Error UnexpectedLine
 """, """
 Characters:
@@ -219,7 +231,7 @@ In file: a.design
 
 While inspecting the Notation section
 This section follows the "Characters:" section at line 1.
-A "Notation:" directly follows its "Signature:", or another "Notation:" of the same Signature.
+A "Notation:" must directly follow its "Signature:", or another "Notation:" of the same Signature.
 Error MisplacedSection
 """, """
 Characters: f
@@ -234,7 +246,7 @@ In file: a.design
 
 While inspecting the Notation section
 This section follows the "Grammar:" section at line 7.
-A "Notation:" directly follows its "Signature:", or another "Notation:" of the same Signature.
+A "Notation:" must directly follow its "Signature:", or another "Notation:" of the same Signature.
 Error MisplacedSection
 """, """
 Characters: f
@@ -256,7 +268,7 @@ In file: a.design
 
 While inspecting the Accept Story section
 This section follows the "Story:" section at line 5.
-An "Accept Story:" directly follows its "Aim Story:", or another "Accept Story:" of the same Aim Story.
+An "Accept Story:" must directly follow its "Aim Story:", or another "Accept Story:" of the same Aim Story.
 Error MisplacedSection
 """, """
 Characters: f
@@ -281,13 +293,12 @@ NonTerminals: e
 
 Grammar:
 //first
-//between
 e ::= 1 \\ //one
-  | 2 \\
-  | 3 \\ //two three
+  | 2 | 3 \\ //two three
+//between
   | 4 //four
 //second
-a1, b1, c1 in Q
+a1,b1,c1 in Q
 
 NonTerminals: Q
 
@@ -348,7 +359,7 @@ In file: a.design
 
 While inspecting the Notation section
 This is the first section of the file.
-A "Notation:" directly follows its "Signature:", or another "Notation:" of the same Signature.
+A "Notation:" must directly follow its "Signature:", or another "Notation:" of the same Signature.
 Error MisplacedSection
 """, """
 Notation: 1 holds
@@ -361,7 +372,7 @@ In file: a.design
 
 While inspecting the Notation section
 No premise follows this "where:".
-The premises directly follow, one for each line, starting with "- ".
+The premises must directly follow, one for each line, starting with "- ".
 Error MissingContent
 """, """
 Characters: a
@@ -377,8 +388,8 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^
 
 While inspecting the file
-After an empty line a new section starts, but this line is not a header.
-The header is written "Terminology ..:", with a text between the word and the colon.
+This line starts a section, but it is not a header.
+Did you mean "Terminology ..:" ?
 Error UnknownHeader
 """, """
 Characters: a
@@ -396,6 +407,16 @@ While inspecting the file
 This line contains the invisible character "CHARACTER TABULATION" U+0009.
 Space and new line are the only invisible characters of a design.
 Error InvisibleCharacter
+
+In file: a.design
+
+003| Axiom: non?breaking
+   |           ^
+
+While inspecting the file
+This line contains the invisible character "NO-BREAK SPACE" U+00A0.
+Space and new line are the only invisible characters of a design.
+Error InvisibleCharacter
 """, """
 Characters: a,\tb
 
@@ -409,7 +430,7 @@ In file: a.design
 
 While inspecting the Axiom section
 This "Axiom:" section has no content.
-The content directly follows the header, with no empty line between them.
+The content must directly follow the header, with no empty line between them.
 Error MissingContent
 """, """
 Axiom:
@@ -423,7 +444,7 @@ In file: a.design
 
 While inspecting the Axiom section
 This header is inside another section.
-An empty line separates two sections.
+An empty line must separate two sections.
 Error MissingEmptyLine
 """, """
 Axiom: foo

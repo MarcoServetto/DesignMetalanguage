@@ -10,7 +10,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import message.DesignErrors;
-import message.Source;
+import model.Source;
 import model.Design;
 import parser.Lexer;
 import parser.Parser;

@@ -3,137 +3,101 @@ package parser;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import message.DesignError;
 import message.Err;
-import message.Slice;
+import model.Slice;
+import model.Source;
 import model.Table;
-import model.Table.Role;
 import model.Token;
 
 public record Lexer(Table table){
-  public record Lexed(List<Token> tokens, Optional<DesignError> error){}
+  private static final Pattern literal= Pattern.compile("\"[^\"]*\"|0|-?[1-9][0-9]*");
+  private static final Pattern number= Pattern.compile("0|[1-9][0-9]*");
+  private static final Pattern shortIndex= Pattern.compile(number+"|[nmkij]");
+  private static final Pattern underscore= Pattern.compile("_");
+  private static final Pattern apostrophes= Pattern.compile("'*");
+  private static final Pattern sign= Pattern.compile("[+-]");
+  private static final Pattern lookAlike= Pattern.compile(Undeclared.lookAlike);
+  private record Index(String text, Slice rest){}
   public List<Token> of(Slice s){
-    var res= lex(s);
-    res.error().ifPresent(e -> { throw e; });
-    return res.tokens();
-  }
-  public Lexed lex(Slice s){
     var out= new ArrayList<Token>();
-    var i= 0;
-    while (i < s.size()){
-      if (s.text().charAt(i) == ' '){ i += 1; continue; }
-      var next= next(s, i);
-      if (next.isEmpty() || glued(s, next.get())){ return new Lexed(List.copyOf(out), Optional.of(error(s, i, out))); }
+    var rest= s.strip();
+    while (!rest.isEmpty()){
+      var next= next(s, rest);
+      if (next.isEmpty()){ throw error(s, rest, out); }
       out.add(next.get());
-      i = next.get().at().to() - s.from();
+      rest = rest.sub(next.get().at().size()).strip();
     }
-    return new Lexed(List.copyOf(out), Optional.empty());
+    return List.copyOf(out);
   }
-  private DesignError error(Slice s, int i, List<Token> before){
-    var text= s.text();
-    if (text.charAt(i) == '"'){ return Err.unclosedString(s.sub(i)); }
-    if (text.startsWith("..", i)){ return Err.gluedDots(Words.chunk(s, i), s.sub(i, i + 2), table.names().containsKey(".")); }
-    return Undeclared.of(table, s, i, before);
+  public boolean reads(String text, List<Token> expected){
+    try{ return texts(of(Source.of("", text).line(0))).equals(texts(expected)); }
+    catch (DesignError e){ return false; }
   }
-  private static boolean glued(Slice s, Token t){
-    return t.is("..") && !spaced(s, t.at().from() - s.from(), t.at().to() - s.from());
+  private static List<String> texts(List<Token> ts){ return ts.stream().map(Token::text).toList(); }
+  private DesignError error(Slice s, Slice rest, List<Token> before){
+    if (rest.text().startsWith("\"")){ return Err.unclosedString(rest); }
+    if (!rest.text().startsWith("..")){ return Undeclared.of(table, s, rest, before); }
+    var i= rest.from() - s.from();
+    var word= s.sub(s.text().lastIndexOf(' ', i) + 1, i + (rest.text()+" ").indexOf(' '));
+    return Err.gluedDots(word, rest.sub(0, 2), table.names().containsKey("."));
   }
-  private static boolean spaced(Slice s, int from, int to){
-    var text= s.text();
-    return (from == 0 || text.charAt(from - 1) == ' ') && (to == text.length() || text.charAt(to) == ' ');
+  private Optional<Token> next(Slice s, Slice rest){
+    var token= rest.text().startsWith("..") ? Optional.<Token>empty() : single(rest);
+    var separator= token.map(Token::text).orElse("");
+    var dots= separator+".."+separator;
+    var spaced= (" "+s.text()+" ").startsWith(" "+dots+" ", rest.from() - s.from());
+    return spaced ? Optional.of(new Token.Seq(separator, rest.sub(0, dots.length()))) : token;
   }
-  private Optional<Token> next(Slice s, int i){
-    if (Undeclared.lookAlike(table, s.text(), i).isPresent()){ return Optional.empty(); }
-    var single= single(s, i);
-    if (single.isEmpty()){ return single; }
-    var sep= single.get().text();
-    var seq= sep+".."+sep;
-    if (sep.equals("..") || !s.text().startsWith(seq, i) || !spaced(s, i, i + seq.length())){ return single; }
-    return Optional.of(new Token.Seq(sep, s.sub(i, i + seq.length())));
+  private Optional<Token> single(Slice s){
+    var min= match(lookAlike, s).mapToInt(Slice::size).findFirst().orElse(0);
+    return Stream.of(chars(match(literal, s)), wilds(s), metas(s),
+      prefixes(s).filter(p -> Table.reserved.contains(p.text())).map(p -> new Token.Reserved(p.text(), p)),
+      chars(prefixes(s).filter(p -> table.names().containsKey(p.text()) && !table.isNonTerminal(p.text())))
+      ).<Token>flatMap(ts -> ts).reduce(Lexer::longest).filter(t -> t.at().size() >= min);
   }
-  private Optional<Token> single(Slice s, int i){
-    return Stream.of(string(s, i), integer(s, i), wild(s, i), meta(s, i), reserved(s, i), named(s, i))
-      .flatMap(Optional::stream)
-      .reduce((a, b) -> b.at().size() > a.at().size() ? b : a);
+  private static <T extends Token> T longest(T a, T b){ return b.at().size() > a.at().size() ? b : a; }
+  private static Stream<Slice> match(Pattern p, Slice s){
+    var m= p.matcher(s.text());
+    return m.lookingAt() ? Stream.of(s.sub(0, m.end())) : Stream.empty();
   }
-  private static Optional<Token> string(Slice s, int i){
-    var end= s.text().charAt(i) == '"' ? s.text().indexOf('"', i + 1) : -1;
-    return Optional.of(end).filter(e -> e != -1).map(e -> character(s.sub(i, e + 1)));
+  ///A name contains no space.
+  private static Stream<Slice> prefixes(Slice s){
+    var size= (s.text()+" ").indexOf(' ');
+    return IntStream.range(0, size).mapToObj(i -> s.sub(0, size - i));
   }
-  private static Token character(Slice at){ return new Token.Char(at.text(), at); }
-  private static Optional<Token> integer(Slice s, int i){
-    var minus= s.text().charAt(i) == '-' ? 1 : 0;
-    var end= digits(s.text(), i + minus);
-    if (end == i + minus || (minus == 1 && s.text().charAt(i + 1) == '0')){ return Optional.empty(); }
-    return Optional.of(character(s.sub(i, end)));
+  private static Stream<Token> chars(Stream<Slice> ss){ return ss.map(s -> new Token.Char(s.text(), s)); }
+  private Stream<Slice> nonTerminals(Slice s){ return prefixes(s).filter(p -> table.isNonTerminal(p.text())); }
+  private Stream<Token> wilds(Slice s){
+    return match(underscore, s).flatMap(u -> Stream.concat(
+      nonTerminals(s.sub(1)).map(n -> new Token.Wild(n.text(), s.sub(0, n.size() + 1))),
+      Stream.of(new Token.Wild("Symbol", u))));
   }
-  static int digits(String s, int i){
-    if (s.startsWith("0", i)){ return i + 1; }
-    var end= i;
-    while (end < s.length() && s.charAt(end) >= '0' && s.charAt(end) <= '9'){ end += 1; }
-    return end;
+  private Stream<Token.Meta> metas(Slice s){ return nonTerminals(s).map(n -> meta(s, n)); }
+  private Token.Meta meta(Slice s, Slice name){
+    var primes= match(apostrophes, s.sub(name.size())).findFirst().get().size();
+    var index= index(s.sub(name.size() + primes));
+    return new Token.Meta(name.text(), primes, index.text, s.sub(0, s.size() - index.rest.size()));
   }
-  private Optional<Token> named(Slice s, int i){
-    return prefixes(s.text(), i).filter(n -> table.names().containsKey(n) && !table.isNonTerminal(n))
-      .findFirst().map(n -> character(s.sub(i, i + n.length())));
+  private Index index(Slice s){
+    return match(shortIndex, s).map(at -> new Index(at.text(), s.sub(at.size()))).findFirst()
+      .or(() -> s.text().startsWith("(") ? sum(s.sub(1)) : Optional.empty()).orElse(new Index("", s));
   }
-  private static Optional<Token> reserved(Slice s, int i){
-    return prefixes(s.text(), i).filter(Table.reserved::contains)
-      .findFirst().map(n -> reserved(n, s.sub(i, i + n.length())));
+  private Optional<Index> sum(Slice s){
+    return Stream.concat(chars(match(number, s)), metas(s).filter(m -> Table.indexNonTerminals.contains(m.nonTerminal())))
+      .reduce(Lexer::longest).flatMap(t -> sum(t.text(), s.sub(t.at().size())));
   }
-  private static Token reserved(String text, Slice at){
-    return text.equals("..") ? new Token.Seq("", at) : new Token.Reserved(text, at);
+  private Optional<Index> sum(String soFar, Slice rest){
+    if (rest.text().startsWith(")")){ return Optional.of(new Index(soFar, rest.sub(1))); }
+    return match(sign, rest).findFirst().flatMap(op -> sum(rest.sub(1)).map(i -> new Index(soFar+op.text()+i.text, i.rest)));
   }
-  private Optional<Token> wild(Slice s, int i){
-    if (s.text().charAt(i) != '_'){ return Optional.empty(); }
-    var name= nonTerminals(s.text(), i + 1).findFirst();
-    return Optional.of(new Token.Wild(name.orElse("Symbol"), s.sub(i, i + 1 + name.map(String::length).orElse(0))));
-  }
-  private Stream<String> nonTerminals(String s, int i){ return prefixes(s, i).filter(table::isNonTerminal); }
-  private static Stream<String> prefixes(String s, int i){
-    return IntStream.iterate(s.length(), e -> e > i, e -> e - 1).mapToObj(e -> s.substring(i, e));
-  }
-  private Optional<Token> meta(Slice s, int i){
-    return meta(s.text(), i).map(m -> new Token.Meta(m.nonTerminal, m.primes, m.index, s.sub(i, m.end)));
-  }
-  private record Meta(String nonTerminal, int primes, String index, int end){}
-  private record Index(String text, int end){}
-  private Optional<Meta> meta(String s, int i){
-    return nonTerminals(s, i).map(n -> meta(n, s, i + n.length())).reduce((a, b) -> b.end > a.end ? b : a);
-  }
-  private Meta meta(String nonTerminal, String s, int i){
-    var primes= 0;
-    while (s.startsWith("'", i + primes)){ primes += 1; }
-    var end= i + primes;
-    var index= index(s, end).orElse(new Index("", end));
-    return new Meta(nonTerminal, primes, index.text, index.end);
-  }
-  private Optional<Index> index(String s, int i){
-    var end= digits(s, i);
-    if (end > i){ return Optional.of(new Index(s.substring(i, end), end)); }
-    if (i < s.length() && "nmkij".indexOf(s.charAt(i)) != -1){ return Optional.of(new Index(s.substring(i, i + 1), i + 1)); }
-    return s.startsWith("(", i) ? sum(s, i + 1) : Optional.empty();
-  }
-  private Optional<Index> sum(String s, int start){
-    var res= operand(s, start);
-    while (res.isPresent()){
-      var soFar= res.get();
-      if (s.startsWith(")", soFar.end)){ return Optional.of(new Index(soFar.text, soFar.end + 1)); }
-      if (!s.startsWith("+", soFar.end) && !s.startsWith("-", soFar.end)){ return Optional.empty(); }
-      res = operand(s, soFar.end + 1).map(o -> new Index(soFar.text+s.charAt(soFar.end)+o.text, o.end));
-    }
-    return Optional.empty();
-  }
-  private Optional<Index> operand(String s, int i){
-    var end= digits(s, i);
-    if (end > i){ return Optional.of(new Index(s.substring(i, end), end)); }
-    return meta(s, i).filter(m -> Table.indexNonTerminals.contains(m.nonTerminal))
-      .map(m -> new Index(new Token.Meta(m.nonTerminal, m.primes, m.index, null).text(), m.end));
-  }
-  Optional<String> wholeMeta(String name){
-    return meta(name, 0).filter(m -> m.end == name.length() && !m.nonTerminal.equals(name)).map(Meta::nonTerminal);
+  ///The nonterminal of the metavariable written name, if name has an index or apostrophes.
+  public Optional<String> indexed(String name){
+    return metas(Source.of("", name).line(0)).reduce(Lexer::longest)
+      .filter(m -> m.at().size() == name.length() && !m.nonTerminal().equals(name)).map(Token.Meta::nonTerminal);
   }
 }

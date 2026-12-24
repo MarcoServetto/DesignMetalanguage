@@ -25,7 +25,7 @@ In file: b.design
 
 While inspecting the Characters section
 The name "a" is already declared as a character in "a.design" line 1.
-A name is declared only once in the whole design.
+A name can be declared only once in the whole design.
 Error AlreadyDeclared
 """, "Characters: a", "Characters: b, a"); }
   @Test void notationInTheNextFile(){ fail("""

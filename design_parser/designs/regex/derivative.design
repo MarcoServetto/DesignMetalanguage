@@ -1,0 +1,54 @@
+//The matching algorithm: Brzozowski derivatives.
+
+Characters: nullable, derive
+
+Signature: nullable(R) holds
+
+Notation: nullable(R) holds where:
+- R = ε or R = star(_R) or R = repeat(_R,0)
+
+Notation: nullable(seq(R,R')) holds where:
+- nullable(R) holds
+- nullable(R') holds
+
+Notation: nullable(alt(R,R')) holds where:
+- nullable(R) holds or nullable(R') holds
+
+Notation: nullable(repeat(R,_ℕ)) holds where:
+- nullable(R) holds
+
+Signature: derive(R,UnicodeC) ≝ R'
+
+Notation: derive(R,UnicodeC) ≝ ∅ where:
+- R ∈ {ε,∅} holds
+
+Notation: derive(any,UnicodeC) ≝ ε
+
+Notation: derive(UnicodeC,UnicodeC) ≝ ε
+
+Notation: derive(UnicodeC,UnicodeC') ≝ ∅ where:
+- UnicodeC ≠ UnicodeC'
+
+Notation: derive(seq(R,R'),UnicodeC) ≝ alt(seq(derive(R,UnicodeC),R'),derive(R',UnicodeC)) where:
+- nullable(R) holds
+
+Notation: derive(seq(R,R'),UnicodeC) ≝ seq(derive(R,UnicodeC),R') where:
+- not(nullable(R) holds)
+
+Notation: derive(alt(R,R'),UnicodeC) ≝ alt(derive(R,UnicodeC),derive(R',UnicodeC))
+
+Notation: derive(star(R),UnicodeC) ≝ seq(derive(R,UnicodeC),star(R))
+
+Notation: derive(repeat(R,0),UnicodeC) ≝ ∅
+
+Notation: derive(repeat(R,ℕ),UnicodeC) ≝ seq(derive(R,UnicodeC),repeat(R,ℕ')) where:
+- succ(ℕ',ℕ) holds
+
+Story: //the algorithm agrees with the specification
+A fact derive(R,UnicodeC) ≡ R'
+A fact R' matches [TypedStr] holds
+B require R matches [UnicodeC TypedStr] holds
+
+Story:
+A fact R matches [] holds
+B require nullable(R) holds

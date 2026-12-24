@@ -2,13 +2,15 @@ package message;
 
 import java.util.Optional;
 
+import model.Slice;
+
 @SuppressWarnings("serial")
 public final class DesignError extends RuntimeException{
-  public final Code code;
-  public final Slice at;
-  public final Slice wide;
-  private Optional<Slice> section= Optional.empty();
-  private String inspecting= "the file";
+  final Code code;
+  final Slice at;
+  final Slice wide;
+  Optional<Slice> section= Optional.empty();
+  String inspecting= "the file";
   public DesignError(Code code, Slice at, Slice wide, String msg){
     super(msg.strip());
     assert at.line() == wide.line();
@@ -22,6 +24,4 @@ public final class DesignError extends RuntimeException{
     this.section = Optional.of(section);
     return this;
   }
-  public Optional<Slice> section(){ return section; }
-  public String inspecting(){ return inspecting; }
 }

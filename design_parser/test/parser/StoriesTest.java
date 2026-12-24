@@ -13,7 +13,7 @@ In file: a.design
 
 While inspecting the Story section
 Stage "A" and stage "B" both contain "fact" lines, with no action between them.
-The state changes only with an action, and the lines about the same state share the same letter.
+Consecutive "fact" lines are about the same state, and lines about the same state must have the same letter.
 Error BadStage
 """, """
 Characters: f
@@ -36,7 +36,7 @@ In file: a.design
 
 While inspecting the Story section
 Stage "C" follows stage "A".
-The next line has the same letter or the next letter of the alphabet.
+The next line must have the same letter or the next letter of the alphabet.
 Error BadStage
 """, """
 Characters: f
@@ -56,7 +56,7 @@ In file: a.design
    | ^^^^^^^^^
 
 While inspecting the Story section
-The stage before this "after" is not an action.
+No action comes directly before this "after".
 An "after" line says what holds immediately after an action.
 Error BadStage
 """, """
@@ -77,7 +77,7 @@ In file: a.design
 
 While inspecting the Story section
 This line does not start with the letter of a stage.
-A line is an uppercase letter, a space, one of "invariant fact", "fact", "action require", "action propagate", "action", "after", "require", and a text.
+A line must be an uppercase letter, a space, a keyword and a text, as in "A fact X".
 Error BadStoryLine
 """, """
 Characters: f
@@ -95,8 +95,8 @@ In file: a.design
    | ~~^^^^^~~
 
 While inspecting the Story section
-"given" is not a keyword of a Story line.
-The keywords are "invariant fact", "fact", "action require", "action propagate", "action", "after", "require".
+"given" is not a keyword of this section.
+The keywords are "fact", "invariant fact", "action", "after", "require", "action require".
 Error BadStoryLine
 """, """
 Characters: f
@@ -116,7 +116,7 @@ In file: a.design
 
 While inspecting the Story section
 Stage "A" contains both "action" and "after".
-The lines sharing a letter are about the same state, so they all have the same kind.
+The lines sharing a letter are about the same state, so they must all have the same kind.
 Error BadStage
 """, """
 Characters: f
@@ -168,7 +168,7 @@ In file: a.design
 
 While inspecting the Story section
 This text contains "or".
-"or" is reserved: it separates the alternatives of a premise.
+"or" is reserved: it separates the whole alternatives of a premise or of a "Well formedness:" condition.
 Error ReservedSyntax
 """, """
 Characters: f
@@ -187,7 +187,7 @@ In file: a.design
 
 While inspecting the Story section
 "Rejected because" is inside a "Story:" section.
-It documents an approach only in an "Aim Story:".
+These lines can be only in an "Aim Story:" section.
 Error UnexpectedLine
 """, """
 Characters: f
@@ -207,7 +207,7 @@ In file: a.design
 
 While inspecting the Story section
 The first stage is "B".
-The letters of the stages start from "A".
+The letters of the stages must start from "A".
 Error BadStage
 """, """
 Characters: f
@@ -225,7 +225,7 @@ In file: a.design
    | ^^^^^^^^^
 
 While inspecting the Story section
-The stage before this "after" is not an action.
+No action comes directly before this "after".
 An "after" line says what holds immediately after an action.
 Error BadStage
 """, """
@@ -246,7 +246,7 @@ In file: a.design
 
 While inspecting the Story section
 Stage "A" follows stage "B".
-The next line has the same letter or the next letter of the alphabet.
+The next line must have the same letter or the next letter of the alphabet.
 Error BadStage
 """, """
 Characters: f
@@ -268,7 +268,7 @@ In file: a.design
 
 While inspecting the Story section
 The line before is an action of the same stage.
-An action is alone in its stage.
+A stage can contain only one action.
 Error BadStage
 """, """
 Characters: f
@@ -289,7 +289,7 @@ In file: a.design
 
 While inspecting the Story section
 Stage "B" and stage "C" both contain "after" lines, with no action between them.
-The state changes only with an action, and the lines about the same state share the same letter.
+Consecutive "after" lines are about the same state, and lines about the same state must have the same letter.
 Error BadStage
 """, """
 Characters: f
@@ -327,8 +327,7 @@ In file: a.design
    | ~~^^^^~~
 
 While inspecting the Story section
-"Fact" is not a keyword of a Story line.
-The keywords are "invariant fact", "fact", "action require", "action propagate", "action", "after", "require".
+"Fact" is not a keyword of this section.
 Did you mean "fact" ?
 Error BadStoryLine
 """, """
@@ -359,7 +358,7 @@ In file: a.design
 
 While inspecting the Story section
 This text contains "not".
-"not" is reserved: a premise or Story line of form "not(..)" starts with it and contains one text.
+"not" is reserved: a condition "not(text)" starts with it, in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
 Error ReservedSyntax
 
 In file: a.design
@@ -395,7 +394,7 @@ In file: a.design
 
 While inspecting the Aim Story section
 This "Rejected because" line is after a stage.
-In an "Aim Story:" these lines come before the first stage.
+In an "Aim Story:" these lines must come before the first stage.
 Error UnexpectedLine
 
 In file: a.design
@@ -407,16 +406,6 @@ In file: a.design
 While inspecting the Aim Story section
 This line does not have the form "Rejected because reason: approach".
 Error BadStoryLine
-
-In file: a.design
-
-013| Aim Story:
-014| Rejected because slow: foo
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-While inspecting the Aim Story section
-No stage follows this line.
-Error MissingContent
 """, """
 Characters: f
 
@@ -487,7 +476,7 @@ In file: a.design
 
 While inspecting the Define section
 This "[" is not closed.
-The form is "action propagate[error]".
+The form must be "action propagate[error] text".
 Error BadStoryLine
 """, """
 Characters: f

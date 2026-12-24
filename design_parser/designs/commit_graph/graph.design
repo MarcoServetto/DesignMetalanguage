@@ -1,0 +1,89 @@
+//Commits, their parents, and reachability.
+
+Characters: ◂, declares, reaches, history, bases, duplicate
+
+NonTerminals: Hash, Hashes, Commit, Graph
+
+Grammar:
+a, b, c, d in Hash
+Hashes ::= Hash1 .. Hashn
+Commit ::= Hash ◂ [Hashes]
+Graph ::= {Commit1 ,.., Commitn}
+
+Well formedness:
+in Commit ::= Hash ◂ [Hashes] : not(Hash repeated Hashes holds)
+in Graph ::= {Commit1 ,.., Commitn} : not(dangling({Commit1 ,.., Commitn}) holds)
+in Graph ::= {Commit1 ,.., Commitn} : not(cyclic({Commit1 ,.., Commitn}) holds)
+
+Characters: repeated, dangling, cyclic
+
+Signature: Hash repeated Hashes holds
+
+Notation: Hash repeated Hashes Hash Hashes' holds
+
+NonTerminals: Commits, Edge, Reach
+
+Grammar:
+Commits ::= {Commit1 ,.., Commitn}
+
+Signature: Commits declares Hash holds
+
+Notation: Commits declares Hash holds where:
+- Hash ◂ [_Hashes] ∈ Commits holds
+
+Signature: dangling(Commits) holds
+
+Notation: dangling(Commits) holds where:
+- _Hash ◂ [_Hashes Hash _Hashes] ∈ Commits holds
+- not(Commits declares Hash holds)
+
+//One step from a commit to one of its parents, then the transitive closure.
+Signature Edge: Commits : Hash → Hash' holds
+
+Notation: Commits : Hash → Hash' holds where:
+- Hash ◂ [_Hashes Hash' _Hashes] ∈ Commits holds
+
+Characters: :
+
+Signature Reach: Commits : Hash reaches Hash' holds
+
+Notation: Commits : Hash reaches Hash' holds where:
+- Commits : Hash → Hash' holds
+
+Notation: Commits : Hash reaches Hash'' holds where:
+- Commits : Hash → Hash' holds
+- Commits : Hash' reaches Hash'' holds
+
+Signature: cyclic(Commits) holds
+
+Notation: cyclic(Commits) holds where:
+- Commits : Hash reaches Hash holds
+
+//The history of a commit contains the commit.
+Signature: Hash ∈ history(Graph,Hash') holds
+
+Notation: Hash ∈ history(Graph,Hash') holds where:
+- Graph declares Hash' holds
+- Hash = Hash' or Graph : Hash' reaches Hash holds
+
+//A merge base is a common ancestor with no better common ancestor.
+Characters: common
+
+Signature: Hash ∈ common(Graph,Hash',Hash'') holds
+
+Notation: Hash ∈ common(Graph,Hash',Hash'') holds where:
+- Hash ∈ history(Graph,Hash') holds
+- Hash ∈ history(Graph,Hash'') holds
+
+Signature: Hash ∈ bases(Graph,Hash',Hash'') holds
+
+Notation: Hash ∈ bases(Graph,Hash',Hash'') holds where:
+- Hash ∈ common(Graph,Hash',Hash'') holds
+- @common(Graph,Hash',Hash'') ≡ Set
+- forall Hash''' ∈ Set, Hash ∈ history(Graph,Hash''') holds or not(Hash''' ∈ history(Graph,Hash) holds)
+
+Story: //a diamond
+A fact Graph = {a ◂ [],b ◂ [a],c ◂ [a],d ◂ [b c]}
+B require @history(Graph,d) ≡ {a,b,c,d}
+B require @bases(Graph,b,c) ≡ {a}
+B require not(Graph : a reaches d holds)

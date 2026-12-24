@@ -1,0 +1,80 @@
+//JSON as abstract values and JSON as text.
+
+Characters: null, true, false, :, duplicate, .text
+
+NonTerminals: Json, Member, Strs
+
+Grammar:
+Json ::= null | true | false | ℤ | Str \
+  | [Json1 ,.., Jsonn] \
+  | {Str1 : Json1 ,.., Strn : Jsonn}
+Member ::= Str : Json
+Strs ::= Str1 .. Strn
+
+Well formedness:
+in Json ::= {Str1 : Json1 ,.., Strn : Jsonn} : not(duplicate(Str1 .. Strn) holds)
+
+Signature: duplicate(Strs) holds
+
+Notation: duplicate(Strs Str Strs' Str Strs'') holds
+
+Characters: isQuote, isBlank
+
+//The four blanks: space, line feed, tab, carriage return.
+Signature: isBlank(UnicodeC) holds
+
+//The code point U+0022 (it closes a string literal, so no literal contains it).
+Signature: isQuote(UnicodeC) holds
+
+//The text of a JSON file. Every token below is a string atom.
+NonTerminals: Blank, Quote, Ws, JsonText, ValueText, MemberText, StrText
+
+Grammar:
+Blank ::= UnicodeC
+Quote ::= UnicodeC
+Ws ::= Blank1 .. Blankn
+JsonText ::= Ws ValueText Ws'
+ValueText ::= "n" "u" "l" "l" | "t" "r" "u" "e" | "f" "a" "l" "s" "e" \
+  | StrText \
+  | "[" Ws "]" | "[" JsonText1 ",".."," JsonTextn "]" \
+  | "{" Ws "}" | "{" MemberText1 ",".."," MemberTextn "}"
+MemberText ::= Ws StrText Ws' ":" JsonText
+StrText ::= Quote TypedStr Quote'
+
+Well formedness:
+in Blank ::= UnicodeC : isBlank(UnicodeC) holds
+in Quote ::= UnicodeC : isQuote(UnicodeC) holds
+in StrText ::= Quote TypedStr Quote' : not(Quote inside TypedStr holds)
+
+Characters: inside
+
+Signature: UnicodeC inside TypedStr holds
+
+Notation: UnicodeC inside TypedStr UnicodeC TypedStr' holds
+
+//Json.text is the canonical text, without blanks.
+Signature: Json.text ≝ [TypedStr]
+
+Notation: Json.text ≝ [TypedStr] where:
+- Json ∈ {null,true,false} holds or Json = _ℤ
+- typed(Json) ≡ [TypedStr]
+
+Notation: Str.text ≝ [Quote TypedStr Quote] where:
+- typed(Str) ≡ [TypedStr]
+
+Notation: [].text ≝ ["[" "]"]
+
+Notation: [Json0 ,.., Jsonn].text ≝ ["[" TypedStr0 ",".."," TypedStrn "]"] where:
+- Json0.text ≡ [TypedStr0]
+- ..
+- Jsonn.text ≡ [TypedStrn]
+
+Notation: {}.text ≝ ["{" "}"]
+
+Notation: {Str0 : Json0 ,.., Strn : Jsonn}.text ≝ ["{" TypedStr0 ":" TypedStr'0 ",".."," TypedStrn ":" TypedStr'n "}"] where:
+- Str0.text ≡ [TypedStr0]
+- ..
+- Strn.text ≡ [TypedStrn]
+- Json0.text ≡ [TypedStr'0]
+- ..
+- Jsonn.text ≡ [TypedStr'n]

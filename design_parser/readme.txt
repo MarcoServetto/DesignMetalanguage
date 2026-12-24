@@ -26,18 +26,22 @@ Rounds
 ------
 parser.Parser runs the rounds in order. Each round needs the results of the rounds before,
 so a round with errors reports all of its errors, and the rounds after it do not run.
-1  Blocks: lines are grouped by empty lines, comments are separated, headers are recognized.
-2  Parser.placement: Notations follow their Signature, Accept Stories follow their Aim Story.
-3  Declarations: Characters, NonTerminals, Modules and the lines "a,b,c in X" of all the files
+1  Every invisible character other than space and new line is an error.
+   Blocks: lines are grouped by empty lines, comments are separated, headers are recognized.
+2  Declarations: Characters, NonTerminals, Modules and the lines "a,b,c in X" of all the files
    and of the common preface give a single Table of names.
-4  Grammars: the Lexer of that Table reads the productions.
-5  Every other section is read. Well formedness lines repeat a production, so they need round 4.
-6  Checks: brackets, and imperative terms used in the functional core.
+3  Grammars: the Lexer of that Table reads the productions.
+4  Every line of every section is read. Well formedness lines repeat a production, and a nonterminal
+   has a single kind of definition, so this round needs round 3.
+   Notations follow their Signature, Accept Stories follow their Aim Story.
+5  Checks: lines made only of "..", the stages of the Stories, brackets, and imperative terms used
+   in the functional core.
 
 Folders
 -------
-src/message   positions in the source, the text of every error (Err), their format (Message)
-src/model     the result: Design, Section, Cond, Token
+Each folder uses only the folders above it.
+src/model     positions in the source (Slice), and the result: Design, Section, Cond, Token
+src/message   the text of every error (Err), their format (Message)
 src/parser    the rounds; Preface holds the common preface
 src/printer   the normalized format
 src/main      the two programs

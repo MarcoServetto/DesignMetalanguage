@@ -1,0 +1,97 @@
+Signature: T[X←T'] ≝ T''
+
+Notation: X[X←T] ≝ T
+
+Notation: X[X'←T] ≝ X where:
+- X ≠ X'
+
+Notation: (T ⇒ T')[X←T''] ≝ (T[X←T''] ⇒ T'[X←T''])
+
+Notation: ∀ X.T.[X←T'] ≝ ∀ X.T.
+
+Notation: ∀ X.T.[X'←T'] ≝ ∀ X.T[X'←T']. where:
+- X ≠ X'
+- not(X ∈ ftv(T') holds)
+
+Notation: {l1 : T1 ,.., ln : Tn}[X←T] ≝ {l1 : T'1 ,.., ln : T'n} where:
+- T1[X←T] ≡ T'1
+- ..
+- Tn[X←T] ≡ T'n
+
+//Values are closed: they replace variables without renaming.
+Signature: e[x←v] ≝ e'
+
+Notation: x[x←v] ≝ v
+
+Notation: x[x'←v] ≝ x where:
+- x ≠ x'
+
+Notation: λ x:T.e.[x←v] ≝ λ x:T.e.
+
+Notation: λ x:T.e.[x'←v] ≝ λ x:T.e[x'←v]. where:
+- x ≠ x'
+
+Notation: Λ X.e.[x←v] ≝ Λ X.e[x←v].
+
+Notation: e(e')[x←v] ≝ e[x←v](e'[x←v])
+
+Notation: e[T][x←v] ≝ e[x←v][T]
+
+Notation: e.l[x←v] ≝ e[x←v].l
+
+Notation: {l1 ↦ e1 .. ln ↦ en}[x←v] ≝ {l1 ↦ e'1 .. ln ↦ e'n} where:
+- e1[x←v] ≡ e'1
+- ..
+- en[x←v] ≡ e'n
+
+Signature: e[X←T] ≝ e'
+
+Notation: x[X←T] ≝ x
+
+Notation: λ x:T.e.[X←T'] ≝ λ x:T[X←T'].e[X←T'].
+
+Notation: Λ X.e.[X←T] ≝ Λ X.e.
+
+Notation: Λ X.e.[X'←T] ≝ Λ X.e[X'←T]. where:
+- X ≠ X'
+
+Notation: e(e')[X←T] ≝ e[X←T](e'[X←T])
+
+Notation: e[T][X←T'] ≝ e[X←T'][T[X←T']]
+
+Notation: e.l[X←T] ≝ e[X←T].l
+
+Notation: {l1 ↦ e1 .. ln ↦ en}[X←T] ≝ {l1 ↦ e'1 .. ln ↦ e'n} where:
+- e1[X←T] ≡ e'1
+- ..
+- en[X←T] ≡ e'n
+
+NonTerminals: Reduction
+
+Signature Reduction: e → e' holds
+
+Notation: λ x:T.e.(v) → e[x←v] holds
+
+Notation: Λ X.e.[T] → e[X←T] holds
+
+Notation: {vfs l ↦ v vfs'}.l → v holds
+
+Notation: e(e'') → e'(e'') holds where:
+- e → e' holds
+
+Notation: v(e) → v(e') holds where:
+- e → e' holds
+
+Notation: e[T] → e'[T] holds where:
+- e → e' holds
+
+Notation: e.l → e'.l holds where:
+- e → e' holds
+
+Notation: {vfs l ↦ e fs} → {vfs l ↦ e' fs} holds where:
+- e → e' holds
+
+Story: //preservation
+A fact ⊢ e : T holds
+A fact e → e' holds
+B require ⊢ e' : T holds

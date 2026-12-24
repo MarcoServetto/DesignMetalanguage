@@ -1,0 +1,69 @@
+Characters: ⊢, :, ⇒, final, canStep
+
+//A value has one type.
+Signature: ⊢ V : T holds
+
+Notation: ⊢ ℤ : Int holds
+
+Notation: ⊢ V : Bool holds where:
+- V = true or V = false
+
+//An instruction maps the types of a stack into the types of the next stack.
+Signature: ⊢ I : [Ts] ⇒ [Ts'] holds
+
+Notation: ⊢ push(V) : [Ts] ⇒ [T Ts] holds where:
+- ⊢ V : T holds
+
+Notation: ⊢ I : [Int Int Ts] ⇒ [Int Ts] holds where:
+- I ∈ {add,mul} holds
+
+Notation: ⊢ lessThan : [Int Int Ts] ⇒ [Bool Ts] holds
+
+Notation: ⊢ dup : [T Ts] ⇒ [T T Ts] holds
+
+Notation: ⊢ drop : [T Ts] ⇒ [Ts] holds
+
+Notation: ⊢ swap : [T T' Ts] ⇒ [T' T Ts] holds
+
+Notation: ⊢ branch([Is],[Is']) : [Bool Ts] ⇒ [Ts'] holds where:
+- ⊢ [Is] : [Ts] ⇒ [Ts'] holds
+- ⊢ [Is'] : [Ts] ⇒ [Ts'] holds
+
+Signature: ⊢ [Is] : [Ts] ⇒ [Ts'] holds
+
+Notation: ⊢ [] : [Ts] ⇒ [Ts] holds
+
+Notation: ⊢ [I Is] : [Ts] ⇒ [Ts''] holds where:
+- ⊢ I : [Ts] ⇒ [Ts'] holds
+- ⊢ [Is] : [Ts'] ⇒ [Ts''] holds
+
+//A state is well typed when its stack fits its program.
+Signature: ⊢ State : [Ts] holds
+
+Notation: ⊢ run([V1 .. Vn],[Is]) : [Ts] holds where:
+- ⊢ V1 : T1 holds
+- ..
+- ⊢ Vn : Tn holds
+- ⊢ [Is] : [T1 .. Tn] ⇒ [Ts] holds
+
+Signature: final(State) holds
+
+Notation: final(run([Vs],[])) holds
+
+Terminology canStep(State):
+A fact State → _State holds
+
+Story: //progress
+A fact ⊢ State : [Ts] holds
+A fact not(final(State) holds)
+B require canStep(State)
+
+Story: //preservation
+A fact ⊢ State : [Ts] holds
+A fact State → State' holds
+B require ⊢ State' : [Ts] holds
+
+Story: //determinism
+A fact State → State' holds
+A fact State → State'' holds
+B require State' = State''

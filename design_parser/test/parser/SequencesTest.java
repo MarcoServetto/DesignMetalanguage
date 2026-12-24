@@ -11,8 +11,8 @@ In file: a.design
    |        ~~^^~~
 
 While inspecting the Grammar section
-The sequence notation ".." is not separated by spaces.
-A space is before and after it, or around the same separator on both sides, as in ",..,".
+The sequence notation is not separated from its neighbours by spaces.
+The notation must be written "X1 .. Xn", or "X1 ,.., Xn" with the separator ",".
 Error BadSequence
 """, """
 NonTerminals: e, es
@@ -28,8 +28,8 @@ In file: a.design
    |           ^^~
 
 While inspecting the Grammar section
-The sequence notation ".." is not separated by spaces.
-A space is before and after it, or around the same separator on both sides, as in ",..,".
+The sequence notation is not separated from its neighbours by spaces.
+The notation must be written "X1 .. Xn", or "X1 ,.., Xn" with the separator ",".
 The sequence notation has two dots, not three.
 Error BadSequence
 """, """
@@ -47,7 +47,7 @@ In file: a.design
 
 While inspecting the Grammar section
 The texts before and after ".." are not the first and the last element of a sequence.
-The first element contains "e2", but a sequence starts with index 0 or 1.
+The first element contains "e2", but a sequence must start with index 0 or 1.
 Error BadSequence
 """, """
 NonTerminals: e, es
@@ -82,7 +82,7 @@ In file: a.design
 While inspecting the Grammar section
 The texts before and after ".." are not the first and the last element of a sequence.
 The indexes do not change together: from "x0" to "xn", but from "e1" to "en".
-All the changing indexes have the same start and the same upper bound.
+All the changing indexes must have the same start and the same upper bound.
 Error BadSequence
 """, """
 NonTerminals: e, es, x
@@ -102,7 +102,7 @@ In file: a.design
 While inspecting the Grammar section
 The texts before and after ".." are not the first and the last element of a sequence.
 The indexes do not change together: from "x1" to "xn", but from "e1" to "em".
-All the changing indexes have the same start and the same upper bound.
+All the changing indexes must have the same start and the same upper bound.
 Error BadSequence
 """, """
 NonTerminals: e, es, x
@@ -121,7 +121,7 @@ In file: a.design
 
 While inspecting the Grammar section
 The texts before and after ".." are not the first and the last element of a sequence.
-A separator is attached to both sides of the dots, with no spaces, as in ",..,".
+A separator must be attached to both sides of the dots, as in "X1 ,.., Xn".
 Error BadSequence
 """, """
 NonTerminals: e, es, x
@@ -138,7 +138,8 @@ In file: a.design
 
 While inspecting the Grammar section
 The texts before and after ".." are not the first and the last element of a sequence.
-A separator is attached to both sides of the dots, with no spaces, as in ",..,".
+Both are ",", with no index that changes.
+A separator must be attached to both sides of the dots, as in "X1 ,.., Xn".
 Error BadSequence
 """, """
 NonTerminals: e, es, x
@@ -157,8 +158,8 @@ In file: a.design
 While inspecting the Notation section
 The lines before and after ".." are not the first and the last element of a sequence.
 The first contains ")" where the last contains ",".
-The two elements are identical, except for the index of some metavariables:
-the index is 0 or 1 in the first element, and an upper bound in the last one, as in "X1 .. Xn".
+The first and the last element can differ only in the index of some metavariables:
+that index must be 0 or 1 in the first element, and an upper bound in the last one, as in "X1 .. Xn".
 Error BadSequence
 """, """
 Characters: f
@@ -173,9 +174,9 @@ Notation: f(e) holds where:
 - f(e2, en) holds
 """); }
   @Test void good(){ ok("""
-Characters: f, ←, .
+Characters: f,←,.
 
-NonTerminals: x, e, xs
+NonTerminals: x,e,xs
 
 Grammar:
 xs ::= x1 .. xn
@@ -184,7 +185,7 @@ Signature: f(xs) holds
 
 Notation: f(x1 ;..; xn) holds
 
-Notation: f([x0 ← e0] ",".."," [x(n+1) ← e(n+1)] x1 .. xm) holds
+Notation: f([x0←e0] ",".."," [x(n+1)←e(n+1)] x1 .. xm) holds
 
 Notation: f(1 x1 1 x1 .. 1 xn 1 xn) holds where:
 - x1 ∈ {} holds or..or xn ∈ {} holds
@@ -253,8 +254,8 @@ In file: a.design
 
 While inspecting the Signature section
 The texts before and after ".." are not the first and the last element of a sequence.
-The two elements are identical, except for the index of some metavariables:
-the index is 0 or 1 in the first element, and an upper bound in the last one, as in "X1 .. Xn".
+The first and the last element can differ only in the index of some metavariables:
+that index must be 0 or 1 in the first element, and an upper bound in the last one, as in "X1 .. Xn".
 Error BadSequence
 """, """
 NonTerminals: x
@@ -308,9 +309,8 @@ In file: a.design
    | ^^^^
 
 While inspecting the Notation section
-A line made only of ".." repeats a line.
-The line before is the first element and the line after is the last one; in a Story the three have the same letter,
-and the first and the last have the same keyword.
+No line of the section comes before this "..".
+A line ".." stands for the lines between the first element of a sequence, just above, and the last one, just below.
 Error BadSequence
 """, """
 Characters: f
@@ -332,9 +332,8 @@ In file: a.design
    | ^^^^
 
 While inspecting the Story section
-A line made only of ".." repeats a line.
-The line before is the first element and the line after is the last one; in a Story the three have the same letter,
-and the first and the last have the same keyword.
+This ".." is in stage "C", but the lines before and after are in stages "C" and "D".
+A line ".." stands for the lines between the first element of a sequence, just above, and the last one, just below.
 Error BadSequence
 """, """
 Characters: f

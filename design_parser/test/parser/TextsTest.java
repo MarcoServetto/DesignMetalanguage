@@ -11,7 +11,7 @@ In file: a.design
 
 While inspecting the Terminology section
 "hasContents" is not declared.
-It starts with the declared "hasContent", but the remaining "s" is not declared.
+It is read as "hasContent" followed by "s", which is not declared.
 Did you mean "hasContent" ?
 Error Undeclared
 """, """
@@ -29,8 +29,8 @@ In file: a.design
 
 While inspecting the Notation section
 "there" is not declared.
-Every word of a formal line is a declared character, a metavariable, an integer or a string literal.
-English belongs in comments, "Axiom:" and "Implementation notes:".
+Characters, nonterminals and modules are declared by "Characters:", "NonTerminals:" and "Modules:" sections.
+English is accepted only in comments, "Axiom:" and "Implementation notes:".
 Error Undeclared
 """, """
 NonTerminals: e
@@ -115,8 +115,8 @@ In file: a.design
    |                  ~~~~^^
 
 While inspecting the Signature section
-The sequence notation ".." is not separated by spaces.
-A space is before and after it, or around the same separator on both sides, as in ",..,".
+The sequence notation is not separated from its neighbours by spaces.
+The notation must be written "X1 .. Xn", or "X1 ,.., Xn" with the separator ",".
 Two adjacent "." characters are read as the sequence notation, while ". ." is read as two characters.
 Error BadSequence
 """, """
@@ -133,7 +133,8 @@ In file: a.design
    |            ^
 
 While inspecting the Notation section
-In this text the "(" is never closed.
+This "(" is never closed in its text.
+The brackets "()", "[]" and "{}" must be balanced in every text.
 Error UnbalancedBrackets
 The same error occurs also in "a.design" line 11.
 
@@ -145,7 +146,8 @@ In file: a.design
    |      ~~^
 
 While inspecting the Notation section
-In this text the "]" closes the "(" opened before.
+The "(" is closed by "]" instead of ")".
+The brackets "()", "[]" and "{}" must be balanced in every text.
 Error UnbalancedBrackets
 """, """
 Characters: f
@@ -169,7 +171,8 @@ In file: a.design
    |            ^
 
 While inspecting the Grammar section
-In this text the "(" is never closed.
+This "(" is never closed in its text.
+The brackets "()", "[]" and "{}" must be balanced in every text.
 Error UnbalancedBrackets
 """, """
 Characters: f
@@ -187,7 +190,7 @@ In file: a.design
 
 While inspecting the Signature section
 "fs" is a Module.
-Grammar, Well formedness, Signature and Notation sections cannot refer to the state of the world.
+Grammar, Well formedness, Signature and Notation sections cannot mention Modules, because the state of a Module changes over time.
 Error ImperativeInFormal
 The same error occurs also in "a.design" line 10.
 """, """
@@ -203,9 +206,9 @@ Notation: Str ∈ ℤ holds where:
 - fs$read(Str) returns Str'
 """); }
   @Test void tokens(){ ok("""
-Characters: a, b, ab, ba, λ, ., $, x.y, |-, ==, <=, a'
+Characters: a,b,ab,ba,λ,.,$,x.y,|-,==,<=,a'
 
-NonTerminals: e, E_x, Path, Paths, ns
+NonTerminals: e,E_x,Path,Paths,ns
 
 Signature: ab a e1 e (1) e(n+1) e (n + 1) e(ℕ'2+1-m) e(ℕ'2) E_x'3 Paths Path1 Pathsn e'n _e _Symbol _Paths |- == <= x.y a' 0 - 0 0 0 7 1 -2 1 - 2 n -1 ("a b" "//" "") // e
 
@@ -259,7 +262,7 @@ In file: a.design
 
 While inspecting the Todo section
 "$readFiles" is not declared.
-It starts with the declared "$readFile", but the remaining "s" is not declared.
+It is read as "$readFile" followed by "s", which is not declared.
 Did you mean "$readFile" ?
 Error Undeclared
 
@@ -300,13 +303,12 @@ In file: a.design
 
 007| Notation: f(e) holds where:
 008| - exists e' in x
-   |   ~~~^^^
+   |   ^^^^^^
 
 While inspecting the Notation section
 "exists" is not declared.
-It starts with the declared "e", "xi", but the remaining "sts" is not declared.
-Every word of a formal line is a declared character, a metavariable, an integer or a string literal.
-English belongs in comments, "Axiom:" and "Implementation notes:".
+Characters, nonterminals and modules are declared by "Characters:", "NonTerminals:" and "Modules:" sections.
+English is accepted only in comments, "Axiom:" and "Implementation notes:".
 Error Undeclared
 """, """
 Characters: f
@@ -323,11 +325,11 @@ In file: a.design
 
 005| Story:
 006| A fact f where:
-   |          ^^^^^
+   |          ^^^^^^
 
 While inspecting the Story section
-"where" is not declared.
-The syntax that introduces the premises of a "Notation:" is "where:", with the colon.
+"where:" is not declared.
+"where:" is syntax only at the end of the first line of a "Notation:".
 Error Undeclared
 """, """
 Characters: f
@@ -348,6 +350,18 @@ While inspecting the Notation section
 "\\" is not declared.
 "\\" is syntax only at the end of a "Grammar:" line that continues on the next line.
 Error Undeclared
+
+In file: a.design
+
+005| Notation: f holds where:
+006| - f holds or \\
+007|   f holds
+   |   ^^^^^^^
+
+While inspecting the Notation section
+This line is inside a "Notation:" section, but it does not start with "- ".
+Every line after the first must be a premise starting with "- ".
+Error UnexpectedLine
 """, """
 Characters: f
 
@@ -400,8 +414,8 @@ In file: a.design
    |   ^^^^^^
 
 While inspecting the Notation section
-"exists" comes from the head of a "Todo:", "Terminology" or "Define", and no "Signature:" or "Grammar:" contains it.
-Grammar, Well formedness, Signature and Notation sections cannot refer to the state of the world.
+"exists" comes from a head at "a.design" line 7, and no "Signature:" or "Grammar:" contains it.
+Grammar, Well formedness, Signature and Notation sections cannot use the texts defined by "Todo:", "Terminology" and "Define".
 Error ImperativeInFormal
 """, """
 Modules: fs
@@ -426,10 +440,9 @@ In file: a.design
 
 While inspecting the Signature section
 "⊢" is not declared.
-Every word of a formal line is a declared character, a metavariable, an integer or a string literal.
-English belongs in comments, "Axiom:" and "Implementation notes:".
+Characters, nonterminals and modules are declared by "Characters:", "NonTerminals:" and "Modules:" sections.
 Error Undeclared
-The same error occurs also in "a.design" line 5, 7.
+The same error occurs also in "a.design" lines 5, 7.
 """, """
 NonTerminals: e
 
@@ -449,8 +462,7 @@ In file: a.design
 
 While inspecting the Notation section
 "∧" is not declared.
-Every word of a formal line is a declared character, a metavariable, an integer or a string literal.
-English belongs in comments, "Axiom:" and "Implementation notes:".
+There is no conjunction: each condition is on its own line, and all of them have to hold.
 Error Undeclared
 
 In file: a.design
@@ -461,8 +473,7 @@ In file: a.design
 
 While inspecting the Notation section
 "&&" is not declared.
-Every word of a formal line is a declared character, a metavariable, an integer or a string literal.
-English belongs in comments, "Axiom:" and "Implementation notes:".
+There is no conjunction: each condition is on its own line, and all of them have to hold.
 Error Undeclared
 """, """
 NonTerminals: e

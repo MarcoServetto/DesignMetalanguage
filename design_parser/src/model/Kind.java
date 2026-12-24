@@ -29,6 +29,12 @@ public enum Kind{
     this.lines = lines;
   }
   public String form(){ return keyword+(content == Content.Head ? " ..:" : ":"); }
-  public boolean isNotation(){ return this == Notation || this == NotationNoReplacement; }
-  public boolean isStory(){ return this == Story || this == AimStory || this == AcceptStory; }
+  ///The kind that this kind follows; a kind that can be anywhere is its own leader.
+  public Kind leader(){
+    return switch(this){
+      case Notation, NotationNoReplacement -> Signature;
+      case AcceptStory -> AimStory;
+      default -> this;
+    };
+  }
 }

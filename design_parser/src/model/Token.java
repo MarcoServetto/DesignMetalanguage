@@ -1,6 +1,5 @@
 package model;
 
-import message.Slice;
 
 public sealed interface Token{
   String text();
@@ -12,7 +11,6 @@ public sealed interface Token{
       var simple= index.matches("[0-9]*|[nmkij]");
       return nonTerminal+"'".repeat(primes)+(simple ? index : "("+index+")");
     }
-    public boolean sameButIndex(Meta other){ return nonTerminal.equals(other.nonTerminal) && primes == other.primes; }
   }
   record Wild(String nonTerminal, Slice at) implements Token{
     @Override public String text(){ return "_"+nonTerminal; }

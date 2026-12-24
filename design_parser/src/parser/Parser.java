@@ -2,94 +2,100 @@ package parser;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import message.DesignErrors;
 import message.DesignErrors.Collector;
 import message.Err;
-import message.Slice;
-import message.Source;
 import model.Block;
+import model.Cond;
 import model.Design;
 import model.Design.File;
 import model.Kind;
 import model.Line;
 import model.Section;
 import model.Section.*;
-import model.Table;
-import model.Token;
+import model.Slice;
+import model.Source;
 
 public final class Parser{
-  private record Blocked(Source source, List<Block> blocks){}
   public static Design of(List<Source> user){
-    var files= DesignErrors.round(errors -> Stream.concat(Stream.of(Preface.source), user.stream())
-      .map(s -> new Blocked(s, Blocks.of(s, errors))).toList());
-    DesignErrors.round(errors -> { files.forEach(f -> placement(f.blocks, errors)); return 0; });
-    var blocks= files.stream().flatMap(f -> f.blocks.stream()).toList();
-    var table= DesignErrors.round(errors -> Declarations.of(blocks, Preface.source.line(0), errors));
-    var parser= new Parser(new Lexer(table));
-    var grammar= DesignErrors.round(errors -> parser.grammar(blocks, errors));
-    var res= DesignErrors.round(errors -> files.stream().map(f -> new File(f.source, parser.sections(f.blocks, grammar, errors))).toList());
-    DesignErrors.round(errors -> { Checks.of(table, res.stream().flatMap(f -> f.sections().stream()).toList(), errors); return 0; });
-    return new Design(table, res.subList(1, res.size()));
+    var errors= new Collector();
+    var sources= Stream.concat(Stream.of(Preface.source), user.stream()).toList();
+    user.forEach(s -> Blocks.visible(s, errors));
+    errors.endRound();
+    var files= sources.stream().map(s -> Blocks.of(s, errors)).toList();
+    errors.endRound();
+    var blocks= files.stream().flatMap(List::stream).toList();
+    var lexer= new Lexer(Declarations.of(blocks, errors));
+    errors.endRound();
+    var parser= new Parser(new Grammars(lexer, productions(lexer, blocks, errors), signed(blocks)));
+    errors.endRound();
+    var res= IntStream.range(0, files.size()).mapToObj(i -> new File(sources.get(i), parser.sections(files.get(i), errors))).toList();
+    errors.endRound();
+    new Checks(lexer.table(), parser.grammars.all(), res.stream().flatMap(f -> f.sections().stream()).toList(), errors).all();
+    errors.endRound();
+    return new Design(lexer.table(), res.getFirst(), res.subList(1, res.size()));
   }
-  private final Lexer lexer;
-  private Parser(Lexer lexer){ this.lexer = lexer; }
-  private static void placement(List<Block> all, Collector errors){
-    var last= Optional.<Block>empty();
-    for (var b : all){
-      if (b.kind() == Kind.Comments){ continue; }
-      var before= last;
-      var after= last.map(Block::kind).orElse(Kind.Comments);
-      var bad= b.kind().isNotation() && !after.isNotation() && after != Kind.Signature
-        || b.kind() == Kind.AcceptStory && after != Kind.AimStory && after != Kind.AcceptStory;
-      if (bad){ errors.attempt(() -> { throw Err.misplaced(b, before).inside(Blocks.header(b.kind()), b.head().code()); }); }
-      last = Optional.of(b);
-    }
-  }
-  private List<Productions> grammar(List<Block> blocks, Collector errors){
+  private final Grammars grammars;
+  private Parser(Grammars grammars){ this.grammars = grammars; }
+  private static List<Productions> productions(Lexer lexer, List<Block> blocks, Collector errors){
     var res= new ArrayList<Productions>();
-    blocks.stream().filter(b -> b.kind() == Kind.Grammar).forEach(b -> Grammars.logicalLines(b.lines()).stream()
-      .filter(l -> !Grammars.isNaming(l))
-      .forEach(l -> attempt(b, errors, () -> res.add(production(b, l)))));
+    blocks.stream().filter(b -> b.kind() == Kind.Grammar).forEach(b -> Grammars.logicalLines(b.lines()).stream().filter(l -> !Grammars.isNaming(l))
+      .forEach(l -> errors.attempt(b, () -> res.add(new Grammars(lexer, List.of(), List.of()).productions(l)))));
     return List.copyOf(res);
   }
-  private Productions production(Block b, List<Line> logical){
-    var res= (Productions)new Grammars(lexer).rule(logical);
-    var predefined= lexer.table().names().get(res.nonTerminal()).predefined() && b.head().code().source() != Preface.source;
-    if (predefined){ throw Err.predefinedProduction(logical.getFirst().code(), res.nonTerminal()); }
-    return res;
+  private static List<Slice> signed(List<Block> blocks){
+    return blocks.stream().filter(b -> b.kind() == Kind.Signature && !b.name().isEmpty()).map(Block::name).toList();
   }
-  private static void attempt(Block b, Collector errors, Runnable r){ errors.attempt(Blocks.header(b.kind()), b.head().code(), r); }
-  private List<Section> sections(List<Block> blocks, List<Productions> grammar, Collector errors){
+  private List<Section> sections(List<Block> file, Collector errors){
     var res= new ArrayList<Section>();
-    blocks.forEach(b -> attempt(b, errors, () -> res.add(section(b, grammar))));
+    IntStream.range(0, file.size()).forEach(i -> errors.attempt(file.get(i), () -> {
+      checkPlace(file.get(i), file.subList(0, i));
+      res.add(section(file.get(i), errors));
+    }));
     return List.copyOf(res);
   }
-  private Section section(Block b, List<Productions> grammar){
+  private static void checkPlace(Block b, List<Block> above){
+    var last= above.reversed().stream().filter(p -> p.kind() != Kind.Comments).findFirst();
+    var leader= b.kind().leader();
+    var good= leader == b.kind() || last.filter(p -> p.kind().leader() == leader).isPresent();
+    if (!good){ throw Err.misplaced(b, last); }
+  }
+  private Section section(Block b, Collector errors){
     return switch(b.kind()){
-      case Characters, NonTerminals, Modules -> new Declaration(b, b.content().isEmpty() ? List.of() : Declarations.split(b.content()));
-      case Grammar -> new Grammar(b, Grammars.logicalLines(b.lines()).stream().map(new Grammars(lexer)::rule).toList());
-      case WellFormedness -> new WellFormedness(b, b.lines().stream().map(l -> new Grammars(lexer).constraint(l, grammar)).toList());
-      case Signature -> new Signature(b, b.name().map(n -> signatureName(n, grammar)), text(b));
-      case Notation, NotationNoReplacement -> new Premises(lexer).notation(b);
-      case Todo -> new Todo(b, text(b));
-      case Terminology, Define, Story, AimStory, AcceptStory -> new Stories(lexer).story(b);
+      case Characters, NonTerminals, Modules -> new Declaration(b, Declarations.split(b.content()));
+      case Grammar -> new Grammar(b, errors.each(b, Grammars.logicalLines(b.lines()), grammars::rule));
+      case WellFormedness -> new WellFormedness(b, errors.each(b, b.lines(), grammars::constraint));
+      case Signature -> signature(b);
+      case Notation, NotationNoReplacement -> notation(b, errors);
+      case Todo -> new Todo(b, Conditions.checkedText(grammars.lexer().of(b.content())));
+      case Terminology, Define, Story, AimStory, AcceptStory -> new Stories(grammars.lexer()).story(b, errors);
       case Axiom, ImplementationNotes, Comments -> new Plain(b);
     };
   }
-  private String signatureName(Slice name, List<Productions> grammar){
-    var table= lexer.table();
-    if (!table.isNonTerminal(name.text())){ throw Err.notANonTerminal(name, table.nonTerminals()); }
-    var defined= table.names().get(name.text()).predefined() || grammar.stream().anyMatch(p -> p.nonTerminal().equals(name.text()));
-    if (defined){ throw Err.signatureDefined(name, table.names().get(name.text()).predefined()); }
-    return name.text();
+  private Signature signature(Block b){
+    if (!b.name().isEmpty()){ grammars.checkUndefined(b.name(), Err.signatureRule); }
+    return new Signature(b, Conditions.checkedText(grammars.lexer().of(b.content())));
   }
-  private List<Token> text(Block b){
-    var res= lexer.of(b.content());
-    Conditions.text(res, b.content());
-    Sequences.of(res);
-    return res;
+  private Notation notation(Block b, Collector errors){
+    var content= b.content();
+    var where= content.text().matches("(.*[^\\p{L}\\p{Nd}_$.])?where:");
+    var conclusion= where ? content.sub(0, content.size() - 6) : content;
+    if (where && b.lines().isEmpty()){ throw Err.whereWithoutPremises(content.sub(content.size() - 6)); }
+    if (!where && !b.lines().isEmpty()){ throw Err.premisesWithoutWhere(content, b.lines().getFirst().code()); }
+    if (conclusion.isEmpty()){ throw Err.emptyText(content); }
+    var text= Conditions.checkedText(grammars.lexer().of(conclusion));
+    return new Notation(b, text, errors.each(b, b.lines(), this::premise));
+  }
+  private Premise premise(Line line){
+    var code= line.code();
+    if (!code.text().startsWith("- ")){ throw Err.notAPremise(code); }
+    if (code.text().matches("- *\\.\\.")){ return new Premise(line, List.of(), new Cond.Dots()); }
+    if (code.text().matches("- *forall .*") && !code.text().matches("- *forall +[^ ]+ +∈ .*,.*")){ throw Err.badForall(code); }
+    var tokens= grammars.lexer().of(code.sub(2));
+    var condition= Conditions.premise(tokens);
+    Sequences.of(tokens);
+    return new Premise(line, tokens, condition);
   }
 }

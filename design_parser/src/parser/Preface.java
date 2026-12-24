@@ -1,6 +1,6 @@
 package parser;
 
-import message.Source;
+import model.Source;
 
 ///The common preface. The comments stand for the infinite families that Lexer reads directly.
 final class Preface{

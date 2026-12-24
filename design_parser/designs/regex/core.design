@@ -1,0 +1,48 @@
+//Regular expressions over Unicode code points, and what they match.
+
+Characters: ε, ∅, any, seq, alt, star, repeat, matches
+
+NonTerminals: R
+
+Grammar:
+R ::= ε | ∅ | any | UnicodeC \
+  | seq(R,R') | alt(R,R') | star(R) | repeat(R,ℕ)
+
+Signature: R matches [TypedStr] holds
+
+Notation: ε matches [] holds
+
+Notation: any matches [UnicodeC] holds
+
+Notation: UnicodeC matches [UnicodeC] holds
+
+Notation: seq(R,R') matches [TypedStr TypedStr'] holds where:
+- R matches [TypedStr] holds
+- R' matches [TypedStr'] holds
+
+Notation: alt(R,R') matches [TypedStr] holds where:
+- R matches [TypedStr] holds or R' matches [TypedStr] holds
+
+Notation: repeat(R,n) matches [TypedStr1 .. TypedStrn] holds where:
+- R matches [TypedStr1] holds
+- ..
+- R matches [TypedStrn] holds
+
+Notation: star(R) matches [TypedStr] holds where:
+- repeat(R,_ℕ) matches [TypedStr] holds
+
+//Matching a string and searching inside a string.
+Characters: accepts, finds
+
+Signature: R accepts Str holds
+
+Notation: R accepts Str holds where:
+- typed(Str) ≡ [TypedStr]
+- R matches [TypedStr] holds
+
+Signature: Str' ∈ finds(R,Str) holds
+
+Notation: Str' ∈ finds(R,Str) holds where:
+- typed(Str) ≡ [_TypedStr TypedStr _TypedStr]
+- R matches [TypedStr] holds
+- [TypedStr].str ≡ Str'

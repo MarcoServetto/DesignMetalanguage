@@ -3,6 +3,7 @@ package main;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,7 +11,7 @@ import java.util.List;
 import java.util.function.Function;
 
 import message.DesignErrors;
-import message.Source;
+import model.Source;
 import model.Design;
 import parser.Parser;
 
@@ -24,9 +25,10 @@ public final class Folder{
     try{ end(0, f.apply(Parser.of(sources))); }
     catch (DesignErrors e){ end(1, e.getMessage()); }
   }
-  private static void end(int code, String msg){
+  private static Error end(int code, String msg){
     new PrintStream(System.out, true, StandardCharsets.UTF_8).println(msg);
     System.exit(code);
+    return new Error();
   }
   public static List<Source> sources(Path folder){
     try(var files= Files.walk(folder)){
@@ -36,6 +38,7 @@ public final class Folder{
   }
   private static Source source(Path folder, Path file){
     try{ return Source.of(folder.relativize(file).toString().replace('\\', '/'), Files.readString(file)); }
+    catch (CharacterCodingException e){ throw end(2, "The file "+file+" is not valid UTF-8."); }
     catch (IOException e){ throw new UncheckedIOException(e); }
   }
 }

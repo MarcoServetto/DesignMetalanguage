@@ -2,27 +2,29 @@ package parser;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 import message.Err;
-import message.Slice;
-import model.Cond;
-import model.Kind;
 import model.Line;
 import model.Section.Constraint;
 import model.Section.Naming;
 import model.Section.Productions;
 import model.Section.Rule;
+import model.Slice;
+import model.Table.Role;
 import model.Token;
 
-record Grammars(Lexer lexer){
+///The signed nonterminals are the ones with a named Signature.
+record Grammars(Lexer lexer, List<Productions> all, List<Slice> signed){
+  private static final String definition= "[^\"|]*::=.*";
   static List<List<Line>> logicalLines(List<Line> lines){
     var res= new ArrayList<List<Line>>();
     var current= new ArrayList<Line>();
     for (var line : lines){
       var starts= current.isEmpty();
-      if (starts && line.code().text().startsWith("|")){ throw Err.missingBackslash(line, res.isEmpty() ? line : res.getLast().getLast()); }
-      if (!starts && line.code().text().contains("::=")){ throw Err.extraBackslash(line); }
+      if (starts && line.code().text().startsWith("|") && !line.code().text().contains(" in ")){ throw Err.missingBackslash(line, res.isEmpty() ? Optional.empty() : Optional.of(res.getLast().getLast())); }
+      if (!starts && line.code().text().matches(definition)){ throw Err.extraBackslash(line); }
       current.add(line);
       if (isContinued(line)){ continue; }
       res.add(List.copyOf(current));
@@ -34,56 +36,62 @@ record Grammars(Lexer lexer){
   private static boolean isContinued(Line line){ return line.code().text().endsWith("\\"); }
   private static Slice content(Line line){
     var code= line.code();
-    return isContinued(line) ? code.sub(0, code.size() - 1).strip() : code;
+    return isContinued(line) ? code.sub(0, code.size() - 1) : code;
   }
-  static boolean isNaming(List<Line> logical){ return !logical.getFirst().code().text().contains("::="); }
+  static boolean isNaming(List<Line> logical){ return !logical.getFirst().code().text().matches(definition); }
   static Naming naming(List<Line> logical){
     var code= logical.getFirst().code();
     var in= code.text().lastIndexOf(" in ");
     if (in == -1 || logical.size() != 1){ throw Err.badGrammarLine(code); }
-    return new Naming(logical.getFirst(), Declarations.split(code.sub(0, in).strip()), code.sub(in + 4).strip().text());
+    return new Naming(logical.getFirst(), Declarations.split(code.sub(0, in)), code.sub(in + 4).strip().text());
   }
-  Rule rule(List<Line> logical){ return isNaming(logical) ? naming(logical) : productions(logical); }
-  private Productions productions(List<Line> logical){
-    var first= content(logical.getFirst());
-    var at= first.text().indexOf("::=");
-    var name= nonTerminal(first.sub(0, at).strip());
-    var tokens= new ArrayList<>(lexer.of(first.sub(at + 3)));
-    logical.stream().skip(1).forEach(l -> tokens.addAll(lexer.of(content(l))));
-    var bars= IntStream.range(0, tokens.size()).filter(i -> tokens.get(i).is("|") && !Brackets.inGroup(tokens, i)).boxed().toList();
-    var res= new ArrayList<List<Token>>();
-    var from= 0;
-    for (int bar : bars){ res.add(alternative(tokens.subList(from, bar), tokens.get(bar).at())); from = bar + 1; }
-    res.add(alternative(tokens.subList(from, tokens.size()), bars.isEmpty() ? first.sub(at, at + 3) : tokens.get(from - 1).at()));
-    return new Productions(logical, name, List.copyOf(res));
+  Rule rule(List<Line> logical){
+    if (!isNaming(logical)){ return productions(logical); }
+    var res= naming(logical);
+    var code= res.line().code();
+    checkUndefined(code.sub(code.size() - res.nonTerminal().length()), Err.namingRule);
+    return res;
   }
+  void checkUndefined(Slice at, String rule){
+    var name= nonTerminal(at);
+    if (predefined(name)){ throw Err.alreadyDefined(at, "in the common preface", rule); }
+    if (all.stream().anyMatch(p -> p.nonTerminal().equals(name))){ throw Err.alreadyDefined(at, "by a \"Grammar:\" line", rule); }
+    if (signed.stream().anyMatch(s -> s.text().equals(name) && !s.equals(at))){ throw Err.alreadyDefined(at, "by a \"Signature "+name+":\"", rule); }
+  }
+  private boolean predefined(String nonTerminal){ return lexer.table().names().get(nonTerminal).predefined(); }
   private String nonTerminal(Slice name){
-    if (!lexer.table().isNonTerminal(name.text())){ throw Err.notANonTerminal(name, lexer.table().nonTerminals()); }
+    if (!lexer.table().isNonTerminal(name.text())){ throw Err.notANonTerminal(name, lexer.table().with(Role.NonTerminal)); }
     return name.text();
   }
-  private static List<Token> alternative(List<Token> tokens, Slice near){
-    if (tokens.isEmpty()){ throw Err.emptyAlternative(near); }
-    Conditions.text(tokens, near);
-    Sequences.of(tokens);
-    return List.copyOf(tokens);
+  Productions productions(List<Line> logical){
+    var first= logical.getFirst().code();
+    var at= first.text().indexOf("::=");
+    var name= nonTerminal(first.sub(0, at).strip());
+    if (predefined(name) && first.source() != Preface.source){ throw Err.predefinedProduction(first, name); }
+    var tokens= new ArrayList<>(lexer.of(content(logical.getFirst()).sub(at + 3)));
+    logical.stream().skip(1).forEach(l -> tokens.addAll(lexer.of(content(l))));
+    if (tokens.isEmpty()){ throw Err.emptyAlternative(first.sub(at, at + 3), "after"); }
+    Brackets.checkSeparators(tokens);
+    var alternatives= Brackets.split(tokens, t -> t.is("|"));
+    var empty= alternatives.indexOf(List.<Token>of());
+    if (empty == 0){ throw Err.emptyAlternative(tokens.getFirst().at(), "before"); }
+    if (empty != -1){ throw Err.emptyAlternative(tokens.stream().filter(t -> t.is("|")).toList().get(empty - 1).at(), "after"); }
+    alternatives.forEach(Conditions::checkedText);
+    return new Productions(logical, name, List.copyOf(tokens), alternatives);
   }
-  Constraint constraint(Line line, List<Productions> grammar){
+  Constraint constraint(Line line){
     var code= line.code();
     var at= code.text().indexOf("::=");
     if (!code.text().startsWith("in ") || at == -1){ throw Err.badWellFormedness(code); }
     var name= nonTerminal(code.sub(3, at).strip());
-    var known= grammar.stream().filter(p -> p.nonTerminal().equals(name)).flatMap(p -> p.alternatives().stream()).toList();
-    var colons= IntStream.range(at, code.size()).filter(i -> (code.text()+" ").startsWith(" : ", i)).boxed().toList().reversed();
+    var known= all.stream().filter(p -> p.nonTerminal().equals(name)).flatMap(p -> p.alternatives().stream()).toList();
+    var colons= IntStream.range(at, code.size()).filter(i -> (code.text()+" ").startsWith(" : ", i)).boxed().toList();
     if (colons.isEmpty()){ throw Err.noSpacedColon(code); }
-    var colon= colons.stream().filter(c -> known.stream().anyMatch(p -> sameTokens(p, lexer.lex(code.sub(at + 3, c))))).findFirst()
-      .orElseThrow(() -> Err.unknownProduction(code.sub(at + 3, colons.getLast()).strip(), name, known));
-    var condition= code.sub(Math.min(colon + 3, code.size()));
+    int colon= colons.reversed().stream().filter(c -> known.stream().anyMatch(p -> lexer.reads(code.sub(at + 3, c).text(), p))).findFirst()
+      .orElseThrow(() -> Err.unknownProduction(code.sub(at + 3, colons.getFirst()).strip(), name, known));
+    var condition= lexer.of(code.sub(colon + 2));
     if (condition.isEmpty()){ throw Err.noCondition(code.sub(colon + 1)); }
-    var tokens= lexer.of(condition);
-    Sequences.of(tokens);
-    return new Constraint(line, name, lexer.of(code.sub(at + 3, colon)), tokens, Conditions.premise(tokens, condition));
-  }
-  private static boolean sameTokens(List<Token> production, Lexer.Lexed read){
-    return read.error().isEmpty() && read.tokens().stream().map(Token::text).toList().equals(production.stream().map(Token::text).toList());
+    Sequences.of(condition);
+    return new Constraint(line, name, lexer.of(code.sub(at + 3, colon)), condition, Conditions.premise(condition));
   }
 }

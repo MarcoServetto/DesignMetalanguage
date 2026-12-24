@@ -1,0 +1,61 @@
+//A path starts at the root $ and applies its steps from left to right.
+//.Str enters a member, [ℕ] an element, .* any child, .** any descendant or self.
+
+Characters: $, ., .*, .**, selects
+
+NonTerminals: Step, Path
+
+Grammar:
+Step ::= .Str | [ℕ] | .* | .**
+Path ::= $ Step1 .. Stepn
+
+Signature: Json Step selects Json' holds
+
+Notation: Json .Str selects Json' holds where:
+- Str : Json' ∈ Json holds
+
+Notation: [Json0 ,.., Json(k+m)] [k] selects Jsonk holds
+
+Notation: [Json1 ,.., Jsonn] .* selects Json holds where:
+- Json = Json1 or..or Json = Jsonn
+
+Notation: {Str1 : Json1 ,.., Strn : Jsonn} .* selects Json holds where:
+- Json = Json1 or..or Json = Jsonn
+
+Notation: Json .** selects Json holds
+
+Notation: Json .** selects Json'' holds where:
+- Json .* selects Json' holds
+- Json' .** selects Json'' holds
+
+Characters: lookup
+
+Signature: Json' ∈ lookup(Json,Path) holds
+
+Notation: Json ∈ lookup(Json,$) holds
+
+Notation: Json'' ∈ lookup(Json,$ Step Step1 .. Stepn) holds where:
+- Json Step selects Json' holds
+- Json'' ∈ lookup(Json',$ Step1 .. Stepn) holds
+
+Characters: definite
+
+//A definite path has no wildcard steps, so it finds at most one value.
+Signature: definite(Path) holds
+
+Notation: definite($ Step1 .. Stepn) holds where:
+- not(Step1 ∈ {.*,.**} holds)
+- ..
+- not(Stepn ∈ {.*,.**} holds)
+
+Story:
+A fact definite(Path) holds
+A fact Json' ∈ lookup(Json,Path) holds
+A fact Json'' ∈ lookup(Json,Path) holds
+B require Json' = Json''
+
+Story: //an example
+A fact {"a" : [1,{"b" : null}],"c" : "d"} = Json
+B require null ∈ lookup(Json,$ ."a" [1] ."b") holds
+B require @lookup(Json,$ .*) ≡ {[1,{"b" : null}],"d"}
+B require @lookup(Json,$ ."z") ≡ {}

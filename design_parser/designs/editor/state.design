@@ -1,0 +1,55 @@
+//The buffer of a text editor. ▮ is the cursor.
+
+Modules: editor
+
+Characters: ▮, ←, size
+
+NonTerminals: Buffer, Buffers
+
+Grammar:
+Buffer ::= [TypedStr ▮ TypedStr']
+Buffers ::= Buffer1 .. Buffern
+
+Signature: size([Buffers]) ≝ ℕ
+
+Notation: size([Buffer1 .. Buffern]) ≝ n
+
+Characters: .buffer, .undoStack, .redoStack, $buffer, $undoStack, $redoStack
+
+Todo: editor.buffer returns Buffer
+
+Todo: editor.undoStack returns [Buffers]
+
+Todo: editor.redoStack returns [Buffers]
+
+Todo: editor$buffer ← Buffer
+
+Todo: editor$undoStack ← [Buffers]
+
+Todo: editor$redoStack ← [Buffers]
+
+Story:
+A fact editor.undoStack returns [Buffers]
+A fact editor.redoStack returns [Buffers']
+B action editor$buffer ← Buffer
+C after editor.buffer returns Buffer
+C after editor.undoStack returns [Buffers]
+C after editor.redoStack returns [Buffers']
+
+Story:
+A fact editor.buffer returns Buffer
+A fact editor.redoStack returns [Buffers']
+B action editor$undoStack ← [Buffers]
+C after editor.undoStack returns [Buffers]
+C after editor.buffer returns Buffer
+C after editor.redoStack returns [Buffers']
+
+Story:
+A fact editor.buffer returns Buffer
+A fact editor.undoStack returns [Buffers]
+B action editor$redoStack ← [Buffers']
+C after editor.redoStack returns [Buffers']
+C after editor.buffer returns Buffer
+C after editor.undoStack returns [Buffers]
+
+Axiom: Only the editor changes the state of the editor.

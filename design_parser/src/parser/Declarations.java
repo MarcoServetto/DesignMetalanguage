@@ -1,76 +1,73 @@
 package parser;
 
-import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.stream.Stream;
+import java.util.Map;
+import java.util.Optional;
 
 import message.DesignErrors.Collector;
 import message.Err;
-import message.Slice;
 import model.Block;
 import model.Kind;
-import model.Section.Naming;
+import model.Slice;
 import model.Table;
 import model.Table.Declared;
 import model.Table.Role;
 
 final class Declarations{
-  private final LinkedHashMap<String,Declared> names= new LinkedHashMap<>();
-  private final Table table= new Table(names);
-  private final Collector errors;
-  private final Slice preface;
-  private Declarations(Collector errors, Slice preface){
-    this.errors = errors;
-    this.preface = preface;
-    names.put(",", new Declared(Role.Character, preface, true));
+  static Table of(List<Block> blocks, Collector errors){
+    var names= new LinkedHashMap<String,Declared>();
+    names.put(",", new Declared(Role.Character, Preface.source.line(0), true));
+    blocks.forEach(b -> errors.attempt(b, () -> declare(names, b, errors)));
+    var table= new Table(names);
+    names.forEach((n, d) -> errors.attempt(() -> new Lexer(table).indexed(n).ifPresent(m -> { throw Err.ambiguousName(d.at(), names.get(m), m); })));
+    return table;
   }
-  static Table of(List<Block> blocks, Slice preface, Collector errors){
-    var res= new Declarations(errors, preface);
-    res.all(blocks);
-    return res.table;
+  private static Role role(Block b){
+    return switch(b.kind()){
+      case NonTerminals -> Role.NonTerminal;
+      case Modules -> Role.Module;
+      default -> Role.Character;
+    };
   }
-  private void all(List<Block> blocks){
-    blocks.stream().filter(b -> b.kind().content == Kind.Content.List).forEach(this::list);
-    var namings= blocks.stream().filter(b -> b.kind() == Kind.Grammar).toList();
-    namings.forEach(b -> attempt(b, () -> namings(b).forEach(n -> naming(b, n, namings))));
-    names.forEach((n, d) -> errors.attempt("the declaration of "+message.Message.disp(n), d.at(), () -> ambiguous(n, d)));
-  }
-  private void attempt(Block b, Runnable r){ errors.attempt(Blocks.header(b.kind()), b.head().code(), r); }
-  private void list(Block b){
-    var role= b.kind() == Kind.Modules ? Role.Module : b.kind() == Kind.NonTerminals ? Role.NonTerminal : Role.Character;
-    if (!b.content().isEmpty()){ split(b.content()).forEach(n -> attempt(b, () -> declare(n, role))); }
+  private static List<Slice> names(Block b){
+    return switch(b.kind()){
+      case Characters, NonTerminals, Modules -> split(b.content());
+      case Grammar -> Grammars.logicalLines(b.lines()).stream().filter(Grammars::isNaming).flatMap(l -> Grammars.naming(l).names().stream()).toList();
+      default -> List.of();
+    };
   }
   static List<Slice> split(Slice list){
     var res= new ArrayList<Slice>();
     var from= 0;
-    for (var part : list.text().split(",", -1)){
+    for (var part : list.isEmpty() ? new String[0] : list.text().split(",", -1)){
       res.add(list.sub(from, from + part.length()).strip());
       from += part.length() + 1;
     }
     return List.copyOf(res);
   }
-  private static Stream<Naming> namings(Block b){
-    return Grammars.logicalLines(b.lines()).stream().filter(Grammars::isNaming).map(Grammars::naming);
+  private static void declare(Map<String,Declared> names, Block b, Collector errors){
+    var rule= b.kind() == Kind.Grammar ? "\nA line \"a,b,c in X\" declares new characters of form X." : "";
+    var clash= new ArrayList<Slice>();
+    names(b).forEach(n -> errors.attempt(b, () -> {
+      problem(n.text(), role(b)).ifPresent(p -> { throw Err.badName(n, p+rule); });
+      var old= names.putIfAbsent(n.text(), new Declared(role(b), n, n.source() == Preface.source));
+      if (old != null && !old.predefined()){ throw Err.alreadyDeclared(n, old, rule); }
+      if (old != null){ clash.add(n); }
+    }));
+    if (!clash.isEmpty()){ errors.attempt(b, () -> { throw Err.alreadyPredefined(clash, rule); }); }
   }
-  private void naming(Block b, Naming n, List<Block> grammars){
-    var at= n.line().code();
-    if (!table.isNonTerminal(n.nonTerminal())){ throw Err.namingUndeclared(at, n.nonTerminal(), table.nonTerminals()); }
-    var predefined= names.get(n.nonTerminal()).predefined();
-    var defined= grammars.stream().flatMap(g -> g.lines().stream()).anyMatch(l -> defines(l.code().text(), n.nonTerminal()));
-    if (predefined || defined){ throw Err.namingDefined(at, n.nonTerminal(), predefined); }
-    n.names().forEach(name -> attempt(b, () -> declare(name, Role.Character)));
-  }
-  private static boolean defines(String line, String name){
-    return line.contains("::=") && line.substring(0, line.indexOf("::=")).strip().equals(name);
-  }
-  private void declare(Slice name, Role role){
-    Names.check(name, role);
-    var old= names.putIfAbsent(name.text(), new Declared(role, name, name.source() == preface.source()));
-    if (old != null){ throw Err.alreadyDeclared(name, old); }
-  }
-  private void ambiguous(String name, Declared d){
-    new Lexer(table).wholeMeta(name).ifPresent(n -> { throw Err.ambiguousName(d.at(), n); });
+  private static Optional<String> problem(String n, Role role){
+    if (n.isEmpty()){ return Optional.of(Err.noName); }
+    if (n.contains(" ")){ return Optional.of(Err.nameWithSpace); }
+    if (n.contains("\"")){ return Optional.of(n.matches("\".*\"") ? Err.nameIsString : Err.nameWithQuote); }
+    if (n.matches("-?[0-9]+")){ return Optional.of(Err.nameIsInteger); }
+    if (Table.reserved.contains(n)){ return Optional.of(Err.nameReserved); }
+    if (n.contains("..")){ return Optional.of(Err.nameWithDots); }
+    if (n.startsWith("_")){ return Optional.of(Err.nameIsWildcard); }
+    if (role != Role.NonTerminal){ return Optional.empty(); }
+    if (n.matches(".*\\p{Nd}")){ return Optional.of(Err.nonTerminalWithDigit); }
+    return n.matches("[\\p{L}\\p{Nd}_]+") ? Optional.empty() : Optional.of(Err.nonTerminalWithSymbol);
   }
 }
