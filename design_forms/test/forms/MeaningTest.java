@@ -492,34 +492,39 @@ Todo: xs inside$x
 
 Todo: set(xs) returns$none
 
+Characters: $withRev
+
+Define $withRev(xs) returns Symbol:
+A fact rev(xs) ≡ xs'
+B action set(xs') returns Symbol
+
 Characters: exists2Rev
 
 Terminology exists2Rev(xs):
-A fact rev(xs) ≡ xs''''
-A fact xs'''' inside$x
+A fact rev(xs) ≡ xs'''
+A fact xs''' inside$x
 
 Characters: exists3Rev
 
 Terminology exists3Rev([xs1 .. xsn]):
-A fact rev(xs1) ≡ xs'''''1
+A fact rev(xs1) ≡ xs''''1
 A ..
-A fact rev(xsn) ≡ xs'''''n
-A fact xs'''''1 inside$x
+A fact rev(xsn) ≡ xs''''n
+A fact xs''''1 inside$x
 A ..
-A fact xs'''''n inside$x
+A fact xs''''n inside$x
 
 Characters: exists4Rev
 
 Terminology exists4Rev:
-A fact rev([1 2]) ≡ xs''''''
-A fact xs'''''' inside$x
+A fact rev([1 2]) ≡ xs'''''
+A fact xs''''' inside$x
 
 Story:
 A fact xs'' inside$x
 A fact rev(xs) ≡ xs'
 A fact rev(xs') ≡ xs''
-A fact rev(xs) ≡ xs'''
-B action set(xs''') returns$none
+B action $withRev(xs) returns$none
 C after exists2Rev(xs)
 D action $none
 E after exists3Rev([xs1 .. xsn])
@@ -549,5 +554,135 @@ E after rev(xs1) inside $x
 E ..
 E after rev(xsn) inside $x
 E after rev([1 2]) inside $x
+"""); }
+  @Test void aReplacementInAnActionLineIsADefine(){ desugared("""
+Characters: $x,←,is,rev,set,get,reset,both,noRev
+
+NonTerminals: xs
+
+Signature xs: Character1 .. Charactern
+
+Notation: [ℤ1 .. ℤn]
+
+Signature: rev(xs) ≝ xs'
+
+Notation: rev([ℤ]) ≝ [ℤ]
+
+Todo: $x is xs
+
+Todo: set(xs) returns done
+
+Todo: set(xs) throws Symbol
+
+Todo: get(xs) returns xs'
+
+Todo: $x ← xs
+
+Characters: $withRev
+
+Define $withRev(xs) returns Symbol:
+A fact rev(xs) ≡ xs'
+B action set(xs') returns Symbol
+
+Define $withRev(xs) throws Symbol:
+A fact rev(xs) ≡ xs'
+B action set(xs') throws Symbol
+
+Story:
+A action $withRev(xs) returns done
+B after $x is xs
+
+Story:
+A action $none
+B after hasOutcome($withRev(xs))
+B after not($withRev(xs) throws _Symbol)
+
+Characters: $with2Rev
+
+Define $with2Rev(ℤ):
+A fact rev([ℤ]) ≡ xs'
+B action $x ← xs'
+
+Characters: $with3Rev
+
+Define $with3Rev(xs) returns xs''':
+A fact rev(xs) ≡ xs''
+B action get(xs'') returns xs'''
+
+Story:
+A fact rev(xs) ≡ xs'
+B action $with2Rev(ℤ)
+C action $with3Rev(xs) returns xs'
+
+Characters: $with4Rev
+
+Define $with4Rev(xs) returns Symbol:
+A fact rev(xs) ≡ xs'
+A fact rev(xs') ≡ xs''
+B action set(xs'') returns Symbol
+
+Define $with4Rev(xs) throws Symbol:
+A fact rev(xs) ≡ xs'
+A fact rev(xs') ≡ xs''
+B action set(xs'') throws Symbol
+
+Define reset(xs):
+A action $with4Rev(xs) returns done
+
+Characters: $with5Rev
+
+Define $with5Rev(xs) returns Symbol:
+A fact rev(xs) ≡ xs''
+B action set(xs'') returns Symbol
+
+Define $with5Rev(xs) throws Symbol:
+A fact rev(xs) ≡ xs''
+B action set(xs'') throws Symbol
+
+Define both(xs) returns xs':
+A action $with5Rev(xs) returns done
+B action get(xs) returns xs'
+
+Define both(xs) throws Symbol:
+A action $with5Rev(xs) throws Symbol
+
+Define both(xs) throws noRev:
+A fact not(hasOutcome($with5Rev(xs)))
+""", """
+Characters: $x, ←, is, rev, set, get, reset, both, noRev
+
+NonTerminals: xs
+
+Grammar:
+xs ::= [ℤ1 .. ℤn]
+
+Signature: rev(xs) ≝ xs'
+
+Notation: rev([ℤ]) ≝ [ℤ]
+
+Todo: $x is xs
+
+Todo: set(xs) returns done
+
+Todo: set(xs) throws Symbol
+
+Todo: get(xs) returns xs'
+
+Todo: $x ← xs
+
+Story:
+A action require set(rev(xs)) returns done
+B after $x is xs
+
+Story:
+A action $x ← rev([_ℤ])
+B action get(rev(xs)) returns rev(xs)
+
+Define reset(xs):
+A action set(rev(rev(xs))) returns done
+
+Define both(xs) returns xs':
+A action propagate[noRev] set(rev(xs)) returns done
+B action propagate get(xs) returns xs'
 """); }
 }

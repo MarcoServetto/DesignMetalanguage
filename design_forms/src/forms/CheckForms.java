@@ -56,6 +56,7 @@ public final class CheckForms{
       canThrow(p.tokens()) ? Stream.of(throwing(t.head(), List.of(new Token.Meta("Symbol", 0, "", t.head().getLast().at())))) : Stream.of(),
       p.undefinedError().stream().map(e -> throwing(t.head(), e)))).map(h -> new Shape(t.block(), h));
   }
+  void define(Block b, List<Token> head){ operations.add(new Shape(b, head)); }
   boolean canThrow(List<Token> action){ return isPossible(throwing(action, List.of(new Token.Meta("Symbol", 0, "", action.getLast().at()))), "action"); }
   ///The text before "returns", with "throws" and the error.
   static List<Token> throwing(List<Token> ts, List<Token> error){

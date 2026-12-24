@@ -49,6 +49,11 @@ The printed design has no errors, and desugars to itself.
 - an "after" or "require" line with replacements is a new Terminology: its facts are the premises with "≡"
   and the line. So the line holds only if the replaced texts have a result.
   The arguments of the Terminology are the metavariables of the line;
+- an "action" line with replacements before its outcome is a new Define, with one case for "returns" and one
+  for "throws": so the action has no outcome when a replaced text has no result.
+  The Define comes before the other sugar: "action require" and "action propagate" use the new operation.
+  A replacement in the outcome is still a "fact". When it is only a part of the outcome, as in
+  returns [ℤ + 1], the whole line only gets facts;
 - a grammar is one named Signature for each nonterminal, with one Notation for each alternative;
   the Well formedness lines are the premises of those Notations;
 - an "or" gives one Notation for each alternative, and a "forall" gives the elements of its set;

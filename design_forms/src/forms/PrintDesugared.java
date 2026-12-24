@@ -1,6 +1,7 @@
 package forms;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -191,7 +192,8 @@ public final class PrintDesugared{
   }
   private record Tale(List<Token> head, List<Row> rows){}
   private void stories(List<String> res, Story t){
-    var first= new Tale(t.head(), t.steps().stream().map(Row::of).toList());
+    var scope= new Scope(lexer, Stream.concat(Stream.of(t.head()), t.steps().stream().map(Step::tokens)).flatMap(List::stream));
+    var first= new Tale(t.head(), t.steps().stream().map(Row::of).map(r -> r.isAction() ? defined(res, t, scope, r) : r).toList());
     var tales= new ArrayList<>(List.of(first.head.isEmpty() ? first : propagated(first)));
     tales.addAll(first.head.isEmpty() ? List.of() : failures(first));
     for (int i= 0; i < tales.size(); i += 1){
@@ -263,18 +265,38 @@ public final class PrintDesugared{
   }
   ///A line that needs replacements holds if some texts satisfy all the equalities and the line.
   private List<Token> terminology(List<String> res, List<Row> unit, Desugar d){
-    var name= name(d.equalities.getFirst());
-    lexer.table().names().put(name, new Table.Declared(Table.Role.Character, unit.getFirst().tokens().getFirst().at()));
-    var arguments= d.arguments().stream().map(printer::text).distinct().collect(Collectors.joining(","));
-    var head= lexer.of(Source.of("", name+(arguments.isEmpty() ? "" : "("+arguments+")")).line(0));
-    var facts= Stream.concat(d.equalities.stream().map(e -> Row.of(0, "fact", e)), split(unit, d.result).stream());
-    res.add("Characters: "+name);
-    res.add("Terminology "+printer.text(head)+":"+facts.map(r -> "\n"+line(r, r.isDots() ? "A" : "A fact")).collect(Collectors.joining()));
+    var head= head(res, "exists", d);
+    res.add("Terminology "+printer.text(head)+":"+facts(d.equalities)+split(unit, d.result).stream().map(r -> "\n"+line(r, r.isDots() ? "A" : "A fact")).collect(Collectors.joining()));
     return head;
   }
-  private String name(List<Token> equality){
+  ///An operation that needs replacements has no outcome when a replaced text has no result. Its outcomes are the ones of the replaced operation.
+  private Row defined(List<String> res, Story t, Scope scope, Row r){
+    var ts= r.tokens();
+    var end= Stream.of("returns", "throws").flatMapToInt(o -> Brackets.outside(ts, o).stream()).min().orElse(ts.size());
+    var parts= parts(r, true).toList();
+    var d= new Desugar(scope, ts.subList(0, end), OptionalInt.empty(), parts.stream().filter(p -> p.to() <= end).toList());
+    var inOutcome= parts.stream().filter(p -> p.from() > end && !p.isWild()).max(Comparator.comparing(p -> p.to() - p.from()));
+    var isAll= inOutcome.filter(p -> p.from() > end + 1 || p.to() < ts.size() || p.result().size() > 1).isEmpty();
+    if (d.equalities.isEmpty() || !isAll){ return r; }
+    var head= head(res, "$with", d);
+    var result= scope.fresh(inOutcome.map(p -> ((Token.Meta)p.result().getFirst()).nonTerminal()).orElse("Symbol"));
+    var outcomes= end == ts.size() ? List.of(List.<Token>of()) : Stream.of("returns", "throws").map(o -> scope.tokens(o+" "+result)).filter(o -> forms.isPossible(join(d.result, o), "action")).toList();
+    for (var o : outcomes){
+      forms.define(t.block(), join(head, o));
+      res.add("Define "+printer.text(join(head, o))+":"+facts(d.equalities)+"\nB action "+printer.text(join(d.result, o)));
+    }
+    return r.with(join(head, ts.subList(end, ts.size())));
+  }
+  private String facts(List<List<Token>> equalities){ return equalities.stream().map(e -> "\n"+(e.isEmpty() ? "A .." : "A fact "+printer.text(e))).collect(Collectors.joining()); }
+  ///A new character, and its arguments.
+  private List<Token> head(List<String> res, String prefix, Desugar d){
+    var equality= d.equalities.getFirst();
     var word= equality.stream().filter(t -> t instanceof Token.Char).map(Token::text).filter(t -> t.matches("[a-zA-Z][a-zA-Z0-9]*")).findFirst().orElse("result");
-    var name= word.substring(0, 1).toUpperCase(Locale.ROOT)+word.substring(1);
-    return IntStream.iterate(1, i -> i + 1).mapToObj(i -> "exists"+(i == 1 ? "" : i)+name).filter(n -> !lexer.table().names().containsKey(n)).findFirst().get();
+    var end= word.substring(0, 1).toUpperCase(Locale.ROOT)+word.substring(1);
+    var name= IntStream.iterate(1, i -> i + 1).mapToObj(i -> prefix+(i == 1 ? "" : i)+end).filter(n -> !lexer.table().names().containsKey(n)).findFirst().get();
+    lexer.table().names().put(name, new Table.Declared(Table.Role.Character, equality.getFirst().at()));
+    res.add("Characters: "+name);
+    var arguments= d.arguments().stream().map(printer::text).distinct().collect(Collectors.joining(","));
+    return lexer.of(Source.of("", name+(arguments.isEmpty() ? "" : "("+arguments+")")).line(0));
   }
 }
