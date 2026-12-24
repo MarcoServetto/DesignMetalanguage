@@ -279,8 +279,8 @@ public final class PrintDesugared{
     var isAll= inOutcome.filter(p -> p.from() > end + 1 || p.to() < ts.size() || p.result().size() > 1).isEmpty();
     if (d.equalities.isEmpty() || !isAll){ return r; }
     var head= head(res, "$with", d);
-    var result= scope.fresh(inOutcome.map(p -> ((Token.Meta)p.result().getFirst()).nonTerminal()).orElse("Symbol"));
-    var outcomes= end == ts.size() ? List.of(List.<Token>of()) : Stream.of("returns", "throws").map(o -> scope.tokens(o+" "+result)).filter(o -> forms.isPossible(join(d.result, o), "action")).toList();
+    var form= inOutcome.map(p -> ((Token.Meta)p.result().getFirst()).nonTerminal()).orElse("Symbol");
+    var outcomes= end == ts.size() ? List.of(List.<Token>of()) : Stream.of("returns", "throws").map(o -> scope.tokens(o+" "+scope.fresh(ts.get(end).is(o) ? form : "Symbol"))).filter(o -> forms.isPossible(join(d.result, o), "action")).toList();
     for (var o : outcomes){
       forms.define(t.block(), join(head, o));
       res.add("Define "+printer.text(join(head, o))+":"+facts(d.equalities)+"\nB action "+printer.text(join(d.result, o)));
