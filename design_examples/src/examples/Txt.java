@@ -5,7 +5,7 @@ import java.util.List;
 
 ///A text with no metavariables: its characters.
 final class Txt{
-  static final Txt unknown= new Txt(List.of("?"));
+  static final Txt unknown= new Txt(List.of(" "));
   static final Txt empty= new Txt(List.of());
   final List<String> characters;
   private final int hash;

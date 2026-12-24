@@ -110,8 +110,8 @@ final class Values{
   }
   private List<String> literals(String nonTerminal, String... small){ return Stream.concat(Stream.of(small), design.literals.stream().filter(l -> isMember(nonTerminal, Txt.of(l)))).distinct().toList(); }
   private List<String> names(String nonTerminal){
-    var named= design.named.getOrDefault(nonTerminal, Set.of()).stream().sorted().limit(3).toList();
-    var others= IntStream.rangeClosed(1, 4 - named.size()).mapToObj(i -> nonTerminal+i).toList();
+    var named= design.named.getOrDefault(nonTerminal, Set.of()).stream().sorted().toList();
+    var others= IntStream.rangeClosed(1, Math.max(1, 4 - named.size())).mapToObj(i -> nonTerminal+i).toList();
     unnamed.addAll(others);
     return Stream.concat(named.stream(), others.stream()).toList();
   }

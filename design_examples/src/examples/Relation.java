@@ -25,6 +25,8 @@ final class Relation{
   final List<Pat> open= new ArrayList<>();
   final List<List<Pat>> openHoles;
   final List<Rule> rules= new ArrayList<>();
+  ///The rules do not have all the conclusions of the Notations.
+  boolean isCut= false;
   Relation(Section section, String name, List<Pat> left, List<List<Pat>> right){
     this.section = section;
     this.name = name;

@@ -61,6 +61,9 @@ How a design is read
 - "forall" is read only after desugaring; a "forall" that is still there is not decided.
 - "a, b in X" names some characters of an infinite set: the characters with no name all behave in the
   same way, so one new character stands for all of them. Nothing is known about their ".chars".
+- A Notation can write one metavariable, or one sequence, where the Signature has two:
+  "head(X1 .. Xn) ≝ X1" for "head(X Xs) ≝ X'". What needs such a Notation is not decided.
+- An "after" line of a Define does not decide if that Define applies.
 - An index is never negative: "X1 .. X(n-1)" has no reading for n = 0.
 - Two results of the same operation are equal texts. Two different numbers never are.
 - The Notations that a design adds for "+", "-", "*", "/" give more results;

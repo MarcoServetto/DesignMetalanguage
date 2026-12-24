@@ -115,7 +115,7 @@ final class Engine implements Guide{
   final Map<Relation,Set<List<Txt>>> many= new HashMap<>();
   private final Map<Txt,Txt> group= new HashMap<>();
   ///Two results of the same operation are in the same group: "≡" is symmetric and transitive.
-  private Txt group(Txt t){ return group.containsKey(t) ? group(group.get(t)) : t; }
+  private Txt group(Txt t){ return group.containsKey(Builtin.sorted(t)) ? group(group.get(Builtin.sorted(t))) : Builtin.sorted(t); }
   Entry solve(Goal g){
     var old= table.get(g);
     var e= old == null ? search(g, this::evaluate) : old;
@@ -146,7 +146,8 @@ final class Engine implements Guide{
     var unknown= e.goal.arguments.indexOf(Txt.unknown);
     var isOperation= e.goal.relation.isEquality && unknown == e.goal.arguments.size() - 1;
     if (e.doubt == blind && e.why == null && (unknown == -1 || isOperation)){ e.why = e.goal; }
-    if (!isOperation || e.answers.size() < 2){ return; }
+    if (!isOperation || e.answers.size() < 2 || level % 2 == 1){ return; }
+    if (many.isEmpty()){ levels.forEach(l -> l.values().removeIf(x -> x.depth == last)); }
     many.computeIfAbsent(e.goal.relation, _ -> new LinkedHashSet<>()).addAll(e.answers);
     var first= group(e.answers.getFirst().getLast());
     e.answers.stream().map(a -> group(a.getLast())).filter(t -> !t.equals(first)).forEach(t -> group.put(t, first));
@@ -155,7 +156,7 @@ final class Engine implements Guide{
     var r= e.goal.relation;
     var arguments= e.goal.arguments;
     if (!Builtin.isReady(r, arguments)){ doubt(blind); return; }
-    if (r.rules.isEmpty() && !Builtin.isComputed(r)){ doubt(blind); }
+    if (r.isCut || r.rules.isEmpty() && !Builtin.isComputed(r)){ doubt(blind); }
     r.rules.stream().takeWhile(_ -> !isAnswered(e)).forEach(rule -> known(rule.arguments(), arguments, Env.empty, env -> premises(rule.premises(), env, this, end -> conclude(e, rule, end))));
     if (!Builtin.isComputed(r) || (r.name.equals(Builtin.spelling) && isSpelled(r, arguments.getFirst()))){ return; }
     Builtin.answers(this, r, arguments).stream().filter(a -> isAnswer(arguments, a)).forEach(e.answers::add);
@@ -319,29 +320,38 @@ final class Engine implements Guide{
       case Unread _ -> doubt(blind);
       case Not n -> { if (isFalse(n.body(), env)){ out.accept(env); } }
       case Text t when isKnown(t.text(), env) -> design.relations.stream().filter(r -> !r.isEquality).forEach(r -> read(r, 0, Pat.build(t.text(), env).get(), _ -> out.accept(env)));
-      case Text t -> t.calls().forEach(c -> answers(c, arguments(c.arguments(), env), env, (_, e) -> out.accept(e)));
+      case Text t -> { if (t.isCut()){ doubt(blind); } t.calls().forEach(c -> answers(c, arguments(c.arguments(), env), env, (_, e) -> out.accept(e))); }
       case Equal e -> {
         var sides= Stream.of(e.left(), e.right()).sorted(Comparator.comparing(t -> isKnown(t.text(), env) ? t.calls().size() : notReady + rankSide(t, env))).toList();
+        if (!isKnown(sides.getFirst().text(), env) && (!sides.getLast().calls().isEmpty() || design.canBeOperation(sides.getLast().text()))){ doubt(blind); }
         forms(sides.getFirst(), Txt.unknown, env, (t, x) -> forms(sides.getLast(), t, x, (_, y) -> out.accept(y)));
         var left= Pat.build(e.left().text(), env);
         var right= Pat.build(e.right().text(), env);
-        if (left.isPresent() && right.isPresent() && !Collections.disjoint(groups(left.get()), groups(right.get()))){ out.accept(env); }
+        if (left.isPresent() && right.isPresent() && !Collections.disjoint(groups(left.get()), groups(right.get()))){ out.accept(env); return; }
+        if (!many.isEmpty() && !(isAtom(left) && isAtom(right))){ doubt(blind); }
       }
       case Or _, Each _ -> throw new AssertionError();
     }
   }
+  ///Two different numbers, or two different strings, are never equal.
+  private boolean isAtom(Optional<Txt> t){ return t.stream().flatMap(this::reached).anyMatch(x -> Builtin.isInteger(x) || Builtin.isString(x)); }
   ///The texts that the side of an equality is equal to. The expected text is Txt.unknown when any text is good.
   private void forms(Text side, Txt expected, Env env, BiConsumer<Txt,Env> out){
+    if (side.isCut() && !isKnown(side.text(), env)){ doubt(blind); }
+    if (Builtin.isSet(expected) && side.text().size() > 1 && !isKnown(side.text(), env)){ doubt(blind); }
     if (expected != Txt.unknown){ match(side.text(), expected, env, e -> out.accept(expected, e)); }
     Pat.build(side.text(), env).ifPresent(t -> reached(t).filter(x -> expected == Txt.unknown || x.equals(expected)).forEach(x -> out.accept(x, env)));
+    if (!isKnown(side.text(), env) && Stream.concat(expected == Txt.unknown ? Stream.of() : Stream.of(side.text()), side.calls().stream().map(c -> c.relation().holes.getLast())).anyMatch(design::canBeOperation)){ doubt(blind); }
     side.calls().forEach(c -> answers(c, Stream.concat(arguments(c.arguments(), env).stream(), Stream.of(expected)).toList(), env, (a, e) -> reached(a.getLast()).forEach(x -> out.accept(x, e))));
   }
   private Set<Txt> groups(Txt t){ return reached(t).map(this::group).collect(Collectors.toSet()); }
   ///The text, its results, and their results.
   private Stream<Txt> reached(Txt t){
+    if (!Builtin.isSymbol(t)){ doubt(blind); return Stream.of(); }
     var res= new ArrayList<>(List.of(t));
     for (int i= 0; i < res.size(); i += 1){ results(res.get(i)).stream().filter(r -> !res.contains(r)).forEach(res::add); }
-    return List.copyOf(res).stream();
+    if (!res.stream().allMatch(Builtin::isSymbol)){ doubt(blind); }
+    return List.copyOf(res).stream().filter(Builtin::isSymbol);
   }
   ///No answer: the text does not hold when there is no doubt, else nothing is known.
   private boolean isFalse(Premise body, Env env){
@@ -350,6 +360,7 @@ final class Engine implements Guide{
     at(Math.max(0, here - 1));
     var e= search(top().goal, _ -> found[0] = finds(out -> solve(body, env, out)));
     at(here);
+    if (here > 0 && !found[0] && e.doubt == blind){ throw new Tired(); }
     if (here > 0){ return !found[0] && (here % 2 == 1 || e.doubt == 0); }
     if (found[0]){ return false; }
     inherit(e);
@@ -371,6 +382,7 @@ final class Engine implements Guide{
     within(1_000_000, () -> res[0] = decide(() -> !solve(g).answers.isEmpty()).isPresent());
     return res[0];
   }
+  private Map<Goal,Set<List<Txt>>> answers(int level){ return levels.get(level).entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().answers)); }
   ///The goal has no answer, because it depends on its own negation.
   boolean isParadox(Goal g){
     var res= new boolean[1];
@@ -378,12 +390,12 @@ final class Engine implements Guide{
       var e= solve(g);
       res[0] = !g.arguments.contains(Txt.unknown) && e.answers.isEmpty() && e.doubt == paradox;
     });
-    for (int i= 1; res[0] && i <= 6; i += 1){
+    for (int i= 1; res[0] && (i < 5 || !answers(i - 2).equals(answers(i - 4))); i += 1){
+      var isOdd= i % 2 == 1;
       levels.add(new HashMap<>());
       at(i);
-      var found= new boolean[1];
-      within(20000, () -> found[0] = !solve(g).answers.isEmpty());
-      res[0] = found[0] == (i % 2 == 1);
+      res[0] = false;
+      within(i < 100 ? 20000 : 0, () -> { var e= solve(g); res[0] = e.answers.isEmpty() != isOdd && (isOdd || e.doubt != blind); });
     }
     at(0);
     levels.subList(1, levels.size()).clear();
@@ -396,7 +408,7 @@ final class Engine implements Guide{
     var end= new Txt(Stream.of(Stream.of("∈"), set.characters.stream(), Stream.of("holds")).flatMap(s -> s).toList());
     var e= search(top().goal, _ -> design.relations.stream().filter(r -> !r.isEquality && r.left.contains(in)).forEach(r -> read(r, r.left.indexOf(in), end, a -> res.add(Relation.with(r.left.subList(0, r.left.indexOf(in)), a)))));
     inherit(e);
-    if (e.doubt == 0 && e.depth == last){ return Optional.of(res.stream().distinct().sorted(Comparator.comparing(Txt::toString)).toList()); }
+    if (e.doubt == 0 && e.depth == last){ return Optional.of(res.stream().filter(Builtin::isSymbol).distinct().sorted(Comparator.comparing(Txt::toString)).toList()); }
     doubt(blind);
     return Optional.empty();
   }
@@ -428,5 +440,5 @@ final class Engine implements Guide{
   ///The equalities that can have the text as left side.
   private List<Relation> operations(Txt t){ return operations.computeIfAbsent(t, _ -> design.relations.stream().filter(r -> isLeft(r, t)).toList()); }
   ///All the characters of the left side of the equality are in the text.
-  private static boolean isLeft(Relation r, Txt t){ return r.isEquality && !r.characters.isEmpty() && t.characters.containsAll(r.characters); }
+  private static boolean isLeft(Relation r, Txt t){ return r.isEquality && t.characters.containsAll(r.characters); }
 }

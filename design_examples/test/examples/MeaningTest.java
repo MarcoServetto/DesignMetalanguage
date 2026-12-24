@@ -831,7 +831,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-"r(1150) holds" depends on its own negation, so it is neither true nor false.
+"r(1003) holds" depends on its own negation, so it is neither true nor false.
 Error Paradox
 """, """
 Characters: p, r, count

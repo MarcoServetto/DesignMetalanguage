@@ -11,8 +11,8 @@ sealed interface Premise{
     Call with(List<Pat> last){ return new Call(relation, Stream.concat(arguments.stream(), Stream.of(last)).toList()); }
     private Call at(int i){ return new Call(relation, arguments.stream().map(a -> Pat.at(a, i)).toList()); }
   }
-  ///A text that holds, or a side of an equality.
-  record Text(List<Pat> text, List<Call> calls) implements Premise{}
+  ///A text that holds, or a side of an equality. When it is cut, the calls are not all the ways to read it.
+  record Text(List<Pat> text, List<Call> calls, boolean isCut) implements Premise{}
   record Equal(Text left, Text right) implements Premise{}
   record Same(List<Pat> left, List<Pat> right) implements Premise{}
   ///A condition that the search can not decide, such as a text about the state.
@@ -37,7 +37,7 @@ sealed interface Premise{
       case Each e -> new Each(e.body.at(i), e.from, e.to, e.isAny);
     };
   }
-  private static Text at(Text t, int i){ return new Text(Pat.at(t.text, i), t.calls.stream().map(c -> c.at(i)).toList()); }
+  private static Text at(Text t, int i){ return new Text(Pat.at(t.text, i), t.calls.stream().map(c -> c.at(i)).toList(), t.isCut); }
   ///This condition, or the conditions inside of it.
   default Stream<Premise> parts(){
     return switch(this){

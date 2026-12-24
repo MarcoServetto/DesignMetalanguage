@@ -48,7 +48,7 @@ final class Compiler{
       if (s instanceof Signature g){ last = g; }
       if (s instanceof Grammar g){ g.rules().forEach(r -> rule(g, r)); }
       if (s instanceof Notation n){ notation(last, n); }
-      if (s instanceof Story t && isDefinition(t)){ rule(t, relation(t, t.head()), t.head(), t.steps().stream().map(p -> p.tokens()).toList()); }
+      if (s instanceof Story t && isDefinition(t)){ rule(t, relation(t, t.head()), t.head(), t.steps().stream().filter(p -> t.block().kind() == Kind.Terminology || !p.keyword().equals("after")).map(p -> p.tokens()).toList()); }
     }
     var symbols= nonTerminals.get("Symbol").rules;
     Stream.concat(nonTerminals.keySet().stream(), named.keySet().stream()).distinct().sorted().forEach(n -> symbols.add(new Relation.Rule(null, List.of(List.of(new Pat.Var(n, 0, ""))), List.of(), List.of())));
@@ -64,7 +64,7 @@ final class Compiler{
   private static boolean isJudgment(Signature g){ return !(g.text().size() == 3 && g.text().get(1) instanceof Token.Seq); }
   ///The definitions of "≡" and "≝" for all the texts.
   private static boolean isAny(Signature g){ return g.block().head().code().predefined() && equality(g.text()) == 1; }
-  private static String name(List<Token> ts){ return String.join(" ", ts.stream().map(t -> t instanceof Token.Meta m ? m.nonTerminal() : t.text()).toList()); }
+  private static String name(List<Token> ts){ return String.join(" ", ts.stream().map(t -> t instanceof Token.Meta m ? m.nonTerminal()+(m.index().matches("[1-9]?") ? "" : m.index()) : t.text()).toList()); }
   private Relation relation(Section s, List<Token> ts){ return signatures.computeIfAbsent(name(ts), n -> new Relation(s, n, Pat.of(left(ts)), right(ts))); }
   private static List<Token> left(List<Token> ts){ return equality(ts) == -1 ? ts : ts.subList(0, equality(ts)); }
   private static List<List<Pat>> right(List<Token> ts){ return equality(ts) == -1 ? List.of() : List.of(Pat.of(ts.subList(equality(ts) + 1, ts.size()))); }
@@ -94,7 +94,7 @@ final class Compiler{
     if (section.block().head().code().predefined() && Builtin.isComputed(r)){ return; }
     if (equality(conclusion) != -1 && conclusion.get(equality(conclusion)).is("≡")){ return; }
     var calls= align(r, left(conclusion));
-    assert Builtin.isComputed(r) || !calls.isEmpty();
+    r.isCut |= !section.block().head().code().predefined() && isCut(r, left(conclusion));
     calls.forEach(c -> r.rules.add(new Relation.Rule(section, Stream.concat(c.arguments().stream(), right(conclusion).stream()).toList(), lines(premises), indexes(conclusion, premises))));
   }
   List<Premise> steps(List<Step> steps){ return lines(steps.stream().map(s -> s.tokens()).toList()); }
@@ -134,9 +134,9 @@ final class Compiler{
   private Premise text(List<Token> ts){
     if (equality(ts) != -1){ return new Premise.Equal(side(left(ts)), side(ts.subList(equality(ts) + 1, ts.size()))); }
     var calls= relations.stream().filter(r -> !r.isEquality).flatMap(r -> align(r, ts).stream()).toList();
-    return calls.isEmpty() && ts.size() > 1 ? new Premise.Unread() : new Premise.Text(Pat.of(ts), calls);
+    return calls.isEmpty() && ts.size() > 1 ? new Premise.Unread() : new Premise.Text(Pat.of(ts), calls, relations.stream().anyMatch(r -> !r.isEquality && isCut(r, ts)));
   }
-  private Premise.Text side(List<Token> ts){ return new Premise.Text(Pat.of(ts), relations.stream().filter(r -> r.isEquality && !r.characters.isEmpty()).flatMap(r -> align(r, ts).stream()).toList()); }
+  private Premise.Text side(List<Token> ts){ return new Premise.Text(Pat.of(ts), relations.stream().filter(r -> r.isEquality).flatMap(r -> align(r, ts).stream()).toList(), relations.stream().anyMatch(r -> r.isEquality && isCut(r, ts))); }
   ///Each way to split the text so that every character of the pattern is in its place, and the holes are balanced.
   private List<Call> align(Relation r, List<Token> ts){
     var res= new ArrayList<Call>();
@@ -156,6 +156,19 @@ final class Compiler{
       done.removeLast();
     }
   }
+  private final Map<Pat,Boolean> operations= new HashMap<>();
+  ///A text of the nonterminal can be the left side of an equality.
+  boolean canBeOperation(List<Pat> text){ return text.size() == 1 && text.getFirst() instanceof Pat.Var v && operations.computeIfAbsent(new Pat.Var(v.nonTerminal(), 0, ""), _ -> relations.stream().filter(r -> r.isEquality).anyMatch(r -> language.canBe(left(((Signature)r.section).text()), v.nonTerminal()))); }
+  private static final Token any= new Token.Meta("Symbols", 0, "", null);
+  ///Maybe a metavariable has a part in two holes, or a character of the relation: align does not find these ways to read the text.
+  private boolean isCut(Relation r, List<Token> ts){
+    var parts= IntStream.range(1, r.left.size()).anyMatch(i -> isHole(r.left.get(i - 1)) && isHole(r.left.get(i))) ? Stream.of(List.of(any, any)) : Stream.<List<Token>>of();
+    var characters= r.characters.stream().filter(c -> Builtin.depth(c) == 0).<Token>map(c -> new Token.Char(c, null)).<List<Token>>flatMap(c -> Stream.of(List.of(c), List.of(any, c), List.of(c, any), List.of(any, c, any)));
+    var all= Stream.concat(parts, characters).toList();
+    return ts.stream().anyMatch(t -> t instanceof Token.Seq && all.contains(List.of(any, any)) || (t instanceof Token.Meta || t instanceof Token.Wild) && all.stream().anyMatch(p -> language.canBe(p, nonTerminal(t))));
+  }
+  private static boolean isHole(Pat p){ return !(p instanceof Pat.Lit); }
+  private static String nonTerminal(Token t){ return t instanceof Token.Meta m ? m.nonTerminal() : ((Token.Wild)t).nonTerminal(); }
   private static boolean isPart(List<Token> ts, int from, int to){
     var isBalanced= IntStream.rangeClosed(from, to).allMatch(i -> depth(ts, from, i) >= 0) && depth(ts, from, to) == 0;
     return isBalanced && IntStream.range(0, ts.size()).filter(i -> ts.get(i) instanceof Token.Seq).allMatch(i -> {

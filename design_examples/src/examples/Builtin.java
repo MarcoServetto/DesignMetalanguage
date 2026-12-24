@@ -3,6 +3,7 @@ package examples;
 import static java.util.Map.entry;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -54,6 +55,9 @@ final class Builtin{
     res.add(t.sub(start, t.size()));
     return res;
   }
+  static boolean isSet(Txt t){ return t.size() > 1 && t.get(0).equals("{") && t.get(t.size() - 1).equals("}") && isBalanced(t, 1, t.size() - 1); }
+  ///The same text for all the sets with the same elements.
+  static Txt sorted(Txt t){ return isSet(t) ? set(elements(t).stream().sorted(Comparator.comparing(Txt::toString))) : t; }
   static List<Txt> elements(Txt set){ return set.size() < 3 ? List.of() : split(set.sub(1, set.size() - 1)); }
   static Txt set(Stream<Txt> elements){
     var res= elements.distinct().flatMap(e -> Stream.concat(Stream.of(","), e.characters.stream())).skip(1);

@@ -13,8 +13,8 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- ℤ = 0
-- ℤ' = 0
+- ℤ = -1
+- ℤ' = -2
 Every "fact" holds, but "ℤ' > ℤ holds" does not.
 Error BrokenStory
 """, """
@@ -64,7 +64,7 @@ In file: a.design
 While inspecting the Story section
 This Story does not hold with these values:
 - T = Bool
-- e = isZero((if false then 3 else -1))
+- e = isZero((if false then -1 else 0))
 Every "fact" holds, but "canStep(e) holds" does not.
 Error BrokenStory
 """, """
@@ -132,8 +132,8 @@ In file: a.design
 While inspecting the Story section
 This Story does not hold with these values:
 - T = Bool
-- e = (if false then true else 10)
-- e' = 10
+- e = (if false then true else 3)
+- e' = 3
 Every "fact" holds, but "⊢ e' : T holds" does not.
 Error BrokenStory
 """, """
@@ -178,9 +178,9 @@ In file: a.design
 While inspecting the Story section
 This Story does not hold with these values:
 - Person = Person1
-- Pet = Pet3
+- Pet = Pet2
 "Person owns Pet holds" does not hold.
-"Person1", "Pet3" are characters with no name in the design: any other one of the same nonterminal gives the same result.
+"Person1", "Pet2" are characters with no name in the design: any other one of the same nonterminal gives the same result.
 Error BrokenStory
 """, """
 Characters: owns, by
@@ -207,7 +207,7 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- ℕ = 0
+- ℕ = 1
 Every "fact" holds, but "not(small(ℕ + 1) holds)" does not.
 Error BrokenStory
 """, """
@@ -232,9 +232,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- Item = cup
-- List = cup cup
-- List' = cup
+- Item = pen
+- List = pen pen
+- List' = pen
 Every "fact" holds, but "not(Item isIn List' holds)" does not.
 Error BrokenStory
 """, """
@@ -293,9 +293,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- ℕ = 0
+- ℕ = 1
 "next(ℕ) ≡ ℕ" does not hold.
-"next(0)" is equal to "1".
+"next(1)" is equal to "2".
 Error BrokenStory
 
 In file: a.design

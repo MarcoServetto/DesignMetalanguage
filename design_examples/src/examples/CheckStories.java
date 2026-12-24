@@ -114,7 +114,7 @@ public final class CheckStories{
     var r= g.relation();
     var text= disp(text(r.with(g.arguments())));
     if (r.isNonTerminal()){ return "The search could not decide if "+text+" is of form "+disp(r.name); }
-    if (r.rules.isEmpty() && !Builtin.isComputed(r)){ return "Nothing is known about "+text+where(r); }
+    if (r.rules.isEmpty() && !r.isCut && !Builtin.isComputed(r)){ return "Nothing is known about "+text+where(r); }
     return "The search could not decide "+(r.isEquality ? "the result of " : "if ")+text+where(r);
   }
   private String where(Relation r){
