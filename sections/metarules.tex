@@ -135,7 +135,7 @@ This is needed to define clearly how \Q@_@ works, and enables a lot of 'metaprog
 
 We can use \Q@_@ to mean 'any \Q@Symbol@'.
 \Q@_@ is sugar for \Q@_Symbol@; we can write \Q@_Foo@ to mean 'any element of form \Q@Foo@'.
-Outside \Q@not(..)@ (introduced below), each wildcard is sugar for a fresh metavariable.
+Outside \Q@not(..)@ and \Q@≠@ (introduced below), each wildcard is sugar for a fresh metavariable.
 The use of \Q@_@ greatly simplifies notations.
 
 For predicates, we use the character \Q@holds@ at the end of the text: for example, \Q@3 < 1@ is a \Q@Symbol@, while \Q@3 < 1 holds@ would assert the comparison.
@@ -309,6 +309,7 @@ Then for \Q@not(..)@.
 but syntax of the metalanguage like \Q@where:@.
 
 \Q@=@ and \Q@≠@ are purely syntactical and are exact opposites.
+This includes wildcards: \Q@Set = {_Symbol}@ holds when \Q@Set@ has exactly one element, and \Q@Set ≠ {_Symbol}@ holds when \Q@Set@ is different from every set with exactly one element.
 
 \Q@not(..)@ instead is quite dangerous, and if misused can make the whole metalanguage ill founded.
 

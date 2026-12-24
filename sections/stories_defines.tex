@@ -208,7 +208,7 @@ B after Str hasContent Str'
 The Story is clearly not what we want: for every successful write, line B must hold for every \Q@Str'@, not just for \Q@"Hi"@.
 The Define instead only needs one \Q@Str'@ for which line B holds, for example \Q@"Hi"@.
 Replacing the action \Q@fs$writeHi(Str)@ in a Story with the lines of its Define would lose this distinction.
-Replacing \Q@Str'@ with a wildcard would not change the meaning: outside \Q@not(..)@ a wildcard is just a fresh metavariable.
+Replacing \Q@Str'@ with a wildcard would not change the meaning: outside \Q@not(..)@ and \Q@≠@ a wildcard is just a fresh metavariable.
 If we want to express existence in an \Q@after@ line of a Story, we can use a Terminology with the existentially quantified metavariable local to its body.
 
 \subsection{Modelling the State of the Application}
