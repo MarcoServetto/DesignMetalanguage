@@ -38,7 +38,7 @@ NoForm                The conclusion of a Notation does not have the form of its
 AmbiguousReplacement  The smallest replacements giving that form are more than one.
 NeverEqual            An equality between texts that can not be the same text, when no chain of Signatures
                       containing "≝" relates them.
-                      A comparison "=" or "≠" between texts that can not be the same text.
+                      A comparison "=", "≠" or "not(A = B)" between texts that can not be the same text.
 
 Desugaring
 ----------

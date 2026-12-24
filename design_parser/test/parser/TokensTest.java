@@ -429,7 +429,7 @@ In file: a.design
 
 While inspecting the Notation section
 This "=" is inside brackets.
-"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
+"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line, also as "not(text = text)".
 The character for definitional equality is "≝", and the string literal `"="` is another character.
 Error ReservedSyntax
 

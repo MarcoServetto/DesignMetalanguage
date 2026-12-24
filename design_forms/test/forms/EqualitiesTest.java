@@ -158,4 +158,29 @@ Notation: f(L) holds where:
 - [ℤ1 ,.., ℤn] = [1,2,3]
 - [ℤ1 ,.., ℤn] = 1
 """); }
+  @Test void notTheSameAsATextThatItCanNeverBe(){ fail("""
+In file: a.design
+
+010| Notation: isBase(T) holds where:
+011| - not(T = 3)
+   |       ^^^^^
+
+While inspecting the Notation section
+This condition is always true.
+No text can be both "T" and "3".
+Error NeverEqual
+""", """
+Characters: Int, isBase
+
+NonTerminals: T
+
+Grammar:
+T ::= Int | (T → T')
+
+Signature: isBase(T) holds
+
+Notation: isBase(T) holds where:
+- not(T = 3)
+- not((T → T') = (_T → _T))
+"""); }
 }

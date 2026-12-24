@@ -174,7 +174,7 @@ public final class PrintDesugared{
       case Cond.Text t -> Stream.concat(isReplaced ? forms.parts(t.tokens(), shapes).stream() : Stream.of(), wilds(r.tokens()));
       case Cond.Not n -> isReplaced ? forms.parts(n.text().tokens(), shapes).stream().map(p -> p.shift(2)).filter(p -> r.tokens().subList(p.from(), p.to()).stream().noneMatch(t -> t instanceof Token.Wild)) : Stream.of();
       case Cond.Same _, Cond.Different _, Cond.Or _ -> wilds(r.tokens());
-      case Cond.Forall _, Cond.Dots _ -> Stream.of();
+      case Cond.NotSame _, Cond.Forall _, Cond.Dots _ -> Stream.of();
     };
   }
   ///A wildcard inside "not(..)" means every text.
