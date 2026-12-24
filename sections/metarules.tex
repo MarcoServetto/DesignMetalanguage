@@ -46,7 +46,7 @@ Characters: //also includes all numbers: 0,1,-1,2,-2,3,-3, ...
 
 Characters: //also includes all unicode strings as literals: "", "a", "b", ...
 
-Characters: .chars, typed, .str, .int
+Characters: .chars, typed, .str, .ℤ
 
 NonTerminals: Character, UnicodeC, TypedStr, Symbol, Symbols, Set, ℕ, ℤ, Str
 \end{lstlisting}
@@ -656,13 +656,13 @@ Signature: [TypedStr].str ≝ Str
 Notation: [TypedStr].str ≝ Str where:
 - typed(Str) ≡ [TypedStr]
 
-Signature: [TypedStr].int ≝ ℤ
+Signature: [TypedStr].ℤ ≝ ℤ
 
-Notation: [TypedStr].int ≝ ℤ where:
+Notation: [TypedStr].ℤ ≝ ℤ where:
 - typed(ℤ) ≡ [TypedStr]
 \end{lstlisting}
 \end{nolinenumbers}
-With the notations above, \Q@["-" "1" "2"].int ≡ -12@, while \Q@["0" "1" "2"].int@ is undefined.
+With the notations above, \Q@["-" "1" "2"].ℤ ≡ -12@, while \Q@["0" "1" "2"].ℤ@ is undefined.
 
 Note that applying \Q@typed(Symbol).str@ does not necessarily give us the original text:
 Not only \Q@typed(12).str@ give us \Q@"12"@ and not \Q@12@, but most user declared non terminal ranging on countable infinite sets define \Q@typed(..)@ by (of course) producing a \Q@TypedStr@ that loses connection with those original user defined characters.
