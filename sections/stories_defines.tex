@@ -20,7 +20,7 @@ Here is an example of a story:
 \begin{lstlisting}[style=designnotation]
 Characters: $readFile,$writeFile
 
-Externals: os,fs
+Modules: os,fs
 
 Story:
 A action fs$readFile("Hello.txt") returns "Hello World"
@@ -33,8 +33,9 @@ Todo: fs$writeFile(Str,Str') returns done
 \end{lstlisting}
 \end{nolinenumbers}
 
-Here we declare \Q@Externals@ \Q@os@ and \Q@fs@ for operative system and file system.
-Externals are globally visible singleton mutable objects that work as the source of mutation in this formal metalanguage.
+Here we declare \Q@Modules@ \Q@os@ and \Q@fs@ for operating system and file system.
+A Module is a globally visible, named entity with state that can change.
+Modules may represent parts of the world that our application interacts with, or the mutable state of the application itself.
 \Q@returns@ and \Q@done@ are just characters that we will declare in the common preface below.
 The \Q@action@ line describes an actual running operation that, in addition to being occasionally undefined, may also loop or end with an error as shown later.
 The text after \Q@action@ describes one way in which the operation can go.
@@ -112,7 +113,7 @@ The imperative shell is already one step up in informality from the functional c
 \subsection{Terminology, Define}
 
 Terminology sections explain the meaning of terms used in stories.
-The meaning can depend on the current state of the Externals.
+The meaning can depend on the current state of the Modules.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -524,7 +525,7 @@ Stages D, E and F form the second, but only for executions reaching D through th
 Note that the fact in A need not still hold at D: it refers to the state before B.
 
 C and D have the same text but refer to different points in the execution.
-Between the end of one action and the start of the next, time may pass and the Externals may change independently of our actions.
+Between the end of one action and the start of the next, time may pass and the Modules may change independently of our actions.
 Thus, to use a condition established by an \Q@after@ as a premise for the next action, we repeat it as a \Q@fact@ if it is not otherwise known to persist.
 Repeating the condition does not mandate that it still holds.
 F is a postcondition of E: the obligation applies only if D holds and E occurs as described.
@@ -612,7 +613,7 @@ The dialog must receive either a positive or a negative answer.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Externals: user
+Modules: user
 Characters: $requestClear,$confirm,validClearChoice
 
 Todo: user$requestClear(Str)
@@ -769,7 +770,7 @@ A selection is a set of paths.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Externals: desk
+Modules: desk
 NonTerminals: Window,Icon,Path,Selection
 Characters: metadata,icon,for,is,window,displays,with,selection,refresh
 
