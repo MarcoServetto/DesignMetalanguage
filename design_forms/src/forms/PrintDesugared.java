@@ -28,6 +28,7 @@ import model.Token;
 import parser.Brackets;
 import parser.Conditions;
 import parser.Lexer;
+import parser.Sequences;
 import printer.Printer;
 
 ///Prints a design with no syntactic sugar.
@@ -253,7 +254,7 @@ public final class PrintDesugared{
     for (var u : units(t.rows)){
       var unit= unit(scope, u, true);
       var isExistential= !unit.equalities.isEmpty() && (u.getFirst().keyword().equals("require") || u.getFirst().keyword().equals("after"));
-      var lines= isExistential ? List.of(u.getFirst().bare().with(terminology(res, u, unit))) : split(u, unit.result);
+      var lines= isExistential ? List.of(u.getFirst().bare().with(terminology(res, scope, u, unit))) : split(u, unit.result);
       if (!isExistential){ unit.equalities.forEach(e -> facts.add(Row.of(start, "fact", e))); }
       var isFirstOfStage= rows.isEmpty() || rows.getLast().stage() < u.getFirst().stage();
       if (u.getFirst().keyword().equals("require") && isFirstOfStage){ rows.add(Row.of(u.getFirst().stage(), "action", scope.tokens("$none"))); }
@@ -264,16 +265,33 @@ public final class PrintDesugared{
     return rows.stream().map(r -> line(r, (char)('A' + stages.indexOf(r.stage()))+(r.isDots() ? "" : " "+r.keyword())));
   }
   ///A line that needs replacements holds if some texts satisfy all the equalities and the line.
-  private List<Token> terminology(List<String> res, List<Row> unit, Desugar d){
+  private List<Token> terminology(List<String> res, Scope scope, List<Row> rows, Desugar old){
+    var names= names(scope, rows);
+    var unit= rows.stream().map(r -> r.with(renamed(r.tokens(), names))).toList();
+    var d= names.isEmpty() ? old : unit(scope, unit, true);
     var head= head(res, "exists", d);
     res.add("Terminology "+printer.text(head)+":"+facts(d.equalities)+split(unit, d.result).stream().map(r -> "\n"+line(r, r.isDots() ? "A" : "A fact")).collect(Collectors.joining()));
-    return head;
+    return selected(scope, head, names);
+  }
+  ///The metavariables selected by an index, and a metavariable with no index for each of them: the new section does not have the whole sequence.
+  private static Map<String,Token> names(Scope scope, List<Row> rows){
+    var changes= Sequences.changes(rows.stream().map(Row::tokens).toList());
+    var res= new LinkedHashMap<String,Token>();
+    var selected= rows.stream().flatMap(r -> r.tokens().stream()).filter(t -> t instanceof Token.Meta m && !m.index().matches("[0-9]*") && changes.stream().noneMatch(c -> c.first() == t || c.last() == t));
+    selected.forEach(t -> res.computeIfAbsent(t.text(), _ -> scope.tokens(scope.fresh(((Token.Meta)t).nonTerminal())).getFirst()));
+    return res;
+  }
+  private static List<Token> renamed(List<Token> ts, Map<String,Token> names){ return ts.stream().map(t -> names.getOrDefault(t.text(), t)).toList(); }
+  private static List<Token> selected(Scope scope, List<Token> head, Map<String,Token> names){
+    var old= names.entrySet().stream().collect(Collectors.toMap(e -> e.getValue().text(), e -> scope.tokens(e.getKey()).getFirst()));
+    return renamed(head, old);
   }
   ///An operation that needs replacements has no outcome when a replaced text has no result. Its outcomes are the ones of the replaced operation.
   private Row defined(List<String> res, Story t, Scope scope, Row r){
-    var ts= r.tokens();
+    var names= names(scope, List.of(r));
+    var ts= renamed(r.tokens(), names);
     var end= Stream.of("returns", "throws").flatMapToInt(o -> Brackets.outside(ts, o).stream()).min().orElse(ts.size());
-    var parts= parts(r, true).toList();
+    var parts= parts(r.with(ts), true).toList();
     var d= new Desugar(scope, ts.subList(0, end), OptionalInt.empty(), parts.stream().filter(p -> p.to() <= end).toList());
     var inOutcome= parts.stream().filter(p -> p.from() > end && !p.isWild()).max(Comparator.comparing(p -> p.to() - p.from()));
     var isAll= inOutcome.filter(p -> p.from() > end + 1 || p.to() < ts.size() || p.result().size() > 1).isEmpty();
@@ -285,7 +303,7 @@ public final class PrintDesugared{
       forms.define(t.block(), join(head, o));
       res.add("Define "+printer.text(join(head, o))+":"+facts(d.equalities)+"\nB action "+printer.text(join(d.result, o)));
     }
-    return r.with(join(head, ts.subList(end, ts.size())));
+    return r.with(join(selected(scope, head, names), r.tokens().subList(end, ts.size())));
   }
   private String facts(List<List<Token>> equalities){ return equalities.stream().map(e -> "\n"+(e.isEmpty() ? "A .." : "A fact "+printer.text(e))).collect(Collectors.joining()); }
   ///A new character, and its arguments.

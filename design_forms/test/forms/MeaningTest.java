@@ -859,4 +859,76 @@ Story:
 A action store$push(item(ℤ1 + 1)) returns ℤ1 + 2
 B action store$push(item(ℤ1 + 1)) returns ℤ1 + 2
 """); }
+  @Test void anIndexSelectsAnElementOfTheStory(){ desugared("""
+Characters: $x,is,next,set,get
+
+NonTerminals: a,xs
+
+Signature a: Character1 .. Charactern
+
+Notation: ℕ
+
+Signature xs: Character1 .. Charactern
+
+Notation: [a1 .. an]
+
+Signature: next(a) ≝ a'
+
+Notation: next(ℕ) ≝ a where:
+- ℕ + 1 ≡ a
+
+Todo: $x is xs
+
+Todo: set(a) returns done
+
+Characters: $withNext
+
+Define $withNext(a') returns Symbol:
+A fact next(a') ≡ a''
+B action set(a'') returns Symbol
+
+Characters: existsNext
+
+Terminology existsNext([a1 .. an],a''):
+A fact next(a'') ≡ a'''
+A fact $x is [a1 .. an a''']
+
+Story:
+A fact $x is [a1 .. an]
+B action $withNext(ak) returns done
+C after existsNext([a1 .. an],ak)
+D action $none
+E after next(ak) ≡ an
+
+Story:
+A fact $x is [a1 .. an]
+B action $none
+C after next(ak) ≡ an
+""", """
+Characters: $x, is, next, set, get
+
+NonTerminals: a, xs
+
+Grammar:
+a ::= ℕ
+xs ::= [a1 .. an]
+
+Signature: next(a) ≝ a'
+
+Notation: next(ℕ) ≝ ℕ + 1
+
+Todo: $x is xs
+
+Todo: set(a) returns done
+
+Story:
+A fact $x is [a1 .. an]
+B action set(next(ak)) returns done
+C after $x is [a1 .. an next(ak)]
+D require next(ak) ≡ an
+
+Story:
+A fact $x is [a1 .. an]
+B require next(ak) ≡ an
+"""); }
 }
