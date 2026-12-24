@@ -20,7 +20,7 @@ public abstract class ExamplesTestBase{
   private static final int rounds= 6;
   protected static void ok(String expected, String design){ assertEquals(expected.strip(), report(List.of(Source.of("a.design", design)))); }
   ///The number of examples depends on how the search works.
-  protected static String report(List<Source> sources){ return CheckStories.of(Parser.of(sources), rounds).replaceAll("holds in [0-9]+ examples?(, not decided in [0-9]+)?\\.", "holds.").strip(); }
+  protected static String report(List<Source> sources){ return CheckStories.of(Parser.written(sources), rounds).replaceAll("holds in [0-9]+ examples?(, not decided in [0-9]+)?\\.", "holds.").strip(); }
   protected static void fail(String expected, String design){ fail(expected, List.of(Source.of("a.design", design))); }
   ///The error of a design of the folder "designs", after replacing in one file each text with the next one.
   protected static void failChanged(String design, String file, String expected, String... changes){
@@ -28,7 +28,7 @@ public abstract class ExamplesTestBase{
   }
   protected static List<Source> sources(String design){ return Folder.sources(Path.of(System.getProperty("designs"), design)); }
   private static void fail(String expected, List<Source> sources){
-    var design= Parser.of(sources);
+    var design= Parser.written(sources);
     var actual= assertThrows(DesignErrors.class, () -> CheckStories.of(design, rounds)).getMessage().strip();
     var regex= Stream.of(expected.strip().split(Pattern.quote("[###]"), -1)).map(Pattern::quote).collect(Collectors.joining(".*"));
     if (!Pattern.compile(regex, Pattern.DOTALL).matcher(actual).matches()){ assertEquals(expected.strip(), actual); }
