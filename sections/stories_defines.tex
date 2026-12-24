@@ -727,37 +727,45 @@ In our experience, a crucial aspect of a design is to document intention.
 Even an intention that we cannot realize today can guide the evolution of the implementation.
 If we only describe the behaviour we can currently achieve, arguably we are writing an implementation draft, not a design.
 
-Consider the operation of refreshing a window of the file manager after a change to the desk metadata.
-Ideally, the window should display the new icons while preserving the user's selection.
+Consider a file manager displaying a window containing files.
+The icon that the desk metadata associates with a file may have changed, while the window still displays the old icon.
+We want to refresh the window so that the icons reflect the metadata without disturbing which files the user has selected.
 On some desks the available mechanism for refreshing a window also clears the selection.
+
+We use abstract characters for windows and icons, and strings for file paths.
+A selection is a set of paths.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Externals: desk
-NonTerminals: Window, Icon
-Characters: .storedIcon,.shownIcon,.selectedFiles,$refresh
+NonTerminals: Window,Icon,Path,Selection
+Characters: metadata,icon,for,is,window,displays,with,selection,refresh
 
-Todo: desk.storedIcon(Str) returns Icon
-Todo: desk.shownIcon(Window,Str) returns Icon
-Todo: desk.selectedFiles(Window) returns Set
-Todo: desk$refresh(Window) returns done
+Grammar:
+Path ::= Str
+Selection ::= {Path1 ,.., Pathn}
+
+Todo: desk metadata icon for Path is Icon
+Todo: desk window Window displays Path with icon Icon
+Todo: desk window Window selection is Selection
+Todo: desk refresh window Window returns done
 
 Aim Story:
 Rejected because fragile: simulate mouse clicks to restore the selection
-A fact desk.shownIcon(Window,Str) returns Icon'
-A fact desk.storedIcon(Str) returns Icon
-A fact desk.selectedFiles(Window) returns Set
-B action desk$refresh(Window) returns done
-C after desk.shownIcon(Window,Str) returns Icon
-C after desk.selectedFiles(Window) returns Set
+A fact desk metadata icon for Path is Icon
+A fact desk window Window displays Path with icon Icon'
+A fact desk window Window selection is Selection
+B action desk refresh window Window returns done
+C after desk window Window displays Path with icon Icon
+C after desk window Window selection is Selection
 
 Accept Story:
-A fact desk.shownIcon(Window,Str) returns Icon'
-A fact desk.storedIcon(Str) returns Icon
-A fact desk.selectedFiles(Window) returns Set
-B action desk$refresh(Window) returns done
-C after desk.shownIcon(Window,Str) returns Icon
-C after desk.selectedFiles(Window) returns {}
+A fact desk metadata icon for Path is Icon
+A fact desk window Window displays Path with icon Icon'
+A fact desk window Window selection is Selection
+B action desk refresh window Window returns done
+C after desk window Window displays Path with icon Icon
+C after desk window Window selection is {}
 \end{lstlisting}
 \end{nolinenumbers}
 
