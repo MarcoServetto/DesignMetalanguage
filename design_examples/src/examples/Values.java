@@ -1,10 +1,12 @@
 package examples;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.stream.IntStream;
@@ -13,12 +15,14 @@ import java.util.stream.Stream;
 ///Random texts of each nonterminal.
 final class Values{
   private static final int never= 1000;
+  private static final int few= 20;
   ///These numbers are often the length of a sequence.
   private static final Set<String> lengths= Set.of("n", "m", "k", "i", "j");
   private final Compiler design;
   private final Random random;
   ///The texts of the nonterminals with no grammar.
   private final Map<String,List<Txt>> characters= new HashMap<>();
+  private final Map<String,Optional<List<Txt>>> all= new HashMap<>();
   private final Map<String,Integer> heights= new HashMap<>();
   private final Set<String> unnamed= new HashSet<>();
   ///The largest nesting of the grammars.
@@ -41,6 +45,32 @@ final class Values{
   ///A character that the design does not name.
   boolean isUnnamed(String character){ return unnamed.contains(character); }
   boolean hasGrammar(String nonTerminal){ return design.nonTerminals.containsKey(nonTerminal); }
+  ///All the texts of a nonterminal, when they are few. Some texts can be not well formed.
+  Optional<List<Txt>> all(String nonTerminal){ return all.computeIfAbsent(nonTerminal, n -> all(n, List.of())); }
+  private Optional<List<Txt>> all(String nonTerminal, List<String> open){
+    if (!hasGrammar(nonTerminal) || design.named.containsKey(nonTerminal) || open.contains(nonTerminal)){ return Optional.empty(); }
+    var res= new ArrayList<Txt>();
+    for (var r : design.nonTerminals.get(nonTerminal).rules){
+      var texts= texts(r.arguments().getFirst(), Stream.concat(open.stream(), Stream.of(nonTerminal)).toList());
+      if (texts.isEmpty() || res.size() + texts.get().size() > few){ return Optional.empty(); }
+      res.addAll(texts.get());
+    }
+    return Optional.of(res.stream().distinct().toList());
+  }
+  private Optional<List<Txt>> texts(List<Pat> ps, List<String> open){
+    var res= List.of(new Txt(List.of()));
+    for (var p : ps){
+      var next= switch(p){
+        case Pat.Lit l -> Optional.of(List.of(Txt.of(l.text())));
+        case Pat.Var v -> all(v.nonTerminal(), open);
+        case Pat.Wild w -> all(w.nonTerminal(), open);
+        case Pat.Seq _ -> Optional.<List<Txt>>empty();
+      };
+      if (next.isEmpty() || res.size() * next.get().size() > few){ return Optional.empty(); }
+      res = res.stream().flatMap(a -> next.get().stream().map(b -> new Txt(Stream.concat(a.characters.stream(), b.characters.stream()).toList()))).toList();
+    }
+    return Optional.of(res);
+  }
   ///The texts of a nonterminal with no grammar, or of a Symbol. Any text is in "".
   boolean isMember(String nonTerminal, Txt t){
     return switch(nonTerminal){

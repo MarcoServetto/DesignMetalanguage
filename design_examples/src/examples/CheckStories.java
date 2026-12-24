@@ -99,11 +99,27 @@ public final class CheckStories{
     var head= s.origin.block().head().code();
     report.add(head.source().name()+" line "+(head.line() + 1)+": "+result(s));
   }
-  private static String result(Search s){
-    if (s.examples.isEmpty()){ return "no example found."; }
+  private String result(Search s){
+    if (s.examples.isEmpty()){ return "no example found."+why(s); }
     var decided= s.examples.size() - s.unknown;
-    if (decided == 0){ return "not decided."; }
+    if (decided == 0){ return "not decided."+why(s); }
     return "holds in "+decided+(decided == 1 ? " example" : " examples")+(s.unknown == 0 ? "" : ", not decided in "+s.unknown)+".";
+  }
+  ///The smallest text that a long search can not decide.
+  private String why(Search s){
+    var smallest= s.why.stream().sorted(Comparator.comparing((Engine.Goal g) -> g.arguments().stream().mapToInt(Txt::size).sum()).thenComparing(g -> text(g.relation().with(g.arguments())))).limit(10);
+    return smallest.filter(g -> !engine.isDecided(g)).findFirst().map(g -> "\n  "+undecided(g)+".").orElse("");
+  }
+  private String undecided(Engine.Goal g){
+    var r= g.relation();
+    var text= disp(text(r.with(g.arguments())));
+    if (r.isNonTerminal()){ return "The search could not decide if "+text+" is of form "+disp(r.name); }
+    if (r.rules.isEmpty() && !Builtin.isComputed(r)){ return "Nothing is known about "+text+where(r); }
+    return "The search could not decide "+(r.isEquality ? "the result of " : "if ")+text+where(r);
+  }
+  private String where(Relation r){
+    var head= origin.getOrDefault(r.section, r.section).block().head().code();
+    return head.predefined() ? "" : ", of "+disp(head.source().name())+" line "+(head.line() + 1);
   }
   private void checkRelations(){
     var all= engine.design.relations.stream().filter(r -> origin.containsKey(r.section)).toList();

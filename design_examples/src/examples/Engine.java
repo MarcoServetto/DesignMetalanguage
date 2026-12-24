@@ -28,6 +28,8 @@ final class Engine implements Guide{
     final Goal goal;
     final LinkedHashSet<List<Txt>> answers= new LinkedHashSet<>();
     int doubt= 0;
+    ///The smallest goal with known arguments that the search could not decide.
+    Goal why= null;
     ///The first open goal that this goal depends on: itself when it is open, or "last" when its answers are final.
     private int depth;
     ///The first open goal that this open goal used.
@@ -92,7 +94,11 @@ final class Engine implements Guide{
   private void inherit(Entry e){
     top().low = Math.min(top().low, e.depth);
     doubt(e.doubt);
+    if (e.doubt == blind){ because(e); }
   }
+  private void because(Entry e){ if (top().why == null){ top().why = e.why; } }
+  ///The reason of the last question with no answer.
+  Optional<Goal> why= Optional.empty();
   boolean isMember(String nonTerminal, Txt t){
     var r= design.nonTerminals.get(nonTerminal);
     return r == null || nonTerminal.equals("Symbol") ? values.isMember(nonTerminal, t) : !solve(new Goal(r, List.of(t))).answers.isEmpty();
@@ -133,10 +139,13 @@ final class Engine implements Guide{
       before = e.answers.size();
       e.low = last;
       e.doubt = 0;
+      e.why = null;
       run(e);
     } while(e.low <= e.depth && e.answers.size() > before);
     if (e.low < e.depth){ table.remove(e.goal); }
-    var isOperation= e.goal.relation.isEquality && e.goal.arguments.indexOf(Txt.unknown) == e.goal.arguments.size() - 1;
+    var unknown= e.goal.arguments.indexOf(Txt.unknown);
+    var isOperation= e.goal.relation.isEquality && unknown == e.goal.arguments.size() - 1;
+    if (e.doubt == blind && e.why == null && (unknown == -1 || isOperation)){ e.why = e.goal; }
     if (!isOperation || e.answers.size() < 2){ return; }
     many.computeIfAbsent(e.goal.relation, _ -> new LinkedHashSet<>()).addAll(e.answers);
     var first= group(e.answers.getFirst().getLast());
@@ -247,6 +256,7 @@ final class Engine implements Guide{
       var found= new LinkedHashSet<Env>();
       var e= search(top().goal, _ -> { if (!within(guide.steps(), () -> solve(p, env, found::add))){ found.clear(); } });
       top().low = Math.min(top().low, e.depth);
+      if (e.doubt == blind){ because(e); }
       if (found.isEmpty() && e.doubt == blind){ continue; }
       doubt(e.doubt);
       guide.some(List.copyOf(found)).forEach(x -> premises(rest, x, guide, out));
@@ -257,12 +267,15 @@ final class Engine implements Guide{
   @Override public List<Premise> ready(List<Premise> all, Env env){ return all; }
   @Override public long steps(){ return Long.MAX_VALUE; }
   @Override public <T> List<T> some(List<T> all){ return all; }
-  ///A few characters.
+  ///All the texts of a metavariable, or a few characters.
   @Override public List<Env> guess(List<Premise> todo, Env env){
+    var unknown= todo.stream().flatMap(p -> p.unknown(env).stream()).distinct().toList();
+    var small= unknown.stream().filter(v -> values.all(v.nonTerminal()).isPresent()).findFirst();
+    if (small.isPresent()){ return with(small.get(), values.all(small.get().nonTerminal()).get().stream().filter(t -> isMember(small.get().nonTerminal(), t)), env); }
     doubt(blind);
-    var unknown= todo.stream().flatMap(p -> p.unknown(env).stream()).filter(v -> !values.hasGrammar(v.nonTerminal())).findFirst();
-    return unknown.stream().flatMap(v -> values.characters(v.nonTerminal()).stream().map(t -> env.with(env.name(v).get(), t))).toList();
+    return unknown.stream().filter(v -> !values.hasGrammar(v.nonTerminal())).findFirst().map(v -> with(v, values.characters(v.nonTerminal()).stream(), env)).orElse(List.of());
   }
+  private static List<Env> with(Pat.Var v, Stream<Txt> texts, Env env){ return texts.map(t -> env.with(env.name(v).get(), t)).toList(); }
   boolean areHoles(Relation r, List<Txt> arguments){ return IntStream.range(0, arguments.size()).filter(i -> arguments.get(i) != Txt.unknown).allMatch(i -> isHole(r.holes.get(i), arguments.get(i))); }
   List<Env> matching(List<List<Pat>> patterns, List<Txt> arguments, Env env){
     var res= new ArrayList<Env>();
@@ -343,9 +356,15 @@ final class Engine implements Guide{
   Optional<Boolean> decide(BooleanSupplier question){
     var res= new boolean[1];
     var e= search(nothing, _ -> res[0] = question.getAsBoolean());
+    why = Optional.ofNullable(e.why);
     return res[0] || e.doubt == 0 ? Optional.of(res[0]) : Optional.empty();
   }
   Optional<Boolean> decide(Premise p, Env env){ return decide(() -> finds(out -> premises(List.of(p), env, this, out))); }
+  boolean isDecided(Goal g){
+    var res= new boolean[1];
+    within(1_000_000, () -> res[0] = decide(() -> !solve(g).answers.isEmpty()).isPresent());
+    return res[0];
+  }
   ///The goal has no answer, because it depends on its own negation.
   boolean isParadox(Goal g){
     var res= new boolean[1];

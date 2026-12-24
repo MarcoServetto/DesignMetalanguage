@@ -48,6 +48,7 @@ A require pp(X) holds
 """); }
   @Test void twoTextsThatNeedEachOtherAndAHardOne(){ ok("""
 a.design line 18: not decided.
+  The search could not decide if "hh(X1) holds", of "a.design" line 5.
 
 In file: a.design
 
@@ -576,6 +577,7 @@ A require $none
 """); }
   @Test void nothingIsKnownAboutATodo(){ ok("""
 a.design line 8: not decided.
+  Nothing is known about "up", of "a.design" line 3.
 """, """
 Characters: up, down
 
@@ -589,6 +591,7 @@ A require not(down)
 """); }
   @Test void aTodoInAStory(){ ok("""
 a.design line 5: not decided.
+  Nothing is known about "ready", of "a.design" line 3.
 """, """
 Characters: ready
 
@@ -612,6 +615,7 @@ A require small(1)
 """); }
   @Test void oneOfSomeTodo(){ ok("""
 a.design line 5: not decided.
+  Nothing is known about "file ready", of "a.design" line 3.
 """, """
 Characters: file, ready, gone
 
@@ -622,6 +626,7 @@ A require oneOf {file ready}
 """); }
   @Test void nothingIsKnownAboutTheState(){ ok("""
 a.design line 10: not decided.
+  Nothing is known about "fs$go", of "a.design" line 5.
 """, """
 Modules: fs
 
@@ -665,7 +670,9 @@ A require typed(aa) ≡ ["z"]
 """); }
   @Test void aSignatureWithAnEquivalence(){ ok("""
 a.design line 12: not decided.
+  Nothing is known about "f(a)", of "a.design" line 8.
 a.design line 15: not decided.
+  Nothing is known about "f(a)", of "a.design" line 8.
 """, """
 Characters: f, a, b
 
@@ -731,6 +738,7 @@ B require ok(E) holds
 """); }
   @Test void aNamedSignatureWithNoNotation(){ ok("""
 a.design line 11: no example found.
+  The search could not decide if `"a"` is of form "Foo".
 
 In file: a.design
 

@@ -26,6 +26,8 @@ final class Sampler implements Guide{
   private final Random random;
   private final Map<Relation,Set<List<Txt>>> samples= new HashMap<>();
   private boolean isUndecided= false;
+  ///The reason of the last search with no solution.
+  Optional<Engine.Goal> why= Optional.empty();
   Sampler(Engine engine, Random random){
     this.engine = engine;
     this.random = random;
@@ -97,10 +99,10 @@ final class Sampler implements Guide{
   }
   ///One random solution, with random values for the unknown metavariables.
   private void search(List<Premise> premises, Function<Env,List<Pat.Var>> unknown, Consumer<Env> out){
-    engine.within(steps, () -> engine.search(new Engine.Goal(null, List.of()), s -> engine.premises(premises, Env.empty, this, env -> filled(unknown, env).ifPresent(e -> {
+    engine.within(steps, () -> why = Optional.ofNullable(engine.search(new Engine.Goal(null, List.of()), s -> engine.premises(premises, Env.empty, this, env -> filled(unknown, env).ifPresent(e -> {
       s.answers.add(List.of());
       out.accept(e);
-    }))));
+    }))).why));
   }
   ///Gives a random small value to each metavariable with no value.
   private Optional<Env> filled(Function<Env,List<Pat.Var>> unknown, Env env){

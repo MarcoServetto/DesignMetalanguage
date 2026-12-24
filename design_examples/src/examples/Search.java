@@ -21,6 +21,8 @@ final class Search{
   private final List<String> indexes;
   final Set<Env> examples= new HashSet<>();
   int unknown= 0;
+  ///The texts that the search could not decide.
+  final Set<Engine.Goal> why= new HashSet<>();
   private int known= 0;
   Optional<Broken> broken= Optional.empty();
   Search(Compiler design, Story plain, Story origin){
@@ -39,7 +41,8 @@ final class Search{
     if (usesState || broken.isPresent()){ return; }
     known = 0;
     sampler.repeat(steps, () -> {
-      if (known < 100){ sampler.solution(facts, afters).filter(e -> e.arePositions(indexes)).ifPresent(e -> example(engine, e)); }
+      if (known >= 100){ return; }
+      sampler.solution(facts, afters).filter(e -> e.arePositions(indexes)).ifPresentOrElse(e -> example(engine, e), () -> sampler.why.ifPresent(why::add));
     });
   }
   ///Decides the broken example again.
@@ -59,6 +62,7 @@ final class Search{
     var holds= new ArrayList<Boolean>();
     engine.within(50000, () -> engine.decide(afters.get(i), env).ifPresent(holds::add));
     if (holds.contains(false)){ broken = Stream.concat(broken.stream(), Stream.of(new Broken(i, afters.get(i), env))).min(Comparator.<Broken,Integer>comparing(x -> x.env.size()).thenComparing(x -> unnamed(engine, x.env))); }
+    if (holds.isEmpty()){ engine.why.ifPresent(why::add); }
     return !holds.isEmpty();
   }
 }

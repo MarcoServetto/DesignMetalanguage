@@ -31,6 +31,7 @@ The answer for a Story is one of
 - holds in N examples: the facts and the other lines hold for N choices of the metavariables;
 - not decided: the search found examples of the facts, but not if the other lines hold;
 - no example found: the search found no values satisfying all the facts.
+Under the last two answers, the next line shows the smallest text that the tool could not decide.
 The Stories of the common preface are checked too: a design can break them.
 They are reported only when the design has no other error.
 

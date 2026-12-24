@@ -1,0 +1,105 @@
+package examples;
+
+import org.junit.jupiter.api.Test;
+
+public final class ReasonsTest extends testUtils.ExamplesTestBase{
+  @Test void allTheTextsOfASmallNonterminalAreTried(){ ok("""
+a.design line 21: holds.
+
+In file: a.design
+
+017| Notation: isLost(Sheet) holds where:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Notation section
+No example of this "Notation" was found.
+Warning NoExample
+""", """
+Characters: a1, b1, isLost, points
+
+NonTerminals: Cell, Sheet
+
+Grammar:
+Cell ::= a1 | b1
+Sheet ::= [Cell Cell']
+
+Signature: points(Sheet,Cell,Cell') holds
+
+Notation: points([Cell Cell'],a1,Cell) holds
+
+Notation: points([Cell Cell'],b1,Cell') holds
+
+Signature: isLost(Sheet) holds
+
+Notation: isLost(Sheet) holds where:
+- not(points(Sheet,Cell,a1) holds)
+- not(points(Sheet,Cell,b1) holds)
+
+Story:
+A fact Sheet = [Cell Cell']
+B require not(isLost(Sheet) holds)
+"""); }
+  @Test void theTextThatIsNotDecided(){ ok("""
+a.design line 13: not decided.
+  The search could not decide if "hasLess(0) holds", of "a.design" line 8.
+
+In file: a.design
+
+010| Notation: hasLess(ℕ) holds where:
+011| - ℕ' < ℕ holds
+   |   ^^
+
+While inspecting the Notation section
+"ℕ'" occurs only here, so any "ℕ" is accepted.
+If this is on purpose, write "_ℕ".
+Warning AnyText
+""", """
+Characters: a1, b1, hasLess
+
+NonTerminals: Cell
+
+Grammar:
+Cell ::= a1 | b1
+
+Signature: hasLess(ℕ) holds
+
+Notation: hasLess(ℕ) holds where:
+- ℕ' < ℕ holds
+
+Story:
+A require not(hasLess(0) holds)
+"""); }
+  @Test void theFactThatIsNotDecided(){ ok("""
+a.design line 15: no example found.
+  The search could not decide if "hasLess(0) holds", of "a.design" line 10.
+
+In file: a.design
+
+012| Notation: hasLess(ℕ) holds where:
+013| - ℕ' < ℕ holds
+   |   ^^
+
+While inspecting the Notation section
+"ℕ'" occurs only here, so any "ℕ" is accepted.
+If this is on purpose, write "_ℕ".
+Warning AnyText
+""", """
+Characters: least
+
+Signature: least(ℕ) holds
+
+Notation: least(ℕ) holds where:
+- not(hasLess(ℕ) holds)
+
+Characters: hasLess
+
+Signature: hasLess(ℕ) holds
+
+Notation: hasLess(ℕ) holds where:
+- ℕ' < ℕ holds
+
+Story:
+A fact least(ℕ) holds
+B require ℕ = 0
+"""); }
+}
