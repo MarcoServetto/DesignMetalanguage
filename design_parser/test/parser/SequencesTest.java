@@ -11,7 +11,7 @@ In file: a.design
    |        ~~^^~~
 
 While inspecting the Grammar section
-The sequence notation is not separated from its neighbours by spaces.
+This ".." is always read as the sequence notation, which must be surrounded by spaces.
 The notation must be written "X1 .. Xn", or "X1 ,.., Xn" with the separator ",".
 Error BadSequence
 """, """
@@ -28,8 +28,7 @@ In file: a.design
    |           ^^~
 
 While inspecting the Grammar section
-The sequence notation is not separated from its neighbours by spaces.
-The notation must be written "X1 .. Xn", or "X1 ,.., Xn" with the separator ",".
+This ".." is always read as the sequence notation, which must be surrounded by spaces.
 The sequence notation has two dots, not three.
 Error BadSequence
 """, """

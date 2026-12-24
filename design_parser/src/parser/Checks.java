@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 import message.DesignErrors.Collector;
 import message.Err;
 import model.Cond;
+import model.Kind;
 import model.Section;
 import model.Section.*;
 import model.Slice;
@@ -20,14 +21,15 @@ import model.Token;
 
 ///The checks that need the texts of the whole design.
 record Checks(Table table, List<Productions> grammar, List<Section> sections, Collector errors){
+  private record Head(Kind kind, Slice at){}
   void all(){
     sections.forEach(s -> errors.attempt(s.block(), () -> lines(s)));
     var modules= table.with(Role.Module);
-    var imperative= new HashMap<String,Slice>();
-    sections.stream().filter(Checks::isShell).flatMap(s -> characters(head(s))).forEach(t -> imperative.putIfAbsent(t.text(), t.at()));
+    var imperative= new HashMap<String,Head>();
+    sections.stream().filter(Checks::isShell).forEach(s -> characters(head(s)).forEach(t -> imperative.putIfAbsent(t.text(), new Head(s.block().kind(), t.at()))));
     sections.stream().filter(s -> s instanceof Signature || s instanceof Grammar).flatMap(Checks::texts).flatMap(Checks::characters).forEach(t -> imperative.remove(t.text()));
     each(sections.stream().filter(s -> !isShell(s)), ts -> characters(ts).filter(t -> modules.contains(t.text()) || (imperative.containsKey(t.text()) && table.names().containsKey(t.text()))).findFirst()
-      .ifPresent(t -> { throw modules.contains(t.text()) ? Err.moduleInFormal(t) : Err.imperativeInFormal(t, imperative.get(t.text()), table.names().get(t.text()).predefined()); }));
+      .ifPresent(t -> { throw modules.contains(t.text()) ? Err.moduleInFormal(t) : Err.imperativeInFormal(t, imperative.get(t.text()).at(), imperative.get(t.text()).kind(), table.names().get(t.text()).predefined()); }));
     var open= open();
     var free= sections.stream().map(Checks::head).filter(ts -> hasOpen(ts, open)).map(ts -> names(ts)).filter(ns -> !ns.isEmpty()).toList();
     each(sections.stream(), ts -> Brackets.unmatched(ts)

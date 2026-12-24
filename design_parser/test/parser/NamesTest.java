@@ -95,6 +95,7 @@ In file: a.design
 While inspecting the declaration of "in"
 The name "in" is also the nonterminal "i" with index "n".
 The nonterminal "i" is declared in the common preface, and an index is an integer or one of "n", "m", "k", "i", "j".
+The "in" of "Grammar:" and "Well formedness:" lines needs no declaration.
 Error AmbiguousName
 """, """
 NonTerminals: e, en

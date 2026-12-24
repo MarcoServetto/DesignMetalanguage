@@ -43,8 +43,9 @@ public record Lexer(Table table){
     if (rest.text().startsWith("\"")){ return Err.unclosedString(rest); }
     if (!rest.text().startsWith("..")){ return Undeclared.of(table, s, rest, before); }
     var i= rest.from() - s.from();
-    var word= s.sub(s.text().lastIndexOf(' ', i) + 1, i + (rest.text()+" ").indexOf(' '));
-    return Err.gluedDots(word, rest.sub(0, 2), i > 0 && s.text().charAt(i - 1) != ' ' && table.names().containsKey("."));
+    var start= s.text().lastIndexOf(' ', i) + 1;
+    var word= s.sub(start, i + (rest.text()+" ").indexOf(' '));
+    return Err.gluedDots(word, rest.sub(0, 2), s.sub(0, start).strip().text());
   }
   private Optional<Token> next(Slice s, Slice rest){
     var token= rest.text().startsWith("..") ? Optional.<Token>empty() : single(rest);

@@ -67,14 +67,11 @@ record Stories(Lexer lexer){
     var condition= group(keyword).equals("action") ? Conditions.text(tokens) : Conditions.condition(tokens);
     Sequences.of(tokens);
     if (keyword.equals("action propagate")){
-      checkOutcome(at, tokens, List.of("returns"));
-      if (head.stream().noneMatch(t -> t.is("returns"))){ throw Err.propagateHead(at, head); }
+      var returns= Stream.of(tokens, head).map(ts -> ts.stream().anyMatch(t -> t.is("returns"))).toList();
+      if (returns.contains(false)){ throw Err.propagateWithoutReturns(at, tokens, head, returns.get(0), returns.get(1)); }
     }
-    if (keyword.equals("action require")){ checkOutcome(at, tokens, List.of("returns", "throws")); }
+    if (keyword.equals("action require") && tokens.stream().noneMatch(t -> t.is("returns") || t.is("throws"))){ throw Err.requireWithoutOutcome(at, tokens); }
     return new Step(line, stage, keyword, error, tokens, condition);
-  }
-  private static void checkOutcome(Slice keyword, List<Token> tokens, List<String> outcomes){
-    if (tokens.stream().noneMatch(t -> outcomes.contains(t.text()))){ throw Err.noOutcome(keyword, tokens, outcomes); }
   }
   private static String group(String keyword){
     return keyword.endsWith("fact") ? "fact" : keyword.startsWith("action") ? "action" : keyword;

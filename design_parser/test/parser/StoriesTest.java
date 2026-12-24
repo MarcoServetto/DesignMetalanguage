@@ -142,11 +142,12 @@ In file: a.design
 
 008| Define f:
 009| A action propagate f returns done
-   |   ^^^^^^^^^^^^^^^^
+   |   ^^^^^^^^^^^^^^^^~~~~~~~~~~~~~~~
 
 While inspecting the Define section
-The head of this "Define" is "f", which does not contain "returns".
-"action propagate" is sugar that rewrites the outcome of the head.
+The head "f" of this "Define" does not contain "returns".
+"action propagate" is sugar that needs both outcomes: an error of the action becomes an error of the "Define".
+An "action" with no "propagate" can have no outcome.
 Error BadStoryLine
 """, """
 Characters: f

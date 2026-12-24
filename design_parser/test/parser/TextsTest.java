@@ -115,9 +115,8 @@ In file: a.design
    |                  ~~~~^^
 
 While inspecting the Signature section
-The sequence notation is not separated from its neighbours by spaces.
-The notation must be written "X1 .. Xn", or "X1 ,.., Xn" with the separator ",".
-Two adjacent "." characters are read as the sequence notation, while ". ." is read as two characters.
+This ".." is always read as the sequence notation, which must be surrounded by spaces.
+Two "." characters in a row must be written with a space between them, as in "x'.e. .".
 Error BadSequence
 """, """
 Characters: λ, .
@@ -414,8 +413,8 @@ In file: a.design
    |   ^^^^^^
 
 While inspecting the Notation section
-"exists" comes from a head at "a.design" line 7, and no "Signature:" or "Grammar:" contains it.
-Grammar, Well formedness, Signature and Notation sections cannot use the texts defined by "Todo:", "Terminology" and "Define".
+"exists" is defined only by the "Terminology ..:" at "a.design" line 7, so it has a meaning only in Stories.
+Grammar, Well formedness, Signature and Notation sections cannot use it.
 Error ImperativeInFormal
 """, """
 Modules: fs

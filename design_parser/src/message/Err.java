@@ -49,7 +49,7 @@ public final class Err{
   public static final String nameIsWildcard= "starts with an underscore.\nA leading underscore is reserved for wildcards, as in \"_Symbol\".";
   public static final String nonTerminalWithDigit= "ends with a digit.\nA digit after a nonterminal is the index of a metavariable.";
   public static final String nonTerminalWithSymbol= "is not made of letters, digits and underscores.\nThe name of a nonterminal must be made only of letters, digits and underscores.";
-  private static String quoted(List<Token> ts){ return disp(ts.stream().map(Token::text).collect(Collectors.joining(" "))); }
+  private static String quoted(List<Token> ts){ return disp(wide(ts.getLast().at(), ts.getFirst().at(), ts.getLast().at()).text()); }
   private static DesignError of(Code code, Slice at, String msg){ return new DesignError(code, at, msg); }
   private static Slice wide(Slice at, Slice first, Slice last){ return first.line() == at.line() && last.line() == at.line() ? first.upTo(last) : at; }
   //characters
@@ -128,7 +128,8 @@ public final class Err{
     var index= at.text().substring(name.length()).replace("'", "");
     var where= nonTerminal.predefined() ? "in the common preface" : "in "+disp(nonTerminal.at().source().name())+" line "+(nonTerminal.at().line() + 1);
     var what= index.isEmpty() ? "with apostrophes" : "with index "+disp(index);
-    return of(Code.AmbiguousName, at, "The name %s is also the nonterminal %s %s.\nThe nonterminal %s is declared %s, and an index is an integer or one of \"n\", \"m\", \"k\", \"i\", \"j\".".formatted(disp(at.text()), disp(name), what, disp(name), where))
+    return of(Code.AmbiguousName, at, "The name %s is also the nonterminal %s %s.\nThe nonterminal %s is declared %s, and an index is an integer or one of \"n\", \"m\", \"k\", \"i\", \"j\".".formatted(disp(at.text()), disp(name), what, disp(name), where)
+      +(at.text().equals("in") ? "\nThe \"in\" of \"Grammar:\" and \"Well formedness:\" lines needs no declaration." : ""))
       .inside("the declaration of "+disp(at.text()), at);
   }
   public static DesignError notANonTerminal(Slice at, Collection<String> all){
@@ -231,10 +232,15 @@ public final class Err{
       +known.stream().map(p -> "- "+p.stream().map(Token::text).collect(Collectors.joining(" "))).collect(Collectors.joining("\n")));
   }
   //sequences
-  public static DesignError gluedDots(Slice word, Slice dots, boolean dotIsCharacter){
-    var hint= word.text().contains("...") ? "\nThe sequence notation has two dots, not three."
-      : dotIsCharacter ? "\nTwo adjacent \".\" characters are read as the sequence notation, while \". .\" is read as two characters." : "";
-    return new DesignError(Code.BadSequence, dots, word, "The sequence notation is not separated from its neighbours by spaces.\nThe notation must be written \"X1 .. Xn\", or \"X1 ,.., Xn\" with the separator \",\"."+hint);
+  public static DesignError gluedDots(Slice word, Slice dots, String before){
+    var left= word.text().substring(0, dots.from() - word.from());
+    var right= word.text().substring(left.length() + 2);
+    var isHalf= !right.isEmpty() && left.isEmpty() && before.endsWith(right.substring(0, 1));
+    var why= word.text().contains("...") ? "The sequence notation has two dots, not three."
+      : isHalf ? "The separator %s must be attached to both sides of the dots, as in \"X1 %s..%s Xn\".".formatted(disp(right.substring(0, 1)), right.charAt(0), right.charAt(0))
+      : right.isEmpty() ? "Two \".\" characters in a row must be written with a space between them, as in \"%s. .\".".formatted(left)
+      : "The notation must be written \"X1 .. Xn\", or \"X1 ,.., Xn\" with the separator \",\".";
+    return new DesignError(Code.BadSequence, dots, word, "This \"..\" is always read as the sequence notation, which must be surrounded by spaces.\n"+why);
   }
   public static DesignError noTemplate(List<Token> tokens, int at, String why){
     return of(Code.BadSequence, tokens.get(at).at(), "The texts before and after %s are not the first and the last element of a sequence.\n".formatted(disp(tokens.get(at).text()))
@@ -279,12 +285,14 @@ public final class Err{
   public static DesignError keywordOnlyIn(Slice at, String where){ return of(Code.BadStoryLine, at, "%s is syntax only in %s.".formatted(disp(at.text()), where)); }
   public static DesignError unclosedPropagate(Slice at){ return of(Code.BadStoryLine, at, "This \"[\" is not closed.\nThe form must be \"action propagate[error] text\"."); }
   public static DesignError emptyStep(Slice keyword){ return of(Code.MissingContent, keyword, "No text follows "+disp(keyword.text())+"."); }
-  public static DesignError noOutcome(Slice keyword, List<Token> tokens, List<String> outcomes){
-    return new DesignError(Code.BadStoryLine, keyword, keyword.upTo(tokens.getLast().at()), "The text of this %s does not contain %s.\n%s is sugar that rewrites the outcome of the action.".formatted(
-      disp(keyword.text()), String.join(" or ", outcomes.stream().map(Message::disp).toList()), disp(keyword.text())));
+  public static DesignError requireWithoutOutcome(Slice keyword, List<Token> tokens){
+    return new DesignError(Code.BadStoryLine, keyword, keyword.upTo(tokens.getLast().at()), "The text of this \"action require\" does not contain \"returns\" or \"throws\".\n\"action require\" is sugar that rewrites the outcome of the action.");
   }
-  public static DesignError propagateHead(Slice keyword, List<Token> head){
-    return of(Code.BadStoryLine, keyword, "The head of this \"Define\" is "+quoted(head)+", which does not contain \"returns\".\n\"action propagate\" is sugar that rewrites the outcome of the head.");
+  public static DesignError propagateWithoutReturns(Slice keyword, List<Token> tokens, List<Token> head, boolean inText, boolean inHead){
+    var what= inText ? "The head "+quoted(head)+" of this \"Define\" does not contain \"returns\"."
+      : inHead ? "The text of this \"action propagate\" does not contain \"returns\"."
+      : "The text of this \"action propagate\" and the head "+quoted(head)+" of this \"Define\" do not contain \"returns\".";
+    return new DesignError(Code.BadStoryLine, keyword, keyword.upTo(tokens.getLast().at()), what+"\n\"action propagate\" is sugar that needs both outcomes: an error of the action becomes an error of the \"Define\".\nAn \"action\" with no \"propagate\" can have no outcome.");
   }
   public static DesignError rejectedOutsideAim(Slice line, Kind kind){ return of(Code.UnexpectedLine, line, "\"Rejected because\" is inside a %s section.\nThese lines can be only in an \"Aim Story:\" section.".formatted(disp(kind.form()))); }
   public static DesignError rejectedAfterSteps(Slice line){ return of(Code.UnexpectedLine, line, "This \"Rejected because\" line is after a stage.\nIn an \"Aim Story:\" these lines must come before the first stage."); }
@@ -309,9 +317,9 @@ public final class Err{
   public static DesignError moduleInFormal(Token t){
     return of(Code.ImperativeInFormal, t.at(), "%s is a Module.\n".formatted(disp(t.text()))+formalRule+"mention Modules, because the state of a Module changes over time.");
   }
-  public static DesignError imperativeInFormal(Token t, Slice head, boolean predefined){
-    var where= predefined ? "in the common preface" : "at "+disp(head.source().name())+" line "+(head.line() + 1);
-    return of(Code.ImperativeInFormal, t.at(), "%s comes from a head %s, and no \"Signature:\" or \"Grammar:\" contains it.\n".formatted(disp(t.text()), where)+formalRule+"use the texts defined by \"Todo:\", \"Terminology\" and \"Define\".");
+  public static DesignError imperativeInFormal(Token t, Slice head, Kind kind, boolean predefined){
+    var where= predefined ? "of the common preface" : "at "+disp(head.source().name())+" line "+(head.line() + 1);
+    return of(Code.ImperativeInFormal, t.at(), "%s is defined only by the %s %s, so it has a meaning only in Stories.\n".formatted(disp(t.text()), disp(kind.form()), where)+formalRule+"use it.");
   }
   public static DesignError unbalanced(Token bracket, Optional<Token> opener){
     var close= "([{".indexOf(bracket.text());

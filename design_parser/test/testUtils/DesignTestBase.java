@@ -3,12 +3,14 @@ package testUtils;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import main.Folder;
 import message.DesignErrors;
 import model.Source;
 import model.Design;
@@ -21,6 +23,19 @@ public abstract class DesignTestBase{
   protected static void ok(String expected, String... files){ strCmp(expected, okPrinted(sources(files))); }
   protected static void fail(String expected, String... files){
     strCmp(expected, assertThrows(DesignErrors.class, () -> Parser.of(sources(files))).getMessage());
+  }
+  ///The error of a design of the folder "designs", after replacing in one file each text with the next one.
+  protected static void failChanged(String design, String file, String expected, String... changes){
+    var sources= Folder.sources(Path.of(System.getProperty("designs"), design)).stream().map(s -> s.name().equals(file) ? changed(s, List.of(changes)) : s).toList();
+    strCmp(expected, assertThrows(DesignErrors.class, () -> Parser.of(sources)).getMessage());
+  }
+  private static Source changed(Source s, List<String> changes){
+    var text= String.join("\n", s.lines());
+    for (int i= 0; i < changes.size(); i += 2){
+      assertEquals(2, text.split(Pattern.quote(changes.get(i)), -1).length);
+      text = text.replace(changes.get(i), changes.get(i + 1));
+    }
+    return Source.of(s.name(), text);
   }
   private static List<Source> sources(String... files){
     return IntStream.range(0, files.length).mapToObj(i -> Source.of((char)('a' + i)+".design", files[i])).toList();

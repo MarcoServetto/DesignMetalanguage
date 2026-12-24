@@ -851,6 +851,7 @@ In file: a.design
 While inspecting the declaration of "in"
 The name "in" is also the nonterminal "i" with index "n".
 The nonterminal "i" is declared in the common preface, and an index is an integer or one of "n", "m", "k", "i", "j".
+The "in" of "Grammar:" and "Well formedness:" lines needs no declaration.
 Error AmbiguousName
 
 In file: a.design
@@ -886,10 +887,19 @@ In file: a.design
    |            ~~~~~^^~~~~
 
 While inspecting the Signature section
-The sequence notation is not separated from its neighbours by spaces.
+This ".." is always read as the sequence notation, which must be surrounded by spaces.
 The notation must be written "X1 .. Xn", or "X1 ,.., Xn" with the separator ",".
 Error BadSequence
-The same error occurs also in "a.design" line 7.
+
+In file: a.design
+
+007| Signature: x1, .., xn
+   |                ^^~
+
+While inspecting the Signature section
+This ".." is always read as the sequence notation, which must be surrounded by spaces.
+The separator "," must be attached to both sides of the dots, as in "X1 ,.., Xn".
+Error BadSequence
 
 In file: a.design
 
@@ -897,8 +907,7 @@ In file: a.design
    |                 ^^~~
 
 While inspecting the Signature section
-The sequence notation is not separated from its neighbours by spaces.
-The notation must be written "X1 .. Xn", or "X1 ,.., Xn" with the separator ",".
+This ".." is always read as the sequence notation, which must be surrounded by spaces.
 The sequence notation has two dots, not three.
 Error BadSequence
 
@@ -1363,8 +1372,8 @@ In file: a.design
    |   ^
 
 While inspecting the Notation section
-"f" comes from a head at "a.design" line 5, and no "Signature:" or "Grammar:" contains it.
-Grammar, Well formedness, Signature and Notation sections cannot use the texts defined by "Todo:", "Terminology" and "Define".
+"f" is defined only by the "Todo:" at "a.design" line 5, so it has a meaning only in Stories.
+Grammar, Well formedness, Signature and Notation sections cannot use it.
 Error ImperativeInFormal
 
 In file: a.design
@@ -1387,8 +1396,8 @@ In file: a.design
    |   ^^^^^^
 
 While inspecting the Notation section
-"isTrue" comes from a head in the common preface, and no "Signature:" or "Grammar:" contains it.
-Grammar, Well formedness, Signature and Notation sections cannot use the texts defined by "Todo:", "Terminology" and "Define".
+"isTrue" is defined only by the "Terminology ..:" of the common preface, so it has a meaning only in Stories.
+Grammar, Well formedness, Signature and Notation sections cannot use it.
 Error ImperativeInFormal
 """, """
 Characters: f, g
