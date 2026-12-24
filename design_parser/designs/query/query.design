@@ -24,6 +24,21 @@ Query ::= Table \
 Db ::= {Table1 ↦ [Rows1] ,.., Tablen ↦ [Rowsn]}
 Truth ::= true | false | unknown
 
+Characters: twice
+
+//The columns of a row and the tables of a database are all different.
+Well formedness:
+in Row ::= {Col0 ↦ Val0 ,.., Coln ↦ Valn} : not(twice([Col0 .. Coln]) holds)
+in Db ::= {Table1 ↦ [Rows1] ,.., Tablen ↦ [Rowsn]} : not(twice([Table1 .. Tablen]) holds)
+
+Signature: twice([Col1 .. Coln]) holds
+
+Notation: twice([Col1 .. Coln Col Col'1 .. Col'm Col Col''1 .. Col''k]) holds
+
+Signature: twice([Table1 .. Tablen]) holds
+
+Notation: twice([Table1 .. Tablen Table Table'1 .. Table'm Table Table''1 .. Table''k]) holds
+
 //The value of a term in a row.
 Signature: Row(Term) ≝ Val
 
@@ -174,8 +189,9 @@ Signature: size([Rows],Col,Val) ≝ ℕ
 Notation: size([Row1 .. Rown],Col,Val) ≝ n - m where:
 - others([Row1 .. Rown],Col,Val) ≡ [Row'1 .. Row'm]
 
-Story: //filtering twice
+Story: //filtering twice, when each condition has a value for each row
 A fact filter(filter([Rows],Cond),Cond') ≡ [Rows']
+A fact filter([Rows],Cond') ≡ [_Rows]
 B require filter([Rows],(Cond ∧ Cond')) ≡ [Rows']
 
 Story: //null is not equal to null

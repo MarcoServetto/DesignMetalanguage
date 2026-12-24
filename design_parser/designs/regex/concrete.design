@@ -20,7 +20,8 @@ Notation: [SeqText "|" AltText].regex ≝ alt([SeqText].regex,[AltText].regex)
 
 Notation: [].regex ≝ ε
 
-Notation: [PostText SeqText].regex ≝ seq([PostText].regex,[SeqText].regex)
+Notation: [PostText PostText1 .. PostTextn].regex ≝ seq([PostText].regex,[PostText1 .. PostTextn].regex) where:
+- n > 0 holds
 
 Notation: [PostText "*"].regex ≝ star([PostText].regex)
 

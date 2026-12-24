@@ -13,10 +13,12 @@ Rect ::= at(ℤ,ℤ') size(ℕ,ℕ')
 Tile ::= Window ↦ Rect
 Tiles ::= Tile1 .. Tilen
 
-Characters: %, ↦, share, isIn
+Characters: %, ↦, share, isIn, disjoint
 
+//A window is only once in a tree.
 Well formedness:
 in Tree ::= Dir(ℕ%,Tree,Tree') : ℕ ≤ 100 holds
+in Tree ::= Dir(ℕ%,Tree,Tree') : disjoint(Tree,Tree') holds
 
 Signature: Window isIn Tree holds
 
@@ -24,6 +26,15 @@ Notation: Window isIn Window holds
 
 Notation: Window isIn Dir(ℕ%,Tree,Tree') holds where:
 - Window isIn Tree holds or Window isIn Tree' holds
+
+Signature: disjoint(Tree,Tree') holds
+
+Notation: disjoint(Window,Tree) holds where:
+- not(Window isIn Tree holds)
+
+Notation: disjoint(Dir(ℕ%,Tree1,Tree2),Tree) holds where:
+- disjoint(Tree1,Tree) holds
+- disjoint(Tree2,Tree) holds
 
 //share(ℕ%,ℕ') is ℕ percent of ℕ', rounded down.
 Signature: share(ℕ%,ℕ') ≝ ℕ''
@@ -92,6 +103,7 @@ A fact Rect1 contains (ℤ,ℤ') holds
 B require not(Rect2 contains (ℤ,ℤ') holds)
 
 Story: //closing a new window goes back to the old tree
+A fact Window isIn Tree holds
 A fact not(Window' isIn Tree holds)
 A fact split(Tree,Window,Dir,Window') ≡ Tree'
 B require close(Tree',Window') ≡ Tree
