@@ -232,7 +232,25 @@ For example, with nonterminals \Q@X@ and \Q@Y@ and a character \Q@$$@:
 For \Q@n=2@ the expansion is \Q@X1 X2 X3 $$ Y1 Y2@.
 \end{itemize}
 We identify the matching templates before choosing the values of their index expressions.
-For each choice of natural numbers for the metavariables used in indices, we expand all the sequences in the notation and substitute those natural numbers also for any occurrences of the same metavariables outside indices.
+For each choice of natural numbers for the metavariables used in indices, we expand all the sequences in the notation.
+These expansions introduce indexed metavariables, as do explicitly written constant indices.
+A symbolic index other than one of the varying endpoints of a sequence must select an indexed metavariable already introduced in this way, with the same nonterminal and primes.
+We discard choices of index values for which any such selection fails.
+
+For example, with nonterminal \Q@a@ and character \Q@f@, consider \Q@f([a1 .. an],ak)@.
+For \Q@n=3@ we get exactly three expansions:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+f([a1 a2 a3],a1)
+f([a1 a2 a3],a2)
+f([a1 a2 a3],a3)
+\end{lstlisting}
+\end{nolinenumbers}
+For \Q@n=0@ we get no expansion, since there is no element to select.
+With \Q@f([a1 .. an],[a1 .. am],ak)@, the selection can refer to an index introduced by either sequence.
+If we instead write \Q@f([a1 .. an],[a'1 .. a'm],a'k)@, the selected metavariable must come from the second sequence.
+
+We also substitute the chosen natural numbers for any occurrences of the same metavariables outside indices.
 The remaining metavariables are then instantiated to obtain rules over concrete texts.
 This two-step expansion also applies to grammar productions (including their well-formedness conditions) and to the other schematic constructs introduced later.
 
