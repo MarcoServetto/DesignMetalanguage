@@ -271,13 +271,10 @@ public final class Err{
   public static DesignError noLineTemplate(Slice at, String why){
     return of(Code.BadSequence, at, "The lines before and after \"..\" are not the first and the last element of a sequence.\n"+why);
   }
-  private static DesignError pointlessIndex(Token.Meta m, String why){
-    return of(Code.PointlessIndex, m.at(), "%s is the metavariable %s with index %s, but %s.\nSo %s is any %s, and must be written with no index.".formatted(disp(m.text()), disp(m.nonTerminal()+"'".repeat(m.primes())), disp(m.index()), why, disp(m.text()), disp(m.nonTerminal())));
+  public static DesignError nothingToSelect(Token.Meta m){
+    var name= m.nonTerminal()+"'".repeat(m.primes());
+    return of(Code.NothingToSelect, m.at(), "%s is the metavariable %s with index %s, but here no sequence of %s gives an element to select.\nSuch a sequence is %s.".formatted(disp(m.text()), disp(name), disp(m.index()), disp(name), disp(name+"1 .. "+name+"n")));
   }
-  public static DesignError freeIndex(Token.Meta m, String index){
-    return pointlessIndex(m, "no sequence ends at %s and %s is used only in indexes".formatted(disp(index), disp(index)));
-  }
-  public static DesignError loneIndex(Token.Meta m){ return pointlessIndex(m, "here no other %s has a different index".formatted(disp(m.nonTerminal()+"'".repeat(m.primes())))); }
   //stories
   public static DesignError noStage(Slice line){
     return of(Code.BadStoryLine, line, "This line does not start with the letter of a stage.\nA line must be an uppercase letter, a space, a keyword and a text, as in \"A fact X\".");
