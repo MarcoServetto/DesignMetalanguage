@@ -365,56 +365,79 @@ For example, the accidental definition of division by zero discussed earlier wou
 
 \subsection{Replacement and Existential Metavariables in Stories}
 
-Consider a design where \Q@xs@ is the grammatical form of bracketed lists and we have notations under the signatures
-\Q@rev(xs) ≝ xs'@ and \Q@size(xs) ≝ ℕ@.
-We would like to require that reversing any list produces a list of the same size, and may be tempted to write
+Consider the following design.
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: swapFirstTwo,size
+
+NonTerminals: x,xs
+
+Grammar:
+xs ::= [x1 .. xn]
+
+Signature: swapFirstTwo(xs) ≝ xs'
+
+Notation: swapFirstTwo([x x' x1 .. xn]) ≝ [x' x x1 .. xn]
+
+Signature: size(xs) ≝ ℕ
+
+Notation: size([x1 .. xn]) ≝ n
+\end{lstlisting}
+\end{nolinenumbers}
+Swapping the first two elements is undefined for lists with fewer than two elements.
+We may be tempted to write the following Story to require that swapping preserves the size of the list:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Story:
-A require size(rev(xs)) ≡ size(xs)
+A require size(swapFirstTwo(xs)) ≡ size(xs)
 \end{lstlisting}
 \end{nolinenumbers}
 
 To fit the signature of \Q@size@, its argument must be of form \Q@xs@.
-But \Q@rev(xs)@ starts with the character \Q@rev@, not with an opening bracket.
-We need to introduce an intermediate metavariable of form \Q@xs@ and an equality relating it to \Q@rev(xs)@, as in the replacement sugar for Notations.
+But \Q@swapFirstTwo(xs)@ starts with the character \Q@swapFirstTwo@, not with an opening bracket.
+We need to introduce an intermediate metavariable of form \Q@xs@ and an equality relating it to \Q@swapFirstTwo(xs)@, as in the replacement sugar for Notations.
 Where do we put this equality in a Story?
 Consider the following attempt:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Story:
 A action $none
-B after rev(xs) ≡ xs'
+B after swapFirstTwo(xs) ≡ xs'
 B after size(xs') ≡ size(xs)
 \end{lstlisting}
 \end{nolinenumbers}
-Here we require the first equality to hold for every instantiation of \Q@xs'@, not just for the result of reversing \Q@xs@.
+Here we require the first equality to hold for every instantiation of \Q@xs'@, not just for the result of swapping the first two elements of \Q@xs@.
 
 Moving that equality into a fact gives a different property:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Story:
-A fact rev(xs) ≡ xs'
+A fact swapFirstTwo(xs) ≡ xs'
 B require size(xs') ≡ size(xs)
 \end{lstlisting}
 \end{nolinenumbers}
-Now we constrain the results of reversal, but if reversal is undefined the initial fact holds for no instantiation of \Q@xs'@, so the Story requires nothing for that list.
+Consider the empty list: there is no list \Q@xs'@ for which \Q@swapFirstTwo([]) ≡ xs'@ holds.
+The first fact is always false for this input, so the Story requires nothing of it.
+This would also happen if we forgot to define swapping for some list with two or more elements.
 
-To require the existence of a reversed list with the same numerical size, we can use a Terminology:
+To require the existence of an output list with the same numerical size, we can use a Terminology:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Characters: preservesSize
 
 Terminology preservesSize(xs):
-A fact rev(xs) ≡ xs'
+A fact swapFirstTwo(xs) ≡ xs'
 A fact size(xs') ≡ ℕ
 A fact size(xs) ≡ ℕ
 
 Story:
-A require preservesSize(xs)
+A fact xs = [x x' x1 .. xn]
+B require preservesSize(xs)
 \end{lstlisting}
 \end{nolinenumbers}
-For each list \Q@xs@, there must be some \Q@xs'@ and some \Q@ℕ@ satisfying the three facts.
+The initial fact selects lists with at least two elements.
+For each such list there must be some \Q@xs'@ and some \Q@ℕ@ satisfying the three facts of the Terminology.
+Without the initial fact the Story would also require an output for the empty list.
 The local metavariables of the Terminology are existential, while the metavariables of the Story are universal.
 Thus, sugar introducing intermediate results in an after or require line may need to generate a new Terminology, rather than just introducing more lines in the Story.
 
