@@ -1,0 +1,51 @@
+//Dependencies. Both branches of an "ifz" are dependencies.
+
+Characters: deps, uses, dependsOn, cyclic
+
+Signature: Cell ∈ deps(Formula) holds
+
+Notation: Cell ∈ deps(Cell) holds
+
+Notation: Cell ∈ deps(add(Formula,Formula')) holds where:
+- Cell ∈ deps(Formula) holds
+
+Notation: Cell ∈ deps(add(Formula,Formula')) holds where:
+- Cell ∈ deps(Formula') holds
+
+Notation: Cell ∈ deps(mul(Formula,Formula')) holds where:
+- Cell ∈ deps(Formula) holds
+
+Notation: Cell ∈ deps(mul(Formula,Formula')) holds where:
+- Cell ∈ deps(Formula') holds
+
+Notation: Cell ∈ deps(total([Cells Cell Cells'])) holds
+
+Notation: Cell ∈ deps(ifz(Formula,Formula',Formula'')) holds where:
+- Cell ∈ deps(Formula) holds
+
+Notation: Cell ∈ deps(ifz(Formula,Formula',Formula'')) holds where:
+- Cell ∈ deps(Formula') holds
+
+Notation: Cell ∈ deps(ifz(Formula,Formula',Formula'')) holds where:
+- Cell ∈ deps(Formula'') holds
+
+//Cell uses Cell' when the formula of Cell has Cell' among its dependencies.
+Signature: uses(Sheet,Cell,Cell') holds
+
+Notation: uses(Sheet,Cell,Cell') holds where:
+- at(Sheet,Cell) ≡ Formula
+- Cell' ∈ deps(Formula) holds
+
+Signature: dependsOn(Sheet,Cell,Cell') holds
+
+Notation: dependsOn(Sheet,Cell,Cell') holds where:
+- uses(Sheet,Cell,Cell') holds
+
+Notation: dependsOn(Sheet,Cell,Cell'') holds where:
+- uses(Sheet,Cell,Cell') holds
+- dependsOn(Sheet,Cell',Cell'') holds
+
+Signature: cyclic(Sheet) holds
+
+Notation: cyclic(Sheet) holds where:
+- dependsOn(Sheet,Cell,Cell) holds

@@ -1,0 +1,31 @@
+//The cells to recompute after a cell changes.
+//The sheet is the one after the change.
+
+Characters: affected, misordered, repeated, recomputes
+
+Signature: Cell ∈ affected(Sheet,Cell') holds
+
+Notation: Cell ∈ affected(Sheet,Cell) holds
+
+Notation: Cell ∈ affected(Sheet,Cell') holds where:
+- dependsOn(Sheet,Cell,Cell') holds
+
+Signature: repeated(Cells) holds
+
+Notation: repeated(Cells Cell Cells' Cell Cells'') holds
+
+//A cell is listed before a cell that it depends on, or depends on itself.
+Signature: misordered(Sheet,[Cells]) holds
+
+Notation: misordered(Sheet,[Cells Cell Cells' Cell' Cells'']) holds where:
+- dependsOn(Sheet,Cell,Cell') holds
+
+Notation: misordered(Sheet,[Cells Cell Cells']) holds where:
+- dependsOn(Sheet,Cell,Cell) holds
+
+Signature: recomputes(Sheet,Cell,[Cells]) holds
+
+Notation: recomputes(Sheet,Cell,[Cell1 .. Celln]) holds where:
+- not(repeated(Cell1 .. Celln) holds)
+- @affected(Sheet,Cell) ≡ {Cell1 ,.., Celln}
+- not(misordered(Sheet,[Cell1 .. Celln]) holds)

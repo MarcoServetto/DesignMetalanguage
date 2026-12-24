@@ -1,0 +1,85 @@
+//The mutable part: the cells of the sheet.
+
+Modules: sheet
+
+Characters: .cells, $cells, ←, $set, $clear, .value, cycleRefused, isAcyclic
+
+Todo: sheet.cells returns Sheet
+
+Todo: sheet$cells ← Sheet
+
+Story:
+A action sheet$cells ← Sheet
+B after sheet.cells returns Sheet
+
+Terminology sheet isAcyclic:
+A fact sheet.cells returns Sheet
+A fact not(cyclic(Sheet) holds)
+
+Define sheet.value(Cell) returns Value:
+A fact sheet.cells returns Sheet
+A fact value(Sheet,Cell) ≡ Value
+
+Define sheet$set(Cell,Formula) returns done:
+A fact sheet.cells returns Sheet
+A fact with(Sheet,Cell,Formula) ≡ Sheet'
+A fact not(cyclic(Sheet') holds)
+B action sheet$cells ← Sheet'
+
+Define sheet$set(Cell,Formula) throws cycleRefused:
+A fact sheet.cells returns Sheet
+A fact with(Sheet,Cell,Formula) ≡ Sheet'
+A fact cyclic(Sheet') holds
+
+Define sheet$clear(Cell) returns done:
+A fact sheet.cells returns Sheet
+A fact without(Sheet,Cell) ≡ Sheet'
+B action sheet$cells ← Sheet'
+
+Story: //a refused set leaves the sheet unchanged
+A fact sheet.cells returns Sheet
+B action sheet$set(Cell,Formula) throws cycleRefused
+C after sheet.cells returns Sheet
+
+Story: //a set that would create a cycle is refused
+A fact sheet.cells returns Sheet
+A fact with(Sheet,Cell,Formula) ≡ Sheet'
+A fact cyclic(Sheet') holds
+B action require sheet$set(Cell,Formula) throws cycleRefused
+
+Story: //a set that creates no cycle succeeds
+A fact sheet.cells returns Sheet
+A fact with(Sheet,Cell,Formula) ≡ Sheet'
+A fact not(cyclic(Sheet') holds)
+B action require sheet$set(Cell,Formula) returns done
+C after sheet.value(Cell) returns Value
+
+Story: //after a set, the cell has the value of its formula
+A fact sheet.cells returns Sheet
+A fact with(Sheet,Cell,Formula) ≡ Sheet'
+A fact value(Sheet',Cell) ≡ Value
+B action sheet$set(Cell,Formula) returns done
+C after sheet.value(Cell) returns Value
+
+Story: //a set does not change the value of a cell that does not depend on it
+A fact sheet.cells returns Sheet
+A fact Cell ≠ Cell'
+A fact not(dependsOn(Sheet,Cell',Cell) holds)
+A fact value(Sheet,Cell') ≡ Value
+B action sheet$set(Cell,Formula) returns done
+C after sheet.value(Cell') returns Value
+
+Story: //an empty cell has the value 0
+A fact sheet.cells returns Sheet
+B action sheet$clear(Cell) returns done
+C after sheet.value(Cell) returns 0
+
+Story: //a set keeps the sheet free of cycles
+A fact sheet isAcyclic
+B action sheet$set(Cell,Formula) returns done
+C after sheet isAcyclic
+
+Story: //a clear keeps the sheet free of cycles
+A fact sheet isAcyclic
+B action sheet$clear(Cell) returns done
+C after sheet isAcyclic
