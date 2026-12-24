@@ -34,14 +34,19 @@ final class Desugar{
     this.scope = scope;
     this.ts = ts;
     this.line = line;
-    parts = all.stream().filter(this::isPossible).sorted(Comparator.<Part>comparingInt(p -> p.to - p.from).thenComparing(Part::from)).toList();
+    parts = all.stream().filter(p -> isPossible(p) && hasTwin(p, all)).sorted(Comparator.<Part>comparingInt(p -> p.to - p.from).thenComparing(Part::from)).toList();
     parts.forEach(this::define);
     result = build(0, ts.size(), parts);
   }
-  ///A part across the border of an element is replaced by a different metavariable in each element, and a part inside two sequences needs two indexes: this can not be written.
+  ///A result with a sequence has no name. A part across the border of an element is replaced by a different metavariable in each element, and a part inside two sequences needs two indexes: this can not be written.
   private boolean isPossible(Part p){
+    if (p.result.stream().anyMatch(t -> t instanceof Token.Seq)){ return false; }
     var dots= IntStream.range(0, ts.size()).filter(i -> ts.get(i) instanceof Token.Seq).boxed().toList();
     return dots.stream().filter(i -> isInElement(p, i)).count() <= 1 && dots.stream().allMatch(i -> isInElement(p, i) || isOutside(p, i));
+  }
+  ///The same part of the other element is replaced too.
+  private boolean hasTwin(Part p, List<Part> all){
+    return IntStream.range(0, ts.size()).filter(i -> ts.get(i) instanceof Token.Seq && isInElement(p, i)).map(i -> p.to <= i ? size(i) + 1 : -size(i) - 1).allMatch(d -> all.stream().anyMatch(q -> q.isAt(p.from + d, p.to + d)));
   }
   private boolean isInElement(Part p, int dots){
     var size= size(dots);

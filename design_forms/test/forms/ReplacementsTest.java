@@ -20,7 +20,7 @@ While inspecting the Notation section
 This text has the form of the "Signature" "fact(ℤ) ≝ ℤ'" at "a.design" line 3 in 2 different ways:
 - replacing "1 * fact(ℤ)"
 - replacing "ℤ + 1" after "fact(ℤ + 1) ≝"
-Write the replacement explicitly: use a new metavariable in this text, and define it with a premise containing "≡".
+Write the replacement explicitly: use a new metavariable in this text, and define it with a line containing "≡".
 Error AmbiguousReplacement
 """, """
 Characters: fact
@@ -100,7 +100,7 @@ While inspecting the Notation section
 This text has the form of the "Signature" "f(ℤ) holds" at "a.design" line 3 in 2 different ways:
 - replacing "1 + 2"
 - replacing "2 * 3"
-Write the replacement explicitly: use a new metavariable in this text, and define it with a premise containing "≡".
+Write the replacement explicitly: use a new metavariable in this text, and define it with a line containing "≡".
 Error AmbiguousReplacement
 """, """
 Characters: f
@@ -121,7 +121,7 @@ While inspecting the Notation section
 This text has the form of the "Signature" "f(ℤ) holds" at "a.design" line 3 in 2 different ways:
 - replacing "1 - 2"
 - replacing "ℤ + 1"
-Write the replacement explicitly: use a new metavariable in this text, and define it with a premise containing "≡".
+Write the replacement explicitly: use a new metavariable in this text, and define it with a line containing "≡".
 Error AmbiguousReplacement
 """, """
 Characters: f
