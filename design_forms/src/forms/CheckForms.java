@@ -118,7 +118,7 @@ public final class CheckForms{
   private void condition(Cond c, List<Shape> shapes, boolean replace){
     switch(c){
       case Cond.Text t -> text(t.tokens(), shapes, replace);
-      case Cond.Not n -> text(n.text().tokens(), shapes, replace);
+      case Cond.Not n -> condition(n.body(), shapes, replace);
       case Cond.Or o -> o.alternatives().forEach(a -> condition(a, shapes, replace));
       case Cond.Forall f -> {
         if (!side(f.set().tokens(), true).test(set)){ throw FormErr.neverSet(f.set().tokens()); }
@@ -126,7 +126,6 @@ public final class CheckForms{
       }
       case Cond.Same s -> compare(s.left().tokens(), s.right().tokens(), "false");
       case Cond.Different d -> compare(d.left().tokens(), d.right().tokens(), "true");
-      case Cond.NotSame n -> compare(n.left().tokens(), n.right().tokens(), "true");
       case Cond.Dots _ -> {}
     }
   }

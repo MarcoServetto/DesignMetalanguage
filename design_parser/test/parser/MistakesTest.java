@@ -147,7 +147,7 @@ In file: a.design
 
 While inspecting the Signature section
 This text contains "=..=".
-"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line, also as "not(text = text)".
+"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
 The character for definitional equality is "≝", and the string literal `"="` is another character.
 Error ReservedSyntax
 """, """
@@ -1025,27 +1025,16 @@ In file: a.design
 
 While inspecting the Signature section
 This text contains "=".
-"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line, also as "not(text = text)".
+"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
 The character for definitional equality is "≝", and the string literal `"="` is another character.
 Error ReservedSyntax
-The same error occurs also in "a.design" line 23.
+The same error occurs also in "a.design" line 22.
 
 In file: a.design
 
 007| Notation: f(ℕ) ≝ ℕ' where:
-008| - not(f(1) ≠ f(2))
-   |            ^
-
-While inspecting the Notation section
-This text contains "≠".
-"≠" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
-Error ReservedSyntax
-
-In file: a.design
-
-007| Notation: f(ℕ) ≝ ℕ' where:
-   | ... 2 lines ...
-010| - ℕ = ℕ' = ℕ''
+008| - (ℕ = 1 or ℕ = 2) or ℕ = 3
+009| - ℕ = ℕ' = ℕ''
    |          ^
 
 While inspecting the Notation section
@@ -1056,20 +1045,20 @@ Error BadPremise
 In file: a.design
 
 007| Notation: f(ℕ) ≝ ℕ' where:
-   | ... 4 lines ...
-012| - not not(f)
+   | ... 3 lines ...
+011| - not not(f)
    |   ^^^~~~~~~~
 
 While inspecting the Notation section
-This condition does not have the form "not(text)" or "not(text = text)".
+This condition does not have the form "not(text)", "not(text = text)" or "not(text ≠ text)".
 "(" must directly follow "not", and its ")" must be the end of the condition.
 Error BadPremise
 
 In file: a.design
 
 007| Notation: f(ℕ) ≝ ℕ' where:
-   | ... 5 lines ...
-013| - = 3
+   | ... 4 lines ...
+012| - = 3
    |   ^
 
 While inspecting the Notation section
@@ -1079,8 +1068,8 @@ Error BadPremise
 In file: a.design
 
 007| Notation: f(ℕ) ≝ ℕ' where:
-   | ... 6 lines ...
-014| - ℕ ≠
+   | ... 5 lines ...
+013| - ℕ ≠
    |     ^
 
 While inspecting the Notation section
@@ -1090,20 +1079,20 @@ Error BadPremise
 In file: a.design
 
 007| Notation: f(ℕ) ≝ ℕ' where:
-   | ... 7 lines ...
-015| - or 1
+   | ... 6 lines ...
+014| - or 1
    |   ^^
 
 While inspecting the Notation section
 An alternative is missing next to this "or".
 Error BadPremise
-The same error occurs also in "a.design" line 16.
+The same error occurs also in "a.design" line 15.
 
 In file: a.design
 
 007| Notation: f(ℕ) ≝ ℕ' where:
-   | ... 9 lines ...
-017| - f | 1
+   | ... 8 lines ...
+016| - f | 1
    |     ^
 
 While inspecting the Notation section
@@ -1119,7 +1108,6 @@ Signature: f(ℕ) = ℕ'
 Signature: f(ℕ) ≝ ℕ'
 
 Notation: f(ℕ) ≝ ℕ' where:
-- not(f(1) ≠ f(2))
 - (ℕ = 1 or ℕ = 2) or ℕ = 3
 - ℕ = ℕ' = ℕ''
 - not(f) (f)
@@ -1339,12 +1327,13 @@ In file: a.design
 
 007| Well formedness:
    | ... 4 lines ...
-012| in e ::= 1 : e = 1 or not(e ≠ 2)
+012| in e ::= 1 : e = 1 or not(e | 2)
    |                             ^
 
 While inspecting the Well formedness section
-This text contains "≠".
-"≠" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
+This text contains "|".
+"|" is reserved: it separates the whole alternatives of a "Grammar:" line.
+The string literal `"|"` is another character.
 Error ReservedSyntax
 """, """
 NonTerminals: e, x
@@ -1358,7 +1347,7 @@ in e ::= 1 :x ≠ 1
 in x ::= x : 1 = 1
 in e ::= 3 : 1 = 1
 in e ::= 1 :
-in e ::= 1 : e = 1 or not(e ≠ 2)
+in e ::= 1 : e = 1 or not(e | 2)
 """); }
   @Test void imperativeTerms(){ fail("""
 In file: a.design

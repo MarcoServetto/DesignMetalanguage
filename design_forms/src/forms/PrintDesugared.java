@@ -1,9 +1,11 @@
 package forms;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -18,7 +20,9 @@ import model.Design;
 import model.Kind;
 import model.Line;
 import model.Section;
+import model.Source;
 import model.Section.*;
+import model.Table;
 import model.Token;
 import parser.Brackets;
 import parser.Conditions;
@@ -48,7 +52,7 @@ public final class PrintDesugared{
   private PrintDesugared(Design d){
     all = d.files().stream().flatMap(f -> f.sections().stream()).toList();
     forms = new CheckForms(d, Stream.concat(d.preface().sections().stream(), all.stream()).toList(), new Collector());
-    lexer = new Lexer(d.table());
+    lexer = new Lexer(new Table(new HashMap<>(d.table().names())));
     printer = new Printer(lexer);
   }
   private List<Piece> file(Design.File f){
@@ -172,9 +176,9 @@ public final class PrintDesugared{
     var shapes= forms.shapes(r.keyword());
     return switch(condition){
       case Cond.Text t -> Stream.concat(isReplaced ? forms.parts(t.tokens(), shapes).stream() : Stream.of(), wilds(r.tokens()));
-      case Cond.Not n -> isReplaced ? forms.parts(n.text().tokens(), shapes).stream().map(p -> p.shift(2)).filter(p -> r.tokens().subList(p.from(), p.to()).stream().noneMatch(t -> t instanceof Token.Wild)) : Stream.of();
+      case Cond.Not n -> isReplaced && n.body() instanceof Cond.Text x ? forms.parts(x.tokens(), shapes).stream().map(p -> p.shift(2)).filter(p -> r.tokens().subList(p.from(), p.to()).stream().noneMatch(t -> t instanceof Token.Wild)) : Stream.of();
       case Cond.Same _, Cond.Different _, Cond.Or _ -> wilds(r.tokens());
-      case Cond.NotSame _, Cond.Forall _, Cond.Dots _ -> Stream.of();
+      case Cond.Forall _, Cond.Dots _ -> Stream.of();
     };
   }
   ///A wildcard inside "not(..)" means every text.
@@ -197,7 +201,7 @@ public final class PrintDesugared{
       var isFirst= tale == tales.getFirst();
       var keyword= t.block().kind().keyword+(tale.head.isEmpty() ? "" : " "+printer.text(tale.head))+":";
       var rejected= t.rejected().stream().filter(_ -> isFirst).flatMap(l -> Stream.concat(l.above().stream(), Stream.of((l.code().text()+" "+l.comment()).strip())));
-      var text= Stream.of(Stream.of(keyword), rejected, lines(tale)).flatMap(s -> s).collect(Collectors.joining("\n"));
+      var text= Stream.of(Stream.of(keyword), rejected, lines(res, tale)).flatMap(s -> s).collect(Collectors.joining("\n"));
       res.add(isFirst ? commented(t.block().head(), text) : text);
     }
   }
@@ -238,21 +242,39 @@ public final class PrintDesugared{
     var opposite= scope.tokens(call+" "+other+" _Symbol");
     tales.add(at + 1, new Tale(t.head, !forms.isPossible(opposite, "require") ? some : Row.add(some, Row.of(r.stage(), "require", scope.tokens("not("+printer.text(opposite)+")")))));
   }
-  private Stream<String> lines(Tale t){
+  private Stream<String> lines(List<String> res, Tale t){
     var scope= new Scope(lexer, Stream.concat(Stream.of(t.head), t.rows.stream().map(Row::tokens)).flatMap(List::stream));
     var isFact= t.rows.getFirst().keyword().endsWith("fact");
     var start= isFact ? t.rows.getFirst().stage() : -1;
     var rows= new ArrayList<Row>();
     var facts= new ArrayList<Row>();
     for (var u : units(t.rows)){
-      var res= unit(scope, u, true);
-      res.equalities.forEach(e -> facts.add(Row.of(start, "fact", e)));
+      var unit= unit(scope, u, true);
+      var isExistential= !unit.equalities.isEmpty() && (u.getFirst().keyword().equals("require") || u.getFirst().keyword().equals("after"));
+      var lines= isExistential ? List.of(u.getFirst().bare().with(terminology(res, u, unit))) : split(u, unit.result);
+      if (!isExistential){ unit.equalities.forEach(e -> facts.add(Row.of(start, "fact", e))); }
       var isFirstOfStage= rows.isEmpty() || rows.getLast().stage() < u.getFirst().stage();
       if (u.getFirst().keyword().equals("require") && isFirstOfStage){ rows.add(Row.of(u.getFirst().stage(), "action", scope.tokens("$none"))); }
-      split(u, res.result).forEach(r -> rows.add(r.keyword().equals("require") || (r.isDots() && u.getFirst().keyword().equals("require")) ? r.as(r.stage() + 1, "after") : r));
+      lines.forEach(r -> rows.add(r.keyword().equals("require") || (r.isDots() && u.getFirst().keyword().equals("require")) ? r.as(r.stage() + 1, "after") : r));
     }
     rows.addAll((int)rows.stream().filter(r -> r.stage() == start).count(), facts);
     var stages= rows.stream().map(Row::stage).distinct().toList();
     return rows.stream().map(r -> line(r, (char)('A' + stages.indexOf(r.stage()))+(r.isDots() ? "" : " "+r.keyword())));
+  }
+  ///A line that needs replacements holds if some texts satisfy all the equalities and the line.
+  private List<Token> terminology(List<String> res, List<Row> unit, Desugar d){
+    var name= name(d.equalities.getFirst());
+    lexer.table().names().put(name, new Table.Declared(Table.Role.Character, unit.getFirst().tokens().getFirst().at()));
+    var arguments= d.arguments().stream().map(printer::text).distinct().collect(Collectors.joining(","));
+    var head= lexer.of(Source.of("", name+(arguments.isEmpty() ? "" : "("+arguments+")")).line(0));
+    var facts= Stream.concat(d.equalities.stream().map(e -> Row.of(0, "fact", e)), split(unit, d.result).stream());
+    res.add("Characters: "+name);
+    res.add("Terminology "+printer.text(head)+":"+facts.map(r -> "\n"+line(r, r.isDots() ? "A" : "A fact")).collect(Collectors.joining()));
+    return head;
+  }
+  private String name(List<Token> equality){
+    var word= equality.stream().filter(t -> t instanceof Token.Char).map(Token::text).filter(t -> t.matches("[a-zA-Z][a-zA-Z0-9]*")).findFirst().orElse("result");
+    var name= word.substring(0, 1).toUpperCase(Locale.ROOT)+word.substring(1);
+    return IntStream.iterate(1, i -> i + 1).mapToObj(i -> "exists"+(i == 1 ? "" : i)+name).filter(n -> !lexer.table().names().containsKey(n)).findFirst().get();
   }
 }

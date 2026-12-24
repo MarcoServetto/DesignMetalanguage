@@ -38,7 +38,7 @@ NoForm                The conclusion of a Notation does not have the form of its
 AmbiguousReplacement  The smallest replacements giving that form are more than one.
 NeverEqual            An equality between texts that can not be the same text, when no chain of Signatures
                       containing "≝" relates them.
-                      A comparison "=", "≠" or "not(A = B)" between texts that can not be the same text.
+                      A comparison "=", "≠", "not(A = B)" or "not(A ≠ B)" between texts that can not be the same text.
 
 Desugaring
 ----------
@@ -46,6 +46,9 @@ The printed design has no errors, and desugars to itself.
 - a replacement by definitional equality is a new metavariable and a premise with "≡";
   in a Story, a Terminology or a Define the premise is a "fact" before every action, since a definitional
   equality does not depend on the state;
+- an "after" or "require" line with replacements is a new Terminology: its facts are the premises with "≡"
+  and the line. So the line holds only if the replaced texts have a result.
+  The arguments of the Terminology are the metavariables of the line;
 - a grammar is one named Signature for each nonterminal, with one Notation for each alternative;
   the Well formedness lines are the premises of those Notations;
 - an "or" gives one Notation for each alternative, and a "forall" gives the elements of its set;

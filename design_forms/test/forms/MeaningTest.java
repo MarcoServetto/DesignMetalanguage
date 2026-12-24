@@ -395,4 +395,159 @@ Notation: isBase(T) holds where:
 - T = (_T → Int) or not(T = (Int → _T))
 - T ≠ (_T → _T)
 """); }
+  @Test void aReplacementInARequireLineIsATerminology(){ desugared("""
+Characters: swapFirstTwo,size
+
+NonTerminals: x,xs
+
+Signature xs: Character1 .. Charactern
+
+Notation: [x1 .. xn]
+
+Signature: swapFirstTwo(xs) ≝ xs'
+
+Notation: swapFirstTwo([x x' x1 .. xn]) ≝ [x' x x1 .. xn]
+
+Signature: size(xs) ≝ ℕ
+
+Notation: size([x1 .. xn]) ≝ n
+
+Characters: existsSwapFirstTwo
+
+Terminology existsSwapFirstTwo(xs):
+A fact swapFirstTwo(xs) ≡ xs'
+//above
+A fact size(xs') ≡ size(xs) //same size
+
+//Swapping preserves the size.
+Story: //swap
+A action $none
+B after existsSwapFirstTwo(xs)
+
+Characters: exists2SwapFirstTwo
+
+Terminology exists2SwapFirstTwo(x,x',[x1 .. xn],n):
+A fact swapFirstTwo([x x' x1 .. xn]) ≡ xs'
+A fact size(xs') ≡ n + 2
+
+Characters: exists3SwapFirstTwo
+
+Terminology exists3SwapFirstTwo(xs):
+A fact swapFirstTwo(xs) ≡ xs''
+A fact not(size(xs'') ≡ 0)
+
+Characters: exists4SwapFirstTwo
+
+Terminology exists4SwapFirstTwo(xs,xs'''):
+A fact swapFirstTwo(xs) ≡ xs''''
+A fact swapFirstTwo(xs''') ≡ xs'''''
+A fact swapFirstTwo(xs'''') ≡ xs''''''
+A fact size(xs'''''') ≡ size(xs''''')
+
+Story:
+A action $none
+B after exists2SwapFirstTwo(x,x',[x1 .. xn],n)
+B after exists3SwapFirstTwo(xs)
+B after exists4SwapFirstTwo(xs,xs''')
+""", """
+Characters: swapFirstTwo, size
+
+NonTerminals: x, xs
+
+Grammar:
+xs ::= [x1 .. xn]
+
+Signature: swapFirstTwo(xs) ≝ xs'
+
+Notation: swapFirstTwo([x x' x1 .. xn]) ≝ [x' x x1 .. xn]
+
+Signature: size(xs) ≝ ℕ
+
+Notation: size([x1 .. xn]) ≝ n
+
+//Swapping preserves the size.
+Story: //swap
+//above
+A require size(swapFirstTwo(xs)) ≡ size(xs) //same size
+
+Story:
+A require size(swapFirstTwo([x x' x1 .. xn])) ≡ n + 2
+A require not(size(swapFirstTwo(xs)) ≡ 0)
+A require size(swapFirstTwo(swapFirstTwo(xs))) ≡ size(swapFirstTwo(_xs))
+"""); }
+  @Test void aReplacementInAnAfterLineIsATerminology(){ desugared("""
+Characters: $x,inside,set,rev,existsRev
+
+NonTerminals: xs
+
+Signature xs: Character1 .. Charactern
+
+Notation: [ℤ1 .. ℤn]
+
+Signature: rev(xs) ≝ xs'
+
+Notation: rev(xs) ≝ xs
+
+Todo: xs inside$x
+
+Todo: set(xs) returns$none
+
+Characters: exists2Rev
+
+Terminology exists2Rev(xs):
+A fact rev(xs) ≡ xs''''
+A fact xs'''' inside$x
+
+Characters: exists3Rev
+
+Terminology exists3Rev([xs1 .. xsn]):
+A fact rev(xs1) ≡ xs'''''1
+A ..
+A fact rev(xsn) ≡ xs'''''n
+A fact xs'''''1 inside$x
+A ..
+A fact xs'''''n inside$x
+
+Characters: exists4Rev
+
+Terminology exists4Rev:
+A fact rev([1 2]) ≡ xs''''''
+A fact xs'''''' inside$x
+
+Story:
+A fact xs'' inside$x
+A fact rev(xs) ≡ xs'
+A fact rev(xs') ≡ xs''
+A fact rev(xs) ≡ xs'''
+B action set(xs''') returns$none
+C after exists2Rev(xs)
+D action $none
+E after exists3Rev([xs1 .. xsn])
+E after exists4Rev
+""", """
+Characters: $x, inside, set, rev, existsRev
+
+NonTerminals: xs
+
+Grammar:
+xs ::= [ℤ1 .. ℤn]
+
+Signature: rev(xs) ≝ xs'
+
+Notation: rev(xs) ≝ xs
+
+Todo: xs inside $x
+
+Todo: set(xs) returns $none
+
+Story:
+A fact rev(rev(xs)) inside $x
+B action set(rev(xs)) returns $none
+C after rev(xs) inside $x
+D action $none
+E after rev(xs1) inside $x
+E ..
+E after rev(xsn) inside $x
+E after rev([1 2]) inside $x
+"""); }
 }
