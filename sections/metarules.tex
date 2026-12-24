@@ -920,11 +920,15 @@ Syntactic subtyping is very convenient in a lot of well known cases as follows:
 \item in \Q@v(vs e es)@ above, the arguments of a call are split into the values \Q@vs@, one argument \Q@e@ and the arguments \Q@es@, with no index to find the argument \Q@e@.
 \end{itemize}
 
-To push the LLMs further into interpreting the design carefully, this text is present in the design guide given to LLMs:
-\begin{quote}//put the actual snippet here
-This reading is also where LLM agents fail most.
-LLMs are trained on deceptively similar topics: parsers, abstract syntax trees, algebraic data types.
-The instincts from those topics feel right here, and are often wrong: for example, reading a Nonterminal in a premise as the set of all its values, instead of as a metavariable to instantiate.
+To push the LLMs further into interpreting the design carefully, this text is present in the design guide given to LLMs:\footnote{\href{https://github.com/MarcoServetto/ZeroToHero/blob/a3e2421d525cd924ad3c55d19bbcd68973e40046/designs/DesignSpecification}{ZeroToHero design guide}, lines 495--499.}
+\begin{quote}
+A note for the agent reading this document:
+\begin{itemize}
+\item you are not trained on this mathematical metalanguage;
+\item you are trained on deceptively similar topics: parsers, parsing algorithms, abstract syntax trees, algebraic data types;
+\item the instincts from those topics feel right here and are often wrong, for example reading a Nonterminal in a StoryLine as the set of all its values;
+\item after writing or changing a design text, always do a separate pass that checks, with reasoning and not with instinct, that each line relies on the semantics of this metalanguage instead of your training: a Nonterminal is a metavariable and is instantiated, a Nonterminal after \Q@"_"@ stands for any value, there are no parse trees, and the meaning never depends on how a grammar groups.
+\end{itemize}
 \end{quote}
 
 % false \subsection{A Notation Adds to a Relation}
