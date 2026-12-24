@@ -84,7 +84,7 @@ public final class CheckForms{
   }
   boolean isPossible(List<Token> ts, String keyword){ return shapes(keyword).stream().anyMatch(s -> Text.of(language, ts, true).maybe().has(s.form())); }
   Shape shape(Block b, List<Token> tokens){ return new Shape(b, tokens); }
-  boolean isSet(List<Token> ts){ return Text.of(language, ts, false).sure().has(set); }
+  boolean isSet(List<Token> ts){ return Text.of(language, ts, false).maybe().has(set); }
   ///The replacements that give the best form to a text. The sides of an equality with no Signature of its own are two texts.
   List<Desugar.Part> parts(List<Token> ts, List<Shape> shapes){
     var text= Text.of(language, ts, true);
@@ -92,17 +92,20 @@ public final class CheckForms{
     var best= shapes.stream().filter(s -> fit.has(s.form())).min(Comparator.<Shape>comparingInt(s -> fit.ways(s.form()).cost()).thenComparing(CheckForms::isAnyEquality));
     if (best.isPresent() && shapes.size() > 1 && isAnyEquality(best.get())){
       var at= at(ts).getAsInt();
+      if (isWritten(ts.subList(0, at), ts.subList(at + 1, ts.size()))){ return List.of(); }
       return Stream.concat(parts(ts.subList(0, at), lefts()).stream(), parts(ts.subList(at + 1, ts.size()), lefts()).stream().map(p -> p.shift(at + 1))).toList();
     }
     var sets= best.map(s -> fit.ways(s.form()).sets()).orElse(Set.of());
-    return sets.size() != 1 ? List.of() : sets.iterator().next().stream().map(r -> new Desugar.Part(ts.indexOf(text.tokens().get(r.from())), ts.indexOf(text.tokens().get(r.to() - 1)) + 1, result(text, best.get(), sets.iterator().next().size(), r), false)).toList();
+    var at= IntStream.range(0, ts.size()).filter(i -> !(ts.get(i) instanceof Token.Seq q && q.separator().isEmpty())).toArray();
+    return sets.size() != 1 ? List.of() : sets.iterator().next().stream().map(r -> new Desugar.Part(at[r.from()], at[r.to() - 1] + 1, result(text, best.get(), sets.iterator().next().size(), r), false)).toList();
   }
-  ///The right side of the equality, or a metavariable of the form needed when the right side is wider.
+  ///The right side of the equality, or a metavariable of the form needed when the right side is wider, is a sequence, or is not the only one.
   private List<Token> result(Text text, Shape shape, int cost, Ways.Replaced r){
     if (r.form().size() > 1 || !(r.form().getFirst() instanceof Item.Form f)){ return r.result(); }
     var tokens= Stream.of(text.tokens().subList(0, r.from()), r.result(), text.tokens().subList(r.to(), text.tokens().size())).flatMap(List::stream).toList();
     var isGood= Text.of(language, tokens, true).sure().ways(shape.form()).cost() < cost;
-    return isGood ? r.result() : List.of(new Token.Meta(f.nonTerminal(), 0, "", r.result().getFirst().at()));
+    var isPrecise= r.result().stream().noneMatch(t -> t instanceof Token.Seq) && language.equalities(r.form()).stream().filter(q -> !text.maybe().ways(q.left().form(), r.from(), r.to()).isNone()).map(Language.Equality::right).distinct().count() == 1;
+    return isGood && isPrecise ? r.result() : List.of(new Token.Meta(f.nonTerminal(), 0, "", r.result().getFirst().at()));
   }
   private void condition(Cond c, List<Shape> shapes, boolean replace){
     switch(c){
@@ -128,13 +131,19 @@ public final class CheckForms{
     return f -> fits.stream().anyMatch(t -> t.has(f));
   }
   private static OptionalInt at(List<Token> ts){ return IntStream.range(0, ts.size()).filter(i -> ts.get(i).is("≡") || ts.get(i).is("≝")).findFirst(); }
+  ///One Signature gives a form to the two sides with no replacement.
+  private boolean isWritten(List<Token> left, List<Token> right){
+    var l= Text.of(language, left, false).sure();
+    var r= Text.of(language, right, false).sure();
+    return language.equalities().stream().anyMatch(q -> l.has(q.left().form()) && r.has(q.right()) || r.has(q.left().form()) && l.has(q.right()));
+  }
   private List<Shape> lefts(){ return language.equalities().stream().map(Language.Equality::left).toList(); }
   ///An equality with no Signature of its own needs Signatures relating its two sides.
   private void equality(List<Token> ts, boolean replace){
     if (at(ts).isEmpty()){ return; }
     var left= ts.subList(0, at(ts).getAsInt());
     var right= ts.subList(at(ts).getAsInt() + 1, ts.size());
-    if (replace){ Stream.of(left, right).forEach(s -> best(Text.of(language, s, true), lefts())); }
+    if (replace && !isWritten(left, right)){ Stream.of(left, right).forEach(s -> best(Text.of(language, s, true), lefts())); }
     var isRelated= canBeEqual(left, right, replace) || !(isAtom(left) && isAtom(right)) && areRelated(side(left, replace), side(right, replace));
     if (!isRelated){ throw FormErr.neverEqual(left, right, Text.of(language, left, replace), lefts()); }
   }

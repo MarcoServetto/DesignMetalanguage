@@ -31,6 +31,7 @@ public final class Language{
   ///The spelling of the characters of the predefined families.
   private static final Map<String,String> characters= Map.of("Character", ".*", "ℤ", "-?[0-9]+", "ℕ", "[0-9]+", "Str", "\".*", "UnicodeC", "\"[^\"]\"");
   private static final Map<String,String> wider= Map.of("ℕ", "ℤ", "UnicodeC", "Str");
+  private static final List<Item> symbol= List.of(new Item.Form("Symbol"));
   private final Map<String,List<List<Item>>> productions= new HashMap<>();
   private final Map<String,Set<String>> named= new HashMap<>();
   private final List<Equality> equalities= new ArrayList<>();
@@ -93,11 +94,14 @@ public final class Language{
   }
   List<Equality> equalities(){ return equalities; }
   ///The equalities whose right side can have the form.
-  List<Equality> equalities(List<Item> form){ return replacing.computeIfAbsent(form, _ -> equalities.stream().filter(q -> canBe(q.right(), form)).toList()); }
+  List<Equality> equalities(List<Item> form){ return replacing.computeIfAbsent(form, _ -> equalities.stream().filter(q -> canBe(q.right(), form) && canBe(q.right(), symbol) && canBe(form, symbol)).toList()); }
   ///Texts with some instances of the items: one item is replaced by each of its alternatives.
   Stream<List<Item>> instances(List<Item> text){
+    return Stream.iterate(List.of(text), l -> l.stream().flatMap(this::oneMore).distinct().toList()).limit(3).flatMap(List::stream).distinct();
+  }
+  private Stream<List<Item>> oneMore(List<Item> text){
     var one= IntStream.range(0, text.size()).boxed().filter(i -> !(text.get(i) instanceof Item.Lit) && !isFamily(text.get(i)))
-      .flatMap(i -> productions(text.get(i)).stream().map(p -> Stream.of(text.subList(0, i), p, text.subList(i + 1, text.size())).<Item>flatMap(List::stream).toList()));
+      .flatMap(i -> (text.get(i) instanceof Item.Repeat r ? r.productions(true) : productions(text.get(i))).stream().map(p -> Stream.of(text.subList(0, i), p, text.subList(i + 1, text.size())).<Item>flatMap(List::stream).toList()));
     return Stream.concat(Stream.of(text), one);
   }
   boolean isFamily(Item item){ return item instanceof Item.Form f && !productions.containsKey(f.nonTerminal()); }

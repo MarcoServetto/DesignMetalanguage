@@ -25,7 +25,7 @@ final class FormErr{
     var options= ways.sets().stream().map(w -> "- replacing "+w.stream().filter(r -> !shared.contains(r)).sorted(Comparator.comparing(Ways.Replaced::from).thenComparing(Ways.Replaced::to)).map(r -> replaced(text, r)).collect(Collectors.joining(" and "))).sorted();
     var size= (ways.sets().size() < Ways.most ? "" : "at least ")+ways.sets().size();
     return new DesignError(Code.AmbiguousReplacement, whole(text.tokens()), "This text has the form of the "+shape.where()+" in "+size+" different ways:\n"+options.collect(Collectors.joining("\n"))
-      +"\nWrite the replacement explicitly: use a new metavariable in this text, and define it with a premise containing \"≡\".");
+      +"\nWrite the replacement explicitly: use a new metavariable in this text, and define it with a line containing \"≡\".");
   }
   private static String replaced(Text text, Ways.Replaced r){
     var part= part(text, r.from(), r.to()).text();
@@ -72,8 +72,10 @@ final class FormErr{
   ///Characters of the form that are in the text, minus the ones that are not.
   static int similar(Shape s, Text text){ return words(s).mapToInt(w -> has(text, w) ? 1 : -1).sum(); }
   private static Near near(Text text, Shape s){
-    var k= IntStream.iterate(s.form().size(), n -> n - 1).filter(n -> ends(text, text.maybe(), s.form().subList(0, n)).findFirst().isPresent()).findFirst().getAsInt();
-    var i= Stream.of(text.sure(), text.maybe()).flatMap(f -> ends(text, f, s.form().subList(0, k))).findFirst().get();
+    var all= IntStream.iterate(s.form().size(), n -> n - 1).filter(n -> ends(text, text.maybe(), s.form().subList(0, n)).findFirst().isPresent()).findFirst().getAsInt();
+    var fit= Stream.of(text.sure(), text.maybe()).filter(f -> ends(text, f, s.form().subList(0, all)).findFirst().isPresent()).findFirst().get();
+    var i= ends(text, fit, s.form().subList(0, all)).findFirst().get();
+    var k= IntStream.rangeClosed(0, all).filter(n -> IntStream.range(n, all).allMatch(j -> s.form().get(j) instanceof Item.Form) && ends(text, fit, s.form().subList(0, n)).anyMatch(e -> e.equals(i))).findFirst().getAsInt();
     return new Near(s, s.form().subList(k, s.form().size()), i);
   }
   private static Stream<Integer> ends(Text text, Fit fit, List<Item> start){

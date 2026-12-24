@@ -7,6 +7,9 @@ It uses design_parser, so a design with parsing errors gets those errors first.
 This tool is the opposite of a type system: a type system refuses what it can not prove correct,
 while this tool reports an error only when no instance of the metavariables can make the text correct.
 A text that is right only for some instances is accepted.
+There is one limit: no algorithm can decide if two grammars have a text in common. To find a common text
+the tool replaces at most two items of a text with their alternatives, so a design can get an error if the
+common texts need more. No design of design_parser/designs needs more.
 
 Running
 -------
@@ -52,6 +55,10 @@ Some sugar has no other notation, and stays as written:
 - a replacement that uses the result of the previous element of a sequence, as in e[x1←v1] .. [xn←vn]:
   it is one premise for the whole sequence;
 - a replacement inside a sequence that is inside a repeated line: it needs a metavariable with two indexes;
+- a replacement whose result needs to be a sequence, as in f(rev([1 2])) when f needs [ℤ1 .. ℤn];
+- a replacement needed only by some elements of a sequence;
+- a replacement of a text with a wildcard inside "not(..)", as in not(f(_ℤ + 1) holds): the wildcard
+  means every integer, and a metavariable would mean one integer;
 - "or..or", and an "or" or "forall" inside a repeated line.
 
 How a text gets a form

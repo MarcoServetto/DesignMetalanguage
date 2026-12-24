@@ -367,7 +367,7 @@ While inspecting the Notation section
 This text has the form of the "Signature" "f(ℤ) holds" at "a.design" line 11 in 2 different ways:
 - replacing "2 * 3"
 - replacing "3 + size(xs)"
-Write the replacement explicitly: use a new metavariable in this text, and define it with a premise containing "≡".
+Write the replacement explicitly: use a new metavariable in this text, and define it with a line containing "≡".
 Error AmbiguousReplacement
 """, """
 Characters: f, size, a
@@ -396,7 +396,7 @@ This text has the form of the "Signature" "f(xs) holds" at "a.design" line 11 in
 - replacing "++"
 - replacing "x' ++ xs"
 - replacing "x' ++"
-Write the replacement explicitly: use a new metavariable in this text, and define it with a premise containing "≡".
+Write the replacement explicitly: use a new metavariable in this text, and define it with a line containing "≡".
 Error AmbiguousReplacement
 """, """
 Characters: f, ++, a
@@ -424,7 +424,7 @@ While inspecting the Notation section
 This text has the form of the "Signature" "f(ℤ * ℤ') holds" at "a.design" line 3 in 2 different ways:
 - replacing "1 + 2"
 - replacing "2 * 3"
-Write the replacement explicitly: use a new metavariable in this text, and define it with a premise containing "≡".
+Write the replacement explicitly: use a new metavariable in this text, and define it with a line containing "≡".
 Error AmbiguousReplacement
 """, """
 Characters: f, g
@@ -514,7 +514,7 @@ While inspecting the Notation section
 This text has the form of the "Signature" "f(ℤ) holds" at "a.design" line 3 in 2 different ways:
 - replacing "1 + 1" after "f("
 - replacing "1 + 1" after "f(1 +"
-Write the replacement explicitly: use a new metavariable in this text, and define it with a premise containing "≡".
+Write the replacement explicitly: use a new metavariable in this text, and define it with a line containing "≡".
 Error AmbiguousReplacement
 """, """
 Characters: f
@@ -534,7 +534,7 @@ While inspecting the Notation section
 This text has the form of the "Signature" "ℤ1 - ℤ2 ≝ ℤ3" of the common preface in 2 different ways:
 - replacing "7 - ℕ"
 - replacing "ℕ mod 2"
-Write the replacement explicitly: use a new metavariable in this text, and define it with a premise containing "≡".
+Write the replacement explicitly: use a new metavariable in this text, and define it with a line containing "≡".
 Error AmbiguousReplacement
 """, """
 Characters: f, mod

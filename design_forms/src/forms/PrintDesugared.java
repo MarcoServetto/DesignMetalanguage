@@ -59,7 +59,7 @@ public final class PrintDesugared{
       var res= new ArrayList<String>();
       switch(s){
         case Grammar g -> grammar(res, g);
-        case WellFormedness _ -> {}
+        case WellFormedness w -> wellFormedness(res, w);
         case Notation n -> notations(res, n, last);
         case Story t -> stories(res, t);
         case Plain _, Declaration _, Signature _, Todo _ -> res.add(printer.section(s));
@@ -73,13 +73,20 @@ public final class PrintDesugared{
     if (!namings.isEmpty()){ res.add(printer.section(new Grammar(g.block(), namings))); }
     g.rules().forEach(r -> { if (r instanceof Productions p && done.add(p.nonTerminal())){ signature(res, p.nonTerminal()); } });
   }
+  ///The conditions on a grammar of the preface stay.
+  private void wellFormedness(List<String> res, WellFormedness w){
+    var others= w.constraints().stream().filter(c -> productions(c.nonTerminal()).isEmpty()).toList();
+    if (!others.isEmpty()){ res.add(printer.section(new WellFormedness(w.block(), others))); }
+  }
+  private List<Productions> productions(String nonTerminal){
+    var rules= all.stream().<Rule>flatMap(s -> s instanceof Grammar g ? g.rules().stream() : Stream.of());
+    return rules.<Productions>flatMap(r -> r instanceof Productions p && p.nonTerminal().equals(nonTerminal) ? Stream.of(p) : Stream.of()).toList();
+  }
   ///All the productions of a nonterminal, with the conditions of the Well formedness lines repeating each production.
   private void signature(List<String> res, String nonTerminal){
     res.add("Signature "+nonTerminal+": Character1 .. Charactern");
-    var rules= all.stream().<Rule>flatMap(s -> s instanceof Grammar g ? g.rules().stream() : Stream.of());
-    var productions= rules.<Productions>flatMap(r -> r instanceof Productions p && p.nonTerminal().equals(nonTerminal) ? Stream.of(p) : Stream.of());
     var constraints= all.stream().<Constraint>flatMap(s -> s instanceof WellFormedness w ? w.constraints().stream() : Stream.of()).filter(c -> c.nonTerminal().equals(nonTerminal)).toList();
-    productions.flatMap(p -> p.alternatives().stream()).forEach(a -> {
+    productions(nonTerminal).stream().flatMap(p -> p.alternatives().stream()).forEach(a -> {
       var rows= constraints.stream().filter(c -> printer.text(c.production()).equals(printer.text(a))).map(Row::of).toList();
       res.addAll(notations("Notation:", a, List.of(), rows, true));
     });
@@ -134,9 +141,9 @@ public final class PrintDesugared{
     var bound= scope.freshIndex();
     var set= f.set().tokens();
     var body= row.tokens().subList(3 + set.size() + 1, row.tokens().size());
-    var elements= scope.tokens((forms.isSet(set) ? "=" : "≡")+" {"+name+"1 ,.., "+name+bound+"}");
+    var elements= scope.tokens((forms.isSet(set) ? "=" : "≡")+" {"+name+"1 ,.., "+Scope.indexed(name, bound)+"}");
     return List.of(row.with(Stream.concat(set.stream(), elements.stream()).toList()),
-      Row.of(0, "", instance(scope, body, f.element(), name+"1")), Row.of(0, "", List.of()), Row.of(0, "", instance(scope, body, f.element(), name+bound)));
+      Row.of(0, "", instance(scope, body, f.element(), name+"1")), Row.of(0, "", List.of()), Row.of(0, "", instance(scope, body, f.element(), Scope.indexed(name, bound))));
   }
   private static List<Token> instance(Scope scope, List<Token> body, Token.Meta element, String name){
     return body.stream().map(t -> t.is(element.text()) ? scope.tokens(name).getFirst() : t).toList();
@@ -165,13 +172,15 @@ public final class PrintDesugared{
     var shapes= forms.shapes(r.keyword());
     return switch(condition){
       case Cond.Text t -> Stream.concat(isReplaced ? forms.parts(t.tokens(), shapes).stream() : Stream.of(), wilds(r.tokens()));
-      case Cond.Not n -> isReplaced ? forms.parts(n.text().tokens(), shapes).stream().map(p -> p.shift(2)) : Stream.of();
+      case Cond.Not n -> isReplaced ? forms.parts(n.text().tokens(), shapes).stream().map(p -> p.shift(2)).filter(p -> r.tokens().subList(p.from(), p.to()).stream().noneMatch(t -> t instanceof Token.Wild)) : Stream.of();
       case Cond.Same _, Cond.Different _, Cond.Or _ -> wilds(r.tokens());
       case Cond.Forall _, Cond.Dots _ -> Stream.of();
     };
   }
+  ///A wildcard inside "not(..)" means every text.
+  private static boolean isInNot(List<Token> before){ return before.stream().filter(t -> t.is("not") || t.is("or") || t.is("or..or")).reduce((_, b) -> b).filter(t -> t.is("not")).isPresent(); }
   private static Stream<Desugar.Part> wilds(List<Token> ts){
-    return IntStream.range(0, ts.size()).boxed().flatMap(i -> ts.get(i) instanceof Token.Wild w ? Stream.of(new Desugar.Part(i, i + 1, List.of(new Token.Meta(w.nonTerminal(), 0, "", w.at())), true)) : Stream.of());
+    return IntStream.range(0, ts.size()).boxed().flatMap(i -> ts.get(i) instanceof Token.Wild w && !isInNot(ts.subList(0, i)) ? Stream.of(new Desugar.Part(i, i + 1, List.of(new Token.Meta(w.nonTerminal(), 0, "", w.at())), true)) : Stream.of());
   }
   private String line(Row r, String start){
     return r.above().stream().map(l -> l+"\n").collect(Collectors.joining())+(start+" "+(r.isDots() ? ".." : printer.text(r.tokens()))+" "+r.comment()).strip();
