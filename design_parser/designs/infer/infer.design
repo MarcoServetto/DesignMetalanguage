@@ -114,7 +114,7 @@ Notation: State ⇝ State'' holds where:
 Signature: infer(e) : τ holds
 
 Notation: infer(e) : τ[θ] holds where:
-- ⊢ e : τ ⊣ [αs] [cs] holds
+- ⊢ e : τ ⊣ [_αs] [cs] holds
 - unify([cs],[]) ⇝ unify([],[θ]) holds
 
 Story: //the principal type of the identity
