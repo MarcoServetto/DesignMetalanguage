@@ -29,11 +29,16 @@ final class Search{
   Search(Compiler design, Story plain, Story origin){
     this.origin = origin;
     usesState = plain.steps().stream().anyMatch(p -> p.keyword().startsWith("action") && !p.tokens().getFirst().is("$none"));
-    facts = design.steps(plain.steps().stream().filter(p -> p.keyword().equals("fact")).toList());
-    afters = design.steps(afters(plain));
+    facts = lines(plain, "fact").stream().flatMap(l -> design.steps(l).stream()).toList();
+    afters = lines(plain, "require", "after").stream().flatMap(l -> design.steps(l).stream()).toList();
     indexes = Compiler.indexes(List.of(), plain.steps().stream().map(p -> p.tokens()).toList());
   }
-  static List<Step> afters(Story s){ return s.steps().stream().filter(p -> List.of("require", "after").contains(p.keyword())).toList(); }
+  ///Each line with one of the keywords, or the three lines of a sequence.
+  static List<List<Step>> lines(Story s, String... keywords){
+    var all= s.steps();
+    var starts= IntStream.range(0, all.size()).filter(i -> List.of(keywords).contains(all.get(i).keyword()) && (i == 0 || !all.get(i - 1).keyword().equals("..")));
+    return starts.mapToObj(i -> all.subList(i, i + 1 < all.size() && all.get(i + 1).keyword().equals("..") ? i + 3 : i + 1)).toList();
+  }
   boolean isPredefined(){ return origin.block().head().code().predefined(); }
   ///The facts are only about Notations.
   boolean isRead(){ return !usesState && Sampler.isRead(facts); }

@@ -108,7 +108,7 @@ public final class CheckStories{
   ///The smallest text that a long search can not decide.
   private String why(Search s){
     var smallest= s.why.stream().sorted(Comparator.comparing((Engine.Goal g) -> g.arguments().stream().mapToInt(Txt::size).sum()).thenComparing(g -> text(g.relation().with(g.arguments())))).limit(10);
-    return smallest.filter(g -> !engine.isDecided(g)).findFirst().map(g -> "\n  "+undecided(g)+".").orElse("");
+    return smallest.filter(g -> !isNew(g.relation()) && !engine.isDecided(g)).findFirst().map(g -> "\n  "+undecided(g)+".").orElse("");
   }
   private String undecided(Engine.Goal g){
     var r= g.relation();
@@ -122,7 +122,7 @@ public final class CheckStories{
     return head.predefined() ? "" : ", of "+disp(head.source().name())+" line "+(head.line() + 1);
   }
   private void checkRelations(){
-    var all= engine.design.relations.stream().filter(r -> origin.containsKey(r.section)).toList();
+    var all= engine.design.relations.stream().filter(r -> origin.containsKey(r.section) && !isNew(r)).toList();
     equalities().forEach(r -> twoResults(r, origin.get(r.section).block()));
     var found= new LinkedHashMap<Block,Boolean>();
     all.forEach(r -> r.rules.forEach(rule -> found.merge(origin.get(rule.section()).block(), !Sampler.isRead(rule.premises()) || sampler.hasExample(r, rule), Boolean::logicalOr)));
@@ -142,7 +142,7 @@ public final class CheckStories{
     }
   }
   private void anyText(Section s, List<Token> condition, Cond cond, Stream<List<Token>> others){
-    if (cond instanceof Cond.Not || cond instanceof Cond.NotSame){ anyText(s, condition, others, false, "occurs only inside this \"not(..)\", so one %1$s for which the text does not hold is enough.\nIf the text must hold for no %1$s, write %2$s."); return; }
+    if (cond instanceof Cond.Not){ anyText(s, condition, others, false, "occurs only inside this \"not(..)\", so one %1$s for which the text does not hold is enough.\nIf the text must hold for no %1$s, write %2$s."); return; }
     if (cond instanceof Cond.Different){ anyText(s, condition, others, true, "occurs only in this \"≠\", so one different %1$s is enough.\nIf every %1$s must be different, write \"not(A = B)\" with %2$s."); return; }
     anyText(s, condition, others, true, "occurs only here, so any %1$s is accepted.\nIf this is on purpose, write %2$s.");
   }
@@ -188,22 +188,38 @@ public final class CheckStories{
     return new DesignError(isWrong ? Code.TwoResults : Code.ManyResults, code, isWrong ? msg+"\nTwo different numbers, or two different strings, are never equal." : msg);
   }
   private DesignError broken(Story origin, Search.Broken b){
-    var step= Search.afters(origin).get(b.line());
-    var code= step.line().code();
+    var step= Search.lines(origin, "require", "after").get(b.line());
+    var code= step.getFirst().line().code();
+    var condition= disp(step.stream().map(p -> p.tokens().isEmpty() ? ".." : text(p.tokens())).collect(Collectors.joining(" ")));
     var names= origin.steps().stream().flatMap(p -> p.tokens().stream()).flatMap(CheckStories::name).distinct().toList();
     var values= b.env().values().entrySet().stream().filter(e -> names.contains(e.getKey().replaceAll("#.*", ""))).map(e -> "\n- "+e.getKey().replace("#", "")+(e.getValue().size() == 0 ? " is empty" : " = "+text(e.getValue()))).sorted().toList();
     var isExample= values.isEmpty() ? "This Story does not hold.\n" : "This Story does not hold with these values:"+String.join("", values)+"\n";
     var hasFacts= origin.steps().stream().anyMatch(p -> p.keyword().equals("fact"));
-    return new DesignError(Code.BrokenStory, code, code, isExample+(hasFacts ? "Every \"fact\" holds, but "+disp(text(step.tokens()))+" does not." : disp(text(step.tokens()))+" does not hold.")+reasons(b)+unnamed(b.env().values().values().stream()));
+    return new DesignError(Code.BrokenStory, code, code, isExample+(hasFacts ? "Every \"fact\" holds, but "+condition+" does not." : condition+" does not hold.")+reasons(b)+unnamed(b.env().values().values().stream()));
   }
   private String unnamed(Stream<Txt> texts){
     var all= texts.flatMap(t -> t.characters.stream()).filter(engine.values::isUnnamed).distinct().sorted().toList();
     return all.isEmpty() ? "" : "\n"+all.stream().map(Message::disp).collect(Collectors.joining(", "))+(all.size() == 1 ? " is a character" : " are characters")+" with no name in the design: any other one of the same nonterminal gives the same result.";
   }
   private String reasons(Search.Broken b){
-    if (!(b.after() instanceof Premise.Equal e)){ return ""; }
-    return Stream.of(e.left(), e.right()).map(p -> Pat.build(p.text(), b.env()).get()).filter(engine::isLeft).map(this::reason).collect(Collectors.joining());
+    var isNew= b.after() instanceof Premise.Text t && t.calls().size() == 1 && isNew(t.calls().getFirst().relation());
+    var lines= isNew ? ((Premise.Text)b.after()).calls().getFirst().relation().rules.getFirst().premises() : List.of(b.after());
+    var res= new LinkedHashSet<String>();
+    var env= b.env();
+    for (var p : lines){
+      if (!(p instanceof Premise.Equal e)){ continue; }
+      var known= env;
+      Stream.of(e.left(), e.right()).flatMap(s -> Pat.build(s.text(), known).stream()).filter(engine::isLeft).map(this::reason).forEach(res::add);
+      var unknown= p.unknown(env);
+      if (unknown.isEmpty()){ continue; }
+      var results= Pat.build(e.left().text(), env).flatMap(engine::allResults).orElse(List.of());
+      if (results.size() != 1 || unknown.size() != 1){ break; }
+      env = env.with(env.name(unknown.getFirst()).get(), results.getFirst());
+    }
+    return String.join("", res);
   }
+  ///A Terminology that comes from the replacements in a line of a Story.
+  private boolean isNew(Relation r){ return r.section.block().kind() == Kind.Terminology && origin.getOrDefault(r.section, r.section).block().kind() != Kind.Terminology; }
   private String reason(Txt side){
     var results= engine.allResults(side).map(all -> all.isEmpty() ? " has no result: no \"Notation\" gives one." : " is equal to "+all.stream().limit(3).map(t -> disp(text(t))).collect(Collectors.joining(" and to "))+".");
     return results.map(r -> "\n"+disp(text(side))+r).orElse("");

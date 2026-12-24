@@ -857,4 +857,101 @@ Notation: count(0) holds
 Notation: count(ℕ + 1) holds where:
 - count(ℕ) holds
 """); }
+  @Test void aReplacementInARequireNeedsAResult(){ fail("""
+In file: a.design
+
+017| Story:
+018| A require size(swapFirstTwo(xs)) ≡ size(xs)
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Story section
+This Story does not hold with these values:
+- xs = []
+"size(swapFirstTwo(xs)) ≡ size(xs)" does not hold.
+"swapFirstTwo([])" has no result: no "Notation" gives one.
+Error BrokenStory
+""", """
+Characters: swapFirstTwo, size
+
+NonTerminals: x, xs
+
+Grammar:
+x ::= 1 | 2 | 3
+xs ::= [x1 .. xn]
+
+Signature: swapFirstTwo(xs) ≝ xs'
+
+Notation: swapFirstTwo([x x' x1 .. xn]) ≝ [x' x x1 .. xn]
+
+Signature: size(xs) ≝ ℕ
+
+Notation: size([x1 .. xn]) ≝ n
+
+Story:
+A require size(swapFirstTwo(xs)) ≡ size(xs)
+
+Story:
+A require size(swapFirstTwo([x x' x1 .. xn])) ≡ n + 2
+
+Story:
+A fact xs = [x x' x1 .. xn]
+B require size(swapFirstTwo(xs)) ≡ size(xs)
+
+Story:
+A fact swapFirstTwo(xs) ≡ xs'
+B require size(xs') ≡ size(xs)
+"""); }
+  @Test void repeatedLinesOfAStory(){ fail("""
+In file: a.design
+
+033| Story:
+034| A fact 1 = 1
+035| B require even(ℕ1) holds
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Story section
+This Story does not hold with these values:
+- ℕ1 = 3
+Every "fact" holds, but "even(ℕ1) holds .. even(ℕn) holds" does not.
+Error BrokenStory
+""", """
+Characters: even, allEven, rev, size
+
+NonTerminals: xs
+
+Grammar:
+xs ::= [ℕ1 .. ℕn]
+
+Signature: even(ℕ) holds
+
+Notation: even(0) holds
+
+Notation: even(2) holds
+
+Signature: allEven(xs) holds
+
+Notation: allEven([ℕ1 .. ℕn]) holds where:
+- even(ℕ1) holds
+- ..
+- even(ℕn) holds
+
+Story:
+A fact even(ℕ1) holds
+A ..
+A fact even(ℕn) holds
+B require allEven([ℕ1 .. ℕn]) holds
+
+Story:
+A fact allEven([ℕ1 .. ℕn]) holds
+B require even(ℕ1) holds
+B ..
+B require even(ℕn) holds
+
+Story:
+A fact 1 = 1
+B require even(ℕ1) holds
+B ..
+B require even(ℕn) holds
+B require 1 = 1
+"""); }
 }

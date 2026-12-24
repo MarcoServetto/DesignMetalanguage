@@ -207,8 +207,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- ℕ = 1
+- ℕ = 0
 Every "fact" holds, but "not(small(ℕ + 1) holds)" does not.
+"0 + 1" is equal to "1".
 Error BrokenStory
 """, """
 Characters: small

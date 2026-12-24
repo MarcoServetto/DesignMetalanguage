@@ -115,10 +115,9 @@ final class Compiler{
   private Premise premise(List<Token> ts){
     return switch(Conditions.premise(ts)){
       case Cond.Text _ -> text(ts);
-      case Cond.Not n -> new Premise.Not(text(n.text().tokens()));
+      case Cond.Not _ -> new Premise.Not(premise(ts.subList(2, ts.size() - 1)));
       case Cond.Same s -> new Premise.Same(Pat.of(s.left().tokens()), Pat.of(s.right().tokens()));
       case Cond.Different d -> new Premise.Not(new Premise.Same(Pat.of(d.left().tokens()), Pat.of(d.right().tokens())));
-      case Cond.NotSame n -> new Premise.Not(new Premise.Same(Pat.of(n.left().tokens()), Pat.of(n.right().tokens())));
       case Cond.Or _ -> new Premise.Or(split(ts, "or").stream().map(this::alternative).toList());
       case Cond.Forall _ -> new Premise.Unread();
       case Cond.Dots _ -> throw new AssertionError();
