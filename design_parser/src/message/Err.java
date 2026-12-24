@@ -290,7 +290,7 @@ public final class Err{
     var what= inText ? "The head "+quoted(head)+" of this \"Define\" does not have the form \"text returns text\"."
       : inHead ? "The text of this \"action propagate\" does not have the form \"text returns text\"."
       : "The text of this \"action propagate\" and the head "+quoted(head)+" of this \"Define\" do not have the form \"text returns text\".";
-    return new DesignError(Code.BadStoryLine, keyword, keyword.upTo(tokens.getLast().at()), what+"\n\"action propagate\" is sugar that needs both outcomes: an error of the action becomes an error of the \"Define\".\nAn \"action\" with no \"propagate\" can have no outcome.");
+    return new DesignError(Code.BadStoryLine, keyword, keyword.upTo(tokens.getLast().at()), what+"\n\"action propagate\" is sugar that rewrites the \"returns\" of the action and the \"returns\" of the \"Define\" into \"throws\".\nAn action with no \"returns\" has no error to propagate: its keyword is just \"action\".");
   }
   public static DesignError rejectedOutsideAim(Slice line, Kind kind){ return of(Code.UnexpectedLine, line, "\"Rejected because\" is inside a %s section.\nThese lines can be only in an \"Aim Story:\" section.".formatted(disp(kind.form()))); }
   public static DesignError rejectedAfterSteps(Slice line){ return of(Code.UnexpectedLine, line, "This \"Rejected because\" line is after a stage.\nIn an \"Aim Story:\" these lines must come before the first stage."); }
