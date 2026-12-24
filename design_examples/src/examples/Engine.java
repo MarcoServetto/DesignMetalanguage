@@ -169,16 +169,16 @@ final class Engine implements Guide{
     var arguments= e.goal.arguments;
     if (!Builtin.isReady(r, arguments)){ doubt(blind); return; }
     if (r.isCut || r.rules.isEmpty() && !Builtin.isComputed(r)){ doubt(blind); }
-    r.rules.stream().takeWhile(_ -> !isAnswered(e)).forEach(rule -> known(rule.arguments(), arguments, Env.empty, env -> premises(rule.premises(), env, this, end -> conclude(e, rule, end))));
+    r.rules.stream().takeWhile(_ -> !isAnswered(e)).forEach(rule -> known(rule.arguments(), arguments, rule.indexes().selections(), Env.empty, env -> premises(rule.premises(), env, this, end -> select(rule.indexes().selections(), end, true, x -> conclude(e, rule, x)))));
     if (!Builtin.isComputed(r) || (r.name.equals(Builtin.spelling) && isSpelled(r, arguments.getFirst()))){ return; }
     Builtin.answers(this, r, arguments).stream().filter(a -> isAnswer(arguments, a)).forEach(e.answers::add);
   }
   ///The design has a Notation for this character.
-  private boolean isSpelled(Relation r, Txt character){ return r.rules.stream().anyMatch(rule -> !matching(rule.arguments(), List.of(character, Txt.unknown), Env.empty).isEmpty()); }
+  private boolean isSpelled(Relation r, Txt character){ return r.rules.stream().anyMatch(rule -> !matching(rule, List.of(character, Txt.unknown)).isEmpty()); }
   private static boolean isAnswer(List<Txt> given, List<Txt> answer){ return IntStream.range(0, given.size()).allMatch(i -> given.get(i) == Txt.unknown || given.get(i).equals(answer.get(i))); }
   private boolean isAnswered(Entry e){ return !e.answers.isEmpty() && !e.goal.arguments.contains(Txt.unknown); }
   private void conclude(Entry e, Relation.Rule r, Env env){
-    if (!env.arePositions(r.indexes())){ return; }
+    if (!r.indexes().arePositions(env)){ return; }
     var arguments= new ArrayList<Txt>();
     for (int i= 0; i < r.arguments().size(); i += 1){
       var given= e.goal.arguments.get(i);
@@ -201,13 +201,28 @@ final class Engine implements Guide{
     return res[0];
   }
   ///An argument can give the length of a sequence of another one.
-  private void known(List<List<Pat>> patterns, List<Txt> arguments, Env env, Consumer<Env> out){
+  private void known(List<List<Pat>> patterns, List<Txt> arguments, List<Indexes.Selection> selections, Env env, Consumer<Env> out){
+    select(selections, env, false, e -> next(patterns, arguments, selections, e, out));
+  }
+  private void next(List<List<Pat>> patterns, List<Txt> arguments, List<Indexes.Selection> selections, Env env, Consumer<Env> out){
     var todo= IntStream.range(0, patterns.size()).filter(i -> arguments.get(i) != Txt.unknown).boxed().toList();
     if (todo.isEmpty()){ out.accept(env); return; }
     var next= todo.stream().filter(i -> Pat.hasLength(patterns.get(i), env)).findFirst().orElse(todo.getFirst());
     var rest= new ArrayList<>(arguments);
     rest.set(next, Txt.unknown);
-    match(patterns.get(next), arguments.get(next), env, e -> known(patterns, rest, e, out));
+    match(patterns.get(next), arguments.get(next), env, e -> known(patterns, rest, selections, e, out));
+  }
+  ///Gives a value to the indexes that select an element, as soon as the elements are known. At the end all of them must be known.
+  private void select(List<Indexes.Selection> selections, Env env, boolean isEnd, Consumer<Env> out){
+    if (selections.isEmpty()){ out.accept(env); return; }
+    var s= selections.getFirst();
+    var rest= selections.subList(1, selections.size());
+    if (s.isKnown(env) && env.unknown(s.index()).size() <= 1){
+      s.positions(env).boxed().forEach(i -> env.withIndex(s.index(), i).ifPresent(e -> select(rest, e, isEnd, out)));
+      return;
+    }
+    if (isEnd){ doubt(blind); return; }
+    select(rest, env, false, out);
   }
   void match(List<Pat> ps, Txt t, Env env, Consumer<Env> out){ match(ps, 0, t, 0, env, out); }
   private void match(List<Pat> ps, int k, Txt t, int i, Env env, Consumer<Env> out){
@@ -285,9 +300,11 @@ final class Engine implements Guide{
   private Set<String> used(Env env){ return Stream.concat(env.values().values().stream().flatMap(t -> t.characters.stream()), characters(top().goal).stream()).collect(Collectors.toSet()); }
   private static List<Env> with(Pat.Var v, Stream<Txt> texts, Env env){ return texts.map(t -> env.with(env.name(v).get(), t)).toList(); }
   boolean areHoles(Relation r, List<Txt> arguments){ return IntStream.range(0, arguments.size()).filter(i -> arguments.get(i) != Txt.unknown).allMatch(i -> isHole(r.holes.get(i), arguments.get(i))); }
-  List<Env> matching(List<List<Pat>> patterns, List<Txt> arguments, Env env){
+  List<Env> matching(Relation.Rule r, List<Txt> arguments){ return matching(r.arguments(), arguments, r.indexes().selections(), Env.empty); }
+  List<Env> matching(List<List<Pat>> patterns, List<Txt> arguments, Env env){ return matching(patterns, arguments, List.of(), env); }
+  private List<Env> matching(List<List<Pat>> patterns, List<Txt> arguments, List<Indexes.Selection> selections, Env env){
     var res= new ArrayList<Env>();
-    known(patterns, arguments, env, res::add);
+    known(patterns, arguments, selections, env, res::add);
     return res;
   }
   private static final int notReady= 100;
@@ -418,7 +435,7 @@ final class Engine implements Guide{
   ///The answers of the relation when its text, starting from a position, is this text with no metavariables.
   private void read(Relation r, int from, Txt t, Consumer<List<Txt>> out){ match(r.open.subList(from, r.open.size()), t, Env.empty, env -> answers(r, arguments(r.openHoles, env), out)); }
   private void answers(Call c, List<Txt> given, Env env, BiConsumer<List<Txt>,Env> out){
-    answers(c.relation(), given, a -> known(c.arguments(), IntStream.range(0, a.size()).mapToObj(i -> given.get(i) == Txt.unknown ? a.get(i) : Txt.unknown).toList(), env, e -> out.accept(a, e)));
+    answers(c.relation(), given, a -> known(c.arguments(), IntStream.range(0, a.size()).mapToObj(i -> given.get(i) == Txt.unknown ? a.get(i) : Txt.unknown).toList(), List.of(), env, e -> out.accept(a, e)));
   }
   private void answers(Relation r, List<Txt> given, Consumer<List<Txt>> out){
     if (areHoles(r, given)){ List.copyOf(solve(new Goal(r, given)).answers).forEach(out); return; }

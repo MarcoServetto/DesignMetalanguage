@@ -68,6 +68,7 @@ How a design is read
   "head(X1 .. Xn) ≝ X1" for "head(X Xs) ≝ X'". What needs such a Notation is not decided.
 - An "after" line of a Define does not decide if that Define applies.
 - An index is never negative: "X1 .. X(n-1)" has no reading for n = 0.
+- An index selects an element that is there: "f([X1 .. Xn],Xk)" has no reading for n = 0.
 - Two results of the same operation are equal texts. Two different numbers never are.
 - The Notations that a design adds for "+", "-", "*", "/" give more results;
   the ones for ".chars" replace the spelling of that character.

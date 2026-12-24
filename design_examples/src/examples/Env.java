@@ -42,8 +42,6 @@ record Env(Map<String,Txt> values){
     if (Character.isDigit(term.charAt(0))){ return OptionalInt.of(Math.toIntExact(Txt.of(term).number())); }
     return name(metavariable(term)).map(this::get).map(t -> OptionalInt.of(Math.toIntExact(t.number()))).orElse(OptionalInt.empty());
   }
-  ///An index is a position, so it is not negative.
-  boolean arePositions(List<String> indexes){ return indexes.stream().allMatch(i -> index(i).orElse(0) >= 0); }
   ///The metavariables of an index with no value.
   List<Pat.Var> unknown(String text){ return term.matcher(text).results().map(m -> m.group(2)).filter(t -> value(t).isEmpty()).flatMap(t -> Pat.unknown(List.of(metavariable(t)), this)).distinct().toList(); }
   private static Pat.Var metavariable(String term){

@@ -51,7 +51,7 @@ final class Compiler{
       if (s instanceof Story t && isDefinition(t)){ rule(t, relation(t, t.head()), t.head(), t.steps().stream().filter(p -> t.block().kind() == Kind.Terminology || !p.keyword().equals("after")).map(p -> p.tokens()).toList()); }
     }
     var symbols= nonTerminals.get("Symbol").rules;
-    Stream.concat(nonTerminals.keySet().stream(), named.keySet().stream()).distinct().sorted().forEach(n -> symbols.add(new Relation.Rule(null, List.of(List.of(new Pat.Var(n, 0, ""))), List.of(), List.of())));
+    Stream.concat(nonTerminals.keySet().stream(), named.keySet().stream()).distinct().sorted().forEach(n -> symbols.add(new Relation.Rule(null, List.of(List.of(new Pat.Var(n, 0, ""))), List.of(), Indexes.none)));
   }
   private static Stream<List<Token>> texts(Section s){
     return switch(s){
@@ -81,9 +81,7 @@ final class Compiler{
   private void production(Section section, String nonTerminal, List<Token> text, List<List<Token>> premises){
     nonTerminal(section, nonTerminal).rules.add(new Relation.Rule(section, List.of(Pat.of(text)), lines(premises), indexes(text, premises)));
   }
-  static List<String> indexes(List<Token> text, List<List<Token>> premises){
-    return Stream.concat(text.stream(), premises.stream().flatMap(List::stream)).flatMap(t -> t instanceof Token.Meta m && m.index().contains("-") ? Stream.of(m.index()) : Stream.of()).distinct().toList();
-  }
+  private static Indexes indexes(List<Token> text, List<List<Token>> premises){ return Indexes.of(Stream.concat(Stream.of(text), premises.stream()).toList()); }
   private void notation(Signature g, Notation n){
     var premises= n.premises().stream().map(p -> p.tokens()).toList();
     if (!g.block().name().isEmpty()){ production(n, g.block().name().text(), n.conclusion(), premises); }

@@ -19,7 +19,7 @@ final class Search{
   private final boolean usesState;
   private final List<Premise> facts;
   private final List<Premise> afters;
-  private final List<String> indexes;
+  final Indexes indexes;
   final Set<Env> examples= new HashSet<>();
   int unknown= 0;
   ///The texts that the search could not decide.
@@ -33,7 +33,7 @@ final class Search{
     usesState = plain.steps().stream().anyMatch(p -> p.keyword().startsWith("action") && !p.tokens().getFirst().is("$none"));
     facts = lines(plain, "fact").stream().flatMap(l -> engine.design.steps(l).stream()).toList();
     afters = lines(plain, "require", "after").stream().flatMap(l -> engine.design.steps(l).stream()).toList();
-    indexes = Compiler.indexes(List.of(), plain.steps().stream().map(p -> p.tokens()).toList());
+    indexes = Indexes.of(plain.steps().stream().map(p -> p.tokens()).toList());
   }
   ///Each line with one of the keywords, or the three lines of a sequence.
   static List<List<Step>> lines(Story s, String... keywords){
@@ -50,7 +50,7 @@ final class Search{
     known = 0;
     sampler.repeat(steps, () -> {
       if (known >= 100){ return; }
-      sampler.solution(facts, afters).filter(e -> e.arePositions(indexes)).ifPresentOrElse(e -> example(e), () -> engine.why.ifPresent(why::add));
+      sampler.solution(facts, afters).filter(indexes::hold).ifPresentOrElse(e -> example(e), () -> engine.why.ifPresent(why::add));
     });
   }
   ///Decides the broken examples again.

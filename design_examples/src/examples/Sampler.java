@@ -56,7 +56,7 @@ final class Sampler implements Guide{
   }
   private void derive(Relation r, Relation.Rule rule, int size){
     search(rule.premises(), e -> rule.arguments().stream().flatMap(a -> Pat.unknown(a, e)).toList(), env -> {
-      if (!env.arePositions(rule.indexes())){ return; }
+      if (!rule.indexes().hold(env)){ return; }
       var arguments= rule.arguments().stream().map(a -> Pat.build(a, env).get()).toList();
       if (arguments.stream().mapToInt(Txt::size).sum() <= size && isTrue(() -> engine.areHoles(r, arguments))){
         samples(r).add(arguments);
@@ -72,7 +72,7 @@ final class Sampler implements Guide{
     repeat(600000, () -> derive(r, rule, 100));
     return isUndecided || isMatching(r, rule);
   }
-  private boolean isMatching(Relation r, Relation.Rule rule){ return engine.decide(100 * steps, () -> samples(r).stream().anyMatch(a -> !engine.matching(rule.arguments(), a, Env.empty).isEmpty())).orElse(false); }
+  private boolean isMatching(Relation r, Relation.Rule rule){ return engine.decide(100 * steps, () -> samples(r).stream().anyMatch(a -> !engine.matching(rule, a).isEmpty())).orElse(false); }
   Set<List<Txt>> samples(Relation r){ return samples.computeIfAbsent(r, _ -> new LinkedHashSet<>()); }
   ///The results of an equality for random arguments.
   private void compute(Relation r){

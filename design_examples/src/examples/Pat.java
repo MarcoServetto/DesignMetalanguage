@@ -49,8 +49,12 @@ sealed interface Pat{
     };
   }
   static List<Pat> at(List<Pat> ps, int position){ return ps.stream().map(p -> p instanceof Var v && v.index.equals("#") ? new Var(v.nonTerminal, v.primes, ""+position) : p).toList(); }
-  ///Each sequence has a known length, or a length given by its text.
-  static boolean hasLength(List<Pat> ps, Env env){ return ps.stream().allMatch(p -> !(p instanceof Seq s) || (env.index(s.from).isPresent() && env.unknown(s.to).size() <= 1)); }
+  ///Each sequence has a known length, or a length given by its text. Each metavariable has a known index.
+  static boolean hasLength(List<Pat> ps, Env env){ return ps.stream().allMatch(p -> switch(p){
+    case Seq s -> env.index(s.from).isPresent() && env.unknown(s.to).size() <= 1;
+    case Var v -> env.unknown(v.index).isEmpty();
+    case Lit _, Wild _ -> true;
+  }); }
   ///The text, when every metavariable has a value.
   static Optional<Txt> build(List<Pat> ps, Env env){
     var res= new ArrayList<String>();

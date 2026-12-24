@@ -11,8 +11,8 @@ import model.Section;
 
 ///The texts of a Signature, or the texts of a nonterminal. The holes are the parts of the text that change.
 final class Relation{
-  ///Each argument of the conclusion is the part of the conclusion in a hole. The indexes are the ones that can be negative.
-  record Rule(Section section, List<List<Pat>> arguments, List<Premise> premises, List<String> indexes){}
+  ///Each argument of the conclusion is the part of the conclusion in a hole.
+  record Rule(Section section, List<List<Pat>> arguments, List<Premise> premises, Indexes indexes){}
   final Section section;
   final String name;
   ///The text on the left of "≝" or "≡", or all the text.

@@ -1003,4 +1003,121 @@ A require not(f((T → T')) holds)
 A require not(g(T) holds)
 A require not(h(T) holds)
 """); }
+  @Test void anIndexSelectsAnElement(){ fail("""
+In file: a.design
+
+059| Story:
+060| A fact f([a1 .. an],a) holds
+061| B require a = ak
+   | ^^^^^^^^^^^^^^^^
+
+While inspecting the Story section
+This Story does not hold with these values:
+- a = 8
+- a1 = 8
+- a2 = 9
+- k = 2
+Every "fact" holds, but "a = ak" does not.
+Error BrokenStory
+
+In file: a.design
+
+063| Story:
+064| A require get([a1 .. an],1) ≡ ak
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Story section
+This Story does not hold with these values:
+- a1 = 6
+- a2 = 1
+- k = 2
+"get([a1 .. an],1) ≡ ak" does not hold.
+"get([6 1],1)" is equal to "6".
+Error BrokenStory
+
+In file: a.design
+
+070| Story:
+071| A require f([a1 .. an],next(ak)) holds
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Story section
+This Story does not hold with these values:
+- a1 = 2
+- k = 1
+"f([a1 .. an],next(ak)) holds" does not hold.
+Error BrokenStory
+""", """
+Characters: f, g, get, last, pair, two, next
+
+NonTerminals: a, xs
+
+Grammar:
+a ::= ℕ
+xs ::= [a1 .. an]
+
+Signature: f(xs,a) holds
+
+Notation: f([a1 .. an],ak) holds
+
+Signature: g(a,xs,a') holds
+
+Notation: g(a0,[a1 .. an],ai) holds
+
+Signature: get(xs,ℕ) ≝ a
+
+Notation: get([a1 .. an],k) ≝ ak
+
+Signature: last(xs) ≝ a
+
+Notation: last([a1 .. an]) ≝ an
+
+Signature: pair(xs,a,a') holds
+
+Notation: pair([a1 .. an],ak,a(k+1)) holds
+
+Signature: two(xs,xs',a) holds
+
+Notation: two([a1 .. an],[a'1 .. a'm],a'k) holds
+
+Story: //exactly the elements
+A require f([5 6 7],5) holds
+A require f([5 6 7],7) holds
+A require not(f([5 6 7],8) holds)
+A require not(f([],0) holds)
+A require g(9,[],9) holds
+A require not(g(9,[],8) holds)
+A require g(9,[1 2],2) holds
+A require get([5 6 7],2) ≡ 6
+A require not(get([5 6 7],4) ≡ _ℕ)
+A require not(get([5 6 7],0) ≡ _ℕ)
+A require last([5 6 7]) ≡ 7
+A require not(last([]) ≡ _ℕ)
+A require pair([5 6 7],5,6) holds
+A require pair([5 6 7],6,7) holds
+A require not(pair([5 6 7],5,7) holds)
+A require not(pair([5 6 7],7,_a) holds)
+A require two([1],[2 3],3) holds
+A require not(two([1],[2 3],1) holds)
+
+Story:
+A require f([a1 .. an],ak) holds
+
+Story:
+A require f([a1 .. an],an) holds
+
+Story:
+A fact f([a1 .. an],a) holds
+B require a = ak
+
+Story:
+A require get([a1 .. an],1) ≡ ak
+
+Signature: next(a) ≝ a'
+
+Notation: next(ℕ) ≝ ℕ + 1
+
+Story:
+A require f([a1 .. an],next(ak)) holds
+"""); }
 }

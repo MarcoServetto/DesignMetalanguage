@@ -190,7 +190,7 @@ public final class CheckStories{
     var step= Search.lines(origin, "require", "after").get(b.line());
     var code= step.getFirst().line().code();
     var condition= disp(step.stream().map(p -> p.tokens().isEmpty() ? ".." : text(p.tokens())).collect(Collectors.joining(" ")));
-    var names= origin.steps().stream().flatMap(p -> p.tokens().stream()).flatMap(CheckStories::name).distinct().toList();
+    var names= Stream.concat(origin.steps().stream().flatMap(p -> p.tokens().stream()).flatMap(CheckStories::name), Indexes.of(origin.steps().stream().map(p -> p.tokens()).toList()).selected()).distinct().toList();
     var values= b.env().values().entrySet().stream().filter(e -> names.contains(e.getKey().replaceAll("#.*", ""))).map(e -> "\n- "+e.getKey().replace("#", "")+(e.getValue().size() == 0 ? " is empty" : " = "+text(e.getValue()))).sorted().toList();
     var isExample= values.isEmpty() ? "This Story does not hold.\n" : "This Story does not hold with these values:"+String.join("", values)+"\n";
     var hasFacts= origin.steps().stream().anyMatch(p -> p.keyword().equals("fact"));
