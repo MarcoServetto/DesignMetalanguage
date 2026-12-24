@@ -187,7 +187,24 @@ Similarly, \Q@Symbol0 ,.., Symboln@ would be a non empty sequence, \Q@Symbol0 ;.
 would be a sequence of pairs separated by the character associated with number 5.\footnote{Is that character the character '5'? not really, the characters do not have a graphical representation nor an intrinsic meaning. We provide both by adding notations, as shown later.}
 
 The sequence notation (including its separators, if any) is separated from its neighbours by spaces.
-% To clarify: which text does '..' repeat? The sentence above does not cover e(e1 .. en), xn.e. and e[x1<-v1] .. [xn<-vn], where the sequence touches its neighbours with no space.
+An optional separator is written immediately on both sides of \Q@..@, as in \Q@,..,@.
+
+Which part of the line is repeated?
+We look for a suffix of the tokens before the sequence notation and a prefix of the tokens after it that match as follows:
+\begin{itemize}
+\item The two sequences have the same length.
+\item Corresponding tokens are identical, except for one or more metavariables with the same nonterminal and primes, whose index changes from the same initial index (0 or 1) to \Q@n@.
+\end{itemize}
+We choose the longest such match and repeat its template, varying the indicated indices up to \Q@n@, inserting the separator between instances if present.
+A match cannot extend across another sequence notation, and two matches must not overlap.
+
+For example, using metavariable names from the lambda calculus below, with \Q@n=2@:
+\begin{itemize}
+\item \Q@e(e1 .. en)@ expands to \Q@e(e1 e2)@.
+\item \Q@e[x1←v1] .. [xn←vn]@ expands to \Q@e[x1←v1][x2←v2]@.
+\item \Q@x1 a x1 .. xn a xn@ expands to \Q@x1 a x1 x2 a x2@: the longest match repeats \Q@x1 a x1@, not just \Q@x1@.
+\end{itemize}
+
 The expansion of \Q@..@ happens before instantiating metavariables, producing a metarule for each possible value of \Q@n@.
 Each metarule is then instantiated to obtain rules over concrete texts.
 
@@ -221,6 +238,7 @@ Notation: Symbol ∉ { Symbol1 ,.., Symboln } holds where:
 \end{lstlisting}
 \end{nolinenumbers}
 Here we define \Q@∉@ symmetrically, by using \Q@..@ to expand into the right number of side conditions.
+Here \Q@..@ occupies a premise line of its own: the two whole neighbouring premise lines are the matching templates.
 When \Q@n=0@ this gives one metarule with no premises or side conditions.
 Lines of form \Q@Symbol ≠ Symbol'@ and \Q@Symbol = Symbol'@ are side conditions and are purely syntactical checks.
 After instantiating the metavariables, \Q@=@ holds exactly when the two texts are the same sequence of characters, and \Q@≠@ holds otherwise.
