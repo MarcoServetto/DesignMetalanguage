@@ -720,3 +720,33 @@ Axiom: No other application modifies files in the reserved folder.
 
 This is not a requirement for our application to prevent other applications from writing there.
 It is an assumption on which our implementation can rely.
+
+\subsection{Aim and Accept Stories}
+
+In our experience, a crucial aspect of a design is to document intention.
+An intention may be impossible to realize, but it still pulls the implementation in one direction rather than another.
+Arguably, without the intention we have an implementation draft, not a design.
+
+An Aim Story expresses the Story we would ideally like to require.
+The Accept Stories directly following it describe the compromises we accept when the world prevents us from achieving that aim.
+We can also document techniques for achieving the aim that we have considered and rejected, together with the reason for rejecting them.
+
+Here is a simplified example from our FileAssociations design, where a library allows programs to change the file associations of the desk:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Aim Story (the API calls of several programs behave atomically):
+Rejected because fragile: a lock file named after the library
+A fact several programs that use fileAssociations are running
+B action the programs make API calls at the same time
+C after the desk and the results of the calls match some sequential order of the calls
+
+Accept Story:
+A fact several programs that use fileAssociations are running
+B action the programs make API calls at the same time
+C after each call locked the metadata files while changing them, where the desk allows locking
+\end{lstlisting}
+\end{nolinenumbers}
+
+Here we accept per-file locking if we cannot obtain atomicity across calls without resorting to fragile techniques.
+The aim remains in the design, even if the current implementation can only satisfy the Accept Story.
