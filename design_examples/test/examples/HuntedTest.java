@@ -417,4 +417,38 @@ Notation: isBase(T) holds where:
 Story:
 A require not(isBase((T → T')) holds)
 """); }
+  @Test void notTheSameTextWithWildcards(){ ok("""
+a.design line 18: holds.
+a.design line 22: holds.
+a.design line 26: not decided.
+  The search could not decide if "isPair(Int) holds", of "a.design" line 13.
+""", """
+Characters: Int, isBase, isPair
+
+NonTerminals: T
+
+Grammar:
+T ::= Int | (T → T')
+
+Signature: isBase(T) holds
+
+Notation: isBase(T) holds where:
+- not(T = (_T → _T))
+
+Signature: isPair(T) holds
+
+Notation: isPair(T) holds where:
+- not((_T → Int) = (Int → _T))
+
+Story:
+A fact isBase(T) holds
+B require T = Int
+
+Story:
+A require isBase(Int) holds
+A require not(isBase((T → T')) holds)
+
+Story:
+A require isPair(T) holds
+"""); }
 }

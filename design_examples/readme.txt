@@ -50,6 +50,7 @@ AnyText      A metavariable that any text satisfies, while the author can have m
              it occurs only in the result of a Notation, only inside one "not(..)", or only once in
              a condition of a Notation or of a Well formedness line.
              A wildcard in "≠" is reported too: "E ≠ f(_E)" holds as soon as one E is different.
+             "not(E = f(_E))" holds only when E is different from every f(E).
 
 How a design is read
 --------------------

@@ -142,8 +142,8 @@ public final class CheckStories{
     }
   }
   private void anyText(Section s, List<Token> condition, Cond cond, Stream<List<Token>> others){
-    if (cond instanceof Cond.Not){ anyText(s, condition, others, false, "occurs only inside this \"not(..)\", so one %1$s for which the text does not hold is enough.\nIf the text must hold for no %1$s, write %2$s."); return; }
-    if (cond instanceof Cond.Different){ anyText(s, condition, others, true, "occurs only in this \"≠\", so one different %1$s is enough.\nIf every %1$s must be different, define a text for the opposite condition, and use that text in \"not(..)\"."); return; }
+    if (cond instanceof Cond.Not || cond instanceof Cond.NotSame){ anyText(s, condition, others, false, "occurs only inside this \"not(..)\", so one %1$s for which the text does not hold is enough.\nIf the text must hold for no %1$s, write %2$s."); return; }
+    if (cond instanceof Cond.Different){ anyText(s, condition, others, true, "occurs only in this \"≠\", so one different %1$s is enough.\nIf every %1$s must be different, write \"not(A = B)\" with %2$s."); return; }
     anyText(s, condition, others, true, "occurs only here, so any %1$s is accepted.\nIf this is on purpose, write %2$s.");
   }
   private void anyText(Section s, List<Token> part, Stream<List<Token>> others, boolean isOnce, String why){

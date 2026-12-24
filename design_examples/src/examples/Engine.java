@@ -321,7 +321,9 @@ final class Engine implements Guide{
     switch(p){
       case Same s -> {
         var left= Pat.build(s.left(), env);
-        match(left.isPresent() ? s.right() : s.left(), left.or(() -> Pat.build(s.right(), env)).get(), env, out);
+        var known= left.or(() -> Pat.build(s.right(), env));
+        if (known.isEmpty()){ doubt(blind); return; }
+        match(left.isPresent() ? s.right() : s.left(), known.get(), env, out);
       }
       case Unread _ -> doubt(blind);
       case Not n -> { if (isFalse(n.body(), env)){ out.accept(env); } }
