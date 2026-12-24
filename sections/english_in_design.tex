@@ -1,2 +1,21 @@
 \section{English in Design Work}
 \label{sec:english_in_design}
+
+\subsection{Implementation Notes}
+
+Implementation notes translate the terms and actions of a design into the terms and actions of a particular implementation or operating system.
+They document a way to make the design true, rather than contributing new constraints on the implementation.
+
+For example, in the FileAssociations design, \Q@os.lower(Str)@ is intended to normalize an extension in the same way as the desk does when comparing extensions.
+The design has the following implementation note:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Implementation notes:
+On Windows, os.lower(Str) is LCMapStringEx(LCMAP_LOWERCASE(LCMapStringEx(LCMAP_UPPERCASE(Str)))).
+\end{lstlisting}
+\end{nolinenumbers}
+
+The note saves an agent from rediscovering how to implement this operation on Windows.
+Another implementation is free to use a different mechanism, as long as the design is satisfied.
+Like Axioms, Implementation notes are written in plain English. Unlike Axioms, they do not restrict the world in which the design must hold.
