@@ -1,0 +1,58 @@
+//A sheet binds cells to formulas. A cell with no binding is empty.
+
+Characters: ↦, add, mul, total, ifz, cycle, error
+
+NonTerminals: Cell, Cells, Formula, Binding, Bindings, Sheet, Result, Value
+
+Grammar:
+a1, b1, c1, a2, b2, c2 in Cell
+Cells ::= Cell1 .. Celln
+Formula ::= ℤ | Cell | add(Formula,Formula') | mul(Formula,Formula') | total([Cells]) | ifz(Formula,Formula',Formula'')
+Binding ::= Cell ↦ Formula
+Bindings ::= Binding1 .. Bindingn
+Sheet ::= [Bindings]
+Result ::= ℤ | error
+Value ::= Result | cycle
+
+//A cell is bound at most once.
+Well formedness:
+in Sheet ::= [Bindings] : not(rebound(Bindings) holds)
+
+Characters: rebound
+
+Signature: rebound(Bindings) holds
+
+Notation: rebound(Bindings Cell ↦ Formula Bindings' Cell ↦ Formula' Bindings'') holds
+
+Signature: bound(Sheet,Cell) holds
+
+Notation: bound([Bindings Cell ↦ Formula Bindings'],Cell) holds
+
+//The formula of a cell. An empty cell has the formula 0.
+Characters: at, bound
+
+Signature: at(Sheet,Cell) ≝ Formula
+
+Notation: at([Bindings Cell ↦ Formula Bindings'],Cell) ≝ Formula
+
+Notation: at(Sheet,Cell) ≝ 0 where:
+- not(bound(Sheet,Cell) holds)
+
+//The sheet after setting or clearing one cell.
+Characters: with, without
+
+Signature: without(Sheet,Cell) ≝ Sheet'
+
+Notation: without([],Cell) ≝ []
+
+Notation: without([Cell ↦ Formula Bindings],Cell) ≝ [Bindings'] where:
+- without([Bindings],Cell) ≡ [Bindings']
+
+Notation: without([Cell' ↦ Formula Bindings],Cell) ≝ [Cell' ↦ Formula Bindings'] where:
+- Cell ≠ Cell'
+- without([Bindings],Cell) ≡ [Bindings']
+
+Signature: with(Sheet,Cell,Formula) ≝ Sheet'
+
+Notation: with(Sheet,Cell,Formula) ≝ [Cell ↦ Formula Bindings] where:
+- without(Sheet,Cell) ≡ [Bindings]
