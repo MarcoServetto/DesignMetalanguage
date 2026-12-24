@@ -84,7 +84,7 @@ B after fs$readFile("Hello.txt") returns "Hi"
 B after fs$writeFile("Hello.txt","Nope") returns done
 //the second after does not write the file, it assert that, since we succeded writing "Hi" we must now
 //be in an environment where we woul succede if we were to write "Nope"
-B fact fs$readFile("Hello.txt") returns "Hi"
+C fact fs$readFile("Hello.txt") returns "Hi"
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -118,6 +118,7 @@ The meaning can depend on the current state of the Modules.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Characters: hasContent,allowsUpdateTo
+
 Terminology Str hasContent Str':
 A fact fs$readFile(Str) returns Str'
 
@@ -202,7 +203,9 @@ We use a very simplified grammar for the messages here.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Modules: fearlessManager
+
 Characters: .queue,$queue,←,$scheduleRefresh
+
 NonTerminals: Message,Queue
 
 Grammar:
@@ -210,6 +213,7 @@ Message ::= "RefreshCache" | "Extensions" | "Quit"
 Queue ::= Message1 .. Messagen
 
 Todo: fearlessManager.queue returns [Queue]
+
 Todo: fearlessManager$queue ← [Queue]
 
 Story:
@@ -228,11 +232,13 @@ We are not mandating that the implementation uses any particular representation 
 
 \subsection{Predefined Terminology and Stories}
 
-We can now extend the common preface with some characters, a Define and five Terminology sections.
+We can now extend the common preface with some characters, a nonterminal, a Define and five Terminology sections.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Characters: returns,throws,done,$none,hasOutcome,isTrue,equiv,oneOf
+
+NonTerminals: Error
 
 Define $none:
 A fact 0 = 0
@@ -346,7 +352,7 @@ For example, the accidental definition of division by zero discussed earlier wou
 \subsection{Results and Error Propagation}
 
 The head of a Define is a text describing an operation and one way it can end.
-Here we use the predefined character \Q@throws@ to describe its error outcome.
+Here we use the predefined character \Q@throws@ and the predefined nonterminal \Q@Error@ to describe its error outcome.
 As with Terminology, a metavariable in the head can obtain its value from the lines below.
 Thus we need neither a special return line nor a special error line.
 Consider an operation that reads and clears a file, returning its original content if both operations succeed.
@@ -354,7 +360,6 @@ Consider an operation that reads and clears a file, returning its original conte
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Characters: $readAndClear
-NonTerminals: Error
 
 Todo: fs$readFile(Str) throws Error
 
@@ -646,9 +651,11 @@ The dialog must receive either a positive or a negative answer.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Modules: user
+
 Characters: $requestClear,$confirm,validClearChoice
 
 Todo: user$requestClear(Str)
+
 Todo: user$confirm(Str) returns Str'
 
 Terminology validClearChoice(Str):
@@ -803,7 +810,9 @@ A selection is a set of paths.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Modules: desk
+
 NonTerminals: Window,Icon,Path,Selection
+
 Characters: metadata,icon,for,is,window,displays,with,selection,refresh
 
 Grammar:
@@ -811,8 +820,11 @@ Path ::= Str
 Selection ::= {Path1 ,.., Pathn}
 
 Todo: desk metadata icon for Path is Icon
+
 Todo: desk window Window displays Path with icon Icon
+
 Todo: desk window Window selection is Selection
+
 Todo: desk refresh window Window returns done
 
 Aim Story:
