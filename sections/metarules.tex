@@ -904,16 +904,13 @@ The common preface is not a separate semantic layer. Even the grammar of \Q@Symb
 
 
 \subsection{A Grammar is not a Parser, and not an Algebraic Data Type}
-%A text is a sequence of characters, and a subsequence of a text is a contiguous part of that text.//non sense?
-//Make sure we use 'text' everywhere, also before this point, also always write Nonterminal
+% Make sure we use 'text' everywhere, also before this point, also always write Nonterminal.
 
-A text is an instance of a Nonterminal when the notations induced by the grammar hold.
-Algorithmically, when there is a way to iteratively replace subsequences of the text with Nonterminals until only that nonterminal is left.
-A subsequence can be replaced with a Nonterminal when the subsequence matches the right side of a GrammarLine of that Nonterminal, in a way that respects the WellFormednessLines of that Nonterminal.
-
-This is crucially very different from 'parsing' as it is implemented in most compilers.
-There are no parse trees and no nodes: there are texts, and each text is instance of some set of Nonterminals.
-For example, with \texttt{E ::= Digit | E "+" E'}, the text \texttt{1+2+3+4} is of form \texttt{E}, and the subsequences \texttt{1+2}, \texttt{2+3} and \texttt{3+4} are all of form \texttt{E}, while no parse tree of \texttt{1+2+3+4} has both \texttt{1+2} and \texttt{2+3} as nodes.
+As we have seen, a grammar defines which texts are of a given grammatical form.
+This is crucially different from parsing as it is implemented in most compilers.
+There are no parse trees and no nodes in our semantic model: there are texts, and each text is an instance of some set of Nonterminals.
+For example, with \Q@E ::= ℕ | E + E'@, the text \Q@1+2+3+4@ is of form \Q@E@.
+Its contiguous subsequences \Q@1+2@, \Q@2+3@ and \Q@3+4@ are all of form \Q@E@ too, while no parse tree of \Q@1+2+3+4@ has both \Q@1+2@ and \Q@2+3@ as nodes.
 We call this 'synactic subtyping'; and it is a crucial part of what makes the language of metarules, as understood in this paper, very compact and declarative.
 
 Synactic subtyping is very conventient in a lot of well known cases as follows:
