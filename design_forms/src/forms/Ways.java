@@ -9,8 +9,8 @@ import model.Token;
 
 ///The smallest sets of replacements that give a form to a text. No set means that the text does not have the form.
 record Ways(Set<Set<Replaced>> sets){
-  ///The items between from and to are replaced by the right side of an equality.
-  record Replaced(int from, int to, List<Token> result){
+  ///The items between from and to are replaced by the right side of an equality, to get a form.
+  record Replaced(int from, int to, List<Token> result, String form){
     @Override public boolean equals(Object o){ return o instanceof Replaced r && from == r.from && to == r.to; }
     @Override public int hashCode(){ return from * 1000 + to; }
   }
@@ -38,5 +38,5 @@ record Ways(Set<Set<Replaced>> sets){
     }
     return res;
   }
-  Ways replacing(int from, int to, List<Token> result){ return and(new Ways(Set.of(Set.of(new Replaced(from, to, result))))); }
+  Ways replacing(int from, int to, List<Token> result, String form){ return and(new Ways(Set.of(Set.of(new Replaced(from, to, result, form))))); }
 }

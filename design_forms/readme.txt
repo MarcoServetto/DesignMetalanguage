@@ -19,6 +19,8 @@ Java 26 is needed. From design_forms/Build/src:
 From design_forms, with /abs/folder the absolute path of a design:
   java -ea --module-path out/jars -m DesignForms/forms.CheckForms /abs/folder
     prints the errors, or the number of files with no errors.
+  java -ea --module-path out/jars -m DesignForms/forms.PrintDesugared /abs/folder
+    prints the same design with no syntactic sugar.
 The exit code is 0 for a design with no errors, 1 for a design with errors, 2 for a bad argument.
 
 Errors
@@ -35,6 +37,23 @@ NeverEqual            An equality between texts that can not be the same text, w
                       containing "≝" defines one of them.
                       A comparison "=" or "≠" between texts that can not be the same text.
 
+Desugaring
+----------
+The printed design has no errors, and desugars to itself.
+- a replacement by definitional equality is a new metavariable and a premise with "≡";
+  in a Story, a Terminology or a Define the premise is a "fact" before every action, since a definitional
+  equality does not depend on the state;
+- a grammar is one named Signature for each nonterminal, with one Notation for each alternative;
+  the Well formedness lines are the premises of those Notations;
+- an "or" gives one Notation for each alternative, and a "forall" gives the elements of its set;
+- a wildcard outside of "not" is a new metavariable;
+- "require", "action propagate" and "action require" are the Stories and Defines that they stand for.
+Some sugar has no other notation, and stays as written:
+- a replacement that uses the result of the previous element of a sequence, as in e[x1←v1] .. [xn←vn]:
+  it is one premise for the whole sequence;
+- a replacement inside a sequence that is inside a repeated line: it needs a metavariable with two indexes;
+- "or..or", and an "or" or "forall" inside a repeated line.
+
 How a text gets a form
 ----------------------
 Item       a character, a nonterminal, or a sequence: the pieces of a text and of a form.
@@ -49,4 +68,7 @@ Ways       the smallest sets of replacements that give a form to a text.
 Fixpoint   solves the questions about nonterminals, that depend on each other.
 Reach      the characters inside the texts of a nonterminal: a fast answer before a precise question.
 CheckForms chooses the forms that each line can have.
+PrintDesugared  chooses the sections that each section becomes.
+Desugar    replaces parts of a text with new metavariables.
+Scope      finds the names of the new metavariables.
 FormErr    explains a missing form: the closest form, and the first point where the text leaves it.

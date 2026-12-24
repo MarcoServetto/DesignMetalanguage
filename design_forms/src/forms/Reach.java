@@ -19,13 +19,11 @@ final class Reach{
   private final Map<String,Boolean> shared= new HashMap<>();
   private final Language language;
   private final Map<String,Set<Part>> parts;
-  private final Set<String> canBeEmpty;
   Reach(Language language){
     this.language = language;
     parts = new HashMap<>();
     language.nonTerminals().forEach(n -> parts.put(n, language.isFamily(n) ? Set.of(new Family(n, Set.of())) : Set.of()));
     while (language.productions().keySet().stream().filter(this::grow).count() > 0){}
-    canBeEmpty = language.productions().keySet().stream().filter(n -> language.isEmpty(n)).collect(Collectors.toSet());
   }
   private boolean grow(String n){
     var all= Stream.concat(parts.get(n).stream(), language.productions().get(n).stream().flatMap(p -> parts(n, p))).collect(Collectors.toSet());
@@ -42,7 +40,6 @@ final class Reach{
       case Item.Repeat r -> Stream.concat(r.element().stream().flatMap(this::parts), r.separator().isEmpty() ? Stream.of() : Stream.of(new One(r.separator())));
     };
   }
-  boolean canBeEmpty(String nonTerminal){ return canBeEmpty.contains(nonTerminal); }
   boolean share(String a, String b){
     var key= a+" "+b;
     var old= shared.get(key);
@@ -52,7 +49,7 @@ final class Reach{
     return res;
   }
   private boolean computeShare(String a, String b){
-    return (canBeEmpty(a) && canBeEmpty(b)) || parts.get(a).stream().anyMatch(x -> parts.get(b).stream().anyMatch(y -> share(x, y)));
+    return (language.canBeEmpty(a) && language.canBeEmpty(b)) || parts.get(a).stream().anyMatch(x -> parts.get(b).stream().anyMatch(y -> share(x, y)));
   }
   private boolean share(Part a, Part b){
     if (a instanceof One x){ return b instanceof One y ? x.equals(y) : contains((Family)b, x); }
@@ -89,7 +86,7 @@ final class Reach{
   private boolean share(String nonTerminal, List<Item> items){
     return items.stream().allMatch(i -> switch(i){
       case Item.Lit l -> has(nonTerminal, l.text());
-      case Item.Form f -> canBeEmpty(f.nonTerminal()) || share(nonTerminal, f.nonTerminal());
+      case Item.Form f -> language.canBeEmpty(f.nonTerminal()) || share(nonTerminal, f.nonTerminal());
       case Item.Repeat r -> r.canBeEmpty() || share(nonTerminal, r.element());
     });
   }

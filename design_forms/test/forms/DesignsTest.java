@@ -1,8 +1,11 @@
 package forms;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DynamicTest;
@@ -15,10 +18,17 @@ import model.Source;
 import parser.Parser;
 
 ///Every folder inside the "designs" of the parser is a design with no errors, and so is the common preface.
-public final class DesignsTest{
-  @TestFactory Stream<DynamicTest> designs() throws Exception{
+public final class DesignsTest extends testUtils.FormsTestBase{
+  @TestFactory Stream<DynamicTest> designs() throws Exception{ return folders(f -> CheckForms.of(Parser.of(Folder.sources(f)))); }
+  @TestFactory Stream<DynamicTest> desugared() throws Exception{
+    return folders(f -> {
+      var once= PrintDesugared.of(Parser.of(Folder.sources(f)));
+      assertEquals(once, twice(once));
+    });
+  }
+  private static Stream<DynamicTest> folders(Consumer<Path> check) throws Exception{
     try(var folders= Files.list(Path.of(System.getProperty("designs")))){
-      return List.copyOf(folders.sorted().toList()).stream().map(f -> DynamicTest.dynamicTest(f.getFileName().toString(), () -> CheckForms.of(Parser.of(Folder.sources(f)))));
+      return List.copyOf(folders.sorted().toList()).stream().map(f -> DynamicTest.dynamicTest(f.getFileName().toString(), () -> check.accept(f)));
     }
   }
   @Test void preface(){

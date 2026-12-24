@@ -35,6 +35,7 @@ final class Language{
   private final Map<Goal,Set<String>> excluded= new HashMap<>();
   private final List<Equality> equalities= new ArrayList<>();
   private final Fixpoint<Goal> always= new Fixpoint<>(true, this::holds);
+  private final Set<String> canBeEmpty= new HashSet<>();
   private final Map<String,List<String>> shown= new HashMap<>();
   private final Set<String> nonTerminals;
   private final Set<String> predefined;
@@ -50,6 +51,7 @@ final class Language{
       if (s instanceof Signature g){ last = g; equality(g); }
       if (s instanceof Notation n && !last.block().name().isEmpty()){ production(last.block().name().text(), n.conclusion()); }
     }
+    while (canBeEmpty.addAll(productions.keySet().stream().filter(n -> productions.get(n).stream().anyMatch(p -> Text.with(0, p).stream().allMatch(this::isEmpty))).toList())){}
   }
   private void rule(Rule r){
     switch(r){
@@ -99,6 +101,13 @@ final class Language{
     var characters= named.getOrDefault(nonTerminal, Set.of()).stream().map(c -> List.<Item>of(new Item.Lit(c)));
     return Stream.concat(characters, productions.getOrDefault(nonTerminal, List.of()).stream().flatMap(p -> Text.all(p).stream())).toList();
   }
+  ///The replacement is a metavariable of the form needed, when the right side of the equality is wider.
+  List<Token> fresh(Ways.Replaced r){
+    if (r.result().size() != 1 || !nonTerminals.contains(r.form())){ return r.result(); }
+    var result= (Token.Meta)r.result().getFirst();
+    var isWider= !result.nonTerminal().equals(r.form()) && !new Fit(this, List.of(Item.of(result)), false, false).has(List.of(new Item.Form(r.form())));
+    return isWider ? List.of(new Token.Meta(r.form(), 0, "", result.at())) : r.result();
+  }
   boolean isFamily(String nonTerminal){ return !productions.containsKey(nonTerminal); }
   ///The families that contain all the characters of a family.
   Set<String> widerFamilies(String family){
@@ -106,14 +115,13 @@ final class Language{
     res.addAll(wider.getOrDefault(family, List.of()));
     return res;
   }
-  ///All the texts of a nonterminal have a form, assuming that it is true for the shorter texts inside them.
+  ///All the texts of a nonterminal, except the empty text, have a form.
   boolean isAlways(String nonTerminal, List<Item> form){ return always.get(new Goal(nonTerminal, form)); }
   private Reach reach;
   Reach reach(){
     if (reach == null){ reach = new Reach(this); }
     return reach;
   }
-  boolean isEmpty(String nonTerminal){ return productions.get(nonTerminal).stream().anyMatch(p -> Text.with(0, p).stream().allMatch(i -> i instanceof Item.Form f && !f.nonTerminal().equals(nonTerminal) && !isFamily(f.nonTerminal()) && isEmpty(f.nonTerminal()))); }
   private final Map<Equality,Set<String>> resultForms= new HashMap<>();
   ///The nonterminals that the right side of an equality can have: a replacement has the form that its position needs.
   Set<String> resultForms(Equality q){
@@ -125,7 +133,19 @@ final class Language{
     return res;
   }
   private boolean holds(Goal g, Map<List<Item>,Fit> fits){
-    return productions.get(g.nonTerminal).stream().flatMap(p -> Text.all(p).stream())
+    return productions.get(g.nonTerminal).stream().flatMap(p -> Text.all(p).stream()).flatMap(t -> withoutEmpty(t).stream()).filter(t -> !t.isEmpty())
       .allMatch(t -> fits.computeIfAbsent(t, _ -> new Fit(this, t, false, false)).has(g.form));
   }
+  boolean canBeEmpty(String nonTerminal){ return canBeEmpty.contains(nonTerminal); }
+  ///Every metavariable that can be empty is either omitted or not empty.
+  private List<List<Item>> withoutEmpty(List<Item> text){
+    if (text.isEmpty()){ return List.of(text); }
+    var res= new ArrayList<List<Item>>();
+    for (var rest : withoutEmpty(text.subList(1, text.size()))){
+      res.add(Stream.concat(Stream.of(text.getFirst()), rest.stream()).toList());
+      if (text.getFirst() instanceof Item.Form f && canBeEmpty(f.nonTerminal())){ res.add(rest); }
+    }
+    return res;
+  }
+  private boolean isEmpty(Item i){ return i instanceof Item.Form f && canBeEmpty.contains(f.nonTerminal()); }
 }

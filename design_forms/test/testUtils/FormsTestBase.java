@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 import forms.CheckForms;
+import forms.PrintDesugared;
 import main.Folder;
 import message.DesignErrors;
 import model.Source;
@@ -15,6 +16,15 @@ import parser.Parser;
 
 public abstract class FormsTestBase{
   protected static void ok(String design){ CheckForms.of(Parser.of(List.of(Source.of("a.design", design)))); }
+  protected static void desugared(String expected, String design){
+    var once= PrintDesugared.of(Parser.of(List.of(Source.of("a.design", design))));
+    assertEquals("//file a.design\n\n"+expected.strip(), once);
+    assertEquals(once, twice(once));
+  }
+  protected static String twice(String printed){
+    var files= Pattern.compile("^//file ", Pattern.MULTILINE).splitAsStream(printed).filter(s -> !s.isEmpty()).map(s -> s.split("\n", 2)).map(s -> Source.of(s[0], s[1])).toList();
+    return PrintDesugared.of(Parser.of(files));
+  }
   protected static void fail(String expected, String design){ fail(expected, List.of(Source.of("a.design", design))); }
   ///The error of a design of the folder "designs", after replacing in one file each text with the next one.
   protected static void failChanged(String design, String file, String expected, String... changes){

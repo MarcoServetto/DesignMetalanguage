@@ -57,9 +57,8 @@ final class Fit{
       for (var q : language.equalities()){
         var ways= match(q.left().form(), 0, i, j);
         if (ways.isNone()){ continue; }
-        var result= ways.replacing(i, j, q.result());
-        changed |= add(q.name(), i, j, result);
-        for (var n : language.resultForms(q)){ changed |= add(n, i, j, result); }
+        changed |= add(q.name(), i, j, ways.replacing(i, j, q.result(), q.name()));
+        for (var n : language.resultForms(q)){ changed |= add(n, i, j, ways.replacing(i, j, q.result(), n)); }
       }
     }
   }
@@ -96,7 +95,7 @@ final class Fit{
     var res= k == form.size() ? (i == j ? Ways.free : Ways.none) : first(form, k, i, j);
     if (replace){ res = res.or(replaced(form, k, i, j)); }
     if (!maybe || i == j || !(text.get(i) instanceof Item.Form m)){ return res; }
-    if (language.reach().canBeEmpty(m.nonTerminal())){ res = res.or(match(form, k, i + 1, j)); }
+    if (language.canBeEmpty(m.nonTerminal())){ res = res.or(match(form, k, i + 1, j)); }
     for (int e= k + 1; e <= form.size(); e += 1){
       if (language.reach().covers(m.nonTerminal(), form.subList(k, e))){ res = res.or(match(form, e, i + 1, j)); }
     }

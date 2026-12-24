@@ -3,16 +3,19 @@ package forms;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import message.DesignErrors.Collector;
+import model.Block;
 import model.Cond;
 import model.Design;
 import model.Kind;
 import model.Section;
 import model.Section.*;
 import model.Token;
+import parser.Brackets;
 
 ///Every text has the form of a Signature, a Todo, a Terminology or a Define.
 public final class CheckForms{
@@ -29,7 +32,7 @@ public final class CheckForms{
   private final List<Shape> signatures= new ArrayList<>();
   private final List<Shape> operations= new ArrayList<>();
   private final List<Shape> terms= new ArrayList<>();
-  private CheckForms(Design design, List<Section> all, Collector errors){
+  CheckForms(Design design, List<Section> all, Collector errors){
     language = new Language(design.table(), all);
     this.errors = errors;
     for (var s : all){
@@ -37,6 +40,22 @@ public final class CheckForms{
       if (s instanceof Todo t){ operations.add(new Shape(language, t.block(), t.text())); }
       if (s instanceof Story t && !t.head().isEmpty()){ (t.block().kind() == Kind.Define ? operations : terms).add(new Shape(language, t.block(), t.head())); }
     }
+    while (operations.addAll(failures(all))){}
+  }
+  ///An "action propagate" gives more heads to its Define: one for the errors of the action, and one for its missing outcome.
+  private List<Shape> failures(List<Section> all){
+    return all.stream().flatMap(s -> s instanceof Story t ? failures(t) : Stream.of()).filter(s -> operations.stream().noneMatch(o -> o.form().equals(s.form()))).toList();
+  }
+  private Stream<Shape> failures(Story t){
+    return t.steps().stream().filter(p -> p.keyword().equals("action propagate")).flatMap(p -> Stream.concat(
+      canThrow(p.tokens()) ? Stream.of(throwing(t.head(), List.of(new Token.Meta("Symbol", 0, "", t.head().getLast().at())))) : Stream.of(),
+      p.undefinedError().stream().map(e -> throwing(t.head(), e)))).map(h -> new Shape(language, t.block(), h));
+  }
+  boolean canThrow(List<Token> action){ return isPossible(throwing(action, List.of(new Token.Meta("Symbol", 0, "", action.getLast().at()))), "action"); }
+  ///The text before "returns", with "throws" and the error.
+  static List<Token> throwing(List<Token> ts, List<Token> error){
+    var at= Brackets.outside(ts, "returns").getAsInt();
+    return Stream.<List<Token>>of(ts.subList(0, at), List.of(new Token.Char("throws", ts.get(at).at())), error).flatMap(List::stream).toList();
   }
   private void check(List<Section> sections){
     Signature last= null;
@@ -52,9 +71,30 @@ public final class CheckForms{
     errors.attempt(n.block(), () -> text(n.conclusion(), List.of(new Shape(language, signature.block(), signature.text())), replace));
     n.premises().forEach(p -> errors.attempt(n.block(), () -> condition(p.condition(), signatures, replace)));
   }
-  private void step(Step p){
-    var isAction= p.keyword().startsWith("action");
-    condition(p.condition(), isAction ? operations : Stream.of(signatures, operations, terms).flatMap(List::stream).toList(), true);
+  private void step(Step p){ condition(p.condition(), shapes(p.keyword()), true); }
+  ///The premises have no keyword.
+  List<Shape> shapes(String keyword){
+    if (keyword.isEmpty()){ return signatures; }
+    return keyword.startsWith("action") ? operations : Stream.of(signatures, operations, terms).flatMap(List::stream).toList();
+  }
+  boolean isPossible(List<Token> ts, String keyword){
+    var maybe= new Fit(language, Text.withTwo(ts).items(), true, true);
+    return shapes(keyword).stream().anyMatch(s -> maybe.has(s.form()));
+  }
+  Shape shape(Block b, List<Token> tokens){ return new Shape(language, b, tokens); }
+  boolean isSet(List<Token> ts){ return new Fit(language, Text.withTwo(ts).items(), false, false).has(List.of(new Item.Form("Set"))); }
+  ///The replacements that give the best form to a text. The sides of an equality with no Signature of its own are two texts.
+  List<Desugar.Part> parts(List<Token> ts, List<Shape> shapes){
+    var text= Text.withTwo(ts);
+    var fit= new Fit(language, text.items(), true, false);
+    var best= shapes.stream().filter(s -> fit.has(s.form())).min(Comparator.<Shape>comparingInt(s -> fit.ways(s.form()).cost()).thenComparing(CheckForms::isAnyEquality));
+    if (best.isPresent() && shapes.size() > 1 && isAnyEquality(best.get())){
+      var at= IntStream.range(0, ts.size()).filter(i -> ts.get(i).is("≡") || ts.get(i).is("≝")).findFirst().getAsInt();
+      var lefts= language.equalities().stream().map(Language.Equality::left).toList();
+      return Stream.concat(parts(ts.subList(0, at), lefts).stream(), parts(ts.subList(at + 1, ts.size()), lefts).stream().map(p -> p.shift(at + 1))).toList();
+    }
+    var sets= best.map(s -> fit.ways(s.form()).sets()).orElse(Set.of());
+    return sets.size() != 1 ? List.of() : sets.iterator().next().stream().map(r -> new Desugar.Part(text.at().get(r.from()), text.at().get(r.to() - 1) + 1, language.fresh(r), false)).toList();
   }
   private void condition(Cond c, List<Shape> shapes, boolean replace){
     switch(c){
