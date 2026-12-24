@@ -80,10 +80,15 @@ Signature: Hash ∈ bases(Graph,Hash',Hash'') holds
 Notation: Hash ∈ bases(Graph,Hash',Hash'') holds where:
 - Hash ∈ common(Graph,Hash',Hash'') holds
 - @common(Graph,Hash',Hash'') ≡ Set
-- forall Hash''' ∈ Set, Hash ∈ history(Graph,Hash''') holds or not(Hash''' ∈ history(Graph,Hash) holds)
+- forall Hash''' ∈ Set, Hash''' ∈ history(Graph,Hash) holds or not(Hash ∈ history(Graph,Hash''') holds)
 
 Story: //a diamond
 A fact Graph = {a ◂ [],b ◂ [a],c ◂ [a],d ◂ [b c]}
 B require @history(Graph,d) ≡ {a,b,c,d}
 B require @bases(Graph,b,c) ≡ {a}
 B require not(Graph : a reaches d holds)
+
+Story: //an older common ancestor is not a merge base
+A fact Graph = {a ◂ [],b ◂ [a],c ◂ [b],d ◂ [b]}
+B require @common(Graph,c,d) ≡ {a,b}
+B require @bases(Graph,c,d) ≡ {b}

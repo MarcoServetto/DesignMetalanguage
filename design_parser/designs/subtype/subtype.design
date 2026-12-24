@@ -1,0 +1,195 @@
+//A lambda calculus with records and subtyping: the least type of a term, and its reduction.
+
+Characters: λ, ., :, ⇒, <:, ⊔, ⊓, ⊢, ←, Top, Bot, Int, Nat, rec, new, field, twice, final
+
+NonTerminals: T, Fs, l, ls, x, e, v, Γ
+
+Grammar:
+a, b, c in l
+f, g, y in x
+T ::= Top | Bot | Int | Nat | (T ⇒ T') | rec{Fs}
+Fs ::= l1:T1 .. ln:Tn
+ls ::= l1 .. ln
+e ::= x | ℤ | (λ x:T.e) | e(e') | new{l1:e1 .. ln:en} | e.l
+v ::= ℤ | (λ x:T.e) | new{l1:v1 .. ln:vn}
+Γ ::= x1:T1 .. xn:Tn
+
+Well formedness:
+in Fs ::= l1:T1 .. ln:Tn : not(twice(l1 .. ln) holds)
+in e ::= new{l1:e1 .. ln:en} : not(twice(l1 .. ln) holds)
+in v ::= new{l1:v1 .. ln:vn} : not(twice(l1 .. ln) holds)
+
+Signature: twice(ls) holds
+
+Notation: twice(ls l ls' l ls'') holds
+
+Signature: field(T,l) ≝ T'
+
+Notation: field(rec{_Fs l:T _Fs},l) ≝ T
+
+Signature: T <: T' holds
+
+Notation: Bot <: T holds
+
+Notation: T <: Top holds
+
+Notation: Int <: Int holds
+
+Notation: Nat <: Nat holds
+
+Notation: Nat <: Int holds
+
+Notation: (T1 ⇒ T2) <: (T3 ⇒ T4) holds where:
+- T3 <: T1 holds
+- T2 <: T4 holds
+
+Notation: rec{Fs} <: rec{l1:T1 .. ln:Tn} holds where:
+- field(rec{Fs},l1) <: T1 holds
+- ..
+- field(rec{Fs},ln) <: Tn holds
+
+//The least type over two types. Two different types can be under each other: the result is the second one.
+Signature: T ⊔ T' ≝ T''
+
+Notation: T ⊔ T' ≝ T' where:
+- T <: T' holds
+
+Notation: T ⊔ T' ≝ T where:
+- T' <: T holds
+- not(T <: T' holds)
+
+Notation: (T1 ⇒ T2) ⊔ (T3 ⇒ T4) ≝ (T1 ⊓ T3 ⇒ T2 ⊔ T4) where:
+- not((T1 ⇒ T2) <: (T3 ⇒ T4) holds)
+- not((T3 ⇒ T4) <: (T1 ⇒ T2) holds)
+
+//The greatest type under two types.
+Signature: T ⊓ T' ≝ T''
+
+Notation: T ⊓ T' ≝ T where:
+- T <: T' holds
+
+Notation: T ⊓ T' ≝ T' where:
+- T' <: T holds
+- not(T <: T' holds)
+
+Notation: (T1 ⇒ T2) ⊓ (T3 ⇒ T4) ≝ (T1 ⊔ T3 ⇒ T2 ⊓ T4) where:
+- not((T1 ⇒ T2) <: (T3 ⇒ T4) holds)
+- not((T3 ⇒ T4) <: (T1 ⇒ T2) holds)
+
+//The type of a term
+Signature: Γ ⊢ e : T holds
+
+Notation: Γ ⊢ ℤ : Nat holds where:
+- ℤ ≥ 0 holds
+
+Notation: Γ ⊢ ℤ : Int holds where:
+- ℤ < 0 holds
+
+Notation: Γ x:T x1:T1 .. xn:Tn ⊢ x : T holds where:
+- x ∉ {x1 ,.., xn} holds
+
+Notation: Γ ⊢ (λ x:T.e) : (T ⇒ T') holds where:
+- Γ x:T ⊢ e : T' holds
+
+Notation: Γ ⊢ e(e') : T' holds where:
+- Γ ⊢ e : (T ⇒ T') holds
+- Γ ⊢ e' : T'' holds
+- T'' <: T holds
+
+Notation: Γ ⊢ new{l1:e1 .. ln:en} : rec{l1:T1 .. ln:Tn} holds where:
+- Γ ⊢ e1 : T1 holds
+- ..
+- Γ ⊢ en : Tn holds
+
+Notation: Γ ⊢ e.l : T holds where:
+- Γ ⊢ e : T' holds
+- field(T',l) ≡ T
+
+//Substitution of closed values
+Signature: e[x←v] ≝ e'
+
+Notation: x[x←v] ≝ v
+
+Notation: x[x'←v] ≝ x where:
+- x ≠ x'
+
+Notation: ℤ[x←v] ≝ ℤ
+
+Notation: (λ x:T.e)[x←v] ≝ (λ x:T.e)
+
+Notation: (λ x:T.e)[x'←v] ≝ (λ x:T.e') where:
+- x ≠ x'
+- e[x'←v] ≡ e'
+
+Notation: e(e')[x←v] ≝ e[x←v](e'[x←v])
+
+Notation: new{l1:e1 .. ln:en}[x←v] ≝ new{l1:e1[x←v] .. ln:en[x←v]}
+
+Notation: e.l[x←v] ≝ e[x←v].l
+
+Signature: e → e' holds
+
+Notation: (λ x:T.e)(v) → e[x←v] holds
+
+Notation: new{l1:v1 .. ln:vn l:v l'1:v'1 .. l'm:v'm}.l → v holds
+
+Notation: e(e') → e''(e') holds where:
+- e → e'' holds
+
+Notation: v(e) → v(e') holds where:
+- e → e' holds
+
+Notation: e.l → e'.l holds where:
+- e → e' holds
+
+Notation: new{l1:v1 .. ln:vn l:e l'1:e1 .. l'm:em} → new{l1:v1 .. ln:vn l:e' l'1:e1 .. l'm:em} holds where:
+- e → e' holds
+
+Story: //every type is under itself
+A require T <: T holds
+
+Story: //the order is transitive
+A fact T <: T' holds
+A fact T' <: T'' holds
+B require T <: T'' holds
+
+Story: //⊔ is over both types, and under every other type over both
+A fact T ⊔ T' ≡ T1
+B require T <: T1 holds
+B require T' <: T1 holds
+
+Story:
+A fact T ⊔ T' ≡ T1
+A fact T <: T2 holds
+A fact T' <: T2 holds
+B require T1 <: T2 holds
+
+Story: //the type of a term is unique
+A fact Γ ⊢ e : T holds
+A fact Γ ⊢ e : T' holds
+B require T = T'
+
+Terminology final(e):
+A fact e = v
+
+Terminology final(e):
+A fact e → _e holds
+
+Story: //progress
+A fact ⊢ e : T holds
+B require final(e)
+
+Characters: keeps
+
+Terminology keeps(e,T):
+A fact ⊢ e : T' holds
+A fact T' <: T holds
+
+Story: //a step can only make the type smaller
+A fact ⊢ e : T holds
+A fact e → e' holds
+B require keeps(e',T)
+
+Story:
+A fact ⊢ (λ y:rec{a:Int}.y.a)(new{b:1 a:-2}) : T holds
+B require T = Int
