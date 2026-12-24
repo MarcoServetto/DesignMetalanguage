@@ -20,14 +20,13 @@ import model.Slice;
 import model.Source;
 
 final class Blocks{
+  private static final Pattern stringOrComment= Pattern.compile("\"[^\"]*\"?|//.*");
   static List<Block> of(Source source, Collector errors){
-    var lines= IntStream.range(0, source.lines().size()).mapToObj(source::line).toList();
     var res= new ArrayList<Block>();
     var group= new ArrayList<Slice>();
-    for (var line : lines){
-      var blank= line.text().isBlank();
-      if (!blank){ group.add(line.strip()); }
-      if (group.isEmpty() || (!blank && line != lines.getLast())){ continue; }
+    for (var line : lines(source).toList()){
+      if (!line.text().isBlank()){ group.add(line.strip()); continue; }
+      if (group.isEmpty()){ continue; }
       errors.attempt(() -> {
         var b= block(group);
         var headers= headers(b);
@@ -39,12 +38,9 @@ final class Blocks{
     return res;
   }
   static void visible(Source source, Collector errors){
-    IntStream.range(0, source.lines().size()).forEach(i -> errors.attempt(() -> visible(source.line(i))));
+    lines(source).forEach(l -> errors.attempt(() -> Message.invisible.matcher(l.text()).results().findFirst().ifPresent(m -> { throw Err.invisible(l.sub(m.start(), m.end())); })));
   }
-  private static void visible(Slice line){
-    var m= Message.invisible.matcher(line.text());
-    if (m.find()){ throw Err.invisible(line.sub(m.start(), m.end())); }
-  }
+  private static Stream<Slice> lines(Source source){ return IntStream.range(0, source.lines().size()).mapToObj(source::line); }
   private static Block block(List<Slice> raw){
     var headerAt= IntStream.range(0, raw.size()).filter(i -> !isComment(raw.get(i))).findFirst().orElse(raw.size() - 1);
     var header= raw.get(headerAt);
@@ -64,7 +60,7 @@ final class Blocks{
   private static Slice part(Line head, MatchResult parts, int i){ return head.code().sub(parts.start(i), parts.end(i)).strip(); }
   private static boolean isComment(Slice line){ return line.text().startsWith("//"); }
   private static List<String> texts(List<Slice> lines){ return lines.stream().map(Slice::text).toList(); }
-  private static Stream<Kind> kinds(Slice code){ return Stream.of(Kind.values()).filter(k -> parts(k, code).isPresent()); }
+  private static Stream<Kind> kinds(Slice code){ return Stream.of(Kind.values()).filter(k -> !code.text().matches("[^ ]+ *::=.*") && parts(k, code).isPresent()); }
   ///The name before the colon and the content after the colon.
   private static Optional<MatchResult> parts(Kind kind, Slice code){
     var form= switch(kind){
@@ -81,12 +77,7 @@ final class Blocks{
     return new Line(texts(above), code, raw.sub(code.size()).strip().text());
   }
   private static Slice code(Slice line){
-    var inString= false;
-    for (int i= 0; i < line.size(); i += 1){
-      if (line.text().charAt(i) == '"'){ inString = !inString; }
-      if (!inString && line.text().startsWith("//", i)){ return line.sub(0, i).strip(); }
-    }
-    return line;
+    return stringOrComment.matcher(line.text()).results().filter(m -> m.group().startsWith("//")).findFirst().map(m -> line.sub(0, m.start()).strip()).orElse(line);
   }
   ///In an English section, a line like "Define the order as follows:" is not a header.
   private static List<Slice> headers(Block b){

@@ -6,8 +6,9 @@ import java.util.stream.Collectors;
 
 public record Table(Map<String,Declared> names){
   public static final Set<String> reserved= Set.of("..", "=", "≠", "|", "or", "not", "forall");
+  public static final Map<String,String> brackets= Map.of("(", ")", "[", "]", "{", "}");
   public static final Set<String> indexNonTerminals= Set.of("ℕ", "n", "m", "k", "i", "j");
-  public record Declared(Role role, Slice at, boolean predefined){}
+  public record Declared(Role role, Slice at){}
   public enum Role{ Character, NonTerminal, Module }
   public boolean isNonTerminal(String name){ return names.containsKey(name) && names.get(name).role == Role.NonTerminal; }
   public Set<String> with(Role role){

@@ -404,7 +404,7 @@ In file: a.design
    |               ^
 
 While inspecting the file
-This line contains the invisible character "CHARACTER TABULATION" U+0009.
+This line contains the invisible character U+0009 "CHARACTER TABULATION".
 Space and new line are the only invisible characters of a design.
 Error InvisibleCharacter
 
@@ -414,7 +414,7 @@ In file: a.design
    |           ^
 
 While inspecting the file
-This line contains the invisible character "NO-BREAK SPACE" U+00A0.
+This line contains the invisible character U+00A0 "NO-BREAK SPACE".
 Space and new line are the only invisible characters of a design.
 Error InvisibleCharacter
 """, """

@@ -257,12 +257,12 @@ In file: a.design
 
 005| Notation: f(Set) holds where:
 006| - not(f(Set) holds or f({}) holds)
-   |                    ^^
+   |   ^^^~~~~~~~~~~~~~
 
 While inspecting the Notation section
-This "or" is inside brackets.
-"or" is reserved: it separates the whole alternatives of a premise or of a "Well formedness:" condition.
-Error ReservedSyntax
+This condition does not have the form "not(text)".
+"(" must directly follow "not", and its ")" must be the end of the condition.
+Error BadPremise
 """, """
 Characters: f
 

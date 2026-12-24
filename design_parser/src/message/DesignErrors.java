@@ -10,10 +10,12 @@ import model.Block;
 public final class DesignErrors extends RuntimeException{
   private DesignErrors(List<DesignError> errors){ super(Message.of(errors)); }
   public static final class Collector{
+    private static final int enough= 100;
     private final ArrayList<DesignError> errors= new ArrayList<>();
     public void attempt(Runnable r){
       try{ r.run(); }
-      catch (DesignError e){ errors.add(e); }
+      catch (DesignError e){ if (errors.stream().noneMatch(e::isSame)){ errors.add(e); } }
+      if (errors.size() == enough){ endRound(); }
     }
     public void attempt(Block b, Runnable r){
       attempt(() -> {

@@ -3,7 +3,6 @@ package printer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 import model.Design.File;
 import model.Line;
@@ -53,7 +52,7 @@ public record Printer(Lexer lexer){
   private static String names(List<Slice> names){ return names.stream().map(Slice::text).collect(Collectors.joining(",")); }
   private void rule(ArrayList<String> out, Rule r){
     switch(r){
-      case Naming n -> line(out, n.line(), names(n.names())+" in "+n.nonTerminal());
+      case Naming n -> line(out, n.line(), names(n.names())+" in "+n.nonTerminal().text());
       case Productions p -> productions(out, p);
     }
   }
@@ -66,17 +65,21 @@ public record Printer(Lexer lexer){
   }
   ///Tokens printed with few spaces, that are read again as the same tokens.
   public String text(List<Token> tokens){
-    var res= "";
+    var res= new ArrayList<String>();
+    var last= "";
+    var from= 0;
     var depth= 0;
     for (int i= 0; i < tokens.size(); i += 1){
       var t= tokens.get(i);
-      var together= res+t.text();
-      var tight= i == 0 || (Spacing.tight(tokens.get(i - 1), t, depth > 0) && !looksIndexed(tokens.subList(i - 1, tokens.size())) && lexer.reads(together, tokens.subList(0, i + 1)));
-      res = tight ? together : res+" "+t.text();
+      var together= last+t.text();
+      var tight= i == 0 || (Spacing.tight(tokens.get(i - 1), t, depth > 0) && !looksIndexed(tokens.subList(i - 1, tokens.size())) && lexer.reads(together, tokens.subList(from, i + 1)));
+      if (!tight){ res.add(last); from = i; }
+      last = tight ? together : t.text();
       if (Spacing.isOpen(t)){ depth += 1; }
       if (Spacing.isClose(t)){ depth -= 1; }
     }
-    return res;
+    res.add(last);
+    return String.join(" ", res);
   }
   private boolean looksIndexed(List<Token> tokens){
     return tokens.get(1).is("(") && lexer.indexed(tokens.stream().map(Token::text).takeWhile(t -> !t.equals(")")).collect(Collectors.joining("", "", ")"))).isPresent();

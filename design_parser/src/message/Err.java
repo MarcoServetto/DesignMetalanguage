@@ -15,6 +15,7 @@ import model.Kind;
 import model.Line;
 import model.Section.Step;
 import model.Slice;
+import model.Table;
 import model.Table.Declared;
 import model.Token;
 
@@ -29,7 +30,7 @@ public final class Err{
     Map.entry(":", "\":\" is syntax only in headers and \"Well formedness:\" lines.\nInside a text, \":\" is a character like any other, and \"Characters:\" sections declare characters."),
     Map.entry("where:", "\"where:\" is syntax only at the end of the first line of a \"Notation:\"."),
     Map.entry("where", "The premises of a \"Notation:\" are introduced by \"where:\", with the colon."),
-    Map.entry("\\", "\"\\\" is syntax only at the end of a \"Grammar:\" line that continues on the next line."),
+    Map.entry("\\", "\"\\\" is syntax only at the end of a \"Grammar:\" line, after a space: the definition continues on the next line."),
     Map.entry("and", andRule), Map.entry("∧", andRule), Map.entry("&&", andRule),
     Map.entry("’", apostropheRule), Map.entry("‘", apostropheRule), Map.entry("′", apostropheRule), Map.entry("“", quoteRule), Map.entry("”", quoteRule));
   private static final Map<String,String> reservedUse= Map.of(
@@ -39,6 +40,7 @@ public final class Err{
     "or", "\"or\" is reserved: it separates the whole alternatives of a premise or of a \"Well formedness:\" condition.",
     "not", "\"not\" is reserved: a condition \"not(text)\" starts with it, in a premise, a \"Well formedness:\" condition or a \"fact\", \"after\" or \"require\" line.",
     "forall", "\"forall\" is reserved: it is the first word of a premise or of a \"Well formedness:\" condition.");
+  private static String reservedUse(Token t){ return reservedUse.get(t instanceof Token.Seq s ? s.separator() : t.text()); }
   public static final String noName= "is empty.\nHere \",\" separates the names; the character \",\" is already declared in the common preface.";
   public static final String nameWithSpace= "contains a space.\nCommas separate the names.";
   public static final String nameIsString= "is a string literal.\nEvery string literal is already a character, with no declaration.";
@@ -56,7 +58,7 @@ public final class Err{
   public static DesignError invisible(Slice at){
     var c= at.text().codePointAt(0);
     return of(Code.InvisibleCharacter, at,
-      "This line contains the invisible character \"%s\" U+%04X.\nSpace and new line are the only invisible characters of a design.".formatted(Character.getName(c), c));
+      "This line contains the invisible character U+%04X%s.\nSpace and new line are the only invisible characters of a design.".formatted(c, Optional.ofNullable(Character.getName(c)).map(n -> " "+disp(n)).orElse("")));
   }
   public static DesignError unclosedString(Slice at){
     return of(Code.UnclosedString, at, "The string literal starting here is not closed on this line.\nA string literal ends at the next `\"`; there are no escape sequences.");
@@ -66,23 +68,20 @@ public final class Err{
   public static DesignError missingEmptyLine(Slice header){
     return of(Code.MissingEmptyLine, header, "This header is inside another section.\nAn empty line must separate two sections.");
   }
-  private static final Map<String,String> sectionLines= Map.of(
-    "- .*", "a premise, and premises must directly follow the first line of their \"Notation:\"",
-    "[A-Z] (invariant fact|fact|action|after|require|\\.\\.).*|Rejected because.*", "a line of a Story, and these lines must directly follow the header of their section",
-    "\\|.*", "an alternative of a \"Grammar:\" line, and alternatives must directly follow that line",
-    "[^\"]*::=.*|[^ ,]+(, *[^ ,]+)* in [^ ]+", "a line of a \"Grammar:\" or \"Well formedness:\" section, and these lines must directly follow the header");
-  public static DesignError unknownHeader(Slice line){
+  private static String headerProblem(String t){
+    if (t.startsWith("- ")){ return "It looks like a premise, and premises must directly follow the first line of their \"Notation:\"."; }
+    if (t.matches("[A-Z] (invariant fact|fact|action|after|require|\\.\\.).*|Rejected because.*")){ return "It looks like a line of a Story, and these lines must directly follow the header of their section."; }
+    if (t.startsWith("|")){ return "It looks like an alternative of a \"Grammar:\" line, and alternatives must directly follow that line."; }
+    if (t.matches("[^\"]*::=.*") || t.replaceAll(", +", ",").matches("[^ ]+ in [^ ]+")){ return "It looks like a line of a \"Grammar:\" or \"Well formedness:\" section, and these lines must directly follow the header."; }
     var kinds= Stream.of(Kind.values()).filter(k -> k != Kind.Comments).toList();
-    var t= line.text();
-    var word= t.contains(":") ? t.substring(0, t.indexOf(':')) : t;
-    var started= kinds.stream().filter(k -> t.startsWith(k.keyword+" ")).reduce((a, b) -> b.keyword.length() > a.keyword.length() ? b : a);
-    var near= NameSuggester.best(word, kinds.stream().map(k -> k.keyword).toList()).filter(n -> started.filter(k -> k.keyword.equals(n)).isEmpty());
-    var belongs= sectionLines.keySet().stream().filter(t::matches).findFirst();
-    var why= belongs.map(r -> "It looks like "+sectionLines.get(r)+".")
-      .or(() -> near.map(n -> "Did you mean "+disp(kinds.stream().filter(k -> k.keyword.equals(n)).findFirst().get().form())+" ?"))
-      .or(() -> started.map(Err::headerForm))
-      .orElse(t.contains(":") ? "The headers are "+disp(kinds.stream().map(Kind::form).toList())+"." : "Text outside of sections must be a comment, starting with \"//\".");
-    return of(Code.UnknownHeader, line, "This line starts a section, but it is not a header.\n"+why);
+    var started= kinds.stream().filter(k -> t.startsWith(k.keyword+" ")).reduce((_, b) -> b);
+    var near= NameSuggester.best(t.split(":", 2)[0], kinds.stream().map(k -> k.keyword).toList()).flatMap(n -> kinds.stream().filter(k -> k.keyword.equals(n)).findFirst());
+    if (near.isPresent() && !near.equals(started)){ return "Did you mean "+disp(near.get().form())+" ?"; }
+    if (started.isPresent()){ return headerForm(started.get()); }
+    return t.contains(":") ? "The headers are "+disp(kinds.stream().map(Kind::form).toList())+"." : "Text outside of sections must be a comment, starting with \"//\".";
+  }
+  public static DesignError unknownHeader(Slice line){
+    return of(Code.UnknownHeader, line, "This line starts a section, but it is not a header.\n"+headerProblem(line.text()));
   }
   private static String headerForm(Kind k){
     if (k.content == Kind.Content.Head){ return "The header "+disp(k.form())+" must end with the colon; the stages start on the next line."; }
@@ -126,7 +125,7 @@ public final class Err{
   }
   public static DesignError ambiguousName(Slice at, Declared nonTerminal, String name){
     var index= at.text().substring(name.length()).replace("'", "");
-    var where= nonTerminal.predefined() ? "in the common preface" : "in "+disp(nonTerminal.at().source().name())+" line "+(nonTerminal.at().line() + 1);
+    var where= nonTerminal.at().predefined() ? "in the common preface" : "in "+disp(nonTerminal.at().source().name())+" line "+(nonTerminal.at().line() + 1);
     var what= index.isEmpty() ? "with apostrophes" : "with index "+disp(index);
     return of(Code.AmbiguousName, at, "The name %s is also the nonterminal %s %s.\nThe nonterminal %s is declared %s, and an index is an integer or one of \"n\", \"m\", \"k\", \"i\", \"j\".".formatted(disp(at.text()), disp(name), what, disp(name), where)
       +(at.text().equals("in") ? "\nThe \"in\" of \"Grammar:\" and \"Well formedness:\" lines needs no declaration." : ""))
@@ -163,7 +162,7 @@ public final class Err{
     return of(Code.Undeclared, at, "%s is a wildcard for the nonterminal %s, which is not declared.".formatted(disp(at.text()), disp(name))+NameSuggester.didYouMean(name, nonTerminals));
   }
   //conditions
-  public static DesignError reservedInText(Token t, String reserved){ return of(Code.ReservedSyntax, t.at(), "This text contains "+disp(t.text())+".\n"+reservedUse.get(reserved)); }
+  public static DesignError reservedInText(Token t){ return of(Code.ReservedSyntax, t.at(), "This text contains "+disp(t.text())+".\n"+reservedUse(t)); }
   public static DesignError emptyText(Slice at){ return of(Code.MissingContent, at, "A text is missing here."); }
   public static DesignError missingAlternative(Token or){ return of(Code.BadPremise, or.at(), "An alternative is missing next to this "+disp(or.text())+"."); }
   public static DesignError missingSide(Token t){ return of(Code.BadPremise, t.at(), "%s compares two texts, but there is a text only on one side.".formatted(disp(t.text()))); }
@@ -180,8 +179,7 @@ public final class Err{
     return of(Code.BadPremise, t.at(), "This condition contains a second %s.\nA condition compares two texts with a single \"=\" or \"≠\".".formatted(disp(t.text())));
   }
   public static DesignError insideBrackets(Token t){
-    var key= t instanceof Token.Seq s ? s.separator() : t.text();
-    return of(Code.ReservedSyntax, t.at(), "This %s is inside brackets.\n%s".formatted(disp(t.text()), reservedUse.get(key)));
+    return of(Code.ReservedSyntax, t.at(), "This %s is inside brackets.\n%s".formatted(disp(t.text()), reservedUse(t)));
   }
   public static DesignError notAPremise(Slice line){
     return of(Code.UnexpectedLine, line, "This line is inside a \"Notation:\" section, but it does not start with \"- \".\nEvery line after the first must be a premise starting with \"- \".");
@@ -194,13 +192,13 @@ public final class Err{
   }
   //grammar
   public static DesignError badGrammarLine(Slice line){
-    return of(Code.BadGrammarLine, line, "This line is neither a definition \"X ::= text | text\" nor a list of names \"a,b,c in X\".\nA definition continues on the next line only when its line ends with \"\\\".");
+    return of(Code.BadGrammarLine, line, "This line is neither a definition \"X ::= text | text\" nor a list of names \"a,b,c in X\".\nA definition continues on the next line only when its line ends with a space and \"\\\".");
   }
   public static DesignError missingBackslash(Line line, Optional<Line> before){
     var why= before.isEmpty() ? "no definition \"X ::= text\" comes before it."
       : before.get().comment().endsWith("\\") ? "the \"\\\" at the end of line "+(before.get().code().line() + 1)+" is inside a comment."
-      : "the line before does not end with \"\\\".";
-    return of(Code.BadGrammarLine, line.code().sub(0, 1), "This line starts with \"|\" to continue a definition, but "+why+"\nA definition continues on the next line only when its line ends with \"\\\".");
+      : "the line before does not end with \" \\\".";
+    return of(Code.BadGrammarLine, line.code().sub(0, 1), "This line starts with \"|\" to continue a definition, but "+why+"\nA definition continues on the next line only when its line ends with a space and \"\\\".");
   }
   public static DesignError extraBackslash(Line line){
     return of(Code.BadGrammarLine, line.code(), "This line contains \"::=\", but the line before ends with \"\\\", so this line continues the definition before.");
@@ -235,10 +233,11 @@ public final class Err{
   public static DesignError gluedDots(Slice word, Slice dots, String before){
     var left= word.text().substring(0, dots.from() - word.from());
     var right= word.text().substring(left.length() + 2);
-    var isHalf= !right.isEmpty() && left.isEmpty() && before.endsWith(right.substring(0, 1));
+    var after= !right.isEmpty() && left.isEmpty() && before.endsWith(right.substring(0, 1)) ? right.substring(0, 1) : "";
+    var separator= right.isEmpty() && left.matches(".*[,;]") ? left.substring(left.length() - 1) : after;
     var why= word.text().contains("...") ? "The sequence notation has two dots, not three."
-      : isHalf ? "The separator %s must be attached to both sides of the dots, as in \"X1 %s..%s Xn\".".formatted(disp(right.substring(0, 1)), right.charAt(0), right.charAt(0))
-      : right.isEmpty() ? "Two \".\" characters in a row must be written with a space between them, as in \"%s. .\".".formatted(left)
+      : !separator.isEmpty() ? "The separator %s must be attached to both sides of the dots, as in \"X1 %s..%s Xn\".".formatted(disp(separator), separator, separator)
+      : right.isEmpty() && left.matches(".*[\\p{L}\\p{Nd}')\\]}]") ? "Two \".\" characters in a row must be written with a space between them, as in \"%s. .\".".formatted(left)
       : "The notation must be written \"X1 .. Xn\", or \"X1 ,.., Xn\" with the separator \",\".";
     return new DesignError(Code.BadSequence, dots, word, "This \"..\" is always read as the sequence notation, which must be surrounded by spaces.\n"+why);
   }
@@ -283,15 +282,15 @@ public final class Err{
     return new DesignError(Code.BadStoryLine, rest.sub(0, word.length()), line, "%s is not a keyword of this section.".formatted(disp(word))+(hint.isEmpty() ? "\nThe keywords are "+disp(keywords)+"." : hint));
   }
   public static DesignError keywordOnlyIn(Slice at, String where){ return of(Code.BadStoryLine, at, "%s is syntax only in %s.".formatted(disp(at.text()), where)); }
-  public static DesignError unclosedPropagate(Slice at){ return of(Code.BadStoryLine, at, "This \"[\" is not closed.\nThe form must be \"action propagate[error] text\"."); }
+  public static DesignError unclosedPropagate(Slice at){ return of(Code.BadStoryLine, at, "This \"[\" has no \"]\" that closes it after a balanced text.\nThe form must be \"action propagate[error] text\"."); }
   public static DesignError emptyStep(Slice keyword){ return of(Code.MissingContent, keyword, "No text follows "+disp(keyword.text())+"."); }
   public static DesignError requireWithoutOutcome(Slice keyword, List<Token> tokens){
-    return new DesignError(Code.BadStoryLine, keyword, keyword.upTo(tokens.getLast().at()), "The text of this \"action require\" does not contain \"returns\" or \"throws\".\n\"action require\" is sugar that rewrites the outcome of the action.");
+    return new DesignError(Code.BadStoryLine, keyword, keyword.upTo(tokens.getLast().at()), "The text of this \"action require\" has neither the form \"text returns text\" nor \"text throws text\".\n\"action require\" is sugar that rewrites the outcome of the action.");
   }
   public static DesignError propagateWithoutReturns(Slice keyword, List<Token> tokens, List<Token> head, boolean inText, boolean inHead){
-    var what= inText ? "The head "+quoted(head)+" of this \"Define\" does not contain \"returns\"."
-      : inHead ? "The text of this \"action propagate\" does not contain \"returns\"."
-      : "The text of this \"action propagate\" and the head "+quoted(head)+" of this \"Define\" do not contain \"returns\".";
+    var what= inText ? "The head "+quoted(head)+" of this \"Define\" does not have the form \"text returns text\"."
+      : inHead ? "The text of this \"action propagate\" does not have the form \"text returns text\"."
+      : "The text of this \"action propagate\" and the head "+quoted(head)+" of this \"Define\" do not have the form \"text returns text\".";
     return new DesignError(Code.BadStoryLine, keyword, keyword.upTo(tokens.getLast().at()), what+"\n\"action propagate\" is sugar that needs both outcomes: an error of the action becomes an error of the \"Define\".\nAn \"action\" with no \"propagate\" can have no outcome.");
   }
   public static DesignError rejectedOutsideAim(Slice line, Kind kind){ return of(Code.UnexpectedLine, line, "\"Rejected because\" is inside a %s section.\nThese lines can be only in an \"Aim Story:\" section.".formatted(disp(kind.form()))); }
@@ -307,7 +306,7 @@ public final class Err{
     return of(Code.BadStage, line.sub(0, 1), "Stage \"%s\" contains both %s and %s.\nThe lines sharing a letter are about the same state, so they must all have the same kind.".formatted(step.stage(), disp(last.keyword()), disp(step.keyword())));
   }
   public static DesignError sameStateTwice(Slice line, Step last, Step step){
-    return of(Code.BadStage, line.sub(0, 1), "Stage \"%s\" and stage \"%s\" both contain %s lines, with no action between them.\nConsecutive %s lines are about the same state, and lines about the same state must have the same letter.".formatted(last.stage(), step.stage(), disp(step.keyword()), disp(step.keyword())));
+    return of(Code.BadStage, line.sub(0, 1), "Stage \"%s\" contains %s and stage \"%s\" contains %s, with no action between them.\nLines with no action between them are about the same state, so they must have the same letter.".formatted(last.stage(), disp(last.keyword()), step.stage(), disp(step.keyword())));
   }
   public static DesignError afterWithoutAction(Slice line){
     return of(Code.BadStage, line, "No action comes directly before this \"after\".\nAn \"after\" line says what holds immediately after an action.");
@@ -317,14 +316,14 @@ public final class Err{
   public static DesignError moduleInFormal(Token t){
     return of(Code.ImperativeInFormal, t.at(), "%s is a Module.\n".formatted(disp(t.text()))+formalRule+"mention Modules, because the state of a Module changes over time.");
   }
-  public static DesignError imperativeInFormal(Token t, Slice head, Kind kind, boolean predefined){
-    var where= predefined ? "of the common preface" : "at "+disp(head.source().name())+" line "+(head.line() + 1);
-    return of(Code.ImperativeInFormal, t.at(), "%s is defined only by the %s %s, so it has a meaning only in Stories.\n".formatted(disp(t.text()), disp(kind.form()), where)+formalRule+"use it.");
+  public static DesignError imperativeInFormal(Token t, Block definition){
+    var at= definition.head().code();
+    var where= at.predefined() ? "of the common preface" : "at "+disp(at.source().name())+" line "+(at.line() + 1);
+    return of(Code.ImperativeInFormal, t.at(), "%s is defined only by the %s %s, so it has a meaning only in Stories.\n".formatted(disp(t.text()), disp(definition.kind().form()), where)+formalRule+"use it.");
   }
   public static DesignError unbalanced(Token bracket, Optional<Token> opener){
-    var close= "([{".indexOf(bracket.text());
-    var why= opener.map(o -> "The "+disp(o.text())+" is closed by "+disp(bracket.text())+" instead of "+disp(")]}".substring("([{".indexOf(o.text())).substring(0, 1))+".")
-      .orElse(close == -1 ? "This "+disp(bracket.text())+" has no opening bracket in its text." : "This "+disp(bracket.text())+" is never closed in its text.");
+    var why= opener.map(o -> "The "+disp(o.text())+" is closed by "+disp(bracket.text())+" instead of "+disp(Table.brackets.get(o.text()))+".")
+      .orElse("This "+disp(bracket.text())+(Table.brackets.containsKey(bracket.text()) ? " is never closed in its text." : " has no opening bracket in its text."));
     var wide= wide(bracket.at(), opener.orElse(bracket).at(), bracket.at());
     return new DesignError(Code.UnbalancedBrackets, bracket.at(), wide, why+"\nThe brackets \"()\", \"[]\" and \"{}\" must be balanced in every text.");
   }

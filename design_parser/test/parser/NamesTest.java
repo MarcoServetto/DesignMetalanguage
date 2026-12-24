@@ -79,6 +79,16 @@ Characters: a, or, =, |
   @Test void ambiguous(){ fail("""
 In file: a.design
 
+001| NonTerminals: e, en
+   |                  ^^
+
+While inspecting the declaration of "en"
+The name "en" is also the nonterminal "e" with index "n".
+The nonterminal "e" is declared in "a.design" line 1, and an index is an integer or one of "n", "m", "k", "i", "j".
+Error AmbiguousName
+
+In file: a.design
+
 003| Characters: e1, in
    |             ^^
 

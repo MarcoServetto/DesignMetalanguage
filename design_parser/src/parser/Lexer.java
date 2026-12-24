@@ -98,7 +98,6 @@ public record Lexer(Table table){
   }
   ///The nonterminal of the metavariable written name, if name has an index or apostrophes.
   public Optional<String> indexed(String name){
-    return metas(Source.of("", name).line(0)).reduce(Lexer::longest)
-      .filter(m -> m.at().size() == name.length() && !m.nonTerminal().equals(name)).map(Token.Meta::nonTerminal);
+    return metas(Source.of("", name).line(0)).filter(m -> m.at().size() == name.length()).map(Token.Meta::nonTerminal).filter(n -> !n.equals(name)).findFirst();
   }
 }

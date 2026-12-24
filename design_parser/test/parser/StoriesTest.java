@@ -12,8 +12,8 @@ In file: a.design
    | ^
 
 While inspecting the Story section
-Stage "A" and stage "B" both contain "fact" lines, with no action between them.
-Consecutive "fact" lines are about the same state, and lines about the same state must have the same letter.
+Stage "A" contains "fact" and stage "B" contains "fact", with no action between them.
+Lines with no action between them are about the same state, so they must have the same letter.
 Error BadStage
 """, """
 Characters: f
@@ -145,7 +145,7 @@ In file: a.design
    |   ^^^^^^^^^^^^^^^^~~~~~~~~~~~~~~~
 
 While inspecting the Define section
-The head "f" of this "Define" does not contain "returns".
+The head "f" of this "Define" does not have the form "text returns text".
 "action propagate" is sugar that needs both outcomes: an error of the action becomes an error of the "Define".
 An "action" with no "propagate" can have no outcome.
 Error BadStoryLine
@@ -289,8 +289,8 @@ In file: a.design
    | ^
 
 While inspecting the Story section
-Stage "B" and stage "C" both contain "after" lines, with no action between them.
-Consecutive "after" lines are about the same state, and lines about the same state must have the same letter.
+Stage "B" contains "after" and stage "C" contains "after", with no action between them.
+Lines with no action between them are about the same state, so they must have the same letter.
 Error BadStage
 """, """
 Characters: f
@@ -347,7 +347,7 @@ In file: a.design
    |   ^^^^^^^^^^^^^^~~
 
 While inspecting the Story section
-The text of this "action require" does not contain "returns" or "throws".
+The text of this "action require" has neither the form "text returns text" nor "text throws text".
 "action require" is sugar that rewrites the outcome of the action.
 Error BadStoryLine
 
@@ -476,7 +476,7 @@ In file: a.design
    |                   ^
 
 While inspecting the Define section
-This "[" is not closed.
+This "[" has no "]" that closes it after a balanced text.
 The form must be "action propagate[error] text".
 Error BadStoryLine
 """, """

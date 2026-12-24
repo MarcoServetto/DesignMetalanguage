@@ -347,7 +347,7 @@ In file: a.design
 
 While inspecting the Notation section
 "\\" is not declared.
-"\\" is syntax only at the end of a "Grammar:" line that continues on the next line.
+"\\" is syntax only at the end of a "Grammar:" line, after a space: the definition continues on the next line.
 Error Undeclared
 
 In file: a.design
@@ -441,7 +441,7 @@ While inspecting the Signature section
 "⊢" is not declared.
 Characters, nonterminals and modules are declared by "Characters:", "NonTerminals:" and "Modules:" sections.
 Error Undeclared
-The same error occurs also in "a.design" lines 5, 7.
+The same error occurs also in "a.design" lines 5, 7, 8.
 """, """
 NonTerminals: e
 

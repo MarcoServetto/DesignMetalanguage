@@ -995,8 +995,8 @@ In file: a.design
    | ^
 
 While inspecting the Story section
-Stage "A" and stage "B" both contain "fact" lines, with no action between them.
-Consecutive "fact" lines are about the same state, and lines about the same state must have the same letter.
+Stage "A" contains "fact" and stage "B" contains "fact", with no action between them.
+Lines with no action between them are about the same state, so they must have the same letter.
 Error BadStage
 
 In file: a.design
@@ -1028,20 +1028,7 @@ This text contains "=".
 "=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
 The character for definitional equality is "≝", and the string literal `"="` is another character.
 Error ReservedSyntax
-The same error occurs also in "a.design" line 23.
-
-In file: a.design
-
-007| Notation: f(ℕ) ≝ ℕ' where:
-008| - not(f(1) = f(2))
-   |            ^
-
-While inspecting the Notation section
-This "=" is inside brackets.
-"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
-The character for definitional equality is "≝", and the string literal `"="` is another character.
-Error ReservedSyntax
-The same error occurs also in "a.design" line 9.
+The same error occurs also in "a.design" lines 8, 23.
 
 In file: a.design
 
@@ -1058,15 +1045,14 @@ Error BadPremise
 In file: a.design
 
 007| Notation: f(ℕ) ≝ ℕ' where:
-   | ... 3 lines ...
-011| - not(f) (f)
+   | ... 4 lines ...
+012| - not not(f)
    |   ^^^~~~~~~~
 
 While inspecting the Notation section
 This condition does not have the form "not(text)".
 "(" must directly follow "not", and its ")" must be the end of the condition.
 Error BadPremise
-The same error occurs also in "a.design" line 12.
 
 In file: a.design
 
@@ -1193,7 +1179,7 @@ In file: a.design
 
 While inspecting the Grammar section
 This line starts with "|" to continue a definition, but no definition "X ::= text" comes before it.
-A definition continues on the next line only when its line ends with "\\".
+A definition continues on the next line only when its line ends with a space and "\\".
 Error BadGrammarLine
 """, """
 NonTerminals: e
@@ -1282,7 +1268,7 @@ In file: a.design
 
 While inspecting the Grammar section
 This line is neither a definition "X ::= text | text" nor a list of names "a,b,c in X".
-A definition continues on the next line only when its line ends with "\\".
+A definition continues on the next line only when its line ends with a space and "\\".
 Error BadGrammarLine
 """, """
 NonTerminals: e
@@ -1346,7 +1332,7 @@ In file: a.design
    |                             ^
 
 While inspecting the Well formedness section
-This "=" is inside brackets.
+This text contains "=".
 "=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
 The character for definitional equality is "≝", and the string literal `"="` is another character.
 Error ReservedSyntax

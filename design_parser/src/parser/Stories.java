@@ -3,6 +3,7 @@ package parser;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import message.DesignErrors.Collector;
@@ -19,13 +20,12 @@ import model.Token;
 record Stories(Lexer lexer){
   static final String rejected= "Rejected because";
   private static List<String> keywords(Kind kind){
-    var isStory= kind.content == Kind.Content.None;
-    var sugar= isStory ? List.of("action require") : kind == Kind.Define ? List.of("action propagate") : List.<String>of();
-    return Stream.concat(Stream.of("fact", "invariant fact", "action", "after", "require"), sugar.stream()).toList();
+    var sugar= kind == Kind.Define ? "action propagate" : "action require";
+    return Stream.of("fact", "invariant fact", "action", "after", "require", sugar).filter(k -> kind != Kind.Terminology || !k.equals(sugar)).toList();
   }
-  private static final Pattern keywordStart= Pattern.compile("(invariant +fact|fact|action +require|action +propagate|action|after|require)(?![^ \\[]).*");
+  private static final Pattern keywordStart= Pattern.compile("(invariant +fact|fact|action +require|action +propagate|action|after|require)(?![\\p{L}\\p{Nd}_]).*");
   Story story(Block b, Collector errors){
-    var head= Conditions.checkedText(lexer.of(b.name()));
+    var head= errors.each(b, List.of(b.name()), n -> Conditions.checkedText(lexer.of(n))).stream().findFirst().orElse(List.of());
     var rejectedLines= b.lines().stream().takeWhile(l -> l.code().text().startsWith(rejected)).toList();
     rejectedLines.forEach(l -> checkRejected(b.kind(), l.code()));
     var steps= errors.each(b, b.lines().subList(rejectedLines.size(), b.lines().size()), l -> step(b.kind(), head, l));
@@ -52,9 +52,8 @@ record Stories(Lexer lexer){
     if (!match.matches()){ throw Err.unknownKeyword(code, rest, keywords(kind)); }
     var at= rest.sub(0, match.end(1));
     var keyword= at.text().replaceAll(" +", " ");
-    if (keyword.equals("action propagate") && kind != Kind.Define){ throw Err.keywordOnlyIn(at, "a \"Define\" section"); }
-    if (keyword.equals("action require") && !head.isEmpty()){ throw Err.keywordOnlyIn(at, "\"Story\", \"Aim Story\" and \"Accept Story\" sections"); }
-    var after= rest.sub(at.size()).strip();
+    if (!keywords(kind).contains(keyword)){ throw Err.keywordOnlyIn(at, keyword.equals("action propagate") ? "a \"Define\" section" : "\"Story\", \"Aim Story\" and \"Accept Story\" sections"); }
+    var after= rest.sub(at.size());
     var all= lexer.of(after);
     var hasError= keyword.equals("action propagate") && after.text().startsWith("[");
     var close= hasError ? Brackets.end(all, 0) : -1;
@@ -63,15 +62,15 @@ record Stories(Lexer lexer){
     var error= hasError ? Optional.of(Conditions.checkedText(all.subList(1, close))) : Optional.<List<Token>>empty();
     var tokens= all.subList(close + 1, all.size());
     if (tokens.isEmpty()){ throw Err.emptyStep(at); }
-    Brackets.checkSeparators(tokens);
     var condition= group(keyword).equals("action") ? Conditions.text(tokens) : Conditions.condition(tokens);
-    Sequences.of(tokens);
-    if (keyword.equals("action propagate")){
-      var returns= Stream.of(tokens, head).map(ts -> ts.stream().anyMatch(t -> t.is("returns"))).toList();
-      if (returns.contains(false)){ throw Err.propagateWithoutReturns(at, tokens, head, returns.get(0), returns.get(1)); }
-    }
-    if (keyword.equals("action require") && tokens.stream().noneMatch(t -> t.is("returns") || t.is("throws"))){ throw Err.requireWithoutOutcome(at, tokens); }
+    Sequences.check(tokens);
+    var returns= has(tokens, "returns");
+    if (keyword.equals("action propagate") && !(returns && (head.isEmpty() || has(head, "returns")))){ throw Err.propagateWithoutReturns(at, tokens, head, returns, has(head, "returns")); }
+    if (keyword.equals("action require") && !returns && !has(tokens, "throws")){ throw Err.requireWithoutOutcome(at, tokens); }
     return new Step(line, stage, keyword, error, tokens, condition);
+  }
+  private static boolean has(List<Token> ts, String outcome){
+    return IntStream.range(1, ts.size() - 1).anyMatch(i -> ts.get(i).is(outcome) && Brackets.unmatched(ts.subList(0, i)).isEmpty());
   }
   private static String group(String keyword){
     return keyword.endsWith("fact") ? "fact" : keyword.startsWith("action") ? "action" : keyword;

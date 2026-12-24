@@ -14,7 +14,7 @@ import model.Source;
 public final class Message{
   private static final int maxErrors= 8;
   private static final int maxPlaces= 6;
-  public static final Pattern invisible= Pattern.compile("[\\p{C}\\p{Z}&&[^ ]]");
+  public static final Pattern invisible= Pattern.compile("[\\p{C}\\p{Z}\u034F\u115F\u1160\u17B4\u17B5\u180B-\u180F\u3164\uFE00-\uFE0F\uFFA0&&[^ ]]");
   static String of(List<DesignError> errors){
     var groups= errors.stream().collect(Collectors.groupingBy(Message::key, LinkedHashMap::new, Collectors.toList()));
     var shown= groups.values().stream().limit(maxErrors).map(Message::group).collect(Collectors.joining("\n\n"));
@@ -39,15 +39,16 @@ public final class Message{
     var line= e.at.line();
     e.section.filter(s -> s.line() < line).ifPresent(s -> before(out, s, line));
     out.add(numbered(e.at.source(), line));
-    out.add("   | "+marks(e));
+    out.add(margin(line)+"| "+marks(e));
     return String.join("\n", out);
   }
   private static void before(ArrayList<String> out, Slice head, int line){
     out.add(numbered(head.source(), head.line()));
     var hidden= line - head.line() - 1;
     if (hidden == 1){ out.add(numbered(head.source(), line - 1)); }
-    if (hidden > 1){ out.add("   | ... "+hidden+" lines ..."); }
+    if (hidden > 1){ out.add(margin(line)+"| ... "+hidden+" lines ..."); }
   }
+  private static String margin(int line){ return " ".repeat(Math.max(3, (""+(line + 1)).length())); }
   private static String numbered(Source s, int line){ return "%03d| ".formatted(line + 1)+invisible.matcher(s.lines().get(line)).replaceAll("?"); }
   private static String marks(DesignError e){
     var line= e.at.source().lines().get(e.at.line())+" ";

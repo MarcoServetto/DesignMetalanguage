@@ -11,10 +11,8 @@ public final class NameSuggester{
   private static final Map<String,String> lookAlikes= Map.ofEntries(
     Map.entry("->", "→"), Map.entry("<-", "←"), Map.entry("<=", "≤"), Map.entry(">=", "≥"), Map.entry("⩽", "≤"), Map.entry("⩾", "≥"),
     Map.entry("!=", "≠"), Map.entry("==", "="), Map.entry(":=", "≝"), Map.entry("≔", "≝"), Map.entry("≜", "≝"), Map.entry("≐", "≝"),
-    Map.entry("\\", "∖"), Map.entry("−", "-"), Map.entry("–", "-"),
-    Map.entry("...", ".."), Map.entry("…", ".."), Map.entry("∀", "forall"), Map.entry("∨", "or"), Map.entry("¬", "not"),
-    Map.entry("lambda", "λ"), Map.entry("return", "returns"), Map.entry("throw", "throws"),
-    Map.entry("Terminals", "Characters"), Map.entry("Aim", "Aim Story"), Map.entry("Accept", "Accept Story"), Map.entry("Notation no replacement", "Notation noReplacement"));
+    Map.entry("−", "-"), Map.entry("–", "-"), Map.entry("…", ".."), Map.entry("∀", "forall"), Map.entry("∨", "or"), Map.entry("¬", "not"),
+    Map.entry("lambda", "λ"), Map.entry("Terminals", "Characters"), Map.entry("Aim", "Aim Story"), Map.entry("Accept", "Accept Story"));
   public static String didYouMean(String name, Collection<String> candidates){
     return best(name, candidates).map(b -> "\nDid you mean "+Message.disp(b)+" ?").orElse("");
   }
@@ -35,17 +33,12 @@ public final class NameSuggester{
     return a.length() > 1 && b.length() == a.length() + 1 && (b.startsWith(a) || (b.endsWith(a) && !Character.isLetter(b.charAt(0))));
   }
   private static int distance(String a, String b){
-    var prev= new int[b.length() + 1];
-    for (int j= 0; j <= b.length(); j += 1){ prev[j] = j; }
-    for (int i= 1; i <= a.length(); i += 1){
-      var curr= new int[b.length() + 1];
-      curr[0] = i;
-      for (int j= 1; j <= b.length(); j += 1){
-        var cost= a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
-        curr[j] = Math.min(Math.min(curr[j - 1], prev[j]) + 1, prev[j - 1] + cost);
+    var d= new int[a.length() + 1][b.length() + 1];
+    for (int i= 0; i <= a.length(); i += 1){
+      for (int j= 0; j <= b.length(); j += 1){
+        d[i][j] = i * j == 0 ? i + j : Math.min(Math.min(d[i][j - 1], d[i - 1][j]) + 1, d[i - 1][j - 1] + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1));
       }
-      prev = curr;
     }
-    return prev[b.length()];
+    return d[a.length()][b.length()];
   }
 }

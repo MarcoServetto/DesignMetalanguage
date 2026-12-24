@@ -1,10 +1,11 @@
 package printer;
 
+import model.Table;
 import model.Token;
 
 final class Spacing{
-  static boolean isOpen(Token t){ return t.is("(") || t.is("[") || t.is("{"); }
-  static boolean isClose(Token t){ return t.is(")") || t.is("]") || t.is("}"); }
+  static boolean isOpen(Token t){ return Table.brackets.containsKey(t.text()); }
+  static boolean isClose(Token t){ return Table.brackets.containsValue(t.text()); }
   static boolean tight(Token a, Token b, boolean inBrackets){
     if (a.is("not") && b.is("(")){ return true; }
     if (!(isText(a) && isText(b))){ return false; }

@@ -19,6 +19,7 @@ public final class DesignError extends RuntimeException{
     this.wide = wide;
   }
   public DesignError(Code code, Slice at, String msg){ this(code, at, at, msg); }
+  boolean isSame(DesignError e){ return code == e.code && at.equals(e.at) && getMessage().equals(e.getMessage()); }
   public DesignError inside(String inspecting, Slice section){
     this.inspecting = inspecting;
     this.section = Optional.of(section);

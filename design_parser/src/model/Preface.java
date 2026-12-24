@@ -1,10 +1,8 @@
-package parser;
+package model;
 
-import model.Source;
-
-///The common preface. The comments stand for the infinite families that Lexer reads directly.
-final class Preface{
-  static final Source source= Source.of("common preface", """
+///The common preface. The comments stand for the infinite families that parser.Lexer reads directly.
+public final class Preface{
+  public static final Source source= Source.of("common preface", """
 Characters: holds, ≝, ≡, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -, *, /
 
 Characters: (, ), [, ], {, }, ;

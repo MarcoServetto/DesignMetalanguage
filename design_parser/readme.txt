@@ -31,18 +31,19 @@ so a round with errors reports all of its errors, and the rounds after it do not
 2  Declarations: Characters, NonTerminals, Modules and the lines "a,b,c in X" of all the files
    and of the common preface give a single Table of names.
 3  Grammars: the Lexer of that Table reads the productions.
-4  Every line of every section is read. Well formedness lines repeat a production, and a nonterminal
-   has a single kind of definition, so this round needs round 3.
+4  Every line of every section is read. Well formedness lines repeat a production, so this round
+   needs round 3.
    Notations follow their Signature, Accept Stories follow their Aim Story.
-5  Checks: lines made only of "..", the stages of the Stories, brackets, and imperative terms used
-   in the functional core.
+5  Checks: lines made only of "..", the stages of the Stories, nonterminals with more than one kind
+   of definition, imperative terms used in the functional core, and brackets.
 
 Folders
 -------
 Each folder uses only the folders above it.
-src/model     positions in the source (Slice), and the result: Design, Section, Cond, Token
+src/model     positions in the source (Slice), and the result: Design, Section, Cond, Token;
+              Preface holds the common preface
 src/message   the text of every error (Err), their format (Message)
-src/parser    the rounds; Preface holds the common preface
+src/parser    the rounds
 src/printer   the normalized format
 src/main      the two programs
 designs       designs with no errors, one for each folder; the tests check all of them

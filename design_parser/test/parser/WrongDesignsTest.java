@@ -68,7 +68,7 @@ In file: commands.design
    |   ^^^^^^^^^^^^^^^^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 While inspecting the Define section
-The text of this "action propagate" and the head "editor$type(Str)" of this "Define" do not contain "returns".
+The text of this "action propagate" and the head "editor$type(Str)" of this "Define" do not have the form "text returns text".
 "action propagate" is sugar that needs both outcomes: an error of the action becomes an error of the "Define".
 An "action" with no "propagate" can have no outcome.
 Error BadStoryLine
@@ -191,8 +191,8 @@ In file: commands.design
    | ^
 
 While inspecting the Story section
-Stage "A" and stage "B" both contain "fact" lines, with no action between them.
-Consecutive "fact" lines are about the same state, and lines about the same state must have the same letter.
+Stage "A" contains "fact" and stage "B" contains "fact", with no action between them.
+Lines with no action between them are about the same state, so they must have the same letter.
 Error BadStage
 """, """
 A fact editor.undoStack returns [Buffer1 .. Buffern]

@@ -16,7 +16,7 @@ public sealed interface Section{
   record Story(Block block, List<Token> head, List<Line> rejected, List<Step> steps) implements Section{}
 
   sealed interface Rule{}
-  record Naming(Line line, List<Slice> names, String nonTerminal) implements Rule{}
+  record Naming(Line line, List<Slice> names, Slice nonTerminal) implements Rule{}
   record Productions(List<Line> lines, String nonTerminal, List<Token> tokens, List<List<Token>> alternatives) implements Rule{}
   record Constraint(Line line, String nonTerminal, List<Token> production, List<Token> tokens, Cond condition){}
   record Premise(Line line, List<Token> tokens, Cond condition){}

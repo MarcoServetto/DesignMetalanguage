@@ -10,6 +10,7 @@ import message.DesignErrors.Collector;
 import message.Err;
 import model.Block;
 import model.Kind;
+import model.Preface;
 import model.Slice;
 import model.Table;
 import model.Table.Declared;
@@ -18,25 +19,16 @@ import model.Table.Role;
 final class Declarations{
   static Table of(List<Block> blocks, Collector errors){
     var names= new LinkedHashMap<String,Declared>();
-    names.put(",", new Declared(Role.Character, Preface.source.line(0), true));
+    names.put(",", new Declared(Role.Character, Preface.source.line(0)));
     blocks.forEach(b -> errors.attempt(b, () -> declare(names, b, errors)));
     var table= new Table(names);
     names.forEach((n, d) -> errors.attempt(() -> new Lexer(table).indexed(n).ifPresent(m -> { throw Err.ambiguousName(d.at(), names.get(m), m); })));
     return table;
   }
-  private static Role role(Block b){
-    return switch(b.kind()){
-      case NonTerminals -> Role.NonTerminal;
-      case Modules -> Role.Module;
-      default -> Role.Character;
-    };
-  }
-  private static List<Slice> names(Block b){
-    return switch(b.kind()){
-      case Characters, NonTerminals, Modules -> split(b.content());
-      case Grammar -> Grammars.logicalLines(b.lines()).stream().filter(Grammars::isNaming).flatMap(l -> Grammars.naming(l).names().stream()).toList();
-      default -> List.of();
-    };
+  private static List<Slice> names(Block b, Collector errors){
+    if (b.kind().content == Kind.Content.List){ return split(b.content()); }
+    if (b.kind() != Kind.Grammar){ return List.of(); }
+    return errors.each(b, Grammars.logicalLines(b.lines()).stream().filter(Grammars::isNaming).toList(), l -> Grammars.naming(l).names()).stream().flatMap(List::stream).toList();
   }
   static List<Slice> split(Slice list){
     var res= new ArrayList<Slice>();
@@ -49,11 +41,12 @@ final class Declarations{
   }
   private static void declare(Map<String,Declared> names, Block b, Collector errors){
     var rule= b.kind() == Kind.Grammar ? "\nA line \"a,b,c in X\" declares new characters of form X." : "";
+    var role= b.kind() == Kind.NonTerminals ? Role.NonTerminal : b.kind() == Kind.Modules ? Role.Module : Role.Character;
     var clash= new ArrayList<Slice>();
-    names(b).forEach(n -> errors.attempt(b, () -> {
-      problem(n.text(), role(b)).ifPresent(p -> { throw Err.badName(n, p+rule); });
-      var old= names.putIfAbsent(n.text(), new Declared(role(b), n, n.source() == Preface.source));
-      if (old != null && !old.predefined()){ throw Err.alreadyDeclared(n, old, rule); }
+    names(b, errors).forEach(n -> errors.attempt(b, () -> {
+      problem(n.text(), role).ifPresent(p -> { throw Err.badName(n, p+rule); });
+      var old= names.putIfAbsent(n.text(), new Declared(role, n));
+      if (old != null && !old.at().predefined()){ throw Err.alreadyDeclared(n, old, rule); }
       if (old != null){ clash.add(n); }
     }));
     if (!clash.isEmpty()){ errors.attempt(b, () -> { throw Err.alreadyPredefined(clash, rule); }); }
@@ -62,7 +55,7 @@ final class Declarations{
     if (n.isEmpty()){ return Optional.of(Err.noName); }
     if (n.contains(" ")){ return Optional.of(Err.nameWithSpace); }
     if (n.contains("\"")){ return Optional.of(n.matches("\".*\"") ? Err.nameIsString : Err.nameWithQuote); }
-    if (n.matches("-?[0-9]+")){ return Optional.of(Err.nameIsInteger); }
+    if (n.matches("0|-?[1-9][0-9]*")){ return Optional.of(Err.nameIsInteger); }
     if (Table.reserved.contains(n)){ return Optional.of(Err.nameReserved); }
     if (n.contains("..")){ return Optional.of(Err.nameWithDots); }
     if (n.startsWith("_")){ return Optional.of(Err.nameIsWildcard); }
