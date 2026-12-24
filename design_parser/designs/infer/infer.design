@@ -91,7 +91,7 @@ Notation: unify([α ≐ τ cs],[θ]) → unify([cs][α←τ],[θ α ↦ τ]) hol
 - not(α occurs τ holds)
 
 Notation: unify([τ ≐ α cs],[θ]) → unify([α ≐ τ cs],[θ]) holds where:
-- τ ≠ _α
+- τ = Int or τ = (_τ ⇒ _τ)
 
 Notation: unify([α ≐ τ cs],[θ]) → failed holds where:
 - α occurs τ holds
