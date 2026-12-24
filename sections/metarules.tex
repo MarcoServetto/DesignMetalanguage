@@ -49,6 +49,8 @@ Characters: //also includes all unicode strings as literals: "", "a", "b", ...
 Characters: .chars, typed, .str, .ℤ
 
 NonTerminals: Character, UnicodeC, TypedStr, Symbol, Symbols, Set, ℕ, ℤ, Str
+
+NonTerminals: n,m,k,i,j
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -59,8 +61,9 @@ This also means that those non terminals and characters can not be defined by an
 
 Nonterminal names are nonempty sequences of Unicode letters, decimal digits and underscores.
 They cannot start with an underscore (reserved for wildcards), or end with a digit.
-After expanding \Q@..@ (discussed below), metavariables are nonterminal names followed by zero or more apostrophes and optionally a decimal index.
+After expanding indices and \Q@..@ (discussed below), metavariables are nonterminal names followed by zero or more apostrophes and optionally a decimal index.
 Examples: \Q@E@, \Q@E0@, \Q@E'@, \Q@E'0@.
+Declarations must not give two different meanings to the same token, including the indexed metavariables discussed below.
 
 Here we show two important things:
 We can repeat sections, as you can see we use multiple \Q@Characters:@ sections.
@@ -80,6 +83,11 @@ Grammar:
 0,1,-1,2,-2,3,-3.. in ℤ //all integers
 "", "a", "ab",.. in Str //all Unicode strings
 ... in Character //any character
+n ::= ℕ
+m ::= ℕ
+k ::= ℕ
+i ::= ℕ
+j ::= ℕ
 \end{lstlisting}
 \end{nolinenumbers}
 A grammar line of form
@@ -87,6 +95,7 @@ A grammar line of form
 where \Q@Baz@ does not have a definition in the grammar
 names \Q@foo@ and \Q@bar@ as different characters in the countable infinite set of characters of form \Q@Baz@.
 Here the lists and comments describe the predefined infinite families without listing each element.
+The last five lines give us short metavariable names for natural numbers.
 
 The non terminal \Q@Character@ contains all characters.
 
@@ -104,22 +113,23 @@ Symbols ::= Symbol \
   | Symbol ; Symbols
 
 Well formedness:
-in Symbol ::= Character: Character ≠ (
-in Symbol ::= Character: Character ≠ )
-in Symbol ::= Character: Character ≠ [
-in Symbol ::= Character: Character ≠ ]
-in Symbol ::= Character: Character ≠ {
-in Symbol ::= Character: Character ≠ }
-in Symbol ::= Character: Character ≠ ,
-in Symbol ::= Character: Character ≠ ;
-in Symbol ::= Character: Character ≠ ≝
-in Symbol ::= Character: Character ≠ ≡
-in Symbol ::= Character: Character ≠ holds
+in Symbol ::= Character : Character ≠ (
+in Symbol ::= Character : Character ≠ )
+in Symbol ::= Character : Character ≠ [
+in Symbol ::= Character : Character ≠ ]
+in Symbol ::= Character : Character ≠ {
+in Symbol ::= Character : Character ≠ }
+in Symbol ::= Character : Character ≠ ,
+in Symbol ::= Character : Character ≠ ;
+in Symbol ::= Character : Character ≠ ≝
+in Symbol ::= Character : Character ≠ ≡
+in Symbol ::= Character : Character ≠ holds
 \end{lstlisting}
 \end{nolinenumbers}
 
 A Well formedness line identifies the grammar production it constrains, including its right-hand side.
 Its condition must hold for that production to be used, and can refer to the metavariables of the production.
+The separator is the first colon token surrounded by spaces after \Q@::=@.
 
 Here we define \Q@Symbol@ as any sequence of characters with balanced parenthesis, with no \Q@≝@, \Q@≡@ or \Q@holds@, and with clear demarcations for comma and semicolon.
 This is needed to define clearly how \Q@_@ works, and enables a lot of 'metaprogramming over notations', as the set shown below shows.
@@ -193,9 +203,9 @@ Which part of the line is repeated?
 We look for a suffix of the tokens before the sequence notation and a prefix of the tokens after it that match as follows:
 \begin{itemize}
 \item The two sequences have the same length.
-\item Corresponding tokens are identical, except for one or more metavariables with the same nonterminal and primes, whose index changes from the same initial index (0 or 1) to \Q@n@.
+\item Corresponding tokens are identical, except for one or more metavariables with the same nonterminal and primes, whose index changes from the same initial index (0 or 1) to the same upper bound expression (for example, \Q@n@ or \Q@(m+1)@).
 \end{itemize}
-We choose the longest such match and repeat its template, varying the indicated indices up to \Q@n@, inserting the separator between instances if present.
+We choose the longest such match and repeat its template, varying the indicated indices up to the value of that upper bound, inserting the separator between instances if present.
 A match cannot extend across another sequence notation, and two matches must not overlap.
 
 For example, using metavariable names from the lambda calculus below, with \Q@n=2@:
@@ -205,8 +215,26 @@ For example, using metavariable names from the lambda calculus below, with \Q@n=
 \item \Q@x1 a x1 .. xn a xn@ expands to \Q@x1 a x1 x2 a x2@: the longest match repeats \Q@x1 a x1@, not just \Q@x1@.
 \end{itemize}
 
-The expansion of \Q@..@ happens before instantiating metavariables, producing a metarule for each possible value of \Q@n@.
-Each metarule is then instantiated to obtain rules over concrete texts.
+The upper bound need not be \Q@n@.
+The predefined metavariables \Q@n@, \Q@m@, \Q@k@, \Q@i@ and \Q@j@ range over natural numbers.
+We can use them as indices, as in \Q@Xn@ or \Q@Xm@.
+More generally, a parenthesized index consists of a natural number literal or a metavariable of \Q@ℕ@, \Q@n@, \Q@m@, \Q@k@, \Q@i@ or \Q@j@, optionally followed by additions and subtractions of such operands, evaluated left to right.
+For example, \Q@X(n+1)@ and \Q@X(ℕ'2+1)@ are each single metavariable tokens.
+There are no spaces inside such a token: if we want a metavariable followed by a parenthesized text instead, we separate them with a space, as in \Q@X (n+1)@.
+The short form \Q@Xn@ means the same as \Q@X(n)@, so we cannot declare both \Q@X@ and \Q@Xn@ as nonterminals.
+We only consider choices of index metavariables for which all index expressions evaluate to natural numbers.
+Their arithmetic is part of expanding the notation, not an application of the arithmetic notations we define later.
+
+For example, with nonterminals \Q@X@ and \Q@Y@ and a character \Q@$$@:
+\begin{itemize}
+\item \Q@X1 .. Xn $$ Y1 .. Ym@ gives sequences of independently chosen lengths.
+\item \Q@X1 .. X(n+1) $$ Y1 .. Yn@ gives sequences where the first is one element longer than the second.
+For \Q@n=2@ the expansion is \Q@X1 X2 X3 $$ Y1 Y2@.
+\end{itemize}
+We identify the matching templates before choosing the values of their index expressions.
+For each choice of natural numbers for the metavariables used in indices, we expand all the sequences in the notation and substitute those natural numbers also for any occurrences of the same metavariables outside indices.
+The remaining metavariables are then instantiated to obtain rules over concrete texts.
+This two-step expansion also applies to grammar productions (including their well-formedness conditions) and to the other schematic constructs introduced later.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -379,6 +407,7 @@ Notation: Set ⊆ Set' holds where:
 \end{nolinenumbers}
 
 Here we see a \Q@forall@ line.
+Each such line introduces a fresh natural-number metavariable for its sequence length.
 We can only \Q@forall@ inside finite sets, since \Q@forall@ is just sugar for the following:
 
 \begin{nolinenumbers}
@@ -657,7 +686,7 @@ The text \Q@1+2@ already has the form \Q@Symbols@, so no implicit replacement is
 Thus \Q@12@, \Q@"12"@ and \Q@"1" "2"@ are three different texts, but their \Q@typed(..)@ is the same text \Q@["1" "2"]@.
 For a character not given a name, the design that introduces it needs to define its \Q@.chars@ if needed.
 If a user notation has a conclusion starting with \Q@bla.chars ≝@, the implicit notation for the character \Q@bla@ is not generated.
-The symbols of the metalanguage, such as \Q@=@ and \Q@|@, cannot be declared as characters.
+Reserved symbols of the metalanguage, such as \Q@=@ and \Q@|@, cannot be declared as characters (see Section~\ref{sec:reserved-syntax}).
 This is rarely a problem: the string atom \Q@"="@ is not the \Q@=@ of the metalanguage, so the grammar of a language with an equal sign can simply contain \Q@"="@.
 Note how the notations for \Q@typed(..)@ use \Q@.chars@ even for brackets and separators: a user can thus change their representation too.
 
@@ -731,7 +760,7 @@ xs ::= x1 .. xn
 vs ::= v1 .. vn
 
 Well formedness:
-in v ::= λ xs.e.: not(duplicate(xs) holds)
+in v ::= λ xs.e. : not(duplicate(xs) holds)
 
 Signature: duplicate(xs) holds
 
