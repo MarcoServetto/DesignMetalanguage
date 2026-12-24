@@ -11,7 +11,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-
 ///The computed relations of the common preface.
 final class Builtin{
   private static final Set<String> forbidden= Set.of("≝", "≡", "holds");
@@ -42,23 +41,23 @@ final class Builtin{
     }
     return depth == 0;
   }
-  static boolean isSymbol(Txt t){ return t.size() > 0 && isBalanced(t, 0, t.size()) && split(t).size() == 1 && t.characters.stream().noneMatch(forbidden::contains); }
-  ///The parts of the text between the commas and semicolons that are outside of the brackets.
-  private static List<Txt> split(Txt t){
+  static boolean isSymbol(Txt t){ return t.size() > 0 && isBalanced(t, 0, t.size()) && split(t, ",;").size() == 1 && t.characters.stream().noneMatch(forbidden::contains); }
+  ///The parts of the text between the separators that are outside of the brackets.
+  private static List<Txt> split(Txt t, String separators){
     var res= new ArrayList<Txt>();
     var depth= 0;
     var start= 0;
     for (int i= 0; i < t.size(); i += 1){
       depth += depth(t.get(i));
-      if (depth == 0 && (t.get(i).equals(",") || t.get(i).equals(";"))){ res.add(t.sub(start, i)); start = i + 1; }
+      if (depth == 0 && separators.contains(t.get(i))){ res.add(t.sub(start, i)); start = i + 1; }
     }
     res.add(t.sub(start, t.size()));
     return res;
   }
-  static boolean isSet(Txt t){ return t.size() > 1 && t.get(0).equals("{") && t.get(t.size() - 1).equals("}") && isBalanced(t, 1, t.size() - 1); }
+  static boolean isSet(Txt t){ return t.size() > 1 && t.get(0).equals("{") && t.get(t.size() - 1).equals("}") && isBalanced(t, 1, t.size() - 1) && elements(t).stream().allMatch(Builtin::isSymbol); }
   ///The same text for all the sets with the same elements.
   static Txt sorted(Txt t){ return isSet(t) ? set(elements(t).stream().sorted(Comparator.comparing(Txt::toString))) : t; }
-  static List<Txt> elements(Txt set){ return set.size() < 3 ? List.of() : split(set.sub(1, set.size() - 1)); }
+  static List<Txt> elements(Txt set){ return set.size() < 3 ? List.of() : split(set.sub(1, set.size() - 1), ","); }
   static Txt set(Stream<Txt> elements){
     var res= elements.distinct().flatMap(e -> Stream.concat(Stream.of(","), e.characters.stream())).skip(1);
     return new Txt(Stream.of(Stream.of("{"), res, Stream.of("}")).flatMap(s -> s).toList());
@@ -75,7 +74,7 @@ final class Builtin{
       case "ℤ < ℤ holds" -> as(x.number() < y.number(), as);
       case "ℤ + ℤ ≝ ℤ" -> List.of(x == Txt.unknown ? List.of(Txt.of(Math.subtractExact(z.number(), y.number())), y, z) : y == Txt.unknown ? List.of(x, Txt.of(Math.subtractExact(z.number(), x.number())), z) : List.of(x, y, Txt.of(Math.addExact(x.number(), y.number()))));
       case "ℤ * ℤ ≝ ℤ" -> List.of(List.of(x, y, Txt.of(Math.multiplyExact(x.number(), y.number()))));
-      case "ℤ / ℤ ≝ ℤ" -> y.number() != 0 && x.number() % y.number() == 0 ? List.of(List.of(x, y, Txt.of(x.number() / y.number()))) : List.of();
+      case "ℤ / ℤ ≝ ℤ" -> y.number() != 0 && x.number() % y.number() == 0 ? List.of(List.of(x, y, Txt.of(Math.divideExact(x.number(), y.number())))) : List.of();
       case "Set ⊆ Set holds" -> as(elements(y).containsAll(elements(x)), as);
       case "Set ∖ Set ≝ Set" -> List.of(List.of(x, y, sameSet(z, set(elements(x).stream().filter(e -> !elements(y).contains(e))))));
       case "@ Symbol ≝ Set" -> engine.membersOf(x).stream().map(all -> List.of(x, sameSet(y, set(all.stream())))).toList();
@@ -90,7 +89,7 @@ final class Builtin{
   }
   private static List<List<Txt>> as(boolean isTrue, List<Txt> as){ return isTrue ? List.of(as) : List.of(); }
   ///Two sets are equal when they have the same elements, in any order.
-  private static Txt sameSet(Txt expected, Txt set){ return expected != Txt.unknown && Set.copyOf(elements(expected)).equals(Set.copyOf(elements(set))) ? expected : set; }
+  private static Txt sameSet(Txt expected, Txt set){ return sorted(expected).equals(sorted(set)) ? expected : set; }
   ///The inverse of the characters of a Str, or of a number.
   private static List<List<Txt>> read(Txt x, Txt y, String quote){
     if (x == Txt.unknown){ return List.of(List.of(characters(y).sub(1, characters(y).size() - 1), y)); }

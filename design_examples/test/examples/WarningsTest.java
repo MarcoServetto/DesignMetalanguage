@@ -79,8 +79,8 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-"pick(Item1,cup)" is equal to "Item1" and to "cup".
-"Item1" is a character with no name in the design: any other one of the same nonterminal gives the same result.
+"pick(Item1,Item2)" is equal to "Item1" and to "Item2".
+"Item1", "Item2" are characters with no name in the design: any other one of the same nonterminal gives the same result.
 Warning ManyResults
 """, """
 Characters: pick
@@ -207,8 +207,8 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-"sub(α4,α4,α4)" is equal to "α4" and to "α2" and to "α3".
-"α2", "α3", "α4" are characters with no name in the design: any other one of the same nonterminal gives the same result.
+"sub(α1,α1,α1)" is equal to "α2" and to "α1" and to "(α3 ⇒ α4)".
+"α1", "α2", "α3", "α4" are characters with no name in the design: any other one of the same nonterminal gives the same result.
 Warning ManyResults
 
 In file: a.design

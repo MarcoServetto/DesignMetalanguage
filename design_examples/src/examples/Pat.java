@@ -75,7 +75,7 @@ sealed interface Pat{
   static Stream<Var> unknown(List<Pat> ps, Env env){
     return ps.stream().flatMap(p -> switch(p){
       case Lit _, Wild _ -> Stream.<Var>of();
-      case Var v -> Stream.concat(env.unknown(v.index).stream(), env.name(v).map(env::get).isPresent() || env.name(v).isEmpty() ? Stream.of() : Stream.of(v));
+      case Var v -> Stream.concat(env.unknown(v.index).stream(), env.name(v).filter(n -> env.get(n) == null).stream().map(_ -> v));
       case Seq s -> unknown(s, env);
     });
   }

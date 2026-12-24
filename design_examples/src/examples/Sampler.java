@@ -26,8 +26,6 @@ final class Sampler implements Guide{
   private final Random random;
   private final Map<Relation,Set<List<Txt>>> samples= new HashMap<>();
   private boolean isUndecided= false;
-  ///The reason of the last search with no solution.
-  Optional<Engine.Goal> why= Optional.empty();
   Sampler(Engine engine, Random random){
     this.engine = engine;
     this.random = random;
@@ -43,9 +41,9 @@ final class Sampler implements Guide{
   }
   void repeat(long total, Runnable attempt){
     for (var left= total; left > 0;){
-      var before= engine.fuel();
+      var before= engine.fuel;
       attempt.run();
-      left -= Math.clamp(before - engine.fuel(), 300, 5000);
+      left -= Math.clamp(before - engine.fuel, 300, 5000);
     }
   }
   ///No premise uses the state, or a Signature with no Notation.
@@ -62,6 +60,7 @@ final class Sampler implements Guide{
       var arguments= rule.arguments().stream().map(a -> Pat.build(a, env).get()).toList();
       if (arguments.stream().mapToInt(Txt::size).sum() <= size && isTrue(() -> engine.areHoles(r, arguments))){
         samples(r).add(arguments);
+        if (r.isEquality){ engine.equal(r, samples(r).stream().filter(a -> a.subList(0, a.size() - 1).equals(arguments.subList(0, a.size() - 1))).toList()); }
         engine.learn(new Engine.Goal(r, arguments));
       }
     });
@@ -73,11 +72,7 @@ final class Sampler implements Guide{
     repeat(600000, () -> derive(r, rule, 100));
     return isUndecided || isMatching(r, rule);
   }
-  private boolean isMatching(Relation r, Relation.Rule rule){
-    var res= new boolean[1];
-    engine.within(100 * steps, () -> res[0] = samples(r).stream().anyMatch(a -> !engine.matching(rule.arguments(), a, Env.empty).isEmpty()));
-    return res[0];
-  }
+  private boolean isMatching(Relation r, Relation.Rule rule){ return engine.decide(100 * steps, () -> samples(r).stream().anyMatch(a -> !engine.matching(rule.arguments(), a, Env.empty).isEmpty())).orElse(false); }
   Set<List<Txt>> samples(Relation r){ return samples.computeIfAbsent(r, _ -> new LinkedHashSet<>()); }
   ///The results of an equality for random arguments.
   private void compute(Relation r){
@@ -87,7 +82,7 @@ final class Sampler implements Guide{
     });
   }
   private boolean isTrue(BooleanSupplier question){
-    var res= engine.decide(question);
+    var res= engine.decide(Long.MAX_VALUE, question);
     isUndecided |= res.isEmpty();
     return res.orElse(false);
   }
@@ -99,10 +94,10 @@ final class Sampler implements Guide{
   }
   ///One random solution, with random values for the unknown metavariables.
   private void search(List<Premise> premises, Function<Env,List<Pat.Var>> unknown, Consumer<Env> out){
-    engine.within(steps, () -> why = Optional.ofNullable(engine.search(new Engine.Goal(null, List.of()), s -> engine.premises(premises, Env.empty, this, env -> filled(unknown, env).ifPresent(e -> {
+    engine.within(steps, () -> engine.search(Engine.nothing, s -> engine.premises(premises, Env.empty, this, env -> filled(unknown, env).ifPresent(e -> {
       s.answers.add(List.of());
       out.accept(e);
-    }))).why));
+    }))));
   }
   ///Gives a random small value to each metavariable with no value.
   private Optional<Env> filled(Function<Env,List<Pat.Var>> unknown, Env env){

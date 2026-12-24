@@ -954,4 +954,53 @@ B ..
 B require even(ℕn) holds
 B require 1 = 1
 """); }
+  @Test void wildcardsInsideNotAreChosenInsideNot(){ ok("""
+a.design line 23: holds.
+
+In file: a.design
+
+015| Notation: g(T) holds where:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Notation section
+No example of this "Notation" was found.
+Warning NoExample
+
+In file: a.design
+
+020| Notation: h(T) holds where:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Notation section
+No example of this "Notation" was found.
+Warning NoExample
+""", """
+Characters: Int, f, g, h, hh
+
+NonTerminals: T
+
+Grammar:
+T ::= Int | (T → T')
+
+Signature: f(T) holds
+
+Notation: f(T) holds where:
+- not(T = (_T → _T))
+
+Signature: g(T) holds
+
+Notation: g(T) holds where:
+- not(T = _T)
+
+Signature: h(T) holds
+
+Notation: h(T) holds where:
+- not(T ≠ _T)
+
+Story:
+A require f(Int) holds
+A require not(f((T → T')) holds)
+A require not(g(T) holds)
+A require not(h(T) holds)
+"""); }
 }

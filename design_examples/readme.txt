@@ -60,6 +60,8 @@ How a design is read
 - An operation inside a text that is not of the form of any Signature is only text:
   with "inc(ℕ) ≝ ℕ'" the tool does not decide if "inc(inc(0)) ≡ 2".
 - "forall" is read only after desugaring; a "forall" that is still there is not decided.
+- the computed relations, as "ℤ < ℤ" and "Set ⊆ Set", do not see the Notations that a design adds to the
+  relations of the common preface, as "b ∈ {a} holds".
 - "a, b in X" names some characters of an infinite set: the characters with no name all behave in the
   same way, so one new character stands for all of them. Nothing is known about their ".chars".
 - A Notation can write one metavariable, or one sequence, where the Signature has two:

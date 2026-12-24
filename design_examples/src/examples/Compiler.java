@@ -136,7 +136,11 @@ final class Compiler{
     var calls= relations.stream().filter(r -> !r.isEquality).flatMap(r -> align(r, ts).stream()).toList();
     return calls.isEmpty() && ts.size() > 1 ? new Premise.Unread() : new Premise.Text(Pat.of(ts), calls, relations.stream().anyMatch(r -> !r.isEquality && isCut(r, ts)));
   }
-  private Premise.Text side(List<Token> ts){ return new Premise.Text(Pat.of(ts), relations.stream().filter(r -> r.isEquality).flatMap(r -> align(r, ts).stream()).toList(), relations.stream().anyMatch(r -> r.isEquality && isCut(r, ts))); }
+  private Premise.Text side(List<Token> ts){
+    var calls= relations.stream().filter(r -> r.isEquality).flatMap(r -> align(r, ts).stream()).toList();
+    var isOperation= Stream.concat(Stream.of(Pat.of(ts)), calls.stream().map(c -> c.relation().holes.getLast())).anyMatch(this::canBeOperation);
+    return new Premise.Text(Pat.of(ts), calls, isOperation || relations.stream().anyMatch(r -> r.isEquality && isCut(r, ts)));
+  }
   ///Each way to split the text so that every character of the pattern is in its place, and the holes are balanced.
   private List<Call> align(Relation r, List<Token> ts){
     var res= new ArrayList<Call>();
@@ -156,9 +160,8 @@ final class Compiler{
       done.removeLast();
     }
   }
-  private final Map<Pat,Boolean> operations= new HashMap<>();
   ///A text of the nonterminal can be the left side of an equality.
-  boolean canBeOperation(List<Pat> text){ return text.size() == 1 && text.getFirst() instanceof Pat.Var v && operations.computeIfAbsent(new Pat.Var(v.nonTerminal(), 0, ""), _ -> relations.stream().filter(r -> r.isEquality).anyMatch(r -> language.canBe(left(((Signature)r.section).text()), v.nonTerminal()))); }
+  private boolean canBeOperation(List<Pat> text){ return text.size() == 1 && text.getFirst() instanceof Pat.Var v && relations.stream().anyMatch(r -> r.isEquality && language.canBe(left(((Signature)r.section).text()), v.nonTerminal())); }
   private static final Token any= new Token.Meta("Symbols", 0, "", null);
   ///Maybe a metavariable has a part in two holes, or a character of the relation: align does not find these ways to read the text.
   private boolean isCut(Relation r, List<Token> ts){

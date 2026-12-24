@@ -160,7 +160,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-"same(plus(0,1000),3)" is equal to "plus(1000,0)" and to "plus(0,1000)".
+"same(plus(10,3),1000)" is equal to "plus(3,10)" and to "plus(10,3)".
 Warning ManyResults
 """, """
 Characters: same, plus
@@ -450,5 +450,136 @@ A require not(isBase((T → T')) holds)
 
 Story:
 A require isPair(T) holds
+"""); }
+  @Test void twoResultsFoundOnlyByTheSamples(){ fail("""
+In file: a.design
+
+011| Story:
+012| A require not(b ≡ c)
+   | ^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Story section
+This Story does not hold.
+"not(b ≡ c)" does not hold.
+Error BrokenStory
+""", """
+Characters: b, c, f
+
+Signature: f(ℕ) ≝ Symbol
+
+Notation: f(ℕ) ≝ b where:
+- 100 + 1 ≡ ℕ
+
+Notation: f(ℕ) ≝ c where:
+- 100 + 1 ≡ ℕ
+
+Story:
+A require not(b ≡ c)
+"""); }
+  @Test void twoResultsFoundOnlyByTheSamplesAreEqual(){ ok("""
+a.design line 11: holds.
+
+In file: a.design
+
+003| Signature: f(ℕ) ≝ Symbol
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Signature section
+"f(101)" is equal to "b" and to "c".
+Warning ManyResults
+""", """
+Characters: b, c, f
+
+Signature: f(ℕ) ≝ Symbol
+
+Notation: f(ℕ) ≝ b where:
+- 100 + 1 ≡ ℕ
+
+Notation: f(ℕ) ≝ c where:
+- 100 + 1 ≡ ℕ
+
+Story:
+A require b ≡ c
+"""); }
+  @Test void aSetOfTextsThatContainTheSignOfTheMembers(){ ok("""
+a.design line 12: holds.
+""", """
+Characters: a, b, s
+
+NonTerminals: X
+
+Grammar:
+X ::= a | b
+
+Signature: X ∈ X' ∈ s holds
+
+Notation: a ∈ b ∈ s holds
+
+Story:
+A require @s ≡ {a ∈ b}
+"""); }
+  @Test void semicolonsAreNotASet(){ fail("""
+In file: a.design
+
+003| Story:
+004| A require {a;b} ≡ {b;a}
+   |           ^^^^^^^^^^^^^
+
+While inspecting the Story section
+This equality never holds.
+No text can be both "{a;b}" and "{b;a}", and no "Signature:" containing "≝" can make them equal.
+Error NeverEqual
+""", """
+Characters: a, b
+
+Story:
+A require {a;b} ≡ {b;a}
+"""); }
+  @Test void aResultWithSemicolonsIsNotASet(){ fail("""
+In file: a.design
+
+007| Story:
+008| A require f(a) ≡ {b;a}
+   | ^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Story section
+This Story does not hold.
+"f(a) ≡ {b; a}" does not hold.
+"f(a)" is equal to "{a; b}".
+Error BrokenStory
+""", """
+Characters: a, b, f
+
+Signature: f(Symbol) ≝ Symbol'
+
+Notation: f(a) ≝ {a;b}
+
+Story:
+A require f(a) ≡ {b;a}
+"""); }
+  @Test void anIndexThatCancelsOut(){ ok("""
+a.design line 12: holds.
+""", """
+Characters: a, b, c, d, f
+
+NonTerminals: X
+
+Grammar:
+X ::= a | b | c | d
+
+Signature: f(Symbols) holds
+
+Notation: f(X1 .. X(n-n+8)) holds
+
+Story:
+A require f(a b c d a b c c) holds
+"""); }
+  @Test void aDivisionThatIsTooBig(){ ok("""
+a.design line 3: not decided.
+""", """
+Characters: a
+
+Story:
+A require -9223372036854775808 / -1 ≡ 9223372036854775808
 """); }
 }

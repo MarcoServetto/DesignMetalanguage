@@ -14,6 +14,7 @@ import model.Section.*;
 ///Tries the examples of one Story.
 final class Search{
   record Broken(int line, Premise after, Env env){}
+  private final Engine engine;
   final Story origin;
   private final boolean usesState;
   private final List<Premise> facts;
@@ -25,12 +26,13 @@ final class Search{
   final Set<Engine.Goal> why= new HashSet<>();
   private int known= 0;
   private final List<Broken> all= new ArrayList<>();
-  Optional<Broken> broken(Engine engine){ return all.stream().min(Comparator.<Broken,Integer>comparing(x -> x.env.size()).thenComparing(x -> unnamed(engine, x.env))); }
-  Search(Compiler design, Story plain, Story origin){
+  Optional<Broken> broken(){ return all.stream().min(Comparator.<Broken,Integer>comparing(x -> x.env.size()).thenComparing(x -> unnamed(x.env))); }
+  Search(Engine engine, Story plain, Story origin){
+    this.engine = engine;
     this.origin = origin;
     usesState = plain.steps().stream().anyMatch(p -> p.keyword().startsWith("action") && !p.tokens().getFirst().is("$none"));
-    facts = lines(plain, "fact").stream().flatMap(l -> design.steps(l).stream()).toList();
-    afters = lines(plain, "require", "after").stream().flatMap(l -> design.steps(l).stream()).toList();
+    facts = lines(plain, "fact").stream().flatMap(l -> engine.design.steps(l).stream()).toList();
+    afters = lines(plain, "require", "after").stream().flatMap(l -> engine.design.steps(l).stream()).toList();
     indexes = Compiler.indexes(List.of(), plain.steps().stream().map(p -> p.tokens()).toList());
   }
   ///Each line with one of the keywords, or the three lines of a sequence.
@@ -43,32 +45,31 @@ final class Search{
   ///The facts are only about Notations.
   boolean isRead(){ return !usesState && Sampler.isRead(facts); }
   ///Stops early when the new solutions are all known examples.
-  void run(Engine engine, Sampler sampler, long steps){
+  void run(Sampler sampler, long steps){
     if (usesState || !all.isEmpty()){ return; }
     known = 0;
     sampler.repeat(steps, () -> {
       if (known >= 100){ return; }
-      sampler.solution(facts, afters).filter(e -> e.arePositions(indexes)).ifPresentOrElse(e -> example(engine, e), () -> sampler.why.ifPresent(why::add));
+      sampler.solution(facts, afters).filter(e -> e.arePositions(indexes)).ifPresentOrElse(e -> example(e), () -> engine.why.ifPresent(why::add));
     });
   }
   ///Decides the broken examples again.
-  void again(Engine engine){
+  void again(){
     var old= List.copyOf(all);
     all.clear();
-    unknown += (int)old.stream().filter(b -> !isDecided(engine, b.line, b.env)).map(Broken::env).distinct().count();
+    unknown += (int)old.stream().filter(b -> !isDecided(b.line, b.env)).map(Broken::env).distinct().count();
   }
-  private void example(Engine engine, Env env){
+  private void example(Env env){
     known += 1;
     if (!examples.add(env)){ return; }
     known = 0;
-    if (IntStream.range(0, afters.size()).filter(i -> !isDecided(engine, i, env)).count() > 0){ unknown += 1; }
+    if (IntStream.range(0, afters.size()).filter(i -> !isDecided(i, env)).count() > 0){ unknown += 1; }
   }
-  private static long unnamed(Engine engine, Env env){ return env.values().values().stream().flatMap(t -> t.characters.stream()).filter(engine.values::isUnnamed).count(); }
-  private boolean isDecided(Engine engine, int i, Env env){
-    var holds= new ArrayList<Boolean>();
-    engine.within(50000, () -> engine.decide(afters.get(i), env).ifPresent(holds::add));
-    if (holds.contains(false)){ all.add(new Broken(i, afters.get(i), env)); }
+  private long unnamed(Env env){ return env.values().values().stream().flatMap(t -> t.characters.stream()).filter(engine.values::isUnnamed).count(); }
+  private boolean isDecided(int i, Env env){
+    var holds= engine.decide(afters.get(i), env);
+    if (holds.equals(Optional.of(false))){ all.add(new Broken(i, afters.get(i), env)); }
     if (holds.isEmpty()){ engine.why.ifPresent(why::add); }
-    return !holds.isEmpty();
+    return holds.isPresent();
   }
 }

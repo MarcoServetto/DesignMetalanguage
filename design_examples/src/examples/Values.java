@@ -3,7 +3,6 @@ package examples;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -24,19 +23,18 @@ final class Values{
   private final Map<String,List<Txt>> characters= new HashMap<>();
   private final Map<String,Optional<List<Txt>>> all= new HashMap<>();
   private final Map<String,Integer> heights= new HashMap<>();
-  private final Set<String> unnamed= new HashSet<>();
-  private static final Set<String> computed= Set.of("ℤ", "ℕ", "Str", "UnicodeC", "Character", "Symbol");
+  ///The characters that the design does not name, and their nonterminal.
+  private final Map<String,String> unnamed= new HashMap<>();
+  private static final Set<String> computed= Set.of("ℤ", "ℕ", "Str", "UnicodeC", "Character");
   ///Any character of the nonterminal can be replaced by any other one that the design does not name.
-  boolean isGeneric(String nonTerminal){ return !hasGrammar(nonTerminal) && !computed.contains(nonTerminal) && !lengths.contains(nonTerminal); }
+  boolean isGeneric(String nonTerminal){ return !hasGrammar(nonTerminal) && !computed.contains(nonTerminal); }
   ///The named characters, the used ones, and a new one.
   List<Txt> generic(String nonTerminal, Set<String> used){
     var old= Stream.concat(design.named.getOrDefault(nonTerminal, Set.of()).stream().sorted(), used.stream().filter(c -> isMember(nonTerminal, Txt.of(c)))).distinct().toList();
     var next= IntStream.iterate(1, i -> i + 1).mapToObj(i -> nonTerminal+i).filter(c -> !used.contains(c)).findFirst().get();
-    unnamed.add(next);
-    others.computeIfAbsent(nonTerminal, _ -> new HashSet<>()).add(next);
+    unnamed.put(next, nonTerminal);
     return Stream.concat(old.stream(), Stream.of(next)).map(Txt::of).toList();
   }
-  private final Map<String,Set<String>> others= new HashMap<>();
   ///The largest nesting of the grammars.
   int height= 1;
   private Env known= Env.empty;
@@ -54,8 +52,7 @@ final class Values{
     };
   }
   private int height(String nonTerminal){ return hasGrammar(nonTerminal) ? 1 + heights.getOrDefault(nonTerminal, never) : 0; }
-  ///A character that the design does not name.
-  boolean isUnnamed(String character){ return unnamed.contains(character); }
+  boolean isUnnamed(String character){ return unnamed.containsKey(character); }
   boolean hasGrammar(String nonTerminal){ return design.nonTerminals.containsKey(nonTerminal); }
   ///All the texts of a nonterminal, when they are few. Some texts can be not well formed.
   Optional<List<Txt>> all(String nonTerminal){ return all.computeIfAbsent(nonTerminal, n -> all(n, List.of())); }
@@ -93,7 +90,7 @@ final class Values{
       case "ℕ" -> Builtin.isInteger(t) && !t.get(0).startsWith("-");
       case "Str" -> Builtin.isString(t);
       case "UnicodeC" -> Builtin.isString(t) && t.get(0).codePointCount(0, t.get(0).length()) == 3;
-      default -> t.size() == 1 && (design.named.getOrDefault(nonTerminal, Set.of()).contains(t.get(0)) || others.getOrDefault(nonTerminal, Set.of()).contains(t.get(0)) || characters(nonTerminal).contains(t));
+      default -> t.size() == 1 && (design.named.getOrDefault(nonTerminal, Set.of()).contains(t.get(0)) || nonTerminal.equals(unnamed.get(t.get(0))));
     };
   }
   List<Txt> characters(String nonTerminal){ return characters.computeIfAbsent(nonTerminal, this::someCharacters); }
@@ -112,7 +109,7 @@ final class Values{
   private List<String> names(String nonTerminal){
     var named= design.named.getOrDefault(nonTerminal, Set.of()).stream().sorted().toList();
     var others= IntStream.rangeClosed(1, Math.max(1, 4 - named.size())).mapToObj(i -> nonTerminal+i).toList();
-    unnamed.addAll(others);
+    others.forEach(c -> unnamed.put(c, nonTerminal));
     return Stream.concat(named.stream(), others.stream()).toList();
   }
   ///One text for the pattern. It often uses again the texts of the environment.

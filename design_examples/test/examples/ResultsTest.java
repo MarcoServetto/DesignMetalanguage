@@ -58,8 +58,8 @@ In file: common preface
 While inspecting the Story section
 This Story does not hold with these values:
 - Symbols = bob
-- TypedStr = "b" "o" "b"
-- TypedStr' = "b"
+- TypedStr = "b"
+- TypedStr' = "b" "o" "b"
 Every "fact" holds, but "TypedStr = TypedStr'" does not.
 Error BrokenStory
 """, """

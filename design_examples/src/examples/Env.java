@@ -55,11 +55,10 @@ record Env(Map<String,Txt> values){
   Optional<Env> withIndex(String text, int value){
     var unknown= unknown(text);
     if (unknown.isEmpty()){ return index(text).getAsInt() == value ? Optional.of(this) : Optional.empty(); }
-    if (unknown.size() > 1){ return Optional.empty(); }
     var name= name(unknown.getFirst()).get();
     var zero= with(name, Txt.of(0)).index(text).getAsInt();
     var step= with(name, Txt.of(1)).index(text).getAsInt() - zero;
-    if (step == 0){ return Optional.empty(); }
+    if (step == 0){ return value == zero ? Optional.of(this) : Optional.empty(); }
     var res= (value - zero) / step;
     return res < 0 || res * step != value - zero ? Optional.empty() : Optional.of(with(name, Txt.of(res)));
   }

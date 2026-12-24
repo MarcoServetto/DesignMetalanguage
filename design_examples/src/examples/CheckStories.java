@@ -57,14 +57,14 @@ public final class CheckStories{
     var origin= new LinkedHashMap<Section,Section>();
     IntStream.range(0, sections.size()).forEach(i -> origin.put(sections.get(i), origins.get(i)));
     var self= new CheckStories(new Compiler(plain), new Lexer(plain.table()), origin);
-    var stories= Stream.concat(plain.preface().sections().stream(), sections.stream()).filter(s -> s.block().kind() == Kind.Story).map(s -> new Search(self.engine.design, (Story)s, (Story)origin.getOrDefault(s, s))).toList();
+    var stories= Stream.concat(plain.preface().sections().stream(), sections.stream()).filter(s -> s.block().kind() == Kind.Story).map(s -> new Search(self.engine, (Story)s, (Story)origin.getOrDefault(s, s))).toList();
     var own= stories.stream().filter(s -> !s.isPredefined()).count();
     for (int round= 1; round <= rounds && !self.isHopeless(); round += 1){
       self.sampler.grow(1 + (round - 1) * 6 / rounds);
-      stories.forEach(s -> s.run(self.engine, self.sampler, s.isPredefined() ? 100_000 : steps / own));
+      stories.forEach(s -> s.run(self.sampler, s.isPredefined() ? 100_000 : steps / own));
     }
     self.engine.forget();
-    stories.forEach(s -> s.again(self.engine));
+    stories.forEach(Search::again);
     stories.stream().filter(s -> !s.isPredefined()).forEach(self::check);
     self.checkRelations();
     self.errors.endRound();
@@ -93,7 +93,7 @@ public final class CheckStories{
     this.origin = origin;
   }
   private void check(Search s){
-    s.broken(engine).ifPresent(b -> errors.attempt(s.origin.block(), () -> { throw broken(s.origin, b); }));
+    s.broken().ifPresent(b -> errors.attempt(s.origin.block(), () -> { throw broken(s.origin, b); }));
     if (s.isPredefined()){ return; }
     if (s.examples.isEmpty() && !s.isRead()){ unread.add(s.origin); return; }
     var head= s.origin.block().head().code();
@@ -166,10 +166,10 @@ public final class CheckStories{
   ///The arguments with many results.
   private List<Map.Entry<List<Txt>,Set<Txt>>> manyResults(Relation r){
     var results= new LinkedHashMap<List<Txt>,Set<Txt>>();
-    Stream.concat(sampler.samples(r).stream(), engine.many.getOrDefault(r, Set.of()).stream()).forEach(a -> results.computeIfAbsent(a.subList(0, a.size() - 1), _ -> new LinkedHashSet<>()).add(a.getLast()));
+    engine.many.getOrDefault(r, Set.of()).forEach(a -> results.computeIfAbsent(a.subList(0, a.size() - 1), _ -> new LinkedHashSet<>()).add(a.getLast()));
     return results.entrySet().stream().filter(e -> e.getValue().size() > 1).toList();
   }
-  private static boolean isWrong(Set<Txt> results){ return isSpelled(results, Builtin::isInteger) || isSpelled(results, Builtin::isString); }
+  private static boolean isWrong(Set<Txt> results){ return Stream.<Predicate<Txt>>of(Builtin::isInteger, Builtin::isString).anyMatch(kind -> results.stream().filter(kind).count() > 1); }
   ///Two different numbers are equal: then every text with a number is equal to many other ones.
   private boolean isHopeless(){ return equalities().anyMatch(r -> manyResults(r).stream().anyMatch(e -> isWrong(e.getValue()))); }
   private Stream<Relation> equalities(){ return engine.design.relations.stream().filter(r -> r.isEquality && origin.containsKey(r.section)); }
@@ -179,7 +179,6 @@ public final class CheckStories{
     var smallest= (wrong.isEmpty() ? many : wrong).stream().min(Comparator.comparing(e -> e.getKey().stream().mapToInt(Txt::size).sum()));
     smallest.ifPresent(e -> (wrong.isEmpty() ? warnings : errors).attempt(b, () -> { throw twoResults(b, r, e.getKey(), e.getValue(), !wrong.isEmpty()); }));
   }
-  private static boolean isSpelled(Set<Txt> all, Predicate<Txt> kind){ return all.stream().filter(kind).count() > 1; }
   private DesignError twoResults(Block b, Relation r, List<Txt> arguments, Set<Txt> results, boolean isWrong){
     var left= r.with(arguments);
     var shown= results.stream().limit(3).toList();
