@@ -108,6 +108,22 @@ A fact foo(Xn)
 \end{lstlisting}
 \end{nolinenumbers}
 
+A metavariable used as an upper bound can also occur in the Story as an ordinary metavariable:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+A fact fs$fileCount returns n
+A fact fs$files returns [Str1 .. Strn]
+\end{lstlisting}
+\end{nolinenumbers}
+Assuming the corresponding characters and Todos have been declared, this expands, for example for \Q@n=3@, to:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+A fact fs$fileCount returns 3
+A fact fs$files returns [Str1 Str2 Str3]
+\end{lstlisting}
+\end{nolinenumbers}
+The two lines use the same choice of \Q@n@.
+
 The imperative shell is already one step up in informality from the functional core: formally specifying the shape of a Todo does not formally define its meaning.
 
 \subsection{Terminology, Define}
@@ -859,3 +875,24 @@ In particular:
 \item The interpretation of \Q@fact@, \Q@action@ and \Q@after@ follows the general shape of Hoare logic as described above. However, we do not define a complete Hoare logic and its axioms for reasoning about the operations of the imperative shell.
 \item Axiom sections remain in plain English: we restrict the world in which the design must hold without giving a formal definition of that world.
 \end{itemize}
+
+
+\subsection{Reserved Syntax}
+\label{sec:reserved-syntax}
+The globally reserved tokens are \Q@..@, \Q@=@, \Q@≠@, \Q@|@, \Q@or@, \Q@not@ and \Q@forall@.
+None can be declared as a character or a nonterminal.
+The sequence forms combining \Q@..@ with separators (e.g. \Q@,..,@) are also metalanguage syntax.
+In addition, \Q@//@ starts a comment outside a string literal, \Q@"@ delimits string literals, and a leading \Q@_@ introduces a wildcard; these uses take precedence over character names.
+Apostrophes and indices are part of metavariable tokens, and declarations cannot introduce conflicting token spellings.
+
+Most of the syntax of the metalanguage is recognized only in a particular position:
+\begin{itemize}
+\item Section headers at the start of a section: \Q@Characters:@, \Q@NonTerminals:@, \Q@Grammar:@, \Q@Well formedness:@, \Q@Signature:@ (possibly with a name before the colon), \Q@Notation:@, \Q@Notation noReplacement:@, \Q@Modules:@, \Q@Todo:@, \Q@Terminology@ and \Q@Define@ (with a head and colon), \Q@Story:@, \Q@Aim Story:@, \Q@Accept Story:@, \Q@Axiom:@ and \Q@Implementation Notes:@.
+\item Commas in declaration lists, \Q@::=@ after a nonterminal and \Q@in@ before the final nonterminal in a character naming line, and the initial \Q@in@ and spaced colon in a Well formedness line.
+\item \Q@where:@ at the end of a Notation's conclusion when followed by premises or side conditions; \Q@-@ at the beginning of each such line; a backslash at the end of a continued grammar line.
+\item Stage letters at the beginning of Story, Define and Terminology lines, then \Q@fact@, \Q@invariant fact@, \Q@action@, \Q@after@ or \Q@require@; \Q@require@, \Q@propagate@ and \Q@propagate[...]@ also in the action forms described above.
+\item \Q@Rejected because@ at the start of the explanatory line of an Aim Story.
+\end{itemize}
+These positional uses do not reserve the corresponding tokens in formal texts.
+For example, \Q@-@ is already a predefined character used for subtraction, distinct from its use at the beginning of a premise line.
+Likewise, \Q@≝@, \Q@≡@, \Q@holds@, \Q@returns@ and \Q@throws@ are predefined characters, not reserved syntax.
