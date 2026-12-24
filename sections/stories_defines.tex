@@ -107,8 +107,17 @@ A fact foo(Xn)
 \end{lstlisting}
 \end{nolinenumbers}
 
-As you may be guessing, this is way less formal then before, and we basically have to express the semantic via examples because no precise formal semantic exists.
-Stories and externals are one notch up into the 'informal' ladder.
+Unlike in the functional core, we do not define the meaning of each Todo in the design.
+We can, however, discuss the semantics relative to a model of the world.
+Consider a set $W$ of world states; we do not need a grammatical form describing those states.
+For each concrete Todo text $t$, the model provides a relation $R_t \subseteq W \times W$.
+A pair $(w,w')$ in $R_t$ says that the operation described by $t$ can take the world from $w$ to $w'$.
+
+For example, the relation for \Q@fs$writeFile("Hello.txt","Hi") returns done@ describes the transitions corresponding to a successful write of that file.
+In a state $w$, the corresponding \Q@fact@ line holds if there is a state $w'$ such that $(w,w')$ is in that relation; the actual state remains $w$.
+The \Q@action@ line instead describes an actual transition from $w$ to $w'$.
+An \Q@after@ line requires its condition to hold at the resulting state.
+The relations for Todos are supplied by the model, rather than being constructed by the Notations of the functional core.
 
 \subsection{Terminology, Define}
 
