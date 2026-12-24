@@ -194,6 +194,38 @@ Replacing the action \Q@fs$writeHi(Str)@ in a Story with the lines of its Define
 Replacing \Q@Str'@ with a wildcard would not change the meaning: outside \Q@not(..)@ a wildcard is just a fresh metavariable.
 If we want to express existence in an \Q@after@ line of a Story, we can use a Terminology with the existentially quantified metavariable local to its body.
 
+\subsection{Modelling the State of the Application}
+
+As an example of a Module representing the state of the application itself, consider the queue of messages held in memory by our Fearless manager.
+We use a very simplified grammar for the messages here.
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Modules: fearlessManager
+Characters: .queue,$queue,←,$scheduleRefresh
+NonTerminals: Message,Queue
+
+Grammar:
+Message ::= "RefreshCache" | "Extensions" | "Quit"
+Queue ::= Message1 .. Messagen
+
+Todo: fearlessManager.queue returns [Queue]
+Todo: fearlessManager$queue ← [Queue]
+
+Story:
+A action fearlessManager$queue ← [Queue]
+B after fearlessManager.queue returns [Queue]
+
+Define fearlessManager$scheduleRefresh:
+A fact fearlessManager.queue returns [Queue]
+B action fearlessManager$queue ← ["RefreshCache" Queue]
+\end{lstlisting}
+\end{nolinenumbers}
+
+There is no special syntax for fields and assignments in the metalanguage.
+The Story specifies the relationship between the two Todos; the Define uses them to insert a message at the front of the queue.
+We are not mandating that the implementation uses any particular representation of the queue in memory.
+
 \subsection{Predefined Terminology and Stories}
 
 We can now extend the common preface with some characters, a Define and five Terminology sections.
