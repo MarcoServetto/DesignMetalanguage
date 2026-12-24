@@ -1,0 +1,41 @@
+package main;
+
+import java.io.IOException;
+import java.io.PrintStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.function.Function;
+
+import message.DesignErrors;
+import message.Source;
+import model.Design;
+import parser.Parser;
+
+public final class Folder{
+  private static final String extension= ".design";
+  static void run(String[] args, Function<Design,String> f){
+    var folder= args.length == 1 ? Path.of(args[0]) : Path.of("");
+    if (!folder.isAbsolute() || !Files.isDirectory(folder)){ end(2, "Expected one argument: the absolute path of a folder containing "+extension+" files."); }
+    var sources= sources(folder);
+    if (sources.isEmpty()){ end(2, "No "+extension+" file in "+folder); }
+    try{ end(0, f.apply(Parser.of(sources))); }
+    catch (DesignErrors e){ end(1, e.getMessage()); }
+  }
+  private static void end(int code, String msg){
+    new PrintStream(System.out, true, StandardCharsets.UTF_8).println(msg);
+    System.exit(code);
+  }
+  public static List<Source> sources(Path folder){
+    try(var files= Files.walk(folder)){
+      return files.filter(p -> p.toString().endsWith(extension) && Files.isRegularFile(p)).sorted().map(p -> source(folder, p)).toList();
+    }
+    catch (IOException e){ throw new UncheckedIOException(e); }
+  }
+  private static Source source(Path folder, Path file){
+    try{ return Source.of(folder.relativize(file).toString().replace('\\', '/'), Files.readString(file)); }
+    catch (IOException e){ throw new UncheckedIOException(e); }
+  }
+}

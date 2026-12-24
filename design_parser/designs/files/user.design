@@ -1,0 +1,45 @@
+Modules: user
+
+Characters: $requestClear,$confirm,validClearChoice
+
+Todo: user$requestClear(Str)
+
+Todo: user$confirm(Str) returns Str'
+
+Terminology validClearChoice(Str):
+A fact user$confirm(Str) returns "yes"
+
+Terminology validClearChoice(Str):
+A fact user$confirm(Str) returns "no"
+
+Story:
+A action user$requestClear(Str)
+B action user$confirm(Str) returns "yes"
+C action require fs$writeFile(Str,"") returns done
+D after Str hasContent ""
+
+Story:
+A action user$requestClear(Str)
+B action user$confirm(Str) returns "no"
+
+Story:
+A action user$requestClear(Str)
+B require validClearChoice(Str)
+
+Characters: $foo
+
+Define $foo:
+A action fs$writeFile("a","Hi") returns done
+B after "a" hasContent "Hi"
+
+Define $foo:
+A action fs$writeFile("b","Hi") returns done
+B after "b" hasContent "Hi"
+
+Story:
+A invariant fact "reserved/backup.txt" hasContent Str
+B action fs$readFile("reserved/work.txt") returns Str'
+C action fs$writeFile("reserved/work.txt","Hi") returns done
+D after "reserved/work.txt" hasContent "Hi"
+
+Axiom: No other application modifies files in the reserved folder.

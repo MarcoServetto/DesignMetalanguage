@@ -1,0 +1,45 @@
+Characters: $readAndClear
+
+Todo: fs$readFile(Str) throws Symbol
+
+Todo: fs$writeFile(Str,Str') throws Symbol
+
+Define fs$readAndClear(Str) returns Str':
+A action fs$readFile(Str) returns Str'
+B action fs$writeFile(Str,"") returns done
+
+Define fs$readAndClear(Str) throws Symbol:
+A action fs$readFile(Str) throws Symbol
+
+Define fs$readAndClear(Str) throws Symbol:
+A action fs$readFile(Str) returns Str'
+B action fs$writeFile(Str,"") throws Symbol
+
+Characters: unavailableSource
+
+Define fs$readAndClear(Str) returns Str':
+A action propagate[unavailableSource] fs$readFile(Str) returns Str'
+B action propagate fs$writeFile(Str,"") returns done
+
+Define fs$readAndClear(Str) throws unavailableSource:
+A fact not(hasOutcome(fs$readFile(Str)))
+
+Story:
+A fact Str allowsUpdateTo "Hi"
+B action fs$writeFile(Str,"") returns done
+C after Str hasContent ""
+
+Story:
+A fact Str allowsUpdateTo "Hi"
+B require hasOutcome(fs$writeFile(Str,""))
+B require not(fs$writeFile(Str,"") throws _Symbol)
+
+Story:
+A fact Str allowsUpdateTo "Hi"
+B action require fs$writeFile(Str,"") returns done
+C after Str hasContent ""
+
+Story:
+A fact not(hasOutcome(fs$readFile(Str)))
+B action require fs$readAndClear(Str) throws Symbol
+C after Symbol = unavailableSource

@@ -1,0 +1,60 @@
+Characters: $readFile,$writeFile
+
+Modules: os,fs
+
+Story:
+A action fs$readFile("Hello.txt") returns "Hello World"
+B action fs$writeFile("Hello.txt", "Hi") returns done
+C after fs$readFile("Hello.txt") returns "Hi"
+
+Todo: fs$readFile(Str) returns Str'
+
+Todo: fs$writeFile(Str,Str') returns done
+
+Story:
+A fact fs$readFile("Hello.txt") returns "Hello World"
+//the first fact does not require to read the file; it means: if the file was read, we would get "Hello World"
+A fact fs$writeFile("Hello.txt", "Hi") returns done
+//the second fact does not write the file, a fact line can not propagate changes.
+//it means: if we were to write the file, we would succede.
+A fact fs$readFile("Hello.txt") returns "Hello World"
+//file is unchanged
+
+Story:
+A action fs$writeFile("Hello.txt", "Hi") returns done
+//we do write the file, thus after must observe it
+B after fs$readFile("Hello.txt") returns "Hi"
+B after fs$writeFile("Hello.txt","Nope") returns done
+//the second after does not write the file, it assert that, since we succeded writing "Hi" we must now
+//be in an environment where we woul succede if we were to write "Nope"
+C fact fs$readFile("Hello.txt") returns "Hi"
+
+Characters: hasContent,allowsUpdateTo
+
+Terminology Str hasContent Str':
+A fact fs$readFile(Str) returns Str'
+
+Terminology Str allowsUpdateTo Str':
+A action fs$writeFile(Str,Str') returns done
+B after Str hasContent Str'
+
+Story:
+A fact "Hello.txt" hasContent "Hello World"
+A fact "Hello.txt" allowsUpdateTo "Hi"
+A fact "Hello.txt" hasContent "Hello World"
+
+Characters: $freeSpace,canFreeSpaceByTruncation
+
+Todo: fs$freeSpace(Str) returns ℕ
+
+Terminology Str canFreeSpaceByTruncation:
+A action fs$freeSpace(Str) returns ℕ
+B action fs$writeFile(Str,"") returns done
+C action fs$freeSpace(Str) returns ℕ'
+D fact ℕ < ℕ' holds
+
+Characters: $writeHi
+
+Define fs$writeHi(Str):
+A action fs$writeFile(Str,"Hi") returns done
+B after Str hasContent Str'
