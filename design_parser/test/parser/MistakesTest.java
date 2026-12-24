@@ -147,7 +147,7 @@ In file: a.design
 
 While inspecting the Signature section
 This text contains "=..=".
-"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
+"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line, also as "not(text = text)".
 The character for definitional equality is "≝", and the string literal `"="` is another character.
 Error ReservedSyntax
 """, """
@@ -1025,10 +1025,21 @@ In file: a.design
 
 While inspecting the Signature section
 This text contains "=".
-"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
+"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line, also as "not(text = text)".
 The character for definitional equality is "≝", and the string literal `"="` is another character.
 Error ReservedSyntax
-The same error occurs also in "a.design" lines 8, 23.
+The same error occurs also in "a.design" line 23.
+
+In file: a.design
+
+007| Notation: f(ℕ) ≝ ℕ' where:
+008| - not(f(1) ≠ f(2))
+   |            ^
+
+While inspecting the Notation section
+This text contains "≠".
+"≠" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
+Error ReservedSyntax
 
 In file: a.design
 
@@ -1050,7 +1061,7 @@ In file: a.design
    |   ^^^~~~~~~~
 
 While inspecting the Notation section
-This condition does not have the form "not(text)".
+This condition does not have the form "not(text)" or "not(text = text)".
 "(" must directly follow "not", and its ")" must be the end of the condition.
 Error BadPremise
 
@@ -1108,7 +1119,7 @@ Signature: f(ℕ) = ℕ'
 Signature: f(ℕ) ≝ ℕ'
 
 Notation: f(ℕ) ≝ ℕ' where:
-- not(f(1) = f(2))
+- not(f(1) ≠ f(2))
 - (ℕ = 1 or ℕ = 2) or ℕ = 3
 - ℕ = ℕ' = ℕ''
 - not(f) (f)
@@ -1328,13 +1339,12 @@ In file: a.design
 
 007| Well formedness:
    | ... 4 lines ...
-012| in e ::= 1 : e = 1 or not(e = 2)
+012| in e ::= 1 : e = 1 or not(e ≠ 2)
    |                             ^
 
 While inspecting the Well formedness section
-This text contains "=".
-"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
-The character for definitional equality is "≝", and the string literal `"="` is another character.
+This text contains "≠".
+"≠" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
 Error ReservedSyntax
 """, """
 NonTerminals: e, x
@@ -1348,7 +1358,7 @@ in e ::= 1 :x ≠ 1
 in x ::= x : 1 = 1
 in e ::= 3 : 1 = 1
 in e ::= 1 :
-in e ::= 1 : e = 1 or not(e = 2)
+in e ::= 1 : e = 1 or not(e ≠ 2)
 """); }
   @Test void imperativeTerms(){ fail("""
 In file: a.design

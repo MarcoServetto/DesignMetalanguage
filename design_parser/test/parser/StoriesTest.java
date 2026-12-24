@@ -359,7 +359,7 @@ In file: a.design
 
 While inspecting the Story section
 This text contains "not".
-"not" is reserved: a condition "not(text)" starts with it, in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
+"not" is reserved: a condition "not(text)" or "not(text = text)" starts with it, in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
 Error ReservedSyntax
 
 In file: a.design

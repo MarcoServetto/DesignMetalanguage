@@ -105,7 +105,7 @@ In file: a.design
    |   ^^^~~~~~~~~~~~~~
 
 While inspecting the Notation section
-This condition does not have the form "not(text)".
+This condition does not have the form "not(text)" or "not(text = text)".
 "(" must directly follow "not", and its ")" must be the end of the condition.
 Error BadPremise
 """, """
@@ -124,7 +124,7 @@ In file: a.design
    |   ^^^~~~~~~~~~~~~~~
 
 While inspecting the Notation section
-This condition does not have the form "not(text)".
+This condition does not have the form "not(text)" or "not(text = text)".
 "(" must directly follow "not", and its ")" must be the end of the condition.
 Error BadPremise
 """, """
@@ -242,7 +242,7 @@ In file: a.design
 
 While inspecting the Notation section
 This text contains "=".
-"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
+"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line, also as "not(text = text)".
 The character for definitional equality is "≝", and the string literal `"="` is another character.
 Error ReservedSyntax
 """, """
@@ -260,7 +260,7 @@ In file: a.design
    |   ^^^~~~~~~~~~~~~~
 
 While inspecting the Notation section
-This condition does not have the form "not(text)".
+This condition does not have the form "not(text)" or "not(text = text)".
 "(" must directly follow "not", and its ")" must be the end of the condition.
 Error BadPremise
 """, """
@@ -310,5 +310,108 @@ Signature: f(Set) holds
 Notation: f(Set) holds where:
 - f(Set) holds
 f(Set) holds
+"""); }
+  @Test void notTheSameText(){ ok("""
+Characters: Int,isBase,isPair
+
+NonTerminals: T
+
+Grammar:
+T ::= Int | (T → T') | [T T']
+
+Well formedness:
+in T ::= [T T'] : not(T = T') or not(T' = Int)
+
+Signature: isBase(T) holds
+
+Notation: isBase(T) holds where:
+- not(T = (_T → _T))
+- T = Int or not(T = [_T _T])
+
+Story:
+A fact not(T = Int)
+B require not(isBase(T) holds)
+""", """
+Characters: Int, isBase, isPair
+
+NonTerminals: T
+
+Grammar:
+T ::= Int | (T → T') | [T T']
+
+Well formedness:
+in T ::= [T T'] : not(T = T') or not( T'=Int )
+
+Signature: isBase(T) holds
+
+Notation: isBase(T) holds where:
+- not(T = (_T → _T))
+- T = Int or not(T = [_T _T])
+
+Story:
+A fact not(T = Int)
+B require not(isBase(T) holds)
+"""); }
+  @Test void wrongUsesOfInsideNot(){ fail("""
+In file: a.design
+
+005| Notation: f(ℕ) holds where:
+006| - not(ℕ = 1 = 2)
+   |             ^
+
+While inspecting the Notation section
+This condition contains a second "=".
+A condition compares two texts with a single "=" or "≠".
+Error BadPremise
+
+In file: a.design
+
+005| Notation: f(ℕ) holds where:
+006| - not(ℕ = 1 = 2)
+007| - not(ℕ = )
+   |         ^
+
+While inspecting the Notation section
+"=" compares two texts, but there is a text only on one side.
+Error BadPremise
+The same error occurs also in "a.design" line 8.
+
+In file: a.design
+
+005| Notation: f(ℕ) holds where:
+   | ... 3 lines ...
+009| - not(not(ℕ = 1))
+   |       ^^^
+
+While inspecting the Notation section
+This text contains "not".
+"not" is reserved: a condition "not(text)" or "not(text = text)" starts with it, in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
+Error ReservedSyntax
+
+In file: a.design
+
+005| Notation: f(ℕ) holds where:
+   | ... 4 lines ...
+010| - not(ℕ = 1 or ℕ = 2)
+   |   ^^^~~~~~~
+
+While inspecting the Notation section
+This condition does not have the form "not(text)" or "not(text = text)".
+"(" must directly follow "not", and its ")" must be the end of the condition.
+Error BadPremise
+The same error occurs also in "a.design" lines 11, 12.
+""", """
+Characters: f
+
+Signature: f(ℕ) holds
+
+Notation: f(ℕ) holds where:
+- not(ℕ = 1 = 2)
+- not(ℕ = )
+- not(= 1)
+- not(not(ℕ = 1))
+- not(ℕ = 1 or ℕ = 2)
+- not(ℕ) = 1
+- not(ℕ = 1) holds
 """); }
 }
