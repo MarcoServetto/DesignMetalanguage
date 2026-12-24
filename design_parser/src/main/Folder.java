@@ -25,7 +25,7 @@ public final class Folder{
     if (!Files.isDirectory(folder)){ end(2, wrong(Message.disp(args[0])+" is not a folder")); }
     var sources= sources(folder);
     if (sources.isEmpty()){ end(2, "No "+extension+" file in "+folder); }
-    try{ end(0, f.apply(Parser.of(sources))); }
+    try{ end(0, f.apply(Parser.written(sources))); }
     catch (DesignErrors e){ end(1, e.getMessage()); }
   }
   private static String wrong(String found){ return "Expected one argument: the absolute path of a folder containing "+extension+" files.\nFound: "+found+"."; }

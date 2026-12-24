@@ -15,9 +15,9 @@ import model.Source;
 import parser.Parser;
 
 public abstract class FormsTestBase{
-  protected static void ok(String design){ CheckForms.of(Parser.of(List.of(Source.of("a.design", design)))); }
+  protected static void ok(String design){ CheckForms.of(Parser.written(List.of(Source.of("a.design", design)))); }
   protected static void desugared(String expected, String design){
-    var once= PrintDesugared.of(Parser.of(List.of(Source.of("a.design", design))));
+    var once= PrintDesugared.of(Parser.written(List.of(Source.of("a.design", design))));
     assertEquals("//file a.design\n\n"+expected.strip(), once);
     assertEquals(once, twice(once));
   }
@@ -31,7 +31,7 @@ public abstract class FormsTestBase{
     fail(expected, Folder.sources(Path.of(System.getProperty("designs"), design)).stream().map(s -> s.name().equals(file) ? changed(s, List.of(changes)) : s).toList());
   }
   private static void fail(String expected, List<Source> sources){
-    var design= Parser.of(sources);
+    var design= Parser.written(sources);
     assertEquals(expected.strip(), assertThrows(DesignErrors.class, () -> CheckForms.of(design)).getMessage().strip());
   }
   private static Source changed(Source s, List<String> changes){

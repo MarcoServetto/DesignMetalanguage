@@ -401,4 +401,130 @@ Notation: get holds where:
 - ..
 - get(Rown,[Coln .. Colm]) holds
 """); }
+  @Test void indexesThatMeanNothing(){ fail("""
+In file: a.design
+
+011| Notation: f([a1 .. an],ak) holds
+   |                        ^^
+
+While inspecting the Notation section
+"ak" is the metavariable "a" with index "k", but no sequence ends at "k" and "k" is used only in indexes.
+So "ak" is any "a", and must be written with no index.
+Error PointlessIndex
+The same error occurs also in "a.design" line 17.
+
+In file: a.design
+
+025| Story:
+026| A fact f([a1 .. an],am) holds
+   |                     ^^
+
+While inspecting the Story section
+"am" is the metavariable "a" with index "m", but no sequence ends at "m" and "m" is used only in indexes.
+So "am" is any "a", and must be written with no index.
+Error PointlessIndex
+
+In file: a.design
+
+031| Todo: xs in $x
+   |          ^^
+
+While inspecting the Todo section
+"in" is the metavariable "i" with index "n", but no sequence ends at "n" and "n" is used only in indexes.
+So "in" is any "i", and must be written with no index.
+Error PointlessIndex
+
+In file: a.design
+
+033| Story:
+034| A action $none
+035| B after [a1 .. an] in $x
+   |                    ^^
+
+While inspecting the Story section
+"in" is the metavariable "i" with index "n", but here no other "i" has a different index.
+So "in" is any "i", and must be written with no index.
+Error PointlessIndex
+""", """
+Characters: f, g, h
+
+NonTerminals: a, xs
+
+Grammar:
+a ::= 1 | (a)
+xs ::= [a1 .. an]
+
+Signature: f(xs,a) holds
+
+Notation: f([a1 .. an],ak) holds
+
+Notation: f([a1 .. an],an) holds
+
+Signature: g(a) holds
+
+Notation: g(ak) holds
+
+Notation: g(a7) holds
+
+Signature: h(xs,ℕ) ≝ a
+
+Notation: h([a1 .. an],k) ≝ ak
+
+Story:
+A fact f([a1 .. an],am) holds
+B require g(an) holds
+
+Characters: $x
+
+Todo: xs in $x
+
+Story:
+A action $none
+B after [a1 .. an] in $x
+"""); }
+  @Test void indexesThatMeanSomething(){ ok("""
+Characters: f,g
+
+NonTerminals: a
+
+Grammar:
+a ::= 1 | (a)
+
+Signature: f([a1 .. an],ℕ) ≝ a
+
+Notation: f([a1 .. an],k) ≝ ak where:
+- k < n + 1 holds
+
+Signature: g([a1 .. an]) holds
+
+Notation: g([a1 .. an]) holds where:
+- a(n-1) = a1
+- a'(n-1) = a'(n-1)
+- f([a1 .. an],n) ≡ a'1
+- ..
+- f([a1 .. an],n) ≡ a'm
+- a''k = a''(n-k)
+""", """
+Characters: f, g
+
+NonTerminals: a
+
+Grammar:
+a ::= 1 | (a)
+
+Signature: f([a1 .. an],ℕ) ≝ a
+
+Notation: f([a1 .. an],k) ≝ ak where:
+- k < n + 1 holds
+
+Signature: g([a1 .. an]) holds
+
+Notation: g([a1 .. an]) holds where:
+- a(n-1) = a1
+- a'(n-1) = a'(n-1)
+- f([a1 .. an],n) ≡ a'1
+- ..
+- f([a1 .. an],n) ≡ a'm
+- a''k = a''(n-k)
+"""); }
 }

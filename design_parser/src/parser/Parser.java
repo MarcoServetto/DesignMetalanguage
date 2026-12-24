@@ -21,6 +21,12 @@ import model.Source;
 import model.Token;
 
 public final class Parser{
+  ///The design as a person writes it. The desugared designs can have indexes that mean nothing.
+  public static Design written(List<Source> user){
+    var res= of(user);
+    Indexes.check(res);
+    return res;
+  }
   public static Design of(List<Source> user){
     var errors= new Collector();
     var sources= Stream.concat(Stream.of(Preface.source), user.stream()).toList();
