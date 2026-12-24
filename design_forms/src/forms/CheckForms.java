@@ -133,6 +133,7 @@ public final class CheckForms{
     if (at.isEmpty()){ return; }
     var left= ts.subList(0, at.getAsInt());
     var right= ts.subList(at.getAsInt() + 1, ts.size());
+    if (replace){ Stream.of(left, right).forEach(this::isUnique); }
     if (canBeEqual(left, right, replace)){ return; }
     if (!(isAtom(left) && isAtom(right)) && (links.relate(side(left, replace, 1), side(right, replace, 1)) || links.relate(side(left, replace, 300), side(right, replace, 300)))){ return; }
     var shapes= language.equalities().stream().map(q -> q.left).toList();
@@ -143,6 +144,20 @@ public final class CheckForms{
   private static boolean isAtom(List<Token> ts){
     var isFamily= ts.getFirst() instanceof Token.Meta m && Set.of("ℤ", "ℕ", "Str", "UnicodeC").contains(m.nonTerminal());
     return ts.size() == 1 && (isFamily || ts.getFirst().text().matches("-?[0-9]+|\".*"));
+  }
+  private static List<Shape> best(Fit fit, List<Shape> shapes){
+    var cost= shapes.stream().mapToInt(s -> fit.ways(s.form()).cost()).min().orElse(0);
+    return shapes.stream().filter(s -> fit.has(s.form()) && fit.ways(s.form()).cost() == cost).toList();
+  }
+  private static void isUnique(List<Token> ts, List<Shape> shapes, Fit fit, Fit maybe){
+    var best= best(fit, shapes);
+    var ways= best.stream().map(s -> fit.ways(s.form())).reduce(Ways.none, Ways::or);
+    if (ways.sets().size() > 1 && shapes.stream().noneMatch(s -> maybe.ways(s.form()).cost() < ways.cost())){ throw FormErr.ambiguous(ts, Text.withTwo(ts), best.getFirst(), ways); }
+  }
+  ///A side of an equality is replaced to have the left side of a Signature.
+  private void isUnique(List<Token> side){
+    var fits= Stream.of(false, true).map(m -> new Fit(language, Text.withTwo(side).items(), true, m)).toList();
+    isUnique(side, language.equalities().stream().map(q -> q.left).toList(), fits.getFirst(), fits.getLast());
   }
   private Predicate<List<Item>> side(List<Token> ts, boolean replace, int instances){
     var fits= language.instances(Item.of(ts)).limit(instances).map(t -> new Fit(language, t, replace, true)).toList();
@@ -156,10 +171,8 @@ public final class CheckForms{
     var text= Text.withTwo(ts);
     var fit= new Fit(language, text.items(), replace, false);
     var maybe= new Fit(language, text.items(), replace, true);
-    var cost= shapes.stream().mapToInt(s -> fit.ways(s.form()).cost()).min().getAsInt();
-    var best= shapes.stream().filter(s -> fit.has(s.form()) && fit.ways(s.form()).cost() == cost).toList();
-    var ways= best.stream().map(s -> fit.ways(s.form())).reduce(Ways.none, Ways::or);
-    if (ways.sets().size() > 1 && shapes.stream().noneMatch(s -> maybe.ways(s.form()).cost() < cost)){ throw FormErr.ambiguous(ts, text, best.getFirst(), ways); }
+    var best= best(fit, shapes);
+    isUnique(ts, shapes, fit, maybe);
     if (shapes.size() == 1 && !best.isEmpty() || !best.stream().allMatch(CheckForms::isAnyEquality)){ return; }
     var possible= shapes.stream().filter(s -> maybe.has(s.form())).toList();
     if (shapes.size() > 1 && !possible.isEmpty() && possible.stream().allMatch(CheckForms::isAnyEquality)){ equality(ts, replace); }

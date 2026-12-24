@@ -523,4 +523,27 @@ Signature: f(ℤ) holds
 
 Notation: f(1 + 1 + 1) holds
 """); }
+  @Test void ambiguousSideOfAnEquality(){ fail("""
+In file: a.design
+
+007| Notation: f(ℕ) holds where:
+008| - 7 - ℕ mod 2 ≡ 0
+   |   ^^^^^^^^^^^
+
+While inspecting the Notation section
+This text has the form of the "Signature" "ℤ1 - ℤ2 ≝ ℤ3" of the common preface in 2 different ways:
+- replacing "7 - ℕ"
+- replacing "ℕ mod 2"
+Write the replacement explicitly: use a new metavariable in this text, and define it with a premise containing "≡".
+Error AmbiguousReplacement
+""", """
+Characters: f, mod
+
+Signature: ℕ mod ℕ' ≝ ℕ''
+
+Signature: f(ℕ) holds
+
+Notation: f(ℕ) holds where:
+- 7 - ℕ mod 2 ≡ 0
+"""); }
 }
