@@ -130,7 +130,8 @@ Story:
 A require not(isLost([a1 ↦ a1]) holds)
 """); }
   @Test void nothingIsKnownAboutTheSpellingOfANewCharacter(){ ok("""
-a.design line 13: holds.
+a.design line 13: not decided.
+  The search could not decide the result of "Cell1.chars".
 
 In file: a.design
 
@@ -156,6 +157,7 @@ Notation: spells(Str) holds where:
 - Cell.chars.str ≡ Str
 
 Story:
+A require spells("a1") holds
 A require not(spells("c1") holds)
 """); }
 }

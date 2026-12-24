@@ -89,7 +89,7 @@ final class Builtin{
   private static Txt sameSet(Txt expected, Txt set){ return expected != Txt.unknown && Set.copyOf(elements(expected)).equals(Set.copyOf(elements(set))) ? expected : set; }
   ///The inverse of the characters of a Str, or of a number.
   private static List<List<Txt>> read(Txt x, Txt y, String quote){
-    if (x == Txt.unknown){ return List.of(List.of(characters(y), y)); }
+    if (x == Txt.unknown){ return List.of(List.of(characters(y).sub(1, characters(y).size() - 1), y)); }
     var res= Txt.of(quote+x.characters.stream().map(c -> c.substring(1, c.length() - 1)).collect(Collectors.joining())+quote);
     return as(isString(res) || isInteger(res), List.of(x, res));
   }
