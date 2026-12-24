@@ -63,17 +63,25 @@ public final class CheckForms{
     return Stream.<List<Token>>of(ts.subList(0, at), List.of(new Token.Char("throws", ts.get(at).at())), error).flatMap(List::stream).toList();
   }
   private void check(List<Section> sections){
-    Signature last= null;
+    var last= new ArrayList<Shape>();
     for (var s : sections){
-      if (s instanceof Signature g){ last = g; }
-      if (s instanceof Notation n){ notation(last, n); }
+      if (s instanceof Signature g){ last.clear(); last.add(new Shape(g.block(), g.text())); }
+      if (s instanceof Notation n){
+        notation(defined(last, n), n);
+        last.add(defined(signatures, n));
+      }
       if (s instanceof WellFormedness w){ w.constraints().forEach(c -> errors.attempt(w.block(), () -> condition(c.condition(), signatures, true))); }
       if (s instanceof Story t){ t.steps().forEach(p -> errors.attempt(t.block(), () -> step(p))); }
     }
   }
-  private void notation(Signature signature, Notation n){
+  ///The last Signature. After an error, also the Signatures of the wrong Notations.
+  private Shape defined(List<Shape> shapes, Notation n){
+    var text= Text.of(language, n.conclusion(), true).sure();
+    return shapes.stream().filter(s -> text.has(s.form()) && !isAnyEquality(s)).findFirst().orElse(shapes.getFirst());
+  }
+  private void notation(Shape signature, Notation n){
     var replace= n.block().kind() == Kind.Notation;
-    errors.attempt(n.block(), () -> forms(n.conclusion(), List.of(new Shape(signature.block(), signature.text())), replace));
+    errors.attempt(n.block(), () -> forms(n.conclusion(), List.of(signature), replace));
     n.premises().forEach(p -> errors.attempt(n.block(), () -> condition(p.condition(), signatures, replace)));
   }
   private void step(Step p){ condition(p.condition(), shapes(p.keyword()), true); }
