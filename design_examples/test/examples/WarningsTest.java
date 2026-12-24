@@ -80,7 +80,7 @@ In file: a.design
 
 While inspecting the Signature section
 "pick(pen,Item2)" is equal to "pen" and to "Item2".
-The design gives no name to "Item2": any other character of the same nonterminal gives the same result.
+"Item2" is a character with no name in the design: any other one of the same nonterminal gives the same result.
 Warning ManyResults
 """, """
 Characters: pick
@@ -208,7 +208,7 @@ In file: a.design
 
 While inspecting the Signature section
 "sub(α3,α2,α3)" is equal to "(α3 ⇒ α4)" and to "α2" and to "α4".
-The design gives no name to "α2", "α3", "α4": any other character of the same nonterminal gives the same result.
+"α2", "α3", "α4" are characters with no name in the design: any other one of the same nonterminal gives the same result.
 Warning ManyResults
 
 In file: a.design

@@ -180,7 +180,7 @@ public final class CheckStories{
   }
   private String unnamed(Stream<Txt> texts){
     var all= texts.flatMap(t -> t.characters.stream()).filter(engine.values::isUnnamed).distinct().sorted().toList();
-    return all.isEmpty() ? "" : "\nThe design gives no name to "+all.stream().map(Message::disp).collect(Collectors.joining(", "))+": any other character of the same nonterminal gives the same result.";
+    return all.isEmpty() ? "" : "\n"+all.stream().map(Message::disp).collect(Collectors.joining(", "))+(all.size() == 1 ? " is a character" : " are characters")+" with no name in the design: any other one of the same nonterminal gives the same result.";
   }
   private String reasons(Search.Broken b){
     if (!(b.after() instanceof Premise.Equal e)){ return ""; }

@@ -180,7 +180,7 @@ This Story does not hold with these values:
 - Person = Person2
 - Pet = Pet1
 "Person owns Pet holds" does not hold.
-The design gives no name to "Person2", "Pet1": any other character of the same nonterminal gives the same result.
+"Person2", "Pet1" are characters with no name in the design: any other one of the same nonterminal gives the same result.
 Error BrokenStory
 """, """
 Characters: owns, by
