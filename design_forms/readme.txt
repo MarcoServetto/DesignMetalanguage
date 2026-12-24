@@ -57,17 +57,18 @@ Some sugar has no other notation, and stays as written:
 How a text gets a form
 ----------------------
 Item       a character, a nonterminal, or a sequence: the pieces of a text and of a form.
-Text       a text where a sequence is written with a fixed number of elements.
-Language   the productions of every nonterminal: Grammar lines, and Notations of named Signatures.
-Fit        a table with all the forms of all the parts of one text, from the shortest parts to the
-           longest, as in a parser for ambiguous grammars.
-           A metavariable of the text stands for all the texts of its nonterminal, so it has the forms
-           that all of its productions have (Language.isAlways).
-           With maybe, it has the forms that at least one instance can have (Reach).
+           A sequence is a nonterminal too: its productions are its element and two shorter sequences.
+Text       a text of the design, where a sequence is written with the two elements around the dots.
+Fit        all the forms of all the parts of one text, as in a parser for ambiguous grammars.
+           One item of the text can be the next items of the form: a character is only itself, and a
+           metavariable stands for all the texts of its nonterminal, so it has the forms that all of
+           those texts have, ignoring the empty text (Language.isAlways).
+           With maybe, it has the forms that some of those texts have (Language.canBe).
+           A text replaced with an equality is like a metavariable for the right side of the equality.
 Ways       the smallest sets of replacements that give a form to a text.
-Fixpoint   solves the questions about nonterminals, that depend on each other.
-Links      the Signatures containing "≝" that can share a side.
-Reach      the characters inside the texts of a nonterminal: a fast answer before a precise question.
+Language   the productions of every nonterminal, the equalities of the Signatures, and the two questions
+           isAlways and canBe. A Fit without replacements answers both.
+Fixpoint   solves the questions that depend on each other.
 CheckForms chooses the forms that each line can have.
 PrintDesugared  chooses the sections that each section becomes.
 Desugar    replaces parts of a text with new metavariables.

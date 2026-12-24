@@ -3,8 +3,10 @@ package forms;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -28,20 +30,20 @@ public final class CheckForms{
     new CheckForms(design, Stream.concat(preface.stream(), user.stream()).toList(), errors).check(user);
     errors.endRound();
   }
+  private static final List<Item> set= List.of(new Item.Form("Set"));
+  private static final List<List<Item>> anyEquality= Stream.of("≡", "≝").map(c -> List.<Item>of(new Item.Form("Symbol"), new Item.Lit(c), new Item.Form("Symbol"))).toList();
   private final Language language;
-  private final Links links;
   private final Collector errors;
   private final List<Shape> signatures= new ArrayList<>();
   private final List<Shape> operations= new ArrayList<>();
   private final List<Shape> terms= new ArrayList<>();
   CheckForms(Design design, List<Section> all, Collector errors){
     language = Language.of(design.table(), all);
-    links = new Links(language);
     this.errors = errors;
     for (var s : all){
-      if (s instanceof Signature g){ signatures.add(new Shape(language, g.block(), g.text())); }
-      if (s instanceof Todo t){ operations.add(new Shape(language, t.block(), t.text())); }
-      if (s instanceof Story t && !t.head().isEmpty()){ (t.block().kind() == Kind.Define ? operations : terms).add(new Shape(language, t.block(), t.head())); }
+      if (s instanceof Signature g){ signatures.add(new Shape(g.block(), g.text())); }
+      if (s instanceof Todo t){ operations.add(new Shape(t.block(), t.text())); }
+      if (s instanceof Story t && !t.head().isEmpty()){ (t.block().kind() == Kind.Define ? operations : terms).add(new Shape(t.block(), t.head())); }
     }
     while (operations.addAll(failures(all))){}
   }
@@ -52,7 +54,7 @@ public final class CheckForms{
   private Stream<Shape> failures(Story t){
     return t.steps().stream().filter(p -> p.keyword().equals("action propagate")).flatMap(p -> Stream.concat(
       canThrow(p.tokens()) ? Stream.of(throwing(t.head(), List.of(new Token.Meta("Symbol", 0, "", t.head().getLast().at())))) : Stream.of(),
-      p.undefinedError().stream().map(e -> throwing(t.head(), e)))).map(h -> new Shape(language, t.block(), h));
+      p.undefinedError().stream().map(e -> throwing(t.head(), e)))).map(h -> new Shape(t.block(), h));
   }
   boolean canThrow(List<Token> action){ return isPossible(throwing(action, List.of(new Token.Meta("Symbol", 0, "", action.getLast().at()))), "action"); }
   ///The text before "returns", with "throws" and the error.
@@ -71,7 +73,7 @@ public final class CheckForms{
   }
   private void notation(Signature signature, Notation n){
     var replace= n.block().kind() == Kind.Notation;
-    errors.attempt(n.block(), () -> text(n.conclusion(), List.of(new Shape(language, signature.block(), signature.text())), replace));
+    errors.attempt(n.block(), () -> forms(n.conclusion(), List.of(new Shape(signature.block(), signature.text())), replace));
     n.premises().forEach(p -> errors.attempt(n.block(), () -> condition(p.condition(), signatures, replace)));
   }
   private void step(Step p){ condition(p.condition(), shapes(p.keyword()), true); }
@@ -80,31 +82,27 @@ public final class CheckForms{
     if (keyword.isEmpty()){ return signatures; }
     return keyword.startsWith("action") ? operations : Stream.of(signatures, operations, terms).flatMap(List::stream).toList();
   }
-  boolean isPossible(List<Token> ts, String keyword){
-    var maybe= new Fit(language, Text.withTwo(ts).items(), true, true);
-    return shapes(keyword).stream().anyMatch(s -> maybe.has(s.form()));
-  }
-  Shape shape(Block b, List<Token> tokens){ return new Shape(language, b, tokens); }
-  boolean isSet(List<Token> ts){ return new Fit(language, Text.withTwo(ts).items(), false, false).has(List.of(new Item.Form("Set"))); }
+  boolean isPossible(List<Token> ts, String keyword){ return shapes(keyword).stream().anyMatch(s -> Text.of(language, ts, true).maybe().has(s.form())); }
+  Shape shape(Block b, List<Token> tokens){ return new Shape(b, tokens); }
+  boolean isSet(List<Token> ts){ return Text.of(language, ts, false).sure().has(set); }
   ///The replacements that give the best form to a text. The sides of an equality with no Signature of its own are two texts.
   List<Desugar.Part> parts(List<Token> ts, List<Shape> shapes){
-    var text= Text.withTwo(ts);
-    var sure= new Fit(language, text.items(), true, false);
-    var fit= shapes.stream().anyMatch(s -> sure.has(s.form())) ? sure : new Fit(language, text.items(), true, true);
+    var text= Text.of(language, ts, true);
+    var fit= shapes.stream().anyMatch(s -> text.sure().has(s.form())) ? text.sure() : text.maybe();
     var best= shapes.stream().filter(s -> fit.has(s.form())).min(Comparator.<Shape>comparingInt(s -> fit.ways(s.form()).cost()).thenComparing(CheckForms::isAnyEquality));
     if (best.isPresent() && shapes.size() > 1 && isAnyEquality(best.get())){
-      var at= IntStream.range(0, ts.size()).filter(i -> ts.get(i).is("≡") || ts.get(i).is("≝")).findFirst().getAsInt();
-      var lefts= language.equalities().stream().map(q -> q.left).toList();
-      return Stream.concat(parts(ts.subList(0, at), lefts).stream(), parts(ts.subList(at + 1, ts.size()), lefts).stream().map(p -> p.shift(at + 1))).toList();
+      var at= at(ts).getAsInt();
+      return Stream.concat(parts(ts.subList(0, at), lefts()).stream(), parts(ts.subList(at + 1, ts.size()), lefts()).stream().map(p -> p.shift(at + 1))).toList();
     }
     var sets= best.map(s -> fit.ways(s.form()).sets()).orElse(Set.of());
-    return sets.size() != 1 ? List.of() : sets.iterator().next().stream().map(r -> new Desugar.Part(text.at().get(r.from()), text.at().get(r.to() - 1) + 1, result(text, best.get(), sets.iterator().next().size(), r), false)).toList();
+    return sets.size() != 1 ? List.of() : sets.iterator().next().stream().map(r -> new Desugar.Part(ts.indexOf(text.tokens().get(r.from())), ts.indexOf(text.tokens().get(r.to() - 1)) + 1, result(text, best.get(), sets.iterator().next().size(), r), false)).toList();
   }
   ///The right side of the equality, or a metavariable of the form needed when the right side is wider.
   private List<Token> result(Text text, Shape shape, int cost, Ways.Replaced r){
-    var items= Stream.of(text.items().subList(0, r.from()), Item.of(r.result()), text.items().subList(r.to(), text.items().size())).flatMap(List::stream).toList();
-    var isGood= !language.nonTerminals().contains(r.form()) || new Fit(language, Text.with(2, items), true, false).ways(shape.form()).cost() < cost;
-    return isGood ? r.result() : List.of(new Token.Meta(r.form(), 0, "", r.result().getFirst().at()));
+    if (r.form().size() > 1 || !(r.form().getFirst() instanceof Item.Form f)){ return r.result(); }
+    var tokens= Stream.of(text.tokens().subList(0, r.from()), r.result(), text.tokens().subList(r.to(), text.tokens().size())).flatMap(List::stream).toList();
+    var isGood= Text.of(language, tokens, true).sure().ways(shape.form()).cost() < cost;
+    return isGood ? r.result() : List.of(new Token.Meta(f.nonTerminal(), 0, "", r.result().getFirst().at()));
   }
   private void condition(Cond c, List<Shape> shapes, boolean replace){
     switch(c){
@@ -112,7 +110,7 @@ public final class CheckForms{
       case Cond.Not n -> text(n.text().tokens(), shapes, replace);
       case Cond.Or o -> o.alternatives().forEach(a -> condition(a, shapes, replace));
       case Cond.Forall f -> {
-        if (!canBe(f.set().tokens(), List.of(List.of(new Item.Form("Set"))), true)){ throw FormErr.neverSet(f.set().tokens()); }
+        if (!side(f.set().tokens(), true).test(set)){ throw FormErr.neverSet(f.set().tokens()); }
         condition(f.body(), shapes, replace);
       }
       case Cond.Same s -> compare(s.left().tokens(), s.right().tokens(), "false");
@@ -123,62 +121,56 @@ public final class CheckForms{
   private void compare(List<Token> left, List<Token> right, String result){
     if (!canBeEqual(left, right, false)){ throw FormErr.neverSame(left, right, result); }
   }
-  private boolean canBeEqual(List<Token> left, List<Token> right, boolean replace){ return canBe(left, List.of(Item.of(right)), replace) || canBe(right, List.of(Item.of(left)), replace); }
-  ///Some instance of the text has one of the forms.
-  private boolean canBe(List<Token> ts, List<List<Item>> forms, boolean replace){
-    return language.instances(Item.of(ts)).map(t -> new Fit(language, t, replace, true)).anyMatch(f -> forms.stream().anyMatch(f::has));
+  private boolean canBeEqual(List<Token> left, List<Token> right, boolean replace){ return side(left, replace).test(Item.of(right)) || side(right, replace).test(Item.of(left)); }
+  ///Some instance of the text has the form.
+  private Predicate<List<Item>> side(List<Token> ts, boolean replace){
+    var fits= Stream.concat(Stream.of(Text.of(language, ts, replace).maybe()), language.instances(Item.of(ts)).map(t -> new Fit(language, t, replace, true))).toList();
+    return f -> fits.stream().anyMatch(t -> t.has(f));
   }
+  private static OptionalInt at(List<Token> ts){ return IntStream.range(0, ts.size()).filter(i -> ts.get(i).is("≡") || ts.get(i).is("≝")).findFirst(); }
+  private List<Shape> lefts(){ return language.equalities().stream().map(Language.Equality::left).toList(); }
   ///An equality with no Signature of its own needs Signatures relating its two sides.
   private void equality(List<Token> ts, boolean replace){
-    var at= IntStream.range(0, ts.size()).filter(i -> ts.get(i).is("≡") || ts.get(i).is("≝")).findFirst();
-    if (at.isEmpty()){ return; }
-    var left= ts.subList(0, at.getAsInt());
-    var right= ts.subList(at.getAsInt() + 1, ts.size());
-    if (replace){ Stream.of(left, right).forEach(this::isUnique); }
-    if (canBeEqual(left, right, replace)){ return; }
-    if (!(isAtom(left) && isAtom(right)) && (links.relate(side(left, replace, 1), side(right, replace, 1)) || links.relate(side(left, replace, 300), side(right, replace, 300)))){ return; }
-    var shapes= language.equalities().stream().map(q -> q.left).toList();
-    var fits= Stream.of(false, true).map(m -> new Fit(language, Text.withTwo(left).items(), replace, m)).toList();
-    throw FormErr.neverEqual(left, right, shapes, new FormErr.Fits(fits.getFirst(), fits.getLast()));
+    if (at(ts).isEmpty()){ return; }
+    var left= ts.subList(0, at(ts).getAsInt());
+    var right= ts.subList(at(ts).getAsInt() + 1, ts.size());
+    if (replace){ Stream.of(left, right).forEach(s -> best(Text.of(language, s, true), lefts())); }
+    var isRelated= canBeEqual(left, right, replace) || !(isAtom(left) && isAtom(right)) && areRelated(side(left, replace), side(right, replace));
+    if (!isRelated){ throw FormErr.neverEqual(left, right, Text.of(language, left, replace), lefts()); }
   }
+  ///Two different texts are equal only when a chain of equalities sharing a side relates them.
+  private boolean areRelated(Predicate<List<Item>> left, Predicate<List<Item>> right){
+    var reached= near(left).collect(Collectors.toSet());
+    while (reached.addAll(reached.stream().flatMap(q -> near(f -> language.canBe(q.left().form(), f) || language.canBe(q.right(), f))).toList())){}
+    return near(right).anyMatch(reached::contains);
+  }
+  private Stream<Language.Equality> near(Predicate<List<Item>> side){ return language.equalities().stream().filter(q -> side.test(q.left().form()) || side.test(q.right())); }
   ///Integers and strings are equal only to themselves.
   private static boolean isAtom(List<Token> ts){
     var isFamily= ts.getFirst() instanceof Token.Meta m && Set.of("ℤ", "ℕ", "Str", "UnicodeC").contains(m.nonTerminal());
     return ts.size() == 1 && (isFamily || ts.getFirst().text().matches("-?[0-9]+|\".*"));
   }
-  private static List<Shape> best(Fit fit, List<Shape> shapes){
-    var cost= shapes.stream().mapToInt(s -> fit.ways(s.form()).cost()).min().orElse(0);
-    return shapes.stream().filter(s -> fit.has(s.form()) && fit.ways(s.form()).cost() == cost).toList();
+  ///The forms with the smallest replacements, that must be unique.
+  private static List<Shape> best(Text text, List<Shape> shapes){
+    var ways= shapes.stream().map(s -> text.sure().ways(s.form())).reduce(Ways.none, Ways::or);
+    var best= shapes.stream().filter(s -> text.sure().has(s.form()) && text.sure().ways(s.form()).cost() == ways.cost()).toList();
+    if (ways.sets().size() > 1 && shapes.stream().noneMatch(s -> text.maybe().ways(s.form()).cost() < ways.cost())){ throw FormErr.ambiguous(text, best.getFirst(), ways); }
+    return best;
   }
-  private static void isUnique(List<Token> ts, List<Shape> shapes, Fit fit, Fit maybe){
-    var best= best(fit, shapes);
-    var ways= best.stream().map(s -> fit.ways(s.form())).reduce(Ways.none, Ways::or);
-    if (ways.sets().size() > 1 && shapes.stream().noneMatch(s -> maybe.ways(s.form()).cost() < ways.cost())){ throw FormErr.ambiguous(ts, Text.withTwo(ts), best.getFirst(), ways); }
-  }
-  ///A side of an equality is replaced to have the left side of a Signature.
-  private void isUnique(List<Token> side){
-    var fits= Stream.of(false, true).map(m -> new Fit(language, Text.withTwo(side).items(), true, m)).toList();
-    isUnique(side, language.equalities().stream().map(q -> q.left).toList(), fits.getFirst(), fits.getLast());
-  }
-  private Predicate<List<Item>> side(List<Token> ts, boolean replace, int instances){
-    var fits= language.instances(Item.of(ts)).limit(instances).map(t -> new Fit(language, t, replace, true)).toList();
-    return f -> fits.stream().anyMatch(t -> t.has(f));
-  }
-  private static boolean isAnyEquality(Shape s){
-    var symbol= new Item.Form("Symbol");
-    return Stream.of("≡", "≝").anyMatch(c -> s.form().equals(List.of(symbol, new Item.Lit(c), symbol)));
-  }
+  private static boolean isAnyEquality(Shape s){ return anyEquality.contains(s.form()); }
+  ///A Signature of any equality gives no form to the two sides.
   private void text(List<Token> ts, List<Shape> shapes, boolean replace){
-    var text= Text.withTwo(ts);
-    var fit= new Fit(language, text.items(), replace, false);
-    var maybe= new Fit(language, text.items(), replace, true);
-    var best= best(fit, shapes);
-    isUnique(ts, shapes, fit, maybe);
-    if (shapes.size() == 1 && !best.isEmpty() || !best.stream().allMatch(CheckForms::isAnyEquality)){ return; }
-    var possible= shapes.stream().filter(s -> maybe.has(s.form())).toList();
-    if (shapes.size() > 1 && !possible.isEmpty() && possible.stream().allMatch(CheckForms::isAnyEquality)){ equality(ts, replace); }
-    if (!possible.isEmpty() || canBe(ts, shapes.stream().map(Shape::form).toList(), replace)){ return; }
-    Stream.of(signatures, operations, terms).flatMap(List::stream).filter(s -> fit.has(s.form()) && !isAnyEquality(s)).max(Comparator.comparing(s -> FormErr.similar(s, text))).ifPresent(s -> { throw FormErr.otherForm(ts, shapes, s); });
-    throw FormErr.noForm(ts, text, shapes, new FormErr.Fits(fit, maybe));
+    if (forms(ts, shapes, replace).stream().allMatch(CheckForms::isAnyEquality)){ equality(ts, replace); }
+  }
+  ///The forms that the text can have.
+  private List<Shape> forms(List<Token> ts, List<Shape> shapes, boolean replace){
+    var text= Text.of(language, ts, replace);
+    var best= best(text, shapes);
+    if (!best.stream().allMatch(CheckForms::isAnyEquality)){ return best; }
+    var possible= shapes.stream().filter(s -> text.maybe().has(s.form())).toList();
+    if (!possible.isEmpty()){ return possible; }
+    if (shapes.stream().map(Shape::form).anyMatch(side(ts, replace))){ return shapes; }
+    Stream.of(signatures, operations, terms).flatMap(List::stream).filter(s -> text.sure().has(s.form()) && !isAnyEquality(s)).max(Comparator.comparing(s -> FormErr.similar(s, text))).ifPresent(s -> { throw FormErr.otherForm(text, shapes, s); });
+    throw FormErr.noForm(text, shapes);
   }
 }

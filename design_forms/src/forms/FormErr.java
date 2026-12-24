@@ -14,50 +14,50 @@ import message.Code;
 import message.DesignError;
 import model.Kind;
 import model.Slice;
+import model.Table;
 import model.Token;
 
 final class FormErr{
-  record Fits(Fit sure, Fit maybe){}
-  ///The number k is the length of the longest start of the form that is the form of a start of the text.
-  private record Near(Shape shape, int k, int i){}
-  static DesignError ambiguous(List<Token> ts, Text text, Shape shape, Ways ways){
+  ///The longest start of the form that is the form of a start of the text ends before the item i, and leaves the rest of the form.
+  private record Near(Shape shape, List<Item> rest, int i){}
+  static DesignError ambiguous(Text text, Shape shape, Ways ways){
     var shared= ways.sets().stream().reduce((a, b) -> a.stream().filter(b::contains).collect(Collectors.toSet())).get();
-    var options= ways.sets().stream().map(w -> "- replacing "+w.stream().filter(r -> !shared.contains(r)).sorted(Comparator.comparing(Ways.Replaced::from).thenComparing(Ways.Replaced::to)).map(r -> part(ts, text, r)).collect(Collectors.joining(" and "))).sorted();
-    var size= ways.sets().size() < Ways.most ? ""+ways.sets().size() : "at least "+Ways.most;
-    return new DesignError(Code.AmbiguousReplacement, whole(ts), "This text has the form of the "+shape.where()+" in "+size+" different ways:\n"+options.collect(Collectors.joining("\n"))
+    var options= ways.sets().stream().map(w -> "- replacing "+w.stream().filter(r -> !shared.contains(r)).sorted(Comparator.comparing(Ways.Replaced::from).thenComparing(Ways.Replaced::to)).map(r -> replaced(text, r)).collect(Collectors.joining(" and "))).sorted();
+    var size= (ways.sets().size() < Ways.most ? "" : "at least ")+ways.sets().size();
+    return new DesignError(Code.AmbiguousReplacement, whole(text.tokens()), "This text has the form of the "+shape.where()+" in "+size+" different ways:\n"+options.collect(Collectors.joining("\n"))
       +"\nWrite the replacement explicitly: use a new metavariable in this text, and define it with a premise containing \"≡\".");
   }
-  private static String part(List<Token> ts, Text text, Ways.Replaced r){
-    var part= text.source(ts, r.from(), r.to());
-    var isUnique= whole(ts).text().indexOf(part) == whole(ts).text().lastIndexOf(part);
-    return disp(part)+(isUnique || r.from() == 0 ? "" : " after "+disp(text.source(ts, 0, r.from())));
+  private static String replaced(Text text, Ways.Replaced r){
+    var part= part(text, r.from(), r.to()).text();
+    var all= whole(text.tokens()).text();
+    var isUnique= all.indexOf(part) == all.lastIndexOf(part);
+    return disp(part)+(isUnique || r.from() == 0 ? "" : " after "+disp(part(text, 0, r.from()).text()));
   }
-  static DesignError noForm(List<Token> ts, Text text, List<Shape> shapes, Fits fits){
+  static DesignError noForm(Text text, List<Shape> shapes){
     var what= noForm(shapes);
-    if (isOwn(shapes)){ return noForm(ts, text, what+".\n", near(shapes.getFirst(), fits, text)); }
-    return closest(text, shapes, fits).map(n -> noForm(ts, text, what+".\nThe closest is the "+n.shape.where()+".\n", n)).orElseGet(() -> new DesignError(Code.NoForm, whole(ts), what+"."));
+    if (isOwn(shapes)){ return noForm(text, what+".\n", near(text, shapes.getFirst())); }
+    return closest(text, shapes).map(n -> noForm(text, what+".\nThe closest is the "+n.shape.where()+".\n", n)).orElseGet(() -> new DesignError(Code.NoForm, whole(text.tokens()), what+"."));
   }
-  private static DesignError noForm(List<Token> ts, Text text, String what, Near n){ return new DesignError(Code.NoForm, at(ts, text, n), whole(ts), what+why(ts, text, n)); }
-  private static Optional<Near> closest(Text text, List<Shape> shapes, Fits fits){
-    var close= shapes.stream().filter(s -> words(s).anyMatch(w -> text.items().contains(w) && !common.contains(w.text()))).toList();
-    var most= close.stream().mapToLong(s -> similar(s, text)).max().orElse(0);
-    return close.stream().filter(s -> similar(s, text) == most).map(s -> near(s, fits, text)).max(Comparator.comparing(Near::i));
+  private static DesignError noForm(Text text, String what, Near n){ return new DesignError(Code.NoForm, at(text, n), whole(text.tokens()), what+why(text, n)); }
+  private static Optional<Near> closest(Text text, List<Shape> shapes){
+    if (shapes.stream().anyMatch(s -> text.maybe().has(s.form()))){ return Optional.empty(); }
+    return shapes.stream().filter(s -> words(s).anyMatch(w -> has(text, w) && !common.contains(w))).map(s -> near(text, s)).max(Comparator.<Near>comparingInt(n -> similar(n.shape, text)).thenComparing(Near::i));
   }
   static DesignError neverSet(List<Token> ts){
     return new DesignError(Code.NoForm, whole(ts), "This text can not be a \"Set\".\nA \"forall\" lists the elements of a set, as in \"forall X ∈ {X1 ,.., Xn}, condition\".");
   }
-  static DesignError neverSame(List<Token> left, List<Token> right, String result){
-    return new DesignError(Code.NeverEqual, whole(left).upTo(whole(right)), "This condition is always "+result+".\nNo text can be both "+disp(whole(left).text())+" and "+disp(whole(right).text())+".");
+  static DesignError neverSame(List<Token> left, List<Token> right, String result){ return never(left, right, "This condition is always "+result, "."); }
+  static DesignError neverEqual(List<Token> left, List<Token> right, Text text, List<Shape> shapes){
+    var closest= closest(text, shapes).map(n -> "\nThe closest is the "+n.shape.where()+".\n"+why(text, n)).orElse("");
+    return never(left, right, "This equality never holds", ", and no \"Signature:\" containing \"≝\" can make them equal."+closest);
   }
-  static DesignError neverEqual(List<Token> left, List<Token> right, List<Shape> shapes, Fits fits){
-    return new DesignError(Code.NeverEqual, whole(left).upTo(whole(right)), "This equality never holds.\nNo text can be both "+disp(whole(left).text())+" and "+disp(whole(right).text())
-      +", and no \"Signature:\" containing \"≝\" can make them equal."+(isDefined(shapes, fits) ? Optional.<Near>empty() : closest(Text.withTwo(left), shapes, fits)).map(n -> "\nThe closest is the "+n.shape.where()+".\n"+why(left, Text.withTwo(left), n)).orElse(""));
+  private static DesignError never(List<Token> left, List<Token> right, String what, String why){
+    return new DesignError(Code.NeverEqual, whole(left).upTo(whole(right)), what+".\nNo text can be both "+disp(whole(left).text())+" and "+disp(whole(right).text())+why);
   }
-  private static boolean isDefined(List<Shape> shapes, Fits fits){ return shapes.stream().anyMatch(s -> fits.maybe.has(s.form())); }
-  static DesignError otherForm(List<Token> ts, List<Shape> shapes, Shape other){
+  static DesignError otherForm(Text text, List<Shape> shapes, Shape other){
     var isPremise= shapes.stream().allMatch(s -> s.block().kind() == Kind.Signature);
     var why= isOwn(shapes) ? "A \"Notation:\" defines the last \"Signature:\" before it." : isPremise ? "A premise must have the form of a \"Signature\"." : "The text of an \"action\" must have the form of a \"Todo\" or of the head of a \"Define\".";
-    return new DesignError(Code.NoForm, whole(ts), noForm(shapes)+".\nIt has the form of the "+other.where()+".\n"+why);
+    return new DesignError(Code.NoForm, whole(text.tokens()), noForm(shapes)+".\nIt has the form of the "+other.where()+".\n"+why);
   }
   ///The conclusion of a Notation has the form of the only Signature that it can define.
   private static boolean isOwn(List<Shape> shapes){ return shapes.size() == 1 && shapes.getFirst().block().kind() == Kind.Signature; }
@@ -67,43 +67,40 @@ final class FormErr{
     return "This text does not have the form of any "+(kinds.size() == 1 ? "" : String.join(", ", kinds.subList(0, kinds.size() - 1))+" or ")+kinds.getLast();
   }
   private static final Set<String> common= Set.of("holds", "returns", "throws", "≝", "≡", "done");
-  private static Stream<Item.Lit> words(Shape s){ return s.form().stream().filter(i -> i instanceof Item.Lit l && !"()[]{},".contains(l.text())).map(Item.Lit.class::cast); }
+  private static Stream<String> words(Shape s){ return s.form().stream().flatMap(i -> i instanceof Item.Lit l && !"()[]{},".contains(l.text()) ? Stream.of(l.text()) : Stream.of()); }
+  private static boolean has(Text text, String word){ return text.tokens().stream().anyMatch(t -> t.is(word)); }
   ///Characters of the form that are in the text, minus the ones that are not.
-  static long similar(Shape s, Text text){ return words(s).mapToInt(w -> text.items().contains(w) ? 1 : -1).sum(); }
-  private static Near near(Shape s, Fits fits, Text text){
-    var k= IntStream.iterate(s.form().size(), n -> n - 1).filter(n -> n == 0 || end(s, n, fits.maybe(), text) >= 0).findFirst().getAsInt();
-    var i= end(s, k, fits.sure(), text);
-    return new Near(s, k, i >= 0 ? i : end(s, k, fits.maybe(), text));
+  static int similar(Shape s, Text text){ return words(s).mapToInt(w -> has(text, w) ? 1 : -1).sum(); }
+  private static Near near(Text text, Shape s){
+    var k= IntStream.iterate(s.form().size(), n -> n - 1).filter(n -> ends(text, text.maybe(), s.form().subList(0, n)).findFirst().isPresent()).findFirst().getAsInt();
+    var i= Stream.of(text.sure(), text.maybe()).flatMap(f -> ends(text, f, s.form().subList(0, k))).findFirst().get();
+    return new Near(s, s.form().subList(k, s.form().size()), i);
   }
-  private static int end(Shape s, int k, Fit fit, Text text){
-    return IntStream.iterate(text.items().size(), i -> i >= 0, i -> i - 1).filter(i -> !fit.match(s.form().subList(0, k), 0, 0, i).isNone()).findFirst().orElse(-1);
+  private static Stream<Integer> ends(Text text, Fit fit, List<Item> start){
+    return IntStream.iterate(text.tokens().size(), i -> i >= 0, i -> i - 1).filter(i -> !fit.ways(start, 0, i).isNone()).boxed();
   }
-  private static Slice at(List<Token> ts, Text text, Near n){
-    if (n.i == text.items().size()){ return ts.getLast().at().sub(ts.getLast().at().size()); }
-    var to= n.k < n.shape.form().size() && !(n.shape.form().get(n.k) instanceof Item.Lit) ? partEnd(text, n) : n.i + 1;
-    return ts.get(text.at().get(n.i)).at().upTo(ts.get(text.at().get(to - 1)).at());
+  private static Slice at(Text text, Near n){
+    var ts= text.tokens();
+    if (n.i == ts.size()){ return ts.getLast().at().sub(ts.getLast().at().size()); }
+    return part(text, n.i, n.rest.isEmpty() || n.rest.getFirst() instanceof Item.Lit ? n.i + 1 : partEnd(ts, n));
   }
-  private static String why(List<Token> ts, Text text, Near n){
-    var before= n.i == 0 ? "At the start" : "After "+disp(text.source(ts, 0, n.i));
-    var found= n.i == text.items().size() ? "the text ends" : "there is "+disp(at(ts, text, n).text());
-    if (n.k == n.shape.form().size()){ return before+" the text should end, but "+found+"."; }
-    var expected= switch(n.shape.form().get(n.k)){
-      case Item.Lit l -> disp(l.text());
-      case Item.Form f -> "a text of form "+disp(f.nonTerminal());
-      case Item.Repeat r -> "a sequence with elements of form "+disp(Text.show(r.element()));
+  private static String why(Text text, Near n){
+    var before= n.i == 0 ? "At the start" : "After "+disp(part(text, 0, n.i).text());
+    var found= n.i == text.tokens().size() ? "the text ends." : "there is "+disp(at(text, n).text())+".";
+    if (n.rest.isEmpty()){ return before+" the text should end, but "+found; }
+    return before+" that form needs "+switch(n.rest.getFirst()){
+      case Item.Lit l -> disp(l.text())+", but "+found;
+      case Item.Form f -> "a text of form "+disp(f.nonTerminal())+", but "+found+text.language().alternatives(f.nonTerminal());
+      case Item.Repeat r -> "a sequence with elements of form "+disp(Item.show(r.element()))+", but "+found;
     };
-    return before+" that form needs "+expected+", but "+found+"."+(n.shape.form().get(n.k) instanceof Item.Form f ? n.shape.language().alternatives(f.nonTerminal()) : "");
   }
   ///The end of the balanced part that starts at the item n.i.
-  private static int partEnd(Text text, Near n){
-    var next= n.k + 1 < n.shape.form().size() ? n.shape.form().get(n.k + 1) : new Item.Lit(")");
-    var depth= 0;
-    for (int i= n.i; i < text.items().size(); i += 1){
-      var isEnd= text.items().get(i).equals(next) || text.items().get(i) instanceof Item.Lit l && ",)]}".contains(l.text());
-      if (depth == 0 && isEnd){ return Math.max(i, n.i + 1); }
-      depth += Reach.depth(text.items().get(i));
-    }
-    return text.items().size();
+  private static int partEnd(List<Token> ts, Near n){
+    var next= n.rest.size() > 1 ? n.rest.get(1) : new Item.Lit(")");
+    var ends= Set.of(",", ")", "]", "}");
+    return IntStream.range(n.i, ts.size()).filter(i -> depth(ts.subList(n.i, i)) == 0 && (Item.of(ts.get(i)).equals(next) || ends.contains(ts.get(i).text()))).map(i -> Math.max(i, n.i + 1)).findFirst().orElse(ts.size());
   }
+  private static int depth(List<Token> ts){ return ts.stream().mapToInt(t -> Table.brackets.containsKey(t.text()) ? 1 : Table.brackets.containsValue(t.text()) ? -1 : 0).sum(); }
+  private static Slice part(Text text, int from, int to){ return whole(text.tokens().subList(from, to)); }
   private static Slice whole(List<Token> ts){ return ts.getFirst().at().upTo(ts.getLast().at()); }
 }

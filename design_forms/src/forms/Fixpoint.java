@@ -4,35 +4,36 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BiPredicate;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
-///Questions of the form "do the items have the form": every question starts with the answer start, until no answer changes.
+///Questions that depend on each other: every question starts with the answer start, until no answer changes.
 ///A solved question only depends on solved questions, so its answer is final.
-final class Fixpoint<Q>{
-  private final boolean start;
-  private final BiPredicate<Q,Map<List<Item>,Fit>> answer;
-  private final Map<Q,Boolean> answers= new HashMap<>();
+final class Fixpoint<Q,A>{
+  private final A start;
+  private final Supplier<Function<Q,A>> round;
+  private final Map<Q,A> answers= new HashMap<>();
   private final List<Q> open= new ArrayList<>();
-  Fixpoint(boolean start, BiPredicate<Q,Map<List<Item>,Fit>> answer){
+  Fixpoint(A start, Supplier<Function<Q,A>> round){
     this.start = start;
-    this.answer = answer;
+    this.round = round;
   }
-  boolean get(Q question){
+  A get(Q question){
     if (answers.putIfAbsent(question, start) == null){
       open.add(question);
       if (open.size() == 1){ solve(); }
     }
     return answers.get(question);
   }
+  ///The first questions open the last ones, so the last ones are answered first.
   private void solve(){
     var changed= true;
     while (changed){
       var size= open.size();
-      var fits= new HashMap<List<Item>,Fit>();
-      var flips= List.copyOf(open).stream().filter(q -> answers.get(q) == start && answer.test(q, fits) != start).toList();
-      flips.forEach(q -> answers.put(q, !start));
-      changed = !flips.isEmpty() || open.size() > size;
+      var answer= round.get();
+      changed = List.copyOf(open).reversed().stream().filter(q -> isChanged(q, answer.apply(q))).count() + open.size() > size;
     }
     open.clear();
   }
+  private boolean isChanged(Q question, A answer){ return !answer.equals(answers.put(question, answer)); }
 }
