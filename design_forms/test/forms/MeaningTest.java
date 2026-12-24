@@ -355,4 +355,44 @@ Signature: good holds
 
 Notation: good holds
 """); }
+  @Test void notTheSameTextWithWildcards(){ desugared("""
+Characters: Int,isBase
+
+NonTerminals: T
+
+Signature T: Character1 .. Charactern
+
+Notation: Int
+
+Notation: (T → T')
+
+Signature: isBase(T) holds
+
+Notation: isBase(T) holds where:
+- not(T = (_T → _T))
+
+Notation: isBase(T) holds where:
+- T = (T' → Int)
+- T ≠ (T'' → T''')
+
+Notation: isBase(T) holds where:
+- not(T = (Int → _T))
+- T ≠ (T' → T'')
+""", """
+Characters: Int, isBase
+
+NonTerminals: T
+
+Grammar:
+T ::= Int | (T → T')
+
+Signature: isBase(T) holds
+
+Notation: isBase(T) holds where:
+- not(T = (_T → _T))
+
+Notation: isBase(T) holds where:
+- T = (_T → Int) or not(T = (Int → _T))
+- T ≠ (_T → _T)
+"""); }
 }

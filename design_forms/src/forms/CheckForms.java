@@ -126,6 +126,7 @@ public final class CheckForms{
       }
       case Cond.Same s -> compare(s.left().tokens(), s.right().tokens(), "false");
       case Cond.Different d -> compare(d.left().tokens(), d.right().tokens(), "true");
+      case Cond.NotSame n -> compare(n.left().tokens(), n.right().tokens(), "true");
       case Cond.Dots _ -> {}
     }
   }
