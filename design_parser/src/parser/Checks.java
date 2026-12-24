@@ -111,8 +111,7 @@ record Checks(Table table, List<Productions> grammar, List<Section> sections, Co
       case Cond.Text t -> Stream.of(t.tokens());
       case Cond.Same s -> Stream.of(s.left().tokens(), s.right().tokens());
       case Cond.Different d -> Stream.of(d.left().tokens(), d.right().tokens());
-      case Cond.Not n -> Stream.of(n.text().tokens());
-      case Cond.NotSame n -> Stream.of(n.left().tokens(), n.right().tokens());
+      case Cond.Not n -> texts(n.body());
       case Cond.Or o -> o.alternatives().stream().flatMap(Checks::texts);
       case Cond.Forall f -> Stream.concat(Stream.of(f.set().tokens()), texts(f.body()));
       case Cond.Dots _ -> Stream.of();

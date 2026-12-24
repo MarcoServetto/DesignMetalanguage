@@ -12,7 +12,7 @@ In file: a.design
 
 While inspecting the Grammar section
 This text contains "=".
-"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line, also as "not(text = text)".
+"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
 The character for definitional equality is "≝", and the string literal `"="` is another character.
 Error ReservedSyntax
 """, """

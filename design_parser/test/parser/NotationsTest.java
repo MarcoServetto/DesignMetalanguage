@@ -105,7 +105,7 @@ In file: a.design
    |   ^^^~~~~~~~~~~~~~
 
 While inspecting the Notation section
-This condition does not have the form "not(text)" or "not(text = text)".
+This condition does not have the form "not(text)", "not(text = text)" or "not(text ≠ text)".
 "(" must directly follow "not", and its ")" must be the end of the condition.
 Error BadPremise
 """, """
@@ -124,7 +124,7 @@ In file: a.design
    |   ^^^~~~~~~~~~~~~~~
 
 While inspecting the Notation section
-This condition does not have the form "not(text)" or "not(text = text)".
+This condition does not have the form "not(text)", "not(text = text)" or "not(text ≠ text)".
 "(" must directly follow "not", and its ")" must be the end of the condition.
 Error BadPremise
 """, """
@@ -242,7 +242,7 @@ In file: a.design
 
 While inspecting the Notation section
 This text contains "=".
-"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line, also as "not(text = text)".
+"=" is reserved: it compares two whole texts in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
 The character for definitional equality is "≝", and the string literal `"="` is another character.
 Error ReservedSyntax
 """, """
@@ -260,7 +260,7 @@ In file: a.design
    |   ^^^~~~~~~~~~~~~~
 
 While inspecting the Notation section
-This condition does not have the form "not(text)" or "not(text = text)".
+This condition does not have the form "not(text)", "not(text = text)" or "not(text ≠ text)".
 "(" must directly follow "not", and its ")" must be the end of the condition.
 Error BadPremise
 """, """
@@ -327,6 +327,7 @@ Signature: isBase(T) holds
 Notation: isBase(T) holds where:
 - not(T = (_T → _T))
 - T = Int or not(T = [_T _T])
+- not(T ≠ T)
 
 Story:
 A fact not(T = Int)
@@ -347,6 +348,7 @@ Signature: isBase(T) holds
 Notation: isBase(T) holds where:
 - not(T = (_T → _T))
 - T = Int or not(T = [_T _T])
+- not(T ≠ T)
 
 Story:
 A fact not(T = Int)
@@ -356,18 +358,18 @@ B require not(isBase(T) holds)
 In file: a.design
 
 005| Notation: f(ℕ) holds where:
-006| - not(ℕ = 1 = 2)
+006| - not(ℕ = 1 ≠ 2)
    |             ^
 
 While inspecting the Notation section
-This condition contains a second "=".
+This condition contains a second "≠".
 A condition compares two texts with a single "=" or "≠".
 Error BadPremise
 
 In file: a.design
 
 005| Notation: f(ℕ) holds where:
-006| - not(ℕ = 1 = 2)
+006| - not(ℕ = 1 ≠ 2)
 007| - not(ℕ = )
    |         ^
 
@@ -385,7 +387,7 @@ In file: a.design
 
 While inspecting the Notation section
 This text contains "not".
-"not" is reserved: a condition "not(text)" or "not(text = text)" starts with it, in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
+"not" is reserved: a condition "not(text)", "not(text = text)" or "not(text ≠ text)" starts with it, in a premise, a "Well formedness:" condition or a "fact", "after" or "require" line.
 Error ReservedSyntax
 
 In file: a.design
@@ -396,7 +398,7 @@ In file: a.design
    |   ^^^~~~~~~
 
 While inspecting the Notation section
-This condition does not have the form "not(text)" or "not(text = text)".
+This condition does not have the form "not(text)", "not(text = text)" or "not(text ≠ text)".
 "(" must directly follow "not", and its ")" must be the end of the condition.
 Error BadPremise
 The same error occurs also in "a.design" lines 11, 12.
@@ -406,7 +408,7 @@ Characters: f
 Signature: f(ℕ) holds
 
 Notation: f(ℕ) holds where:
-- not(ℕ = 1 = 2)
+- not(ℕ = 1 ≠ 2)
 - not(ℕ = )
 - not(= 1)
 - not(not(ℕ = 1))
