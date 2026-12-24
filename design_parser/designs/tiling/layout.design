@@ -1,7 +1,7 @@
 //A tiling window layout: a tree of splits, and the rectangle of each window.
 //Coordinates are pixels, x grows to the right, y grows down.
 
-Characters: row, column, at, size, empty, leaf, layout, half
+Characters: row, column, at, size, empty, layout
 
 NonTerminals: Window, Tree, Rect, Tile, Tiles, Dir
 
@@ -60,7 +60,7 @@ Notation: layout(column(ℕ%,Tree,Tree'),at(ℤ,ℤ') size(ℕ1,ℕ2)) ≝ [Tile
 - layout(Tree',at(ℤ,ℤ' + ℕ3) size(ℕ1,ℕ2 - ℕ3)) ≡ [Tiles']
 
 //Changes of the tree.
-Characters: split, close, swap
+Characters: split, close
 
 Signature: split(Tree,Window,Dir,Window') ≝ Tree'
 

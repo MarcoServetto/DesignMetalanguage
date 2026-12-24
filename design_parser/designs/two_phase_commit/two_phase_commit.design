@@ -1,7 +1,7 @@
 //Two-phase commit: one coordinator and many nodes agree to commit or to abort.
 //Messages can be lost, delayed and delivered many times, so a sent message stays in the network.
 
-Characters: collecting, decided, working, prepared, committed, aborted, commit, abort
+Characters: collecting, decided, working, prepared, commit, abort
 
 Characters: prepare, vote, yes, no, is, world, isDuplicated
 
@@ -53,7 +53,7 @@ Notation: world(collecting,[Node1 is Phase1 .. Noden is Phasen],[Msgs]) → worl
 
 Notation: world(collecting,[Parts],[Msgs]) → world(decided(abort),[Parts],[Msgs abort]) holds
 
-Characters: ⇝, starts
+Characters: ⇝
 
 Signature: World ⇝ World' holds
 
@@ -103,7 +103,7 @@ B require canAbort(World)
 //One real node: the vote is on the disk before the message leaves.
 Modules: disk, net, db
 
-Characters: $append, $send, $receive, $canCommit, $apply, $onPrepare, $onDecision, full
+Characters: $append, $send, $canCommit, $apply, $onPrepare, $onDecision, full
 
 Todo: disk$append(Phase) returns done
 

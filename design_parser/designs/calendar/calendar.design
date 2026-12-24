@@ -26,7 +26,7 @@ Notation: Id Title room Room Slot starting Day1 Series clashes Id' Title' room R
 - Series hits Day from Day1 holds
 - Series' hits Day from Day2 holds
 
-Characters: .events, $events, ←, .now, $book, $cancel, $cancelOne, $remind, $send, newId
+Characters: .events, $events, ←, .now, $book, $cancelOne, $remind, $send
 
 Todo: calendar.events returns Events
 
