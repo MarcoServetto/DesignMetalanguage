@@ -232,13 +232,11 @@ We are not mandating that the implementation uses any particular representation 
 
 \subsection{Predefined Terminology and Stories}
 
-We can now extend the common preface with some characters, a nonterminal, a Define and five Terminology sections.
+We can now extend the common preface with some characters, a Define and five Terminology sections.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Characters: returns,throws,done,$none,hasOutcome,isTrue,equiv,oneOf
-
-NonTerminals: Error
 
 Define $none:
 A fact 0 = 0
@@ -352,7 +350,7 @@ For example, the accidental definition of division by zero discussed earlier wou
 \subsection{Results and Error Propagation}
 
 The head of a Define is a text describing an operation and one way it can end.
-Here we use the predefined character \Q@throws@ and the predefined nonterminal \Q@Error@ to describe its error outcome.
+Here we use the predefined character \Q@throws@ to describe its error outcome. The error can be any \Q@Symbol@; the design can restrict it to a more specific grammatical form.
 As with Terminology, a metavariable in the head can obtain its value from the lines below.
 Thus we need neither a special return line nor a special error line.
 Consider an operation that reads and clears a file, returning its original content if both operations succeed.
@@ -361,20 +359,20 @@ Consider an operation that reads and clears a file, returning its original conte
 \begin{lstlisting}[style=designnotation]
 Characters: $readAndClear
 
-Todo: fs$readFile(Str) throws Error
+Todo: fs$readFile(Str) throws Symbol
 
-Todo: fs$writeFile(Str,Str') throws Error
+Todo: fs$writeFile(Str,Str') throws Symbol
 
 Define fs$readAndClear(Str) returns Str':
 A action fs$readFile(Str) returns Str'
 B action fs$writeFile(Str,"") returns done
 
-Define fs$readAndClear(Str) throws Error:
-A action fs$readFile(Str) throws Error
+Define fs$readAndClear(Str) throws Symbol:
+A action fs$readFile(Str) throws Symbol
 
-Define fs$readAndClear(Str) throws Error:
+Define fs$readAndClear(Str) throws Symbol:
 A action fs$readFile(Str) returns Str'
-B action fs$writeFile(Str,"") throws Error
+B action fs$writeFile(Str,"") throws Symbol
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -382,7 +380,7 @@ In the first Define the value we read becomes the result of the whole operation.
 The two failing cases differ not only in the origin of the error but also in which actions happen.
 If reading fails, we do not attempt to clear the file.
 If writing fails, the read has already happened.
-In both cases the metavariable \Q@Error@ in the head is the same as the one in the failing action.
+In both cases the metavariable \Q@Symbol@ in the head is the same as the one in the failing action.
 
 Writing all three Defines is cumbersome.
 When the desired behaviour is to propagate errors, we can write just the successful case, annotated with \Q@propagate@:
@@ -397,7 +395,7 @@ B action propagate fs$writeFile(Str,"") returns done
 
 This is sugar for exactly the three Defines above.
 First we get the successful Define by removing every \Q@propagate@.
-For each \Q@propagate@ line in the original we get one more Define: we keep the lines before that action from the successful Define, change the action outcome and the Define head outcome to \Q@throws Error@ with the same fresh metavariable, and discard the subsequent lines.
+For each \Q@propagate@ line in the original we get one more Define: we keep the lines before that action from the successful Define, change the action outcome and the Define head outcome to \Q@throws Symbol@ with the same fresh metavariable, and discard the subsequent lines.
 The design is free to use other shapes for its ordinary Define heads and actions; but this sugar only works for the shown \Q@returns@ and \Q@throws@ shapes, by pure syntactical expansion as we have shown.
 
 An operation being undefined in the design is different from it throwing an error.
@@ -406,8 +404,7 @@ For example, we can name a specific error:
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Grammar:
-unavailableSource in Error
+Characters: unavailableSource
 
 Define fs$readAndClear(Str) returns Str':
 A action propagate[unavailableSource] fs$readFile(Str) returns Str'
@@ -473,8 +470,8 @@ When reading is undefined, we want the operation to throw \Q@unavailableSource@ 
 \begin{lstlisting}[style=designnotation]
 Story:
 A fact not(hasOutcome(fs$readFile(Str)))
-B action require fs$readAndClear(Str) throws Error
-C after Error = unavailableSource
+B action require fs$readAndClear(Str) throws Symbol
+C after Symbol = unavailableSource
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -484,8 +481,8 @@ This expands to:
 \begin{lstlisting}[style=designnotation]
 Story:
 A fact not(hasOutcome(fs$readFile(Str)))
-B action fs$readAndClear(Str) throws Error
-C after Error = unavailableSource
+B action fs$readAndClear(Str) throws Symbol
+C after Symbol = unavailableSource
 
 Story:
 A fact not(hasOutcome(fs$readFile(Str)))
@@ -512,14 +509,14 @@ For example, if another application changes a file before our action starts, whe
 Similarly, all the \Q@after@ lines refer to the state immediately after the action ends, before any further external changes.
 
 However, it is not immediately obvious how to deal with metavariables introduced in the \Q@action@ line.
-Consider again the following Story: what restricts the instantiation of \Q@Error@, which does not appear in the initial facts?
+Consider again the following Story: what restricts the instantiation of \Q@Symbol@, which does not appear in the initial facts?
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Story:
 A fact not(hasOutcome(fs$readFile(Str)))
-B action fs$readAndClear(Str) throws Error
-C after Error = unavailableSource
+B action fs$readAndClear(Str) throws Symbol
+C after Symbol = unavailableSource
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -530,14 +527,14 @@ Thus, we can write the same Story as
 \begin{lstlisting}[style=designnotation]
 Story:
 A fact not(hasOutcome(fs$readFile(Str)))
-A fact fs$readAndClear(Str) throws Error
-B action fs$readAndClear(Str) throws Error
-C after Error = unavailableSource
+A fact fs$readAndClear(Str) throws Symbol
+B action fs$readAndClear(Str) throws Symbol
+C after Symbol = unavailableSource
 \end{lstlisting}
 \end{nolinenumbers}
 
 Now all the restrictions on the metavariables are explicit in the initial facts.
-In particular, the second fact restricts \Q@Error@ to the error that the call would throw in the initial state.
+In particular, the second fact restricts \Q@Symbol@ to the error that the call would throw in the initial state.
 The action itself still describes a transition with that outcome.
 Thus the \Q@fact@ lines are the premises, and the \Q@after@ lines must hold following the matching action.
 
@@ -596,7 +593,7 @@ C after Str hasContent "Hi"
 
 Story:
 A action fs$readFile(Str) returns Str'
-B action fs$writeFile(Str,"Hi") throws Error
+B action fs$writeFile(Str,"Hi") throws Symbol
 \end{lstlisting}
 \end{nolinenumbers}
 

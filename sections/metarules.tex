@@ -641,7 +641,6 @@ For a character not given a name, the design that introduces it needs to define 
 If a user notation has a conclusion starting with \Q@bla.chars ≝@, the implicit notation for the character \Q@bla@ is not generated.
 The symbols of the metalanguage, such as \Q@=@ and \Q@|@, cannot be declared as characters.
 This is rarely a problem: the string atom \Q@"="@ is not the \Q@=@ of the metalanguage, so the grammar of a language with an equal sign can simply contain \Q@"="@.
-In the rare design where that equal sign must also be different from the string atom \Q@"="@, we can declare a character \Q@eq@ and write \Q@Notation: eq.chars ≝ ["="]@.
 Note how the notations for \Q@typed(..)@ use \Q@.chars@ even for brackets and separators: a user can thus change their representation too.
 
 We use brackets around the results of both \Q@.chars@ and \Q@typed(..)@ so that they are of form \Q@Symbol@ even when the sequence is empty: \Q@"".chars ≝ []@ and \Q@typed("") ≝ []@.
