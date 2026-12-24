@@ -1,6 +1,6 @@
 //Versions and the ranges that accept them.
 
-Characters: ., ^, ~, exactly, any, both, accepts, isNewer
+Characters: ., ^, ~, exactly, any, both, accepts
 
 NonTerminals: Version, Range
 

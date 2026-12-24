@@ -2,7 +2,7 @@
 
 Modules: wm, screen
 
-Characters: .tree, $tree, .focus, $focus, .area, $place, $open, $close, $click, $arrange, $drawAll, ←, none, lastWindow, noWindow
+Characters: .tree, $tree, .focus, $focus, .area, $open, $close, $click, $arrange, $drawAll, ←, none, noWindow
 
 NonTerminals: Focus, Layout
 

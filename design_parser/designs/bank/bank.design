@@ -1,6 +1,6 @@
 //A bank account service. Many clients act on the same accounts at the same time.
 
-Modules: bank, client
+Modules: bank
 
 Characters: .balance, .history, $replace, $deposit, $withdraw, $transfer
 

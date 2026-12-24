@@ -1,6 +1,6 @@
 //Commits, their parents, and reachability.
 
-Characters: ◂, declares, reaches, history, bases, duplicate
+Characters: ◂, declares, reaches, history, bases
 
 NonTerminals: Hash, Hashes, Commit, Graph
 

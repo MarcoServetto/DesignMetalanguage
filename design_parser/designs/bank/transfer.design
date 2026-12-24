@@ -1,4 +1,4 @@
-Characters: transferred, $retry
+Characters: transferred
 
 //Between two actions other clients can change the balances.
 Story:
