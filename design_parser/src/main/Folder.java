@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.function.Function;
 
 import message.DesignErrors;
+import message.Message;
 import model.Source;
 import model.Design;
 import parser.Parser;
@@ -18,13 +19,16 @@ import parser.Parser;
 public final class Folder{
   private static final String extension= ".design";
   static void run(String[] args, Function<Design,String> f){
-    var folder= args.length == 1 ? Path.of(args[0]) : Path.of("");
-    if (!folder.isAbsolute() || !Files.isDirectory(folder)){ end(2, "Expected one argument: the absolute path of a folder containing "+extension+" files."); }
+    if (args.length != 1){ end(2, wrong(args.length+" arguments")); }
+    var folder= Path.of(args[0]);
+    if (!folder.isAbsolute()){ end(2, wrong(Message.disp(args[0])+" is not an absolute path")); }
+    if (!Files.isDirectory(folder)){ end(2, wrong(Message.disp(args[0])+" is not a folder")); }
     var sources= sources(folder);
     if (sources.isEmpty()){ end(2, "No "+extension+" file in "+folder); }
     try{ end(0, f.apply(Parser.of(sources))); }
     catch (DesignErrors e){ end(1, e.getMessage()); }
   }
+  private static String wrong(String found){ return "Expected one argument: the absolute path of a folder containing "+extension+" files.\nFound: "+found+"."; }
   private static Error end(int code, String msg){
     new PrintStream(System.out, true, StandardCharsets.UTF_8).println(msg);
     System.exit(code);
