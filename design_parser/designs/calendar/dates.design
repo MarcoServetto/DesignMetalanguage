@@ -71,7 +71,8 @@ Notation: once hits Day from Day holds
 
 Notation: every ℕ days hits Day from Day' holds where:
 - Day' ≤ Day holds
-- Day - Day' mod ℕ ≡ 0
+- Day - Day' ≡ ℕ1
+- ℕ1 mod ℕ ≡ 0
 
 //Weeks start on Monday, also the week of the start of the event.
 Notation: every ℕ weeks on Weekdays hits Day from Day' holds where:
@@ -80,7 +81,8 @@ Notation: every ℕ weeks on Weekdays hits Day from Day' holds where:
 - Weekday ∈ Weekdays holds
 - Day div 7 ≡ ℕ1
 - Day' div 7 ≡ ℕ2
-- ℕ1 - ℕ2 mod ℕ ≡ 0
+- ℕ1 - ℕ2 ≡ ℕ3
+- ℕ3 mod ℕ ≡ 0
 
 Characters: allows
 
