@@ -1,0 +1,184 @@
+//Queries over tables with null, in the style of SQL. Tables are bags: rows can repeat.
+
+Characters: ↦, null, true, false, unknown, ∧, ∨, ¬, eq, isNull
+
+Characters: select, from, where, join, on, count, by, as
+
+NonTerminals: Table, Col, Cols, Val, Row, Rows, Term, Cond, Query, Db, Truth
+
+Grammar:
+people, orders in Table
+name, age, owner, amount, orderCount in Col
+Cols ::= Col0 ,.., Coln
+Val ::= ℤ | Str | null
+Row ::= {Col0 ↦ Val0 ,.., Coln ↦ Valn}
+Rows ::= Row1 .. Rown
+Term ::= Col | Val
+Cond ::= Term eq Term' | Term < Term' | isNull(Term) \
+  | (Cond ∧ Cond') | (Cond ∨ Cond') | ¬ Cond
+Query ::= Table \
+  | (Query where Cond) \
+  | (select Cols from Query) \
+  | (Query join Query' on Cond) \
+  | (count Query by Col as Col')
+Db ::= {Table1 ↦ [Rows1] ,.., Tablen ↦ [Rowsn]}
+Truth ::= true | false | unknown
+
+//The value of a term in a row.
+Signature: Row(Term) ≝ Val
+
+Notation: Row(Val) ≝ Val
+
+Notation: Row(Col) ≝ Val where:
+- Col ↦ Val ∈ Row holds
+
+Characters: truth
+
+Signature: truth(Row,Cond) ≝ Truth
+
+Notation: truth(Row,isNull(Term)) ≝ true where:
+- Row(Term) ≡ null
+
+Notation: truth(Row,isNull(Term)) ≝ false where:
+- Row(Term) ≡ Val
+- Val ≠ null
+
+Notation: truth(Row,Term eq Term') ≝ unknown where:
+- Row(Term) ≡ null or Row(Term') ≡ null
+
+Notation: truth(Row,Term eq Term') ≝ true where:
+- Row(Term) ≡ Val
+- Row(Term') ≡ Val
+- Val ≠ null
+
+Notation: truth(Row,Term eq Term') ≝ false where:
+- Row(Term) ≡ Val
+- Row(Term') ≡ Val'
+- Val ≠ Val'
+- null ∉ {Val,Val'} holds
+
+Notation: truth(Row,Term < Term') ≝ unknown where:
+- Row(Term) ≡ null or Row(Term') ≡ null
+
+Notation: truth(Row,Term < Term') ≝ true where:
+- Row(Term) ≡ ℤ
+- Row(Term') ≡ ℤ'
+- ℤ < ℤ' holds
+
+Notation: truth(Row,Term < Term') ≝ false where:
+- Row(Term) ≡ ℤ
+- Row(Term') ≡ ℤ'
+- ℤ ≥ ℤ' holds
+
+Notation: truth(Row,(Cond ∧ Cond')) ≝ truth(Row,Cond) ∧ truth(Row,Cond')
+
+Notation: truth(Row,(Cond ∨ Cond')) ≝ ¬ Truth'' where:
+- ¬ truth(Row,Cond) ≡ Truth
+- ¬ truth(Row,Cond') ≡ Truth'
+- Truth ∧ Truth' ≡ Truth''
+
+Notation: truth(Row,¬ Cond) ≝ ¬ truth(Row,Cond)
+
+Signature: ¬ Truth ≝ Truth'
+
+Notation: ¬ true ≝ false
+
+Notation: ¬ false ≝ true
+
+Notation: ¬ unknown ≝ unknown
+
+Signature: Truth ∧ Truth' ≝ Truth''
+
+Notation: true ∧ Truth ≝ Truth
+
+Notation: false ∧ Truth ≝ false
+
+Notation: unknown ∧ Truth ≝ unknown where:
+- Truth ≠ false
+
+Notation: unknown ∧ false ≝ false
+
+//Queries
+Characters: eval, filter, project, pairs, groups, size
+
+Signature: eval(Db,Query) ≝ [Rows]
+
+Notation: eval(Db,Table) ≝ [Rows] where:
+- Table ↦ [Rows] ∈ Db holds
+
+Notation: eval(Db,(Query where Cond)) ≝ filter(eval(Db,Query),Cond)
+
+Notation: eval(Db,(Query join Query' on Cond)) ≝ filter(pairs(eval(Db,Query),eval(Db,Query')),Cond)
+
+Notation: eval(Db,(select Cols from Query)) ≝ [Row'1 .. Row'm] where:
+- eval(Db,Query) ≡ [Row1 .. Rowm]
+- project(Row1,[Cols]) ≡ Row'1
+- ..
+- project(Rowm,[Cols]) ≡ Row'm
+
+Notation: eval(Db,(count Query by Col as Col')) ≝ groups(eval(Db,Query),Col,Col')
+
+Signature: project(Row,[Cols]) ≝ Row'
+
+Notation: project(Row,[Col0 ,.., Coln]) ≝ {Col0 ↦ Row(Col0) ,.., Coln ↦ Row(Coln)}
+
+//A row stays only when the condition is true: unknown is not enough.
+Signature: filter([Rows],Cond) ≝ [Rows']
+
+Notation: filter([],Cond) ≝ []
+
+Notation: filter([Row Rows],Cond) ≝ [Row Rows'] where:
+- truth(Row,Cond) ≡ true
+- filter([Rows],Cond) ≡ [Rows']
+
+Notation: filter([Row Rows],Cond) ≝ filter([Rows],Cond) where:
+- truth(Row,Cond) ≡ Truth
+- Truth ≠ true
+
+Signature: Row + Row' ≝ Row''
+
+Notation: {Col0 ↦ Val0 ,.., Coln ↦ Valn} + {Col'0 ↦ Val'0 ,.., Col'm ↦ Val'm} ≝ {Col0 ↦ Val0 ,.., Coln ↦ Valn , Col'0 ↦ Val'0 ,.., Col'm ↦ Val'm}
+
+Signature: pairs([Rows],[Rows']) ≝ [Rows'']
+
+Notation: pairs([],[Rows]) ≝ []
+
+Notation: pairs([Row Rows],[Row1 .. Rown]) ≝ [Row + Row1 .. Row + Rown Rows'] where:
+- pairs([Rows],[Row1 .. Rown]) ≡ [Rows']
+
+//Grouping: one row for each different value, in the order of the first occurrences.
+Signature: groups([Rows],Col,Col') ≝ [Rows']
+
+Notation: groups([],Col,Col') ≝ []
+
+Notation: groups([Row Rows],Col,Col') ≝ [{Col ↦ Val,Col' ↦ size([Row Rows],Col,Val)} Rows''] where:
+- Row(Col) ≡ Val
+- others([Rows],Col,Val) ≡ [Rows']
+- groups([Rows'],Col,Col') ≡ [Rows'']
+
+Characters: others
+
+Signature: others([Rows],Col,Val) ≝ [Rows']
+
+Notation: others([],Col,Val) ≝ []
+
+Notation: others([Row Rows],Col,Val) ≝ others([Rows],Col,Val) where:
+- Row(Col) ≡ Val
+
+Notation: others([Row Rows],Col,Val) ≝ [Row Rows'] where:
+- not(Row(Col) ≡ Val)
+- others([Rows],Col,Val) ≡ [Rows']
+
+Signature: size([Rows],Col,Val) ≝ ℕ
+
+Notation: size([Row1 .. Rown],Col,Val) ≝ n - m where:
+- others([Row1 .. Rown],Col,Val) ≡ [Row'1 .. Row'm]
+
+Story: //filtering twice
+A fact filter(filter([Rows],Cond),Cond') ≡ [Rows']
+B require filter([Rows],(Cond ∧ Cond')) ≡ [Rows']
+
+Story: //null is not equal to null
+A fact Db = {people ↦ [{name ↦ "k1",age ↦ null} {name ↦ "k2",age ↦ 30}]}
+B require eval(Db,(people where age eq null)) ≡ []
+B require eval(Db,(select name from (people where isNull(age)))) ≡ [{name ↦ "k1"}]

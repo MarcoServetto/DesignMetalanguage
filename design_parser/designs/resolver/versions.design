@@ -1,0 +1,55 @@
+//Versions and the ranges that accept them.
+
+Characters: ., ^, ~, exactly, any, both, accepts, isNewer
+
+NonTerminals: Version, Range
+
+Grammar:
+Version ::= ℕ.ℕ'.ℕ''
+Range ::= any | exactly Version | ^Version | ~Version | Version - Version' \
+  | both(Range,Range')
+
+Signature: Version < Version' holds
+
+Notation: ℕ1.ℕ2.ℕ3 < ℕ'1.ℕ'2.ℕ'3 holds where:
+- ℕ1 < ℕ'1 holds
+
+Notation: ℕ.ℕ2.ℕ3 < ℕ.ℕ'2.ℕ'3 holds where:
+- ℕ2 < ℕ'2 holds
+
+Notation: ℕ.ℕ'.ℕ3 < ℕ.ℕ'.ℕ'3 holds where:
+- ℕ3 < ℕ'3 holds
+
+Signature: Range accepts Version holds
+
+Notation: any accepts Version holds
+
+Notation: exactly Version accepts Version holds
+
+//^ allows every change that keeps the first number.
+Notation: ^Version accepts Version' holds where:
+- Version = ℕ.ℕ1.ℕ2
+- Version' = ℕ.ℕ'1.ℕ'2
+- Version = Version' or Version < Version' holds
+
+//~ allows only a different third number.
+Notation: ~ℕ1.ℕ2.ℕ accepts ℕ1.ℕ2.ℕ' holds where:
+- ℕ ≤ ℕ' holds
+
+Notation: Version1 - Version2 accepts Version holds where:
+- not(Version < Version1 holds)
+- not(Version2 < Version holds)
+
+Notation: both(Range,Range') accepts Version holds where:
+- Range accepts Version holds
+- Range' accepts Version holds
+
+Story: //the order is total
+A fact Version ≠ Version'
+A fact not(Version < Version' holds)
+B require Version' < Version holds
+
+Story:
+A require ^1.2.3 accepts 1.10.0 holds
+A require not(^1.2.3 accepts 2.0.0 holds)
+A require not(~1.2.3 accepts 1.3.0 holds)

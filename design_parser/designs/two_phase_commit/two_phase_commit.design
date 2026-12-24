@@ -1,0 +1,133 @@
+//Two-phase commit: one coordinator and many nodes agree to commit or to abort.
+//Messages can be lost, delayed and delivered many times, so a sent message stays in the network.
+
+Characters: collecting, decided, working, prepared, committed, aborted, commit, abort
+
+Characters: prepare, vote, yes, no, is, world, isDuplicated
+
+NonTerminals: Node, Nodes, Coord, Decision, Phase, Part, Parts, Msg, Msgs, World
+
+Grammar:
+a, b in Node
+Nodes ::= Node1 .. Noden
+Decision ::= commit | abort
+Coord ::= collecting | decided(Decision)
+Phase ::= working | prepared | decided(Decision)
+Part ::= Node is Phase
+Parts ::= Part1 .. Partn
+Msg ::= prepare | vote(Node,yes) | vote(Node,no) | Decision
+Msgs ::= Msg1 .. Msgn
+World ::= world(Coord,[Parts],[Msgs])
+
+Signature: [Nodes] → World holds
+
+Notation: [Node1 .. Noden] → world(collecting,[Node1 is working .. Noden is working],[prepare]) holds where:
+- not(isDuplicated(Node1 .. Noden) holds)
+
+Signature: isDuplicated(Nodes) holds
+
+Notation: isDuplicated(Nodes Node Nodes' Node Nodes'') holds
+
+Characters: inside
+
+Signature: Msg inside [Msgs] holds
+
+Notation: Msg inside [Msgs Msg Msgs'] holds
+
+//The steps of the nodes.
+Signature: World → World' holds
+
+Notation: world(Coord,[Parts Node is working Parts'],[Msgs]) → world(Coord,[Parts Node is prepared Parts'],[Msgs vote(Node,yes)]) holds where:
+- prepare inside [Msgs] holds
+
+Notation: world(Coord,[Parts Node is working Parts'],[Msgs]) → world(Coord,[Parts Node is decided(abort) Parts'],[Msgs vote(Node,no)]) holds
+
+Notation: world(Coord,[Parts Node is prepared Parts'],[Msgs]) → world(Coord,[Parts Node is decided(Decision) Parts'],[Msgs]) holds where:
+- Decision inside [Msgs] holds
+
+//The steps of the coordinator. It can abort at any time: this models its timeout.
+Notation: world(collecting,[Node1 is Phase1 .. Noden is Phasen],[Msgs]) → world(decided(commit),[Node1 is Phase1 .. Noden is Phasen],[Msgs commit]) holds where:
+- vote(Node1,yes) inside [Msgs] holds
+- ..
+- vote(Noden,yes) inside [Msgs] holds
+
+Notation: world(collecting,[Parts],[Msgs]) → world(decided(abort),[Parts],[Msgs abort]) holds
+
+Characters: ⇝, starts
+
+Signature: World ⇝ World' holds
+
+Notation: World ⇝ World holds
+
+Notation: World ⇝ World'' holds where:
+- World → World' holds
+- World' ⇝ World'' holds
+
+Characters: reachable
+
+Signature: reachable(World) holds
+
+Notation: reachable(World') holds where:
+- [_Nodes] → World holds
+- World ⇝ World' holds
+
+Story: //agreement
+A fact reachable(world(_Coord,[Parts],_Symbol)) holds
+A fact Parts = _Parts _Node is decided(Decision) _Parts _Node is decided(Decision') _Parts
+B require Decision = Decision'
+
+Story: //a node commits only when every node voted yes
+A fact reachable(world(Coord,[Parts],[Msgs])) holds
+A fact Node is decided(commit) ∈ {Part1 ,.., Partn} holds
+A fact Parts = Part1 .. Partn
+A fact Parts = _Parts Node' is _Phase _Parts
+B require vote(Node',yes) inside [Msgs] holds
+
+//A prepared node without the coordinator is blocked.
+Characters: blocked
+
+Signature: blocked(World,Node) holds
+
+Notation: blocked(World,Node) holds where:
+- World = world(collecting,[_Parts Node is prepared _Parts],_Symbol)
+
+Terminology canAbort(World):
+A fact World → world(decided(abort),_Symbol,_Symbol) holds
+
+Characters: canAbort
+
+Story: //the coordinator can always unblock the nodes
+A fact blocked(World,_Node) holds
+B require canAbort(World)
+
+//One real node: the vote is on the disk before the message leaves.
+Modules: disk, net, db
+
+Characters: $append, $send, $receive, $canCommit, $apply, $onPrepare, $onDecision, full
+
+Todo: disk$append(Phase) returns done
+
+Todo: disk$append(Phase) throws full
+
+Todo: net$send(Msg)
+
+Todo: db$canCommit returns done
+
+Todo: db$canCommit throws Symbol
+
+Todo: db$apply(Decision)
+
+Define db$onPrepare(Node) returns done:
+A action propagate db$canCommit returns done
+B action propagate disk$append(prepared) returns done
+C action net$send(vote(Node,yes))
+
+Define db$onDecision(Decision) returns done:
+A action propagate disk$append(decided(Decision)) returns done
+B action db$apply(Decision)
+
+Story:
+A action db$onPrepare(Node) throws _Symbol
+B action net$send(vote(Node,no))
+
+Axiom: Every node restarts after a crash and reads its disk before any other action.

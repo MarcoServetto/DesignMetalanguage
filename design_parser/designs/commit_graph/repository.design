@@ -6,7 +6,7 @@ NonTerminals: Branch
 
 Characters: .graph, $graph, .head, $head, $commit, $merge, ←
 
-Characters: extends, notFastForward, unknownBranch
+Characters: extends, isBefore, notFastForward, unknownBranch
 
 Grammar:
 main in Branch
@@ -57,11 +57,14 @@ A action repo.head(Branch) returns Hash'
 B fact repo.graph returns Graph
 B fact not(Hash' ∈ history(Graph,Hash) holds)
 
+Terminology Hash isBefore Hash':
+A fact repo.graph returns Graph
+A fact Hash ∈ history(Graph,Hash') holds
+
 Story: //no operation loses history
 A fact repo.head(Branch) returns Hash
 B action repo$commit(Branch,Str) returns Hash'
-C after repo.graph returns Graph
-C after Hash ∈ history(Graph,Hash') holds
+C after Hash isBefore Hash'
 
 Story:
 A invariant fact repo.head(Branch') returns Hash

@@ -268,7 +268,6 @@ public final class Err{
   public static DesignError dotsLine(Slice at, String problem){
     return of(Code.BadSequence, at, problem+"\nA line \"..\" stands for the lines between the first element of a sequence, just above, and the last one, just below.");
   }
-  public static DesignError nestedSequence(Slice at){ return of(Code.BadSequence, at, "The line before this \"..\" contains another sequence.\nA repeated line contains no sequence."); }
   public static DesignError noLineTemplate(Slice at, String why){
     return of(Code.BadSequence, at, "The lines before and after \"..\" are not the first and the last element of a sequence.\n"+why);
   }

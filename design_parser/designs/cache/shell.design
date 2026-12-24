@@ -1,0 +1,100 @@
+Modules: cache, origin, clock
+
+Characters: .entries, $entries, .capacity, .timeToLive, ←, $get, $keep, $forget, $clear, $read, .now
+
+Characters: notFound, unreachable
+
+NonTerminals: Error
+
+Grammar:
+Error ::= notFound | unreachable
+
+Todo: clock.now returns ℕ
+
+Todo: origin$read(Key) returns Str
+
+Todo: origin$read(Key) throws Error
+
+Todo: cache.capacity returns ℕ
+
+Todo: cache.timeToLive returns ℕ
+
+Todo: cache.entries returns [Entries]
+
+Todo: cache$entries ← [Entries]
+
+Story:
+A action cache$entries ← [Entries]
+B after cache.entries returns [Entries]
+
+//A hit moves the entry to the front.
+Define cache$get(Key) returns Str:
+A fact clock.now returns ℕ
+A fact cache.entries returns [Entries Key ↦ Str until ℕ' Entries']
+A fact ℕ < ℕ' holds
+B action cache$entries ← [Key ↦ Str until ℕ' Entries Entries']
+
+//A miss reads the origin.
+Define cache$get(Key) returns Str:
+A fact clock.now returns ℕ
+A fact cache.entries returns [Entries]
+A fact not(live([Entries],Key,ℕ) ≡ _Str)
+B action propagate[unreachable] origin$read(Key) returns Str
+C action cache$keep(Key,Str)
+
+//Keeping a new entry evicts the least recently used one when the cache is full.
+Define cache$keep(Key,Str):
+A fact clock.now returns ℕ
+A fact cache.timeToLive returns ℕ'
+A fact cache.capacity returns ℕ''
+A fact cache.entries returns [Entries]
+A fact [Entries] without Key ≡ [Entries']
+B action cache$entries ← take(ℕ'',[Key ↦ Str until ℕ + ℕ' Entries'])
+
+Define cache$forget(Key):
+A fact cache.entries returns [Entries]
+B action cache$entries ← [Entries] without Key
+
+Define cache$clear:
+A action cache$entries ← []
+
+Characters: fitsIn
+
+Terminology cache fitsIn ℕ:
+A fact cache.entries returns [Entry1 .. Entryn]
+A fact n ≤ ℕ holds
+
+Story: //the cache never holds more entries than its capacity
+A fact cache.capacity returns ℕ
+B action cache$get(_Key) returns _Str
+C after cache fitsIn ℕ
+
+Story: //a second read does not reach the origin
+A fact cache.capacity returns ℕ
+A fact ℕ > 0 holds
+B action cache$get(Key) returns Str
+C fact clock.now returns ℕ'
+C fact cache.entries returns [Entries]
+C fact live([Entries],Key,ℕ') ≡ Str
+D action require cache$get(Key) returns Str'
+E after Str' = Str
+
+Story: //a failure of the origin is not remembered
+A fact cache.entries returns [Entries]
+B action cache$get(Key) throws Error
+C after cache.entries returns [Entries]
+
+Aim Story:
+Rejected because complex: refresh the entries in the background before their end
+A fact origin$read(Key) returns Str
+B action cache$get(Key) returns Str'
+C after Str' = Str
+
+Accept Story:
+A fact cache.entries returns [Entries]
+A fact clock.now returns ℕ
+A fact live([Entries],Key,ℕ) ≡ Str
+B action cache$get(Key) returns Str'
+C after Str' = Str
+
+Axiom: Only the cache changes the state of the cache.

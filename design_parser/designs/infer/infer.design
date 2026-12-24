@@ -1,0 +1,140 @@
+//Type inference for the lambda calculus: generate constraints, then unify.
+
+Characters: λ, ., :, ⊢, ⊣, ⇒, ≐, ←, ↦, Int
+
+NonTerminals: x, e, α, αs, τ, c, cs, Γ, θ
+
+Grammar:
+f, g, y in x
+β in α
+e ::= ℤ | x | λ x.e. | e(e')
+τ ::= α | Int | (τ ⇒ τ')
+c ::= τ ≐ τ'
+cs ::= c1 .. cn
+αs ::= α1 .. αn
+Γ ::= x1 : τ1 .. xn : τn
+θ ::= α1 ↦ τ1 .. αn ↦ τn
+
+Characters: dom, occurs, repeated
+
+Signature: x ∈ dom(Γ) holds
+
+Notation: x ∈ dom(Γ x : τ Γ') holds
+
+Signature: α occurs τ holds
+
+Notation: α occurs α holds
+
+Notation: α occurs (τ ⇒ τ') holds where:
+- α occurs τ holds or α occurs τ' holds
+
+Signature: repeated(αs) holds
+
+Notation: repeated(αs α αs' α αs'') holds
+
+//Γ ⊢ e : τ ⊣ [αs] [cs]: e has type τ if cs has a solution.
+//αs are the type variables introduced by e, so they are all different.
+Signature: Γ ⊢ e : τ ⊣ [αs] [cs] holds
+
+Notation: Γ ⊢ ℤ : Int ⊣ [] [] holds
+
+Notation: Γ x : τ Γ' ⊢ x : τ ⊣ [] [] holds where:
+- not(x ∈ dom(Γ') holds)
+
+Notation: Γ ⊢ λ x.e. : (α ⇒ τ) ⊣ [α αs] [cs] holds where:
+- Γ x : α ⊢ e : τ ⊣ [αs] [cs] holds
+- not(repeated(α αs) holds)
+
+Notation: Γ ⊢ e(e') : α ⊣ [α αs αs'] [cs cs' τ ≐ (τ' ⇒ α)] holds where:
+- Γ ⊢ e : τ ⊣ [αs] [cs] holds
+- Γ ⊢ e' : τ' ⊣ [αs'] [cs'] holds
+- not(repeated(α αs αs') holds)
+
+//Substitution
+Signature: τ[α←τ'] ≝ τ''
+
+Notation: Int[α←τ] ≝ Int
+
+Notation: α[α←τ] ≝ τ
+
+Notation: α[α'←τ] ≝ α where:
+- α ≠ α'
+
+Notation: (τ ⇒ τ')[α←τ''] ≝ (τ[α←τ''] ⇒ τ'[α←τ''])
+
+Signature: [cs][α←τ] ≝ [cs']
+
+Notation: [τ1 ≐ τ'1 .. τn ≐ τ'n][α←τ] ≝ [τ1[α←τ] ≐ τ'1[α←τ] .. τn[α←τ] ≐ τ'n[α←τ]]
+
+Signature: τ[θ] ≝ τ'
+
+Notation: τ[] ≝ τ
+
+Notation: τ[α ↦ τ' θ] ≝ τ[α←τ'][θ]
+
+//Unification
+Characters: unify, failed
+
+NonTerminals: State
+
+Grammar:
+State ::= unify([cs],[θ]) | failed
+
+Signature: State → State' holds
+
+Notation: unify([τ ≐ τ cs],[θ]) → unify([cs],[θ]) holds
+
+Notation: unify([(τ1 ⇒ τ2) ≐ (τ3 ⇒ τ4) cs],[θ]) → unify([τ1 ≐ τ3 τ2 ≐ τ4 cs],[θ]) holds where:
+- (τ1 ⇒ τ2) ≠ (τ3 ⇒ τ4)
+
+Notation: unify([α ≐ τ cs],[θ]) → unify([cs][α←τ],[θ α ↦ τ]) holds where:
+- not(α occurs τ holds)
+
+Notation: unify([τ ≐ α cs],[θ]) → unify([α ≐ τ cs],[θ]) holds where:
+- τ ≠ _α
+
+Notation: unify([α ≐ τ cs],[θ]) → failed holds where:
+- α occurs τ holds
+- α ≠ τ
+
+Notation: unify([τ ≐ τ' cs],[θ]) → failed holds where:
+- τ = Int or τ' = Int
+- τ = (_τ ⇒ _τ) or τ' = (_τ ⇒ _τ)
+
+Characters: ⇝, infer
+
+Signature: State ⇝ State' holds
+
+Notation: State ⇝ State holds
+
+Notation: State ⇝ State'' holds where:
+- State → State' holds
+- State' ⇝ State'' holds
+
+Signature: infer(e) : τ holds
+
+Notation: infer(e) : τ[θ] holds where:
+- ⊢ e : τ ⊣ [αs] [cs] holds
+- unify([cs],[]) ⇝ unify([],[θ]) holds
+
+Story: //the principal type of the identity
+A fact infer(λ y.y.) : τ holds
+A fact τ = (τ' ⇒ τ'')
+B require τ' = τ''
+
+Story:
+A require infer(λ y.y.(3)) : Int holds
+A require not(infer(3(4)) : _τ holds)
+A require not(infer(λ y.y(y).) : _τ holds)
+
+Characters: ends
+
+Terminology ends(State):
+A fact State ⇝ failed holds
+
+Terminology ends(State):
+A fact State ⇝ unify([],[_θ]) holds
+
+Story: //unification always ends with a solution or a failure
+A action $none
+B after ends(State)

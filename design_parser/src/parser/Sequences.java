@@ -68,7 +68,6 @@ final class Sequences{
       var sameStage= before.stage.equals(stage) && after.stage.equals(stage);
       if (!sameStage){ throw Err.dotsLine(at, "This \"..\" is in stage \""+stage+"\", but the lines before and after are in stages \""+before.stage+"\" and \""+after.stage+"\"."); }
       if (!before.keyword.equals(after.keyword)){ throw Err.dotsLine(at, "The line before this \"..\" is \""+before.keyword+"\", but the line after is \""+after.keyword+"\"."); }
-      if (before.tokens.stream().anyMatch(Sequences::isDots)){ throw Err.nestedSequence(at); }
       problem(before.tokens, after.tokens).ifPresent(p -> { throw Err.noLineTemplate(at, p); });
     });
   }

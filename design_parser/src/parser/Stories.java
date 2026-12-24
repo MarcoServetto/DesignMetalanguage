@@ -69,9 +69,7 @@ record Stories(Lexer lexer){
     if (keyword.equals("action require") && !returns && !has(tokens, "throws")){ throw Err.requireWithoutOutcome(at, tokens); }
     return new Step(line, stage, keyword, error, tokens, condition);
   }
-  private static boolean has(List<Token> ts, String outcome){
-    return IntStream.range(1, ts.size() - 1).anyMatch(i -> ts.get(i).is(outcome) && Brackets.unmatched(ts.subList(0, i)).isEmpty());
-  }
+  private static boolean has(List<Token> ts, String outcome){ return Brackets.outside(ts, outcome).isPresent(); }
   private static String group(String keyword){
     return keyword.endsWith("fact") ? "fact" : keyword.startsWith("action") ? "action" : keyword;
   }
