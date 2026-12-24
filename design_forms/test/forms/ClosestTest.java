@@ -61,4 +61,66 @@ Signature: swap(H) ≝ H'
 
 Notation: swap((ℕ H H')) ≝ make(ℕ,H')
 """); }
+  @Test void anOperationThatStartsWithAMetavariable(){ fail("""
+In file: a.design
+
+014| Notation: make(H) ≝ bad ++ H
+   |           ~~~~~~~~~~^^^^^^^^
+
+While inspecting the Notation section
+This text does not have the form of its "Signature" "make(H) ≝ H'" at "a.design" line 12.
+After "make(H) ≝" that form needs a text of form "H", but there is "bad ++ H".
+The closest operation is the "Signature" "H ++ H' ≝ H''" at "a.design" line 8.
+At the start that form needs a text of form "H", but there is "bad".
+The alternatives of "H" are:
+- leaf
+- (ℕ H H')
+Error NoForm
+""", """
+Characters: leaf, make, ++, bad
+
+NonTerminals: H
+
+Grammar:
+H ::= leaf | (ℕ H H')
+
+Signature: H ++ H' ≝ H''
+
+Notation: H ++ H' ≝ H
+
+Signature: make(H) ≝ H'
+
+Notation: make(H) ≝ bad ++ H
+"""); }
+  @Test void theWrongPartIsAllTheTextOfTheOperation(){ fail("""
+In file: a.design
+
+014| Notation: make(H) ≝ bad(++ H)
+   |           ~~~~~~~~~~^^^^^^^^^
+
+While inspecting the Notation section
+This text does not have the form of its "Signature" "make(H) ≝ H'" at "a.design" line 12.
+After "make(H) ≝" that form needs a text of form "H", but there is "bad(++ H)".
+The closest operation is the "Signature" "H ++ H' ≝ H''" at "a.design" line 8.
+At the start that form needs a text of form "H", but there is "bad(++ H)".
+The alternatives of "H" are:
+- leaf
+- (ℕ H H')
+Error NoForm
+""", """
+Characters: leaf, make, ++, bad
+
+NonTerminals: H
+
+Grammar:
+H ::= leaf | (ℕ H H')
+
+Signature: H ++ H' ≝ H''
+
+Notation: H ++ H' ≝ H
+
+Signature: make(H) ≝ H'
+
+Notation: make(H) ≝ bad(++ H)
+"""); }
 }

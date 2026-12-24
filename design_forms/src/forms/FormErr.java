@@ -99,6 +99,7 @@ final class FormErr{
   ///The part can be a wrong use of an operation.
   private static String inside(Text text, Near n, String nonTerminal){
     var ts= text.tokens().subList(n.i, n.i == text.tokens().size() ? n.i : partEnd(text.tokens(), n));
+    if (ts.size() == text.tokens().size()){ return text.language().alternatives(nonTerminal); }
     var part= Text.of(text.language(), ts, true);
     return closest(part, text.language().operations()).map(o -> "\nThe closest operation is the "+o.shape.where()+".\n"+why(part, o)).orElseGet(() -> text.language().alternatives(nonTerminal));
   }
