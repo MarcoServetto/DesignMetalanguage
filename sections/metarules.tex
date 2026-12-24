@@ -336,6 +336,29 @@ Notation: cond1(ℤ) holds where:
 Now \Q@not(cond1(_ℤ) holds)@ holds: no single integer satisfies both premises.
 This \emph{technique} is basically wildcard capture. By defining the notation with a named metavariable, we can use the same concept multiple times, even it if originated as a wildcard.
 
+The same technique is needed to say that a text does not have a given shape.
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: Int, isArrow, isBase
+
+NonTerminals: T
+
+Grammar:
+T ::= Int | (T → T')
+
+Signature: isArrow(T) holds
+
+Notation: isArrow((T → T')) holds
+
+Signature: isBase(T) holds
+
+Notation: isBase(T) holds where:
+- not(isArrow(T) holds)
+\end{lstlisting}
+\end{nolinenumbers}
+Writing \Q@T ≠ (_T → _T)@ as the premise of \Q@isBase(T)@ would not work: the wildcards are fresh metavariables, thus the premise is \Q@T ≠ (T' → T'')@.
+For \Q@T@ = \Q@(Int → Int)@ we can choose \Q@T'@ = \Q@(Int → Int)@: the two texts are different, the premise holds, and \Q@isBase((Int → Int)) holds@ is added to the set.
+
 \Q@not(..)@ is used in the definition of \Q|@Symbol ≝ Set| we just made.
 The text
 \Q|@lessThen(6) ≝ {0,1,2,3,4,5}|
