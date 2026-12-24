@@ -97,6 +97,8 @@ final class Engine implements Guide{
     var r= design.nonTerminals.get(nonTerminal);
     return r == null || nonTerminal.equals("Symbol") ? values.isMember(nonTerminal, t) : !solve(new Goal(r, List.of(t))).answers.isEmpty();
   }
+  ///The next answers use all the equal texts known now.
+  void forget(){ table.clear(); }
   ///Remembers an answer found by the Sampler.
   void learn(Goal g){
     var e= new Entry(g, last);

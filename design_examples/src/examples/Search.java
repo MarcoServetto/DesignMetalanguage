@@ -42,6 +42,12 @@ final class Search{
       if (known < 100){ sampler.solution(facts, afters).filter(e -> e.arePositions(indexes)).ifPresent(e -> example(engine, e)); }
     });
   }
+  ///Decides the broken example again.
+  void again(Engine engine){
+    var old= broken;
+    broken = Optional.empty();
+    old.filter(b -> !isDecided(engine, b.line, b.env)).ifPresent(_ -> unknown += 1);
+  }
   private void example(Engine engine, Env env){
     known += 1;
     if (!examples.add(env)){ return; }

@@ -63,6 +63,8 @@ public final class CheckStories{
       self.sampler.grow(1 + (round - 1) * 6 / rounds);
       stories.forEach(s -> s.run(self.engine, self.sampler, s.isPredefined() ? 100_000 : steps / own));
     }
+    self.engine.forget();
+    stories.forEach(s -> s.again(self.engine));
     stories.stream().filter(s -> !s.isPredefined()).forEach(self::check);
     self.checkRelations();
     self.errors.endRound();
