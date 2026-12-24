@@ -3,6 +3,7 @@ package parser;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import message.Err;
 import model.Slice;
@@ -19,6 +20,14 @@ final class Sequences{
       var first= at.get(i) - sizes.get(i);
       if (last >= first){ throw Err.overlappingSequences(tokens.get(at.get(i)).at(), tokens.get(first).at(), tokens.get(last).at()); }
     }
+  }
+  ///The indexes of the last elements.
+  static Stream<String> bounds(List<List<Token>> rows){
+    var inLines= rows.stream().flatMap(ts -> IntStream.range(0, ts.size()).filter(i -> isDots(ts.get(i))).mapToObj(i -> bound(ts.subList(i - size(ts, i), i), ts.subList(i + 1, ts.size()))));
+    return Stream.concat(inLines, IntStream.range(1, rows.size() - 1).filter(i -> rows.get(i).isEmpty()).mapToObj(i -> bound(rows.get(i - 1), rows.get(i + 1))));
+  }
+  private static String bound(List<Token> before, List<Token> after){
+    return IntStream.range(0, before.size()).filter(i -> !before.get(i).is(after.get(i).text())).mapToObj(i -> ((Token.Meta)after.get(i)).index()).findFirst().get();
   }
   private static boolean isDots(Token t){ return t instanceof Token.Seq; }
   private static int size(List<Token> tokens, int at){

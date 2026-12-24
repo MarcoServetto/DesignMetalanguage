@@ -22,12 +22,12 @@ public abstract class DesignTestBase{
   private static final String hole= "[###]";
   protected static void ok(String expected, String... files){ strCmp(expected, okPrinted(sources(files))); }
   protected static void fail(String expected, String... files){
-    strCmp(expected, assertThrows(DesignErrors.class, () -> Parser.of(sources(files))).getMessage());
+    strCmp(expected, assertThrows(DesignErrors.class, () -> Parser.written(sources(files))).getMessage());
   }
   ///The error of a design of the folder "designs", after replacing in one file each text with the next one.
   protected static void failChanged(String design, String file, String expected, String... changes){
     var sources= Folder.sources(Path.of(System.getProperty("designs"), design)).stream().map(s -> s.name().equals(file) ? changed(s, List.of(changes)) : s).toList();
-    strCmp(expected, assertThrows(DesignErrors.class, () -> Parser.of(sources)).getMessage());
+    strCmp(expected, assertThrows(DesignErrors.class, () -> Parser.written(sources)).getMessage());
   }
   private static Source changed(Source s, List<String> changes){
     var text= String.join("\n", s.lines());
@@ -42,7 +42,7 @@ public abstract class DesignTestBase{
   }
   ///Checks that the normalized text is read as the same design, and that it is its own normalized text.
   protected static String okPrinted(List<Source> sources){
-    var design= Parser.of(sources);
+    var design= Parser.written(sources);
     var printed= print(design);
     var again= Parser.of(design.files().stream().map(f -> Source.of(f.source().name(), print(design, f))).toList());
     assertEquals(printed, print(again));
