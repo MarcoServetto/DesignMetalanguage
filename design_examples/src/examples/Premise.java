@@ -11,49 +11,47 @@ sealed interface Premise{
     Call with(List<Pat> last){ return new Call(relation, Stream.concat(arguments.stream(), Stream.of(last)).toList()); }
     private Call at(int i){ return new Call(relation, arguments.stream().map(a -> Pat.at(a, i)).toList()); }
   }
-  record Holds(List<Pat> text, List<Call> calls) implements Premise{}
-  record Equal(List<Pat> left, List<Call> calls, List<Pat> right, List<Call> rightCalls) implements Premise{}
-  record Same(List<Pat> left, List<Pat> right, boolean isSame) implements Premise{}
+  ///A text that holds, or a side of an equality.
+  record Text(List<Pat> text, List<Call> calls) implements Premise{}
+  record Equal(Text left, Text right) implements Premise{}
+  record Same(List<Pat> left, List<Pat> right) implements Premise{}
   ///A condition that the search can not decide, such as a text about the state.
   record Unread() implements Premise{}
   record Not(Premise body) implements Premise{}
   record Or(List<Premise> all) implements Premise{}
   ///All the positions of a sequence of lines, or at least one position of an "or..or".
   record Each(Premise body, String from, String to, boolean isAny) implements Premise{
-    List<Premise> positions(Env env){ return IntStream.rangeClosed(env.index(from).getAsInt(), env.index(to).getAsInt()).mapToObj(body::at).toList(); }
+    List<Premise> positions(Env env){
+      var all= IntStream.rangeClosed(env.index(from).getAsInt(), env.index(to).getAsInt()).mapToObj(body::at).toList();
+      return isAny ? List.of(new Or(all)) : all;
+    }
   }
   default Premise at(int i){
     return switch(this){
-      case Holds h -> new Holds(Pat.at(h.text, i), at(h.calls, i));
-      case Equal e -> new Equal(Pat.at(e.left, i), at(e.calls, i), Pat.at(e.right, i), at(e.rightCalls, i));
-      case Same s -> new Same(Pat.at(s.left, i), Pat.at(s.right, i), s.isSame);
+      case Text t -> at(t, i);
+      case Equal e -> new Equal(at(e.left, i), at(e.right, i));
+      case Same s -> new Same(Pat.at(s.left, i), Pat.at(s.right, i));
       case Unread u -> u;
       case Not n -> new Not(n.body.at(i));
       case Or o -> new Or(o.all.stream().map(p -> p.at(i)).toList());
       case Each e -> new Each(e.body.at(i), e.from, e.to, e.isAny);
     };
   }
-  private static List<Call> at(List<Call> calls, int i){ return calls.stream().map(c -> c.at(i)).toList(); }
+  private static Text at(Text t, int i){ return new Text(Pat.at(t.text, i), t.calls.stream().map(c -> c.at(i)).toList()); }
   ///This condition, or the conditions inside of it.
   default Stream<Premise> parts(){
     return switch(this){
+      case Equal e -> Stream.of(e.left, e.right);
       case Not n -> n.body.parts();
       case Or o -> o.all.stream().flatMap(Premise::parts);
       case Each e -> e.body.parts();
-      case Unread _, Holds _, Equal _, Same _ -> Stream.of(this);
+      case Unread _, Text _, Same _ -> Stream.of(this);
     };
-  }
-  default Stream<Call> allCalls(){
-    return parts().flatMap(p -> switch(p){
-      case Holds h -> h.calls.stream();
-      case Equal e -> Stream.concat(e.calls.stream(), e.rightCalls.stream());
-      default -> Stream.of();
-    });
   }
   default List<Pat.Var> unknown(Env env){
     return (switch(this){
-      case Holds h -> Pat.unknown(h.text, env);
-      case Equal e -> Stream.concat(Pat.unknown(e.left, env), Pat.unknown(e.right, env));
+      case Text t -> Pat.unknown(t.text, env);
+      case Equal e -> Stream.concat(Pat.unknown(e.left.text, env), Pat.unknown(e.right.text, env));
       case Same s -> Stream.concat(Pat.unknown(s.left, env), Pat.unknown(s.right, env));
       case Unread _ -> Stream.<Pat.Var>of();
       case Not n -> n.body.unknown(env).stream();

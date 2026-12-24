@@ -14,7 +14,10 @@ sealed interface Pat{
   record Lit(String text) implements Pat{}
   record Var(String nonTerminal, int primes, String index) implements Pat{}
   record Wild(String nonTerminal) implements Pat{}
-  record Seq(List<Pat> element, String separator, String from, String to) implements Pat{}
+  record Seq(List<Pat> element, String separator, String from, String to) implements Pat{
+    ///The text of each element after the first one.
+    List<Pat> next(){ return separator.isEmpty() ? element : Stream.concat(Stream.of(new Lit(separator)), element.stream()).toList(); }
+  }
   static List<Pat> of(List<Token> ts){
     var starts= IntStream.range(0, ts.size()).filter(i -> ts.get(i) instanceof Token.Seq).map(i -> i - Sequences.size(ts, i)).boxed().toList();
     var res= new ArrayList<Pat>();
@@ -46,9 +49,9 @@ sealed interface Pat{
     };
   }
   static List<Pat> at(List<Pat> ps, int position){ return ps.stream().map(p -> p instanceof Var v && v.index.equals("#") ? new Var(v.nonTerminal, v.primes, ""+position) : p).toList(); }
-  ///The text, when every metavariable has a value.
   ///Each sequence has a known length, or a length given by its text.
   static boolean hasLength(List<Pat> ps, Env env){ return ps.stream().allMatch(p -> !(p instanceof Seq s) || (env.index(s.from).isPresent() && env.unknown(s.to).size() <= 1)); }
+  ///The text, when every metavariable has a value.
   static Optional<Txt> build(List<Pat> ps, Env env){
     var res= new ArrayList<String>();
     return build(ps, env, res) ? Optional.of(new Txt(List.copyOf(res))) : Optional.empty();
@@ -66,11 +69,7 @@ sealed interface Pat{
     var from= env.index(s.from);
     var to= env.index(s.to);
     if (from.isEmpty() || to.isEmpty()){ return false; }
-    for (int i= from.getAsInt(); i <= to.getAsInt(); i += 1){
-      if (i > from.getAsInt() && !s.separator.isEmpty()){ res.add(s.separator); }
-      if (!build(at(s.element, i), env, res)){ return false; }
-    }
-    return true;
+    return IntStream.rangeClosed(from.getAsInt(), to.getAsInt()).allMatch(i -> build(at(i > from.getAsInt() ? s.next() : s.element(), i), env, res));
   }
   ///The metavariables with no value.
   static Stream<Var> unknown(List<Pat> ps, Env env){

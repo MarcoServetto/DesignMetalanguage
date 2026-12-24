@@ -1,0 +1,852 @@
+package examples;
+
+import org.junit.jupiter.api.Test;
+
+public final class MeaningTest extends testUtils.ExamplesTestBase{
+  @Test void anOrWithNoAlternatives(){ ok("""
+a.design line 14: holds.
+""", """
+Characters: any
+
+NonTerminals: X, List
+
+Grammar:
+a, b in X
+List ::= X1 .. Xn
+
+Signature: any[List] holds
+
+Notation: any[X1 .. Xn] holds where:
+- X1 = a or..or Xn = a
+
+Story:
+A fact any[List] holds
+B require [List] ≠ []
+"""); }
+  @Test void twoTextsThatNeedEachOther(){ ok("""
+a.design line 17: holds.
+""", """
+Characters: hh, pp
+
+NonTerminals: X
+
+Signature: hh(X) holds
+
+Notation: hh(X) holds where:
+- pp(X) holds
+
+Notation: hh(X) holds
+
+Signature: pp(X) holds
+
+Notation: pp(X) holds where:
+- hh(X) holds
+
+Story:
+A require hh(X) holds
+A require pp(X) holds
+"""); }
+  @Test void twoTextsThatNeedEachOtherAndAHardOne(){ ok("""
+a.design line 18: not decided.
+
+In file: a.design
+
+010| Notation: hh(X) holds where:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Notation section
+No example of this "Notation" was found.
+Warning NoExample
+
+In file: a.design
+
+010| Notation: hh(X) holds where:
+011| - ℕ * 2 ≡ 402
+   |   ^
+
+While inspecting the Notation section
+"ℕ" occurs only here, so any "ℕ" is accepted.
+If this is on purpose, write "_ℕ".
+Warning AnyText
+""", """
+Characters: hh, pp
+
+NonTerminals: X
+
+Signature: hh(X) holds
+
+Notation: hh(X) holds where:
+- pp(X) holds
+
+Notation: hh(X) holds where:
+- ℕ * 2 ≡ 402
+
+Signature: pp(X) holds
+
+Notation: pp(X) holds where:
+- hh(X) holds
+
+Story:
+A require hh(X) holds
+A require pp(X) holds
+"""); }
+  @Test void aNegationWithAHiddenAnswer(){ ok("""
+a.design line 21: not decided.
+
+In file: a.design
+
+007| Notation: p(X) holds where:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Notation section
+No example of this "Notation" was found.
+Warning NoExample
+
+In file: a.design
+
+012| Notation: q(X) holds where:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Notation section
+No example of this "Notation" was found.
+Warning NoExample
+
+In file: a.design
+
+018| Notation: s(X) holds where:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Notation section
+No example of this "Notation" was found.
+Warning NoExample
+""", """
+Characters: p, q, s
+
+NonTerminals: X
+
+Signature: p(X) holds
+
+Notation: p(X) holds where:
+- not(q(X) holds)
+
+Signature: q(X) holds
+
+Notation: q(X) holds where:
+- p(X) holds
+- s(X) holds
+
+Signature: s(X) holds
+
+Notation: s(X) holds where:
+- 1 < 0 holds
+
+Story:
+A require p(X) holds
+"""); }
+  @Test void aNegationThatIsNeverNeeded(){ ok("""
+In file: a.design
+
+014| Notation: p(X) holds where:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Notation section
+No example of this "Notation" was found.
+Warning NoExample
+""", """
+Characters: p, f
+
+NonTerminals: X
+
+Grammar:
+a, b in X
+
+Signature: f(X) ≝ X'
+
+Notation: f(X) ≝ a
+
+Signature: p(X) holds
+
+Notation: p(X) holds where:
+- not(p(X) holds)
+- f(X) ≡ b
+"""); }
+  @Test void aWellFormednessThatUsesItsOwnNonterminal(){ ok("""
+In file: a.design
+
+007| Notation: X1 .. Xn where:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Notation section
+No example of this "Notation" was found.
+Warning NoExample
+""", """
+Characters: dup
+
+NonTerminals: X, U
+
+Signature U: Symbol
+
+Notation: X1 .. Xn where:
+- not(dup(X1 .. Xn) holds)
+
+Signature: dup(Symbol) holds
+
+Notation: dup(_U X _U X _U) holds
+"""); }
+  @Test void theResultOfAResult(){ ok("""
+a.design line 16: holds.
+""", """
+Characters: f, g, a, b, c
+
+NonTerminals: E
+
+Grammar:
+E ::= a | b | c | f(E) | g(E)
+
+Signature: f(E) ≝ E'
+
+Notation: f(a) ≝ g(b)
+
+Signature: g(E) ≝ E'
+
+Notation: g(b) ≝ c
+
+Story:
+A require f(a) ≡ c
+"""); }
+  @Test void twoResultsAreEqual(){ ok("""
+a.design line 14: holds.
+
+In file: a.design
+
+008| Signature: f(E) ≝ E'
+   | ^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Signature section
+"f(a)" is equal to "b" and to "c".
+Warning ManyResults
+""", """
+Characters: f, a, b, c
+
+NonTerminals: E
+
+Grammar:
+E ::= a | b | c
+
+Signature: f(E) ≝ E'
+
+Notation: f(a) ≝ b
+
+Notation: f(a) ≝ c
+
+Story:
+A require b ≡ c
+"""); }
+  @Test void aUnionInAnotherOrder(){ ok("""
+a.design line 17: holds.
+""", """
+Characters: ∪, both
+
+NonTerminals: X
+
+Grammar:
+a, b in X
+
+Signature: Set ∪ Set' ≝ Set''
+
+Notation: Set ∪ Set' ≝ @both(Set,Set')
+
+Signature: X ∈ both(Set,Set') holds
+
+Notation: X ∈ both(Set,Set') holds where:
+- X ∈ Set holds or X ∈ Set' holds
+
+Story:
+A require {b} ∪ {a} ≡ {b,a}
+"""); }
+  @Test void aSetInAnotherOrder(){ ok("""
+a.design line 19: holds.
+
+In file: a.design
+
+016| Notation: bar holds where:
+017| - @ss ≡ {b,X}
+   |            ^
+
+While inspecting the Notation section
+"X" occurs only here, so any "X" is accepted.
+If this is on purpose, write "_X".
+Warning AnyText
+""", """
+Characters: ss, bar
+
+NonTerminals: X
+
+Grammar:
+a, b in X
+
+Signature: X ∈ ss holds
+
+Notation: a ∈ ss holds
+
+Notation: b ∈ ss holds
+
+Signature: bar holds
+
+Notation: bar holds where:
+- @ss ≡ {b,X}
+
+Story:
+A require bar holds
+"""); }
+  @Test void membersOfManyCharacters(){ ok("""
+a.design line 12: holds.
+""", """
+Characters: edges
+
+NonTerminals: X
+
+Grammar:
+a, b in X
+
+Signature: (X,X') ∈ edges holds
+
+Notation: (a,b) ∈ edges holds
+
+Story:
+A require @edges ≡ {(a,b)}
+"""); }
+  @Test void membersWithTwoMetavariables(){ ok("""
+a.design line 12: holds.
+""", """
+Characters: near, ok
+
+Grammar:
+a, b, c in X
+
+NonTerminals: X
+
+Signature: X ∈ near(X) holds
+
+Notation: a ∈ near(b) holds
+
+Story:
+A require @near(b) ≡ {a}
+"""); }
+  @Test void twoTerminologiesForTheSameText(){ ok("""
+a.design line 10: holds.
+""", """
+Characters: isSmall
+
+Terminology isSmall(0):
+A fact 1 = 1
+
+Terminology isSmall(ℕ):
+A fact 0 < ℕ holds
+A fact ℕ < 3 holds
+
+Story:
+A fact ℕ < 3 holds
+B require isSmall(ℕ)
+"""); }
+  @Test void aTextOfTwoSignatures(){ ok("""
+a.design line 16: holds.
+""", """
+Characters: p, a, b
+
+NonTerminals: E
+
+Grammar:
+E ::= a | b
+
+Signature: p Symbol holds
+
+Notation: p ℤ holds
+
+Signature: p a E holds
+
+Notation: p a E holds
+
+Story:
+A fact Symbol = a E
+B require p Symbol holds
+"""); }
+  @Test void anOperationOfTwoSignatures(){ ok("""
+a.design line 16: holds.
+""", """
+Characters: f, g, a, b
+
+NonTerminals: E
+
+Grammar:
+E ::= a | b
+
+Signature: f(Symbol) ≝ E
+
+Notation: f(a) ≝ a
+
+Signature: f(g(E)) ≝ E'
+
+Notation: f(g(E)) ≝ b
+
+Story:
+A fact Symbol = g(E)
+B require f(Symbol) ≡ b
+"""); }
+  @Test void aTextSplitInManyWays(){ ok("""
+a.design line 13: holds.
+""", """
+Characters: pair
+
+NonTerminals: X, Xs
+
+Grammar:
+a, b in X
+Xs ::= X0 .. Xn
+
+Signature: pair(Xs Xs') holds
+
+Notation: pair(X Xs) holds
+
+Story:
+A require pair(Xs X) holds
+"""); }
+  @Test void anIndexWithTheSameMetavariableTwice(){ ok("""
+a.design line 12: holds.
+""", """
+Characters: half
+
+NonTerminals: X, Xs
+
+Grammar:
+Xs ::= X1 .. Xn
+
+Signature: half(Xs) ≝ ℕ
+
+Notation: half(X1 .. X(n+n)) ≝ n
+
+Story:
+A require half(X X') ≡ 1
+"""); }
+  @Test void anIndexThatDecreases(){ ok("""
+a.design line 12: holds.
+""", """
+Characters: missing
+
+NonTerminals: X, Xs
+
+Grammar:
+Xs ::= X1 .. Xn
+
+Signature: missing(Xs) ≝ ℕ
+
+Notation: missing(X1 .. X(5-n)) ≝ n
+
+Story:
+A require missing(X X') ≡ 3
+"""); }
+  @Test void anIndexIsNotNegative(){ ok("""
+a.design line 12: holds.
+""", """
+Characters: f, pre
+
+NonTerminals: X, Xs
+
+Grammar:
+Xs ::= X1 .. Xn
+
+Signature: pre(ℕ, Xs) holds
+
+Notation: pre(n, X1 .. X(n-1)) holds
+
+Story:
+A fact pre(ℕ, Xs) holds
+B require ℕ > 0 holds
+"""); }
+  @Test void anIndexWithAnIndexedMetavariable(){ ok("""
+a.design line 12: holds.
+""", """
+Characters: f, len
+
+NonTerminals: X, Xs
+
+Grammar:
+Xs ::= X1 .. Xn
+
+Signature: len(Xs) ≝ ℕ
+
+Notation: len(X1 .. X(ℕ'2)) ≝ ℕ'2
+
+Story:
+A fact len(X1 .. Xn) ≡ ℕ
+B require ℕ = n
+"""); }
+  @Test void aLengthWithAnApostrophe(){ ok("""
+a.design line 12: holds.
+""", """
+Characters: f, len
+
+NonTerminals: X, Xs
+
+Grammar:
+Xs ::= X1 .. Xn
+
+Signature: len(Xs) ≝ ℕ
+
+Notation: len(X1 .. X(ℕ')) ≝ ℕ'
+
+Story:
+A fact len(X1 .. X(n')) ≡ ℕ
+B require ℕ = n'
+"""); }
+  @Test void largeNumbers(){ ok("""
+a.design line 7: holds.
+""", """
+Characters: f
+
+Signature: f(ℕ) ≝ ℕ'
+
+Notation: f(ℕ) ≝ ℕ + 1
+
+Story:
+A require 2147483647 < 2147483648 holds
+"""); }
+  @Test void aLargeNumberInANotation(){ ok("""
+a.design line 7: holds.
+""", """
+Characters: f
+
+Signature: f(ℕ) holds
+
+Notation: f(3000000000) holds
+
+Story:
+A fact f(ℕ) holds
+B require ℕ > 5 holds
+"""); }
+  @Test void largeProducts(){ ok("""
+a.design line 7: holds.
+a.design line 11: holds.
+""", """
+Characters: toMs
+
+Signature: toMs(ℕ) ≝ ℕ'
+
+Notation: toMs(ℕ) ≝ ℕ * 86400000
+
+Story:
+A fact toMs(ℕ) ≡ ℤ
+B require ℤ ≥ ℕ holds
+
+Story:
+A require 0 < 50000 * 50000 holds
+"""); }
+  @Test void aNonterminalWithALongerName(){ ok("""
+a.design line 9: holds.
+""", """
+Characters: isX
+
+NonTerminals: X, Xs
+
+Signature: isX(Symbol) holds
+
+Notation: isX(X) holds
+
+Story:
+A require not(isX(Xs) holds)
+"""); }
+  @Test void aDefineWithOnlyFacts(){ ok("""
+a.design line 6: holds.
+""", """
+Characters: $ready
+
+Define $ready:
+A fact 1 = 1
+
+Story:
+A require $ready
+"""); }
+  @Test void theNoneAction(){ ok("""
+a.design line 3: holds.
+""", """
+Characters: ready
+
+Story:
+A require $none
+"""); }
+  @Test void nothingIsKnownAboutATodo(){ ok("""
+a.design line 8: not decided.
+""", """
+Characters: up, down
+
+Todo: up
+
+Terminology down:
+A fact not(up)
+
+Story:
+A require not(down)
+"""); }
+  @Test void aTodoInAStory(){ ok("""
+a.design line 5: not decided.
+""", """
+Characters: ready
+
+Todo: ready
+
+Story:
+A require ready
+"""); }
+  @Test void aTerminologyWithTheNoneAction(){ ok("""
+a.design line 8: holds.
+""", """
+Characters: small
+
+Terminology small(ℕ):
+A fact ℕ < 3 holds
+B action $none
+C after ℕ < 4 holds
+
+Story:
+A require small(1)
+"""); }
+  @Test void oneOfSomeTodo(){ ok("""
+a.design line 5: not decided.
+""", """
+Characters: file, ready, gone
+
+Todo: file ready
+
+Story:
+A require oneOf {file ready}
+"""); }
+  @Test void nothingIsKnownAboutTheState(){ ok("""
+a.design line 10: not decided.
+""", """
+Modules: fs
+
+Characters: go, $go
+
+Todo: fs$go
+
+Define $go:
+A action fs$go
+
+Story:
+A require not($go)
+"""); }
+  @Test void aNewResultOfADivision(){ ok("""
+a.design line 7: holds.
+""", """
+Characters: f
+
+Signature: ℤ1 / ℤ2 ≝ ℤ3
+
+Notation: ℤ / 0 ≝ 0
+
+Story:
+A require 5 / 0 ≡ 0
+"""); }
+  @Test void aNewSpelling(){ ok("""
+a.design line 7: holds.
+a.design line 10: holds.
+""", """
+Characters: aa
+
+Signature: Character.chars ≝ [TypedStr]
+
+Notation: aa.chars ≝ ["z"]
+
+Story:
+A require not(aa.chars ≝ ["a" "a"])
+
+Story:
+A require typed(aa) ≡ ["z"]
+"""); }
+  @Test void aSignatureWithAnEquivalence(){ ok("""
+a.design line 12: not decided.
+a.design line 15: not decided.
+""", """
+Characters: f, a, b
+
+NonTerminals: E
+
+Grammar:
+E ::= a | b
+
+Signature: f(E) ≡ E'
+
+Notation: f(a) ≡ b
+
+Story:
+A require not(b ≡ f(a))
+
+Story:
+A require not(f(a) ≝ b)
+"""); }
+  @Test void anOperationInsideAText(){ ok("""
+a.design line 12: not decided.
+""", """
+Characters: inc
+
+NonTerminals: E
+
+Grammar:
+E ::= ℕ | inc(E)
+
+Signature: inc(ℕ) ≝ ℕ'
+
+Notation: inc(ℕ) ≝ ℕ + 1
+
+Story:
+A fact E = inc(inc(0))
+B require not(E ≡ 2)
+"""); }
+  @Test void aGrammarWithNoFiniteText(){ ok("""
+a.design line 12: no example found.
+
+In file: a.design
+
+010| Notation: ok(E) holds
+   | ^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Notation section
+No example of this "Notation" was found.
+Warning NoExample
+""", """
+Characters: f, ok
+
+NonTerminals: E
+
+Grammar:
+E ::= f(E)
+
+Signature: ok(E) holds
+
+Notation: ok(E) holds
+
+Story:
+A fact E = E'
+B require ok(E) holds
+"""); }
+  @Test void aNamedSignatureWithNoNotation(){ ok("""
+a.design line 11: no example found.
+
+In file: a.design
+
+009| Notation: go(Foo) holds
+   | ^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Notation section
+No example of this "Notation" was found.
+Warning NoExample
+""", """
+Characters: ok, go
+
+NonTerminals: Foo, X
+
+Signature Foo: X ok holds
+
+Signature: go(Foo) holds
+
+Notation: go(Foo) holds
+
+Story:
+A fact go(Symbol) holds
+B require 1 < 0 holds
+"""); }
+  @Test void aLengthUsedOnlyInsideNot(){ ok("""
+
+""", """
+Characters: short
+
+NonTerminals: X, Xs
+
+Grammar:
+Xs ::= X1 .. Xn
+
+Signature: short(Xs) holds
+
+Notation: short(X1 .. Xn) holds where:
+- not(n > 3 holds)
+"""); }
+  @Test void lengthsOfSequences(){ ok("""
+a.design line 16: holds.
+a.design line 19: holds.
+a.design line 22: holds.
+a.design line 27: holds.
+""", """
+Characters: take
+
+NonTerminals: X, Xs
+
+Grammar:
+a, b, c in X
+Xs ::= X1 .. Xn
+
+Signature: take(ℕ,[Xs]) ≝ [Xs']
+
+Notation: take(n,[X1 .. Xn Xs]) ≝ [X1 .. Xn]
+
+Notation: take(ℕ,[X1 .. Xn]) ≝ [X1 .. Xn] where:
+- n < ℕ holds
+
+Story:
+A require take(2,[a b c]) ≡ [a b]
+
+Story:
+A require take(5,[a b c]) ≡ [a b c]
+
+Story:
+A fact take(ℕ,[Xs]) ≡ [Xs']
+A fact take(ℕ,[Xs]) ≡ [Xs'']
+B require Xs' = Xs''
+
+Story:
+A fact take(ℕ,[X1 .. Xn]) ≡ [X'1 .. X'm]
+B require m ≤ ℕ holds
+B require m ≤ n holds
+"""); }
+  @Test void twoParadoxes(){ fail("""
+In file: a.design
+
+003| Signature: p(ℕ) holds
+   | ^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Signature section
+"p(3) holds" depends on its own negation, so it is neither true nor false.
+Error Paradox
+
+In file: a.design
+
+012| Signature: r(ℕ) holds
+   | ^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Signature section
+"r(1150) holds" depends on its own negation, so it is neither true nor false.
+Error Paradox
+""", """
+Characters: p, r, count
+
+Signature: p(ℕ) holds
+
+Notation: p(ℕ) holds where:
+- not(p(ℕ) holds)
+
+Notation: p(ℕ) holds where:
+- count(150) holds
+- r(ℕ + 1000) holds
+
+Signature: r(ℕ) holds
+
+Notation: r(ℕ) holds where:
+- not(r(ℕ) holds)
+
+Signature: count(ℕ) holds
+
+Notation: count(0) holds
+
+Notation: count(ℕ + 1) holds where:
+- count(ℕ) holds
+"""); }
+}

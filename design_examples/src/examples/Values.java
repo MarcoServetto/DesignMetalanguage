@@ -1,6 +1,6 @@
 package examples;
 
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -13,6 +13,8 @@ import java.util.stream.Stream;
 ///Random texts of each nonterminal.
 final class Values{
   private static final int never= 1000;
+  ///These numbers are often the length of a sequence.
+  private static final Set<String> lengths= Set.of("n", "m", "k", "i", "j");
   private final Compiler design;
   private final Random random;
   ///The texts of the nonterminals with no grammar.
@@ -21,6 +23,7 @@ final class Values{
   private final Set<String> unnamed= new HashSet<>();
   ///The largest nesting of the grammars.
   int height= 1;
+  private Env known= Env.empty;
   Values(Compiler design, Random random){
     this.design = design;
     this.random = random;
@@ -37,15 +40,25 @@ final class Values{
   private int height(String nonTerminal){ return hasGrammar(nonTerminal) ? 1 + heights.getOrDefault(nonTerminal, never) : 0; }
   ///A character that the design does not name.
   boolean isUnnamed(String character){ return unnamed.contains(character); }
-  ///An infinite set of characters.
-  boolean isName(String nonTerminal){ return !Builtin.isKnown(nonTerminal) && !hasGrammar(nonTerminal); }
-  private boolean hasGrammar(String nonTerminal){ return !Builtin.isKnown(nonTerminal) && design.nonTerminals.containsKey(nonTerminal); }
+  boolean hasGrammar(String nonTerminal){ return design.nonTerminals.containsKey(nonTerminal); }
+  ///The texts of a nonterminal with no grammar, or of a Symbol. Any text is in "".
+  boolean isMember(String nonTerminal, Txt t){
+    return switch(nonTerminal){
+      case "" -> true;
+      case "Symbol" -> Builtin.isSymbol(t);
+      case "Character" -> t.size() == 1;
+      case "ℤ" -> Builtin.isInteger(t);
+      case "ℕ" -> Builtin.isInteger(t) && !t.get(0).startsWith("-");
+      case "Str" -> Builtin.isString(t);
+      case "UnicodeC" -> Builtin.isString(t) && t.get(0).codePointCount(0, t.get(0).length()) == 3;
+      default -> t.size() == 1 && (design.named.getOrDefault(nonTerminal, Set.of()).contains(t.get(0)) || characters(nonTerminal).contains(t));
+    };
+  }
   List<Txt> characters(String nonTerminal){ return characters.computeIfAbsent(nonTerminal, this::someCharacters); }
   private List<Txt> someCharacters(String nonTerminal){
     var some= switch(nonTerminal){
       case "ℤ" -> literals(nonTerminal, "0", "1", "-1", "2", "3", "10");
       case "ℕ" -> literals(nonTerminal, "0", "1", "2", "3", "10");
-      case "n", "m", "k", "i", "j" -> List.of("0", "1", "2", "3");
       case "Str" -> literals(nonTerminal, "\"\"", "\"a\"", "\"b\"");
       case "UnicodeC" -> literals(nonTerminal, "\"a\"", "\"b\"");
       case "Character" -> List.of("0", "1", "\"a\"");
@@ -53,21 +66,26 @@ final class Values{
     };
     return some.stream().map(Txt::of).toList();
   }
-  private List<String> literals(String nonTerminal, String... small){ return Stream.concat(Stream.of(small), design.literals.stream().filter(l -> Builtin.isMember(design, this, nonTerminal, Txt.of(l)))).distinct().toList(); }
+  private List<String> literals(String nonTerminal, String... small){ return Stream.concat(Stream.of(small), design.literals.stream().filter(l -> isMember(nonTerminal, Txt.of(l)))).distinct().toList(); }
   private List<String> names(String nonTerminal){
     var named= design.named.getOrDefault(nonTerminal, Set.of()).stream().sorted().limit(3).toList();
     var others= IntStream.rangeClosed(1, 4 - named.size()).mapToObj(i -> nonTerminal+i).toList();
     unnamed.addAll(others);
     return Stream.concat(named.stream(), others.stream()).toList();
   }
-  Txt random(List<Pat> text){ return texts(text, random.nextInt(height + 1)); }
-  Txt random(String nonTerminal){ return random(nonTerminal, random.nextInt(height + 1)); }
+  ///One text for the pattern. It often uses again the texts of the environment.
+  Txt random(List<Pat> text, Env env){
+    known = env;
+    return texts(text, random.nextInt(height + 1));
+  }
   private <T> T one(List<T> all){ return all.get(random.nextInt(all.size())); }
   private Txt random(String nonTerminal, int height){
-    if (nonTerminal.equals("Symbols")){ return texts(IntStream.range(0, random.nextInt(3)).mapToObj(_ -> new Pat.Var("Symbol", 0, "")).toList(), height); }
-    if (nonTerminal.equals("Symbol")){ return texts(one(design.parts()), height); }
+    if (lengths.contains(nonTerminal)){ return Txt.of(random.nextInt(4)); }
+    var again= known.with(nonTerminal);
+    if (!again.isEmpty() && random.nextInt(4) == 0){ return one(again); }
     if (!hasGrammar(nonTerminal)){ return one(characters(nonTerminal)); }
     var all= design.nonTerminals.get(nonTerminal).rules;
+    if (heights.get(nonTerminal) >= never){ throw new Engine.Tired(); }
     var low= all.stream().filter(r -> height(r) <= height).toList();
     var lowest= all.stream().filter(r -> height(r) == heights.get(nonTerminal)).toList();
     return texts(one(low.isEmpty() ? lowest : low).arguments().getFirst(), height - 1);
@@ -81,12 +99,5 @@ final class Values{
       case Pat.Seq s -> texts(repeated(s, (s.from().equals("0") ? 1 : 0) + (height <= 0 ? random.nextInt(2) : random.nextInt(4))), height);
     };
   }
-  private static List<Pat> repeated(Pat.Seq s, int times){
-    var res= new ArrayList<Pat>();
-    for (int i= 0; i < times; i += 1){
-      if (i > 0 && !s.separator().isEmpty()){ res.add(new Pat.Lit(s.separator())); }
-      res.addAll(s.element());
-    }
-    return res;
-  }
+  private static List<Pat> repeated(Pat.Seq s, int times){ return times == 0 ? List.of() : Stream.concat(s.element().stream(), Collections.nCopies(times - 1, s.next()).stream().flatMap(List::stream)).toList(); }
 }

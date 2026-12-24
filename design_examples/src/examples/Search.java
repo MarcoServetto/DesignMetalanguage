@@ -1,5 +1,6 @@
 package examples;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -8,37 +9,50 @@ import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import model.Section.*;
+
 ///Tries the examples of one Story.
 final class Search{
   record Broken(int line, Premise after, Env env){}
-  private final Engine engine;
-  private final Sampler sampler;
-  static final int rounds= 6;
-  final List<Premise> facts;
+  final Story origin;
+  private final boolean usesState;
+  private final List<Premise> facts;
   private final List<Premise> afters;
+  private final List<String> indexes;
   final Set<Env> examples= new HashSet<>();
-  final Set<Env> unknown= new HashSet<>();
+  int unknown= 0;
+  private int known= 0;
   Optional<Broken> broken= Optional.empty();
-  Search(Engine engine, Sampler sampler, List<Premise> facts, List<Premise> afters){
-    this.engine = engine;
-    this.sampler = sampler;
-    this.facts = facts;
-    this.afters = afters;
+  Search(Compiler design, Story plain, Story origin){
+    this.origin = origin;
+    usesState = plain.steps().stream().anyMatch(p -> p.keyword().startsWith("action") && !p.tokens().getFirst().is("$none"));
+    facts = design.steps(plain.steps().stream().filter(p -> p.keyword().equals("fact")).toList());
+    afters = design.steps(afters(plain));
+    indexes = Compiler.indexes(List.of(), plain.steps().stream().map(p -> p.tokens()).toList());
   }
-  void run(){
-    for (int round= 1; round <= rounds && broken.isEmpty(); round += 1){
-      sampler.grow(facts, round);
-      sampler.repeat(1000, 300000, () -> sampler.solution(facts, afters).filter(examples::add).ifPresent(this::check));
-    }
+  static List<Step> afters(Story s){ return s.steps().stream().filter(p -> List.of("require", "after").contains(p.keyword())).toList(); }
+  boolean isPredefined(){ return origin.block().head().code().predefined(); }
+  ///The facts are only about Notations.
+  boolean isRead(){ return !usesState && Sampler.isRead(facts); }
+  ///Stops early when the new solutions are all known examples.
+  void run(Engine engine, Sampler sampler, long steps){
+    if (usesState || broken.isPresent()){ return; }
+    known = 0;
+    sampler.repeat(steps, () -> {
+      if (known < 100){ sampler.solution(facts, afters).filter(e -> e.arePositions(indexes)).ifPresent(e -> example(engine, e)); }
+    });
   }
-  private void check(Env env){ IntStream.range(0, afters.size()).forEach(i -> check(i, env)); }
-  private void check(int i, Env env){
-    var isUndecided= new boolean[]{true};
-    var after= afters.get(i);
-    engine.within(50000, () -> engine.decide(after, env).ifPresent(b -> {
-      isUndecided[0] = false;
-      if (!b){ broken = Stream.concat(broken.stream(), Stream.of(new Broken(i, after, env))).min(Comparator.comparing(x -> x.env.size())); }
-    }));
-    if (isUndecided[0]){ unknown.add(env); }
+  private void example(Engine engine, Env env){
+    known += 1;
+    if (!examples.add(env)){ return; }
+    known = 0;
+    if (IntStream.range(0, afters.size()).filter(i -> !isDecided(engine, i, env)).count() > 0){ unknown += 1; }
+  }
+  private static long unnamed(Engine engine, Env env){ return env.values().values().stream().flatMap(t -> t.characters.stream()).filter(engine.values::isUnnamed).count(); }
+  private boolean isDecided(Engine engine, int i, Env env){
+    var holds= new ArrayList<Boolean>();
+    engine.within(50000, () -> engine.decide(afters.get(i), env).ifPresent(holds::add));
+    if (holds.contains(false)){ broken = Stream.concat(broken.stream(), Stream.of(new Broken(i, afters.get(i), env))).min(Comparator.<Broken,Integer>comparing(x -> x.env.size()).thenComparing(x -> unnamed(engine, x.env))); }
+    return !holds.isEmpty();
   }
 }

@@ -64,7 +64,7 @@ In file: a.design
 While inspecting the Story section
 This Story does not hold with these values:
 - T = Bool
-- e = isZero((if isZero(0) then 2 else -1))
+- e = isZero((if false then 3 else -1))
 Every "fact" holds, but "canStep(e) holds" does not.
 Error BrokenStory
 """, """
@@ -131,9 +131,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- T = Num
-- e = (if false then 2 else false)
-- e' = false
+- T = Bool
+- e = (if false then true else 10)
+- e' = 10
 Every "fact" holds, but "⊢ e' : T holds" does not.
 Error BrokenStory
 """, """
@@ -177,10 +177,10 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- Person = Person3
+- Person = Person2
 - Pet = Pet1
 "Person owns Pet holds" does not hold.
-The design gives no name to "Person3", "Pet1": any other character of the same nonterminal gives the same result.
+The design gives no name to "Person2", "Pet1": any other character of the same nonterminal gives the same result.
 Error BrokenStory
 """, """
 Characters: owns, by
@@ -232,9 +232,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- Item = cup
-- List = cup cup
-- List' = cup
+- Item = pen
+- List = pen pen
+- List' = pen
 Every "fact" holds, but "not(Item isIn List' holds)" does not.
 Error BrokenStory
 """, """
@@ -293,9 +293,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- ℕ = 10
+- ℕ = 0
 "next(ℕ) ≡ ℕ" does not hold.
-"next(10)" is equal to "11".
+"next(0)" is equal to "1".
 Error BrokenStory
 
 In file: a.design
@@ -325,7 +325,7 @@ A require next(0) ≡ 1
 A require next(1) ≡ 1
 """); }
   @Test void anIndexWithAnApostrophe(){ ok("""
-a.design line 13: holds in 1 example.
+a.design line 13: holds.
 """, """
 Characters: removeLast, of
 

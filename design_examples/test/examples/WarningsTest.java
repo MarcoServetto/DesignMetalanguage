@@ -27,7 +27,7 @@ In file: a.design
    | ^^^^^^^^
 
 While inspecting the Grammar section
-That "{pen,pen}" is of form "Items" depends on its own negation, so it is neither true nor false.
+That "{Item2,Item2}" is of form "Items" depends on its own negation, so it is neither true nor false.
 Error Paradox
 """, """
 Characters: twice
@@ -79,8 +79,8 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-"pick(Item1,Item2)" is equal to "Item1" and to "Item2".
-The design gives no name to "Item1", "Item2": any other character of the same nonterminal gives the same result.
+"pick(pen,Item2)" is equal to "pen" and to "Item2".
+The design gives no name to "Item2": any other character of the same nonterminal gives the same result.
 Warning ManyResults
 """, """
 Characters: pick
@@ -207,8 +207,8 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-"sub(α2,α2,α2)" is equal to "(α3 ⇒ α4)" and to "α1" and to "(α1 ⇒ α4)".
-The design gives no name to "α1", "α2", "α3", "α4": any other character of the same nonterminal gives the same result.
+"sub(α3,α2,α3)" is equal to "(α3 ⇒ α4)" and to "α2" and to "α4".
+The design gives no name to "α2", "α3", "α4": any other character of the same nonterminal gives the same result.
 Warning ManyResults
 
 In file: a.design

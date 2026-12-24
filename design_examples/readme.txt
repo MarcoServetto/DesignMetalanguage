@@ -21,6 +21,7 @@ From design_examples, with /abs/folder the absolute path of a design:
     prints the errors, or what was checked and the warnings.
 The exit code is 0 for a design with no errors, 1 for a design with errors, 2 for a bad argument.
 A design gets the same answer every time: the random choices start from a fixed seed.
+A design with many Stories needs about one minute.
 
 What is checked
 ---------------
@@ -31,6 +32,7 @@ The answer for a Story is one of
 - not decided: the search found examples of the facts, but not if the other lines hold;
 - no example found: the search found no values satisfying all the facts.
 The Stories of the common preface are checked too: a design can break them.
+They are reported only when the design has no other error.
 
 Errors
 ------
@@ -46,6 +48,27 @@ NoExample    A Notation that was never used, although every relation it needs ha
 AnyText      A metavariable that any text satisfies, while the author can have meant a precise one:
              it occurs only in the result of a Notation, only inside one "not(..)", or only once in
              a condition of a Notation or of a Well formedness line.
+             A wildcard in "≠" is reported too: "E ≠ f(_E)" holds as soon as one E is different.
+
+How a design is read
+--------------------
+- "≡" is reflexive, symmetric and transitive: "a ≡ b" holds when results of a and results of b meet.
+- Nothing is known about the text of a Todo, about a Signature with no Notation, and about a Signature
+  with "≡" instead of "≝". A condition that needs one of those is not decided, it is never false.
+- An operation inside a text that is not of the form of any Signature is only text:
+  with "inc(ℕ) ≝ ℕ'" the tool does not decide if "inc(inc(0)) ≡ 2".
+- "forall" is read only after desugaring; a "forall" that is still there is not decided.
+- An index is never negative: "X1 .. X(n-1)" has no reading for n = 0.
+- Two results of the same operation are equal texts. Two different numbers never are.
+- The Notations that a design adds for "+", "-", "*", "/" give more results;
+  the ones for ".chars" replace the spelling of that character.
+- Numbers do not need to fit in 64 bits, but an operation on larger numbers is not decided.
+
+What is not found
+-----------------
+- A mistake that no Story talks about.
+- An example that needs large texts, many different numbers, or the same name used in a special way:
+  for example a substitution that captures a variable under two binders.
 
 How the examples are found
 --------------------------
@@ -54,10 +77,11 @@ Compiler      reads each Signature as a relation, and each Notation as a rule of
               A text can be read with many Signatures: all of them are kept.
 Engine        finds the texts of a relation from its rules, starting from the known arguments.
               Each question is remembered with its answers, so a rule can depend on itself.
-              An answer is always right. The engine also says if its search was complete:
-              only then a text with no answer does not hold.
+              An answer is always right. The engine also says if other answers can exist:
+              only without that doubt a text with no answer does not hold.
 Builtin       computes the relations of the preface about numbers, strings and sets.
 Values        makes random texts of a nonterminal from its grammar.
+Guide         the choices of a search: the Engine tries everything, the Sampler tries some values.
 Sampler       collects known texts of each relation, starting from the rules with no premises,
               and finds random values that satisfy a list of premises.
 Search        tries many values for one Story, and keeps the smallest one that breaks it.

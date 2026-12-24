@@ -9,14 +9,12 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
-import parser.Parser;
-
 ///Every folder inside the "designs" of the parser but "jobs" is a design with no errors.
 public final class DesignsTest extends testUtils.ExamplesTestBase{
   @TestFactory Stream<DynamicTest> designs() throws Exception{
     try(var folders= Files.list(Path.of(System.getProperty("designs")))){
       return List.copyOf(folders.map(f -> f.getFileName().toString()).filter(f -> !f.equals("jobs")).sorted().toList()).stream()
-        .map(f -> DynamicTest.dynamicTest(f, () -> CheckStories.of(Parser.of(sources(f)))));
+        .map(f -> DynamicTest.dynamicTest(f, () -> report(sources(f))));
     }
   }
   @Test void jobs(){ failChanged("jobs", "jobs.design", """

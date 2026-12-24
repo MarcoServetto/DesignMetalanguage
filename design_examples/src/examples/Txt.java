@@ -1,5 +1,6 @@
 package examples;
 
+import java.math.BigInteger;
 import java.util.List;
 
 ///A text with no metavariables: its characters.
@@ -13,11 +14,12 @@ final class Txt{
     hash = characters.hashCode();
   }
   static Txt of(String... characters){ return new Txt(List.of(characters)); }
-  static Txt of(int number){ return of(""+number); }
+  static Txt of(long number){ return of(""+number); }
   int size(){ return characters.size(); }
   String get(int i){ return characters.get(i); }
   Txt sub(int from, int to){ return from == 0 && to == size() ? this : new Txt(List.copyOf(characters.subList(from, to))); }
-  int number(){ return Integer.parseInt(characters.getFirst()); }
+  ///Fails when the number is too large for the search.
+  long number(){ return new BigInteger(characters.getFirst()).longValueExact(); }
   boolean isAt(Txt other, int at){ return at + size() <= other.size() && other.characters.subList(at, at + size()).equals(characters); }
   @Override public boolean equals(Object o){ return this == o || o instanceof Txt t && hash == t.hash && characters.equals(t.characters); }
   @Override public int hashCode(){ return hash; }

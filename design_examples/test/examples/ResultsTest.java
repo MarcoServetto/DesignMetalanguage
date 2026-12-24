@@ -31,7 +31,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-`get({"b" ↦ "a","b" ↦ "b"},"b")` is equal to `"b"` and to `"a"`.
+`get({"b" ↦ "a","b" ↦ ""},"b")` is equal to `"a"` and to `""`.
 Two different numbers, or two different strings, are never equal.
 Error TwoResults
 """, """
