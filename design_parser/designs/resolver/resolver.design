@@ -120,7 +120,7 @@ B require not({app@1.0.0,http@2.1.0} ∈ best(Registry,[app any]) holds)
 //The lock file keeps the solution until somebody asks for an update.
 Modules: project, web
 
-Characters: .needs, .lock, $lock, .registry, $install, $update, ←, noSolution, offline
+Characters: .needs, .lock, $lock, .registry, $update, ←, noSolution, offline
 
 Todo: project.needs returns [Deps]
 

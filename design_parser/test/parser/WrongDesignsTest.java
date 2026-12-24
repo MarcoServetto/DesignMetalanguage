@@ -139,7 +139,7 @@ Error ImperativeInFormal
   @Test void declaredInTwoFiles(){ failChanged("bank", "transfer.design", """
 In file: transfer.design
 
-001| Characters: transferred, closed, $retry
+001| Characters: transferred, closed
    |                          ^^^^^^
 
 While inspecting the Characters section
@@ -147,8 +147,8 @@ The name "closed" is already declared as a character in "bank.design" line 7.
 A name can be declared only once in the whole design.
 Error AlreadyDeclared
 """, """
-Characters: transferred, $retry""", """
-Characters: transferred, closed, $retry"""); }
+Characters: transferred""", """
+Characters: transferred, closed"""); }
   @Test void twoClosingDots(){ failChanged("system_f", "reduction.design", """
 In file: reduction.design
 
