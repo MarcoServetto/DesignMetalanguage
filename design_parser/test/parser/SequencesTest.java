@@ -401,28 +401,16 @@ Notation: get holds where:
 - ..
 - get(Rown,[Coln .. Colm]) holds
 """); }
-  @Test void indexesThatMeanNothing(){ fail("""
+  @Test void indexesWithNothingToSelect(){ fail("""
 In file: a.design
 
-011| Notation: f([a1 .. an],ak) holds
-   |                        ^^
+017| Notation: g(ak) holds
+   |             ^^
 
 While inspecting the Notation section
-"ak" is the metavariable "a" with index "k", but no sequence ends at "k" and "k" is used only in indexes.
-So "ak" is any "a", and must be written with no index.
-Error PointlessIndex
-The same error occurs also in "a.design" line 17.
-
-In file: a.design
-
-025| Story:
-026| A fact f([a1 .. an],am) holds
-   |                     ^^
-
-While inspecting the Story section
-"am" is the metavariable "a" with index "m", but no sequence ends at "m" and "m" is used only in indexes.
-So "am" is any "a", and must be written with no index.
-Error PointlessIndex
+"ak" is the metavariable "a" with index "k", but here no sequence of "a" gives an element to select.
+Such a sequence is "a1 .. an".
+Error NothingToSelect
 
 In file: a.design
 
@@ -430,21 +418,10 @@ In file: a.design
    |          ^^
 
 While inspecting the Todo section
-"in" is the metavariable "i" with index "n", but no sequence ends at "n" and "n" is used only in indexes.
-So "in" is any "i", and must be written with no index.
-Error PointlessIndex
-
-In file: a.design
-
-033| Story:
-034| A action $none
-035| B after [a1 .. an] in $x
-   |                    ^^
-
-While inspecting the Story section
-"in" is the metavariable "i" with index "n", but here no other "i" has a different index.
-So "in" is any "i", and must be written with no index.
-Error PointlessIndex
+"in" is the metavariable "i" with index "n", but here no sequence of "i" gives an element to select.
+Such a sequence is "i1 .. in".
+Error NothingToSelect
+The same error occurs also in "a.design" line 35.
 """, """
 Characters: f, g, h
 
@@ -482,7 +459,7 @@ Story:
 A action $none
 B after [a1 .. an] in $x
 """); }
-  @Test void indexesThatMeanSomething(){ ok("""
+  @Test void indexesThatSelectAnElement(){ ok("""
 Characters: f,g
 
 NonTerminals: a
@@ -499,11 +476,11 @@ Signature: g([a1 .. an]) holds
 
 Notation: g([a1 .. an]) holds where:
 - a(n-1) = a1
-- a'(n-1) = a'(n-1)
 - f([a1 .. an],n) ≡ a'1
 - ..
 - f([a1 .. an],n) ≡ a'm
-- a''k = a''(n-k)
+- a'k = a'(m-k)
+- a''0 = a''i
 """, """
 Characters: f, g
 
@@ -521,10 +498,10 @@ Signature: g([a1 .. an]) holds
 
 Notation: g([a1 .. an]) holds where:
 - a(n-1) = a1
-- a'(n-1) = a'(n-1)
 - f([a1 .. an],n) ≡ a'1
 - ..
 - f([a1 .. an],n) ≡ a'm
-- a''k = a''(n-k)
+- a'k = a'(m-k)
+- a''0 = a''i
 """); }
 }

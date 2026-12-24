@@ -11,7 +11,7 @@ import model.Section;
 import model.Section.*;
 import model.Token;
 
-///Finds the indexes that mean nothing: the same metavariable with no index gives the same design.
+///An index selects a metavariable that a sequence, or an index that is a number, already introduces.
 final class Indexes{
   static void check(Design d){
     var errors= new Collector();
@@ -30,15 +30,11 @@ final class Indexes{
       case Plain _, Declaration _ -> Stream.of();
     };
   }
-  ///A subtraction is also a condition: X(n-1) needs a positive n.
   private static void check(List<List<Token>> rows){
-    var all= rows.stream().flatMap(List::stream).<Token.Meta>flatMap(t -> t instanceof Token.Meta m ? Stream.of(m) : Stream.of()).toList();
-    var used= Stream.of(all.stream().map(Token::text), Sequences.bounds(rows).flatMap(Indexes::names), all.stream().map(Token.Meta::index).filter(i -> i.contains("-")).flatMap(Indexes::names)).flatMap(s -> s).collect(Collectors.toSet());
-    all.stream().filter(m -> !m.index().contains("-")).forEach(m -> {
-      names(m.index()).filter(n -> !used.contains(n)).findFirst().ifPresent(n -> { throw Err.freeIndex(m, n); });
-      var isAlone= names(m.index()).findAny().isPresent() && all.stream().filter(o -> o.nonTerminal().equals(m.nonTerminal()) && o.primes() == m.primes()).allMatch(o -> o.is(m.text()));
-      if (isAlone){ throw Err.loneIndex(m); }
-    });
+    var all= metas(rows.stream().flatMap(List::stream));
+    var introduced= Stream.concat(Sequences.changes(rows).stream().map(Sequences.Change::last), all.stream().filter(m -> m.index().matches("[0-9]+"))).map(Indexes::name).collect(Collectors.toSet());
+    all.stream().filter(m -> !m.index().isEmpty() && !introduced.contains(name(m))).findFirst().ifPresent(m -> { throw Err.nothingToSelect(m); });
   }
-  private static Stream<String> names(String index){ return Stream.of(index.split("[+-]")).filter(n -> !n.matches("[0-9]*")); }
+  private static List<Token.Meta> metas(Stream<Token> ts){ return ts.<Token.Meta>flatMap(t -> t instanceof Token.Meta m ? Stream.of(m) : Stream.of()).toList(); }
+  private static String name(Token.Meta m){ return m.nonTerminal()+"'".repeat(m.primes()); }
 }
