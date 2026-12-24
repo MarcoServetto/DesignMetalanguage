@@ -31,8 +31,12 @@ public final class Conditions{
   static Cond condition(List<Token> ts){
     if (ts.getFirst().is("not")){
       if (ts.size() < 4 || !ts.get(1).is("(") || !ts.getLast().is(")")){ throw Err.badNot(ts); }
-      return new Cond.Not(text(ts.subList(2, ts.size() - 1)));
+      var inner= ts.subList(2, ts.size() - 1);
+      return inner.stream().anyMatch(t -> t.is("=")) && comparison(inner) instanceof Cond.Same s ? new Cond.NotSame(s.left(), s.right()) : new Cond.Not(text(inner));
     }
+    return comparison(ts);
+  }
+  private static Cond comparison(List<Token> ts){
     var sides= Brackets.split(ts, Conditions::isComparison);
     var signs= ts.stream().filter(Conditions::isComparison).toList();
     if (signs.isEmpty()){ return text(ts); }

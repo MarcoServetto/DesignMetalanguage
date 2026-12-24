@@ -34,11 +34,11 @@ public final class Err{
     Map.entry("and", andRule), Map.entry("∧", andRule), Map.entry("&&", andRule),
     Map.entry("’", apostropheRule), Map.entry("‘", apostropheRule), Map.entry("′", apostropheRule), Map.entry("“", quoteRule), Map.entry("”", quoteRule));
   private static final Map<String,String> reservedUse= Map.of(
-    "=", "\"=\" is reserved: it compares two whole texts in a premise, a \"Well formedness:\" condition or a \"fact\", \"after\" or \"require\" line.\nThe character for definitional equality is \"≝\", and the string literal `\"=\"` is another character.",
+    "=", "\"=\" is reserved: it compares two whole texts in a premise, a \"Well formedness:\" condition or a \"fact\", \"after\" or \"require\" line, also as \"not(text = text)\".\nThe character for definitional equality is \"≝\", and the string literal `\"=\"` is another character.",
     "≠", "\"≠\" is reserved: it compares two whole texts in a premise, a \"Well formedness:\" condition or a \"fact\", \"after\" or \"require\" line.",
     "|", "\"|\" is reserved: it separates the whole alternatives of a \"Grammar:\" line.\nThe string literal `\"|\"` is another character.",
     "or", "\"or\" is reserved: it separates the whole alternatives of a premise or of a \"Well formedness:\" condition.",
-    "not", "\"not\" is reserved: a condition \"not(text)\" starts with it, in a premise, a \"Well formedness:\" condition or a \"fact\", \"after\" or \"require\" line.",
+    "not", "\"not\" is reserved: a condition \"not(text)\" or \"not(text = text)\" starts with it, in a premise, a \"Well formedness:\" condition or a \"fact\", \"after\" or \"require\" line.",
     "forall", "\"forall\" is reserved: it is the first word of a premise or of a \"Well formedness:\" condition.");
   private static String reservedUse(Token t){ return reservedUse.get(t instanceof Token.Seq s ? s.separator() : t.text()); }
   public static final String noName= "is empty.\nHere \",\" separates the names; the character \",\" is already declared in the common preface.";
@@ -173,7 +173,7 @@ public final class Err{
   }
   public static DesignError badForall(Slice line){ return of(Code.BadPremise, line, "This premise does not have the form \"forall X ∈ Set, condition\"."); }
   public static DesignError badNot(List<Token> ts){
-    return new DesignError(Code.BadPremise, ts.getFirst().at(), ts.getFirst().at().upTo(ts.getLast().at()), "This condition does not have the form \"not(text)\".\n\"(\" must directly follow \"not\", and its \")\" must be the end of the condition.");
+    return new DesignError(Code.BadPremise, ts.getFirst().at(), ts.getFirst().at().upTo(ts.getLast().at()), "This condition does not have the form \"not(text)\" or \"not(text = text)\".\n\"(\" must directly follow \"not\", and its \")\" must be the end of the condition.");
   }
   public static DesignError secondComparison(Token t){
     return of(Code.BadPremise, t.at(), "This condition contains a second %s.\nA condition compares two texts with a single \"=\" or \"≠\".".formatted(disp(t.text())));
