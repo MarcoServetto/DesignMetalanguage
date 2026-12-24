@@ -208,12 +208,12 @@ Notation: Str ∈ ℤ holds where:
 In file: a.design
 
 005| Signature: aba e(1) e (1) e(n+1) e (n + 1) e(ℕ'2+1-m) e(ℕ'(2)) E_x'3 Paths Path1 Pathsn e'n _e _ _Paths |- == <= x.y a' 0 -0 007 1-2 1 - 2 n-1 ("a b" "//" "") // e
-   |                                                                                         ^^^
+   |                                                                                  ^^^^^^
 
 While inspecting the Signature section
-"e'n" is the metavariable "e'" with index "n", but here no other "e'" has a different index.
-So "e'n" is any "e", and must be written with no index.
-Error PointlessIndex
+"Pathsn" is the metavariable "Paths" with index "n", but here no sequence of "Paths" gives an element to select.
+Such a sequence is "Paths1 .. Pathsn".
+Error NothingToSelect
 """, """
 Characters: a, b, ab, ba, λ, ., $, x.y, |-, ==, <=, a'
 

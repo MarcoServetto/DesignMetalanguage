@@ -21,7 +21,7 @@ import model.Source;
 import model.Token;
 
 public final class Parser{
-  ///The design as a person writes it. The desugared designs can have indexes that mean nothing.
+  ///The design as a person writes it. A desugared design can lose the sequence of an index.
   public static Design written(List<Source> user){
     var res= of(user);
     Indexes.check(res);

@@ -36,9 +36,8 @@ so a round with errors reports all of its errors, and the rounds after it do not
    Notations follow their Signature, Accept Stories follow their Aim Story.
 5  Checks: lines made only of "..", the stages of the Stories, nonterminals with more than one kind
    of definition, imperative terms used in the functional core, and brackets.
-6  Indexes, only for the design as a person writes it: an index that means nothing. An index variable, as k in
-   Xk, must be the bound of a sequence or occur outside of the indexes, and some X must have another index.
-   The desugared designs can have indexes that mean nothing, so Parser.of does not run this round.
+6  Indexes, only for the design as a person writes it: Xk selects one of the X that a sequence, or an index
+   that is a number, already introduces, so there must be one.
 
 Folders
 -------

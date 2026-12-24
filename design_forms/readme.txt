@@ -48,7 +48,8 @@ The printed design has no errors, and desugars to itself.
   equality does not depend on the state;
 - an "after" or "require" line with replacements is a new Terminology: its facts are the premises with "≡"
   and the line. So the line holds only if the replaced texts have a result.
-  The arguments of the Terminology are the metavariables of the line;
+  The arguments of the Terminology are the metavariables of the line. An xk that selects an element is an
+  argument x', since the Terminology does not have the whole sequence;
 - an "action" line with replacements before its outcome is a new Define, with one case for "returns" and one
   for "throws": so the action has no outcome when a replaced text has no result.
   The Define comes before the other sugar: "action require" and "action propagate" use the new operation.
