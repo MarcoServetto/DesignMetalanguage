@@ -89,7 +89,8 @@ public final class CheckForms{
   ///The replacements that give the best form to a text. The sides of an equality with no Signature of its own are two texts.
   List<Desugar.Part> parts(List<Token> ts, List<Shape> shapes){
     var text= Text.withTwo(ts);
-    var fit= new Fit(language, text.items(), true, false);
+    var sure= new Fit(language, text.items(), true, false);
+    var fit= shapes.stream().anyMatch(s -> sure.has(s.form())) ? sure : new Fit(language, text.items(), true, true);
     var best= shapes.stream().filter(s -> fit.has(s.form())).min(Comparator.<Shape>comparingInt(s -> fit.ways(s.form()).cost()).thenComparing(CheckForms::isAnyEquality));
     if (best.isPresent() && shapes.size() > 1 && isAnyEquality(best.get())){
       var at= IntStream.range(0, ts.size()).filter(i -> ts.get(i).is("≡") || ts.get(i).is("≝")).findFirst().getAsInt();

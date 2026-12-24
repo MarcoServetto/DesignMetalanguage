@@ -131,4 +131,19 @@ Signature: f(ℤ) holds
 Notation: f(ℤ) holds where:
 - f(ℤ + 1 - 2) holds
 """); }
+  @Test void aReplacementNextToATextWithCommas(){ ok("""
+Characters: select, from, eval, only
+
+NonTerminals: Col, Cols, Query
+
+Grammar:
+Cols ::= Col1 ,.., Coln
+Query ::= Col | (select Cols from Query)
+
+Signature: only([ℕ]) ≝ [ℕ']
+
+Signature: eval(Query) ≝ [ℕ]
+
+Notation: eval((select Cols from Query)) ≝ only(only(eval(Query)))
+"""); }
 }

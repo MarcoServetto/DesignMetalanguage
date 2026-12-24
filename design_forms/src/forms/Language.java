@@ -76,6 +76,8 @@ final class Language{
       if (s instanceof Signature g){ last = g; equality(g); }
       if (s instanceof Notation n && !last.block().name().isEmpty()){ production(last.block().name().text(), replaced.contains(n) ? last.text() : n.conclusion()); }
     }
+    var symbols= new Item.Form("Symbols"); //A sequence of Symbols is always one Symbols, also with commas inside.
+    productions.get("Symbols").add(List.of(symbols, symbols));
     sequences = productions.keySet().stream().filter(n -> productions.get(n).stream().anyMatch(p -> p.size() == 1 && !(p.getFirst() instanceof Item.Lit))).toList();
     while (canBeEmpty.addAll(productions.keySet().stream().filter(n -> productions.get(n).stream().anyMatch(p -> Text.with(0, p).stream().allMatch(this::isEmpty))).toList())){}
   }
