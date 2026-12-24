@@ -1,0 +1,111 @@
+//Dates, and events that repeat. A day is the number of days after Monday 1 January 2001.
+
+Characters: monday, tuesday, wednesday, thursday, friday, saturday, sunday
+
+Characters: once, every, days, weeks, on, until, forever, except, weekday, hits
+
+NonTerminals: Weekday, Weekdays, Rule, End, Series, Slot, Event, Day
+
+Grammar:
+Day ::= ℕ
+Weekday ::= monday | tuesday | wednesday | thursday | friday | saturday | sunday
+Weekdays ::= {Weekday1 ,.., Weekdayn}
+Rule ::= once | every ℕ days | every ℕ weeks on Weekdays
+End ::= until Day | forever
+Series ::= Rule End except {Day1 ,.., Dayn}
+Slot ::= [ℕ,ℕ']
+
+Well formedness:
+in Rule ::= every ℕ days : ℕ > 0 holds
+in Rule ::= every ℕ weeks on Weekdays : ℕ > 0 holds
+in Slot ::= [ℕ,ℕ'] : ℕ < ℕ' holds
+in Slot ::= [ℕ,ℕ'] : ℕ' ≤ 1440 holds
+
+Characters: mod, div
+
+Signature: ℕ mod ℕ' ≝ ℕ''
+
+Notation: ℕ mod ℕ' ≝ ℕ where:
+- ℕ < ℕ' holds
+
+Notation: ℕ mod ℕ' ≝ ℕ'' mod ℕ' where:
+- ℕ - ℕ' ≡ ℕ''
+- ℕ ≥ ℕ' holds
+- ℕ' ≠ 0
+
+Signature: ℕ div ℕ' ≝ ℕ''
+
+Notation: ℕ div ℕ' ≝ ℕ2 / ℕ' where:
+- ℕ mod ℕ' ≡ ℕ1
+- ℕ - ℕ1 ≡ ℕ2
+
+Signature: weekday(Day) ≝ Weekday
+
+Notation: weekday(ℕ) ≝ monday where:
+- ℕ mod 7 ≡ 0
+
+Notation: weekday(ℕ) ≝ tuesday where:
+- ℕ mod 7 ≡ 1
+
+Notation: weekday(ℕ) ≝ wednesday where:
+- ℕ mod 7 ≡ 2
+
+Notation: weekday(ℕ) ≝ thursday where:
+- ℕ mod 7 ≡ 3
+
+Notation: weekday(ℕ) ≝ friday where:
+- ℕ mod 7 ≡ 4
+
+Notation: weekday(ℕ) ≝ saturday where:
+- ℕ mod 7 ≡ 5
+
+Notation: weekday(ℕ) ≝ sunday where:
+- ℕ mod 7 ≡ 6
+
+//Rule hits Day from Day': a rule that starts at Day' has an occurrence at Day.
+Characters: from
+
+Signature: Rule hits Day from Day' holds
+
+Notation: once hits Day from Day holds
+
+Notation: every ℕ days hits Day from Day' holds where:
+- Day' ≤ Day holds
+- Day - Day' mod ℕ ≡ 0
+
+//Weeks start on Monday, also the week of the start of the event.
+Notation: every ℕ weeks on Weekdays hits Day from Day' holds where:
+- Day' ≤ Day holds
+- weekday(Day) ≡ Weekday
+- Weekday ∈ Weekdays holds
+- Day div 7 ≡ ℕ1
+- Day' div 7 ≡ ℕ2
+- ℕ1 - ℕ2 mod ℕ ≡ 0
+
+Characters: allows
+
+Signature: End allows Day holds
+
+Notation: forever allows Day holds
+
+Notation: until Day allows Day' holds where:
+- Day' ≤ Day holds
+
+Signature: Series hits Day from Day' holds
+
+Notation: Rule End except Set hits Day from Day' holds where:
+- Rule hits Day from Day' holds
+- End allows Day holds
+- Day ∉ Set holds
+
+Story: //a rule never hits before its start
+A fact Series hits Day from Day' holds
+B require Day ≥ Day' holds
+
+Story: //every two weeks on monday and friday, from a wednesday
+A fact Series = every 2 weeks on {monday,friday} until 30 except {18}
+B require Series hits 4 from 2 holds
+B require not(Series hits 7 from 2 holds)
+B require Series hits 14 from 2 holds
+B require not(Series hits 18 from 2 holds)
+B require not(Series hits 32 from 2 holds)

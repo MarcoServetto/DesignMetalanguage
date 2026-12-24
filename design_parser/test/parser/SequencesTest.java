@@ -285,8 +285,8 @@ In file: a.design
    | ^^^^
 
 While inspecting the Notation section
-The line before this ".." contains another sequence.
-A repeated line contains no sequence.
+The lines before and after ".." are not the first and the last element of a sequence.
+Both are "f(x1 .. xn) holds", with no index that changes.
 Error BadSequence
 """, """
 Characters: f
@@ -347,5 +347,58 @@ B action f(1)
 C after f(ℕ1)
 C ..
 D after f(ℕn)
+"""); }
+  @Test void aRepeatedLineCanContainASequenceThatDoesNotChange(){ ok("""
+Characters: get,all
+
+NonTerminals: Row,Col
+
+Signature: get(Row,[Col1 .. Coln]) ≝ Row'
+
+Signature: all([Row1 .. Rown],[Col1 .. Colm]) ≝ [Row'1 .. Row'n]
+
+Notation: all([Row1 .. Rown],[Col1 .. Colm]) ≝ [Row'1 .. Row'n] where:
+- get(Row1,[Col1 .. Colm]) ≡ Row'1
+- ..
+- get(Rown,[Col1 .. Colm]) ≡ Row'n
+""", """
+Characters: get, all
+
+NonTerminals: Row, Col
+
+Signature: get(Row,[Col1 .. Coln]) ≝ Row'
+
+Signature: all([Row1 .. Rown],[Col1 .. Colm]) ≝ [Row'1 .. Row'n]
+
+Notation: all([Row1 .. Rown],[Col1 .. Colm]) ≝ [Row'1 .. Row'n] where:
+- get(Row1,[Col1 .. Colm]) ≡ Row'1
+- ..
+- get(Rown,[Col1 .. Colm]) ≡ Row'n
+"""); }
+  @Test void aSequenceInsideARepeatedLineChanges(){ fail("""
+In file: a.design
+
+009| Notation: get holds where:
+   | ... 2 lines ...
+012| - get(Rown,[Coln .. Colm]) holds
+   |                  ^^
+
+While inspecting the Notation section
+The texts before and after ".." are not the first and the last element of a sequence.
+The first element contains "Coln", but a sequence must start with index 0 or 1.
+Error BadSequence
+""", """
+Characters: get
+
+NonTerminals: Row, Col
+
+Signature: get(Row,[Col1 .. Coln]) holds
+
+Signature: get holds
+
+Notation: get holds where:
+- get(Row1,[Col1 .. Colm]) holds
+- ..
+- get(Rown,[Coln .. Colm]) holds
 """); }
 }

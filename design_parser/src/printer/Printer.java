@@ -14,7 +14,7 @@ import parser.Lexer;
 
 public record Printer(Lexer lexer){
   public String of(File f){ return f.sections().stream().map(this::section).collect(Collectors.joining("\n\n", "", "\n")); }
-  private String section(Section s){
+  public String section(Section s){
     var b= s.block();
     var out= new ArrayList<String>();
     line(out, b.head(), header(s));

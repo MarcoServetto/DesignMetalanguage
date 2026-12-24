@@ -1,0 +1,101 @@
+//A tiling window layout: a tree of splits, and the rectangle of each window.
+//Coordinates are pixels, x grows to the right, y grows down.
+
+Characters: row, column, at, size, empty, leaf, layout, half
+
+NonTerminals: Window, Tree, Rect, Tile, Tiles, Dir
+
+Grammar:
+w1a, w2a, w3a in Window
+Dir ::= row | column
+Tree ::= Window | Dir(ℕ%,Tree,Tree')
+Rect ::= at(ℤ,ℤ') size(ℕ,ℕ')
+Tile ::= Window ↦ Rect
+Tiles ::= Tile1 .. Tilen
+
+Characters: %, ↦, share, isIn
+
+Well formedness:
+in Tree ::= Dir(ℕ%,Tree,Tree') : ℕ ≤ 100 holds
+
+Signature: Window isIn Tree holds
+
+Notation: Window isIn Window holds
+
+Notation: Window isIn Dir(ℕ%,Tree,Tree') holds where:
+- Window isIn Tree holds or Window isIn Tree' holds
+
+//share(ℕ%,ℕ') is ℕ percent of ℕ', rounded down.
+Signature: share(ℕ%,ℕ') ≝ ℕ''
+
+Notation: share(ℕ%,ℕ') ≝ ℕ'' where:
+- ℕ * ℕ' ≡ ℕ1
+- 100 * ℕ'' ≡ ℕ2
+- ℕ1 - ℕ2 ≡ ℕ3
+- ℕ3 < 100 holds
+
+Signature: layout(Tree,Rect) ≝ [Tiles]
+
+Notation: layout(Window,Rect) ≝ [Window ↦ Rect]
+
+Notation: layout(row(ℕ%,Tree,Tree'),at(ℤ,ℤ') size(ℕ1,ℕ2)) ≝ [Tiles Tiles'] where:
+- share(ℕ%,ℕ1) ≡ ℕ3
+- layout(Tree,at(ℤ,ℤ') size(ℕ3,ℕ2)) ≡ [Tiles]
+- layout(Tree',at(ℤ + ℕ3,ℤ') size(ℕ1 - ℕ3,ℕ2)) ≡ [Tiles']
+
+Notation: layout(column(ℕ%,Tree,Tree'),at(ℤ,ℤ') size(ℕ1,ℕ2)) ≝ [Tiles Tiles'] where:
+- share(ℕ%,ℕ2) ≡ ℕ3
+- layout(Tree,at(ℤ,ℤ') size(ℕ1,ℕ3)) ≡ [Tiles]
+- layout(Tree',at(ℤ,ℤ' + ℕ3) size(ℕ1,ℕ2 - ℕ3)) ≡ [Tiles']
+
+//Changes of the tree.
+Characters: split, close, swap
+
+Signature: split(Tree,Window,Dir,Window') ≝ Tree'
+
+Notation: split(Window,Window,Dir,Window') ≝ Dir(50%,Window,Window')
+
+Notation: split(Window,Window',Dir,Window'') ≝ Window where:
+- Window ≠ Window'
+
+Notation: split(Dir(ℕ%,Tree,Tree'),Window,Dir',Window') ≝ Dir(ℕ%,split(Tree,Window,Dir',Window'),split(Tree',Window,Dir',Window'))
+
+//Closing a window gives its space to its sibling.
+Signature: close(Tree,Window) ≝ Tree'
+
+Notation: close(Dir(ℕ%,Window,Tree),Window) ≝ Tree
+
+Notation: close(Dir(ℕ%,Tree,Window),Window) ≝ Tree
+
+Notation: close(Dir(ℕ%,Tree1,Tree2),Window) ≝ Dir(ℕ%,close(Tree1,Window),Tree2) where:
+- Window isIn Tree1 holds
+- Tree1 ≠ Window
+
+Notation: close(Dir(ℕ%,Tree1,Tree2),Window) ≝ Dir(ℕ%,Tree1,close(Tree2,Window)) where:
+- Window isIn Tree2 holds
+- Tree2 ≠ Window
+
+//The window under the pointer.
+Characters: contains
+
+Signature: Rect contains (ℤ,ℤ') holds
+
+Notation: at(ℤ1,ℤ2) size(ℕ1,ℕ2) contains (ℤ,ℤ') holds where:
+- ℤ ≥ ℤ1 holds
+- ℤ < ℤ1 + ℕ1 holds
+- ℤ' ≥ ℤ2 holds
+- ℤ' < ℤ2 + ℕ2 holds
+
+Story: //the tiles never overlap
+A fact layout(Tree,Rect) ≡ [_Tiles _Window ↦ Rect1 _Tiles _Window ↦ Rect2 _Tiles]
+A fact Rect1 contains (ℤ,ℤ') holds
+B require not(Rect2 contains (ℤ,ℤ') holds)
+
+Story: //closing a new window goes back to the old tree
+A fact not(Window' isIn Tree holds)
+A fact split(Tree,Window,Dir,Window') ≡ Tree'
+B require close(Tree',Window') ≡ Tree
+
+Story:
+A fact Tree = row(33%,w1a,column(50%,w2a,w3a))
+B require layout(Tree,at(0,0) size(100,50)) ≡ [w1a ↦ at(0,0) size(33,50) w2a ↦ at(33,0) size(67,25) w3a ↦ at(33,25) size(67,25)]

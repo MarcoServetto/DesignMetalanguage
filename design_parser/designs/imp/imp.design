@@ -1,0 +1,150 @@
+//A small imperative language with integer variables, a store and exceptions.
+
+Characters: ↦, ⊢, ⇓, :=, skip, throw, try, catch, while, if, else
+
+Characters: ok, raised, at, dom, twice
+
+NonTerminals: x, b, bs, σ, e, s, ss, Result, Outcome
+
+Grammar:
+count, total, error in x
+b ::= x ↦ ℤ
+bs ::= b1 .. bn
+σ ::= b1 .. bn
+e ::= ℤ | x | (e + e') | (e - e') | (e / e') | (e < e')
+s ::= skip; | x := e; | throw e; \
+  | if e {ss} else {ss'} | while e {ss} \
+  | try {ss} catch x {ss'}
+ss ::= s1 .. sn
+Result ::= ℤ | raised(ℤ)
+Outcome ::= ok | raised(ℤ)
+
+Well formedness:
+in σ ::= b1 .. bn : not(twice(b1 .. bn) holds)
+
+Signature: twice(bs) holds
+
+Notation: twice(bs x ↦ ℤ bs' x ↦ ℤ' bs'') holds
+
+Signature: x ∈ dom(σ) holds
+
+Notation: x ∈ dom(σ x ↦ ℤ σ') holds
+
+Signature: [σ] at x ≝ ℤ
+
+Notation: [σ x ↦ ℤ σ'] at x ≝ ℤ
+
+Signature: [σ][x ↦ ℤ] ≝ [σ']
+
+Notation: [σ x ↦ ℤ σ'][x ↦ ℤ'] ≝ [σ x ↦ ℤ' σ']
+
+Notation: [σ][x ↦ ℤ] ≝ [σ x ↦ ℤ] where:
+- not(x ∈ dom(σ) holds)
+
+//Expressions do not change the store.
+//An unbound variable raises -1, a division without an integer result raises 0.
+Signature: [σ] ⊢ e ⇓ Result holds
+
+Notation: [σ] ⊢ ℤ ⇓ ℤ holds
+
+Notation: [σ] ⊢ x ⇓ [σ] at x holds
+
+Notation: [σ] ⊢ x ⇓ raised(-1) holds where:
+- not(x ∈ dom(σ) holds)
+
+Notation: [σ] ⊢ (e + e') ⇓ ℤ + ℤ' holds where:
+- [σ] ⊢ e ⇓ ℤ holds
+- [σ] ⊢ e' ⇓ ℤ' holds
+
+Notation: [σ] ⊢ (e - e') ⇓ ℤ - ℤ' holds where:
+- [σ] ⊢ e ⇓ ℤ holds
+- [σ] ⊢ e' ⇓ ℤ' holds
+
+Notation: [σ] ⊢ (e / e') ⇓ ℤ / ℤ' holds where:
+- [σ] ⊢ e ⇓ ℤ holds
+- [σ] ⊢ e' ⇓ ℤ' holds
+
+Notation: [σ] ⊢ (e / e') ⇓ raised(0) holds where:
+- [σ] ⊢ e ⇓ ℤ holds
+- [σ] ⊢ e' ⇓ ℤ' holds
+- not(ℤ / ℤ' ≡ _ℤ)
+
+Notation: [σ] ⊢ (e < e') ⇓ 1 holds where:
+- [σ] ⊢ e ⇓ ℤ holds
+- [σ] ⊢ e' ⇓ ℤ' holds
+- ℤ < ℤ' holds
+
+Notation: [σ] ⊢ (e < e') ⇓ 0 holds where:
+- [σ] ⊢ e ⇓ ℤ holds
+- [σ] ⊢ e' ⇓ ℤ' holds
+- ℤ ≥ ℤ' holds
+
+Notation: [σ] ⊢ (e Character e') ⇓ raised(ℤ) holds where:
+- Character ∈ {+,-,/,<} holds
+- [σ] ⊢ e ⇓ raised(ℤ) holds
+
+Notation: [σ] ⊢ (e Character e') ⇓ raised(ℤ) holds where:
+- Character ∈ {+,-,/,<} holds
+- [σ] ⊢ e ⇓ _ℤ holds
+- [σ] ⊢ e' ⇓ raised(ℤ) holds
+
+//Statements
+Signature: [σ] ⊢ {ss} ⇓ Outcome [σ'] holds
+
+Notation: [σ] ⊢ {} ⇓ ok [σ] holds
+
+Notation: [σ] ⊢ {s ss} ⇓ Outcome [σ''] holds where:
+- [σ] ⊢ s ⇓ ok [σ'] holds
+- [σ'] ⊢ {ss} ⇓ Outcome [σ''] holds
+
+Notation: [σ] ⊢ {s ss} ⇓ raised(ℤ) [σ'] holds where:
+- [σ] ⊢ s ⇓ raised(ℤ) [σ'] holds
+
+Signature: [σ] ⊢ s ⇓ Outcome [σ'] holds
+
+Notation: [σ] ⊢ skip; ⇓ ok [σ] holds
+
+Notation: [σ] ⊢ x := e; ⇓ ok [σ][x ↦ ℤ] holds where:
+- [σ] ⊢ e ⇓ ℤ holds
+
+Notation: [σ] ⊢ throw e; ⇓ raised(ℤ) [σ] holds where:
+- [σ] ⊢ e ⇓ ℤ holds
+
+Notation: [σ] ⊢ s ⇓ raised(ℤ) [σ] holds where:
+- s = _x := e; or s = throw e; or s = if e {_ss} else {_ss} or s = while e {_ss}
+- [σ] ⊢ e ⇓ raised(ℤ) holds
+
+Notation: [σ] ⊢ if e {ss} else {ss'} ⇓ Outcome [σ'] holds where:
+- [σ] ⊢ e ⇓ ℤ holds
+- ℤ ≠ 0
+- [σ] ⊢ {ss} ⇓ Outcome [σ'] holds
+
+Notation: [σ] ⊢ if e {ss} else {ss'} ⇓ Outcome [σ'] holds where:
+- [σ] ⊢ e ⇓ 0 holds
+- [σ] ⊢ {ss'} ⇓ Outcome [σ'] holds
+
+Notation: [σ] ⊢ while e {ss} ⇓ Outcome [σ'] holds where:
+- [σ] ⊢ e ⇓ _ℤ holds
+- [σ] ⊢ if e {ss while e {ss}} else {} ⇓ Outcome [σ'] holds
+
+Notation: [σ] ⊢ try {ss} catch x {ss'} ⇓ ok [σ'] holds where:
+- [σ] ⊢ {ss} ⇓ ok [σ'] holds
+
+Notation: [σ] ⊢ try {ss} catch x {ss'} ⇓ Outcome [σ''] holds where:
+- [σ] ⊢ {ss} ⇓ raised(ℤ) [σ'] holds
+- [σ'][x ↦ ℤ] ⊢ {ss'} ⇓ Outcome [σ''] holds
+
+Story: //determinism
+A fact [σ] ⊢ {ss} ⇓ Outcome [σ'] holds
+A fact [σ] ⊢ {ss} ⇓ Outcome' [σ''] holds
+B require Outcome = Outcome'
+B require [σ'] = [σ'']
+
+Story: //the assignment before the throw is kept
+A fact ss = try {count := 3; throw (count + 1); count := 9;} catch error {skip;}
+B require [] ⊢ {ss} ⇓ ok [count ↦ 3 error ↦ 4] holds
+
+Story:
+A fact ss = while (count < 3) {count := (count + 1);}
+B require [count ↦ 0] ⊢ {ss} ⇓ ok [count ↦ 3] holds
+B require [] ⊢ {ss} ⇓ raised(-1) [] holds

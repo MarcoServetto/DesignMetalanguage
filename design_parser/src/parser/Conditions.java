@@ -8,8 +8,8 @@ import model.Cond;
 import model.Table;
 import model.Token;
 
-final class Conditions{
-  static Cond premise(List<Token> ts){
+public final class Conditions{
+  public static Cond premise(List<Token> ts){
     if (ts.getFirst().is("forall")){ return forall(ts); }
     var parts= Brackets.split(ts, Conditions::isOr);
     if (parts.size() == 1){ return condition(ts); }
