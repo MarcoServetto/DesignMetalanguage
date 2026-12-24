@@ -196,11 +196,11 @@ If we want to express existence in an \Q@after@ line of a Story, we can use a Te
 
 \subsection{Predefined Terminology and Stories}
 
-We can now extend the common preface with some characters, a Define and two Terminology sections.
+We can now extend the common preface with some characters, a Define and five Terminology sections.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: returns,throws,done,$none,hasOutcome
+Characters: returns,throws,done,$none,hasOutcome,isTrue,equiv,oneOf
 
 Define $none:
 A fact 0 = 0
@@ -210,12 +210,45 @@ A fact Symbol returns _Symbol
 
 Terminology hasOutcome(Symbol):
 A fact Symbol throws _Symbol
+
+Terminology isTrue(Symbol):
+A fact Symbol holds
+
+Terminology equiv(Symbol,Symbol'):
+A fact Symbol ≡ Symbol'
+
+Terminology oneOf Set:
+A fact Symbol ∈ Set holds
+A fact Symbol
 \end{lstlisting}
 \end{nolinenumbers}
 
 The Define of \Q@$none@ is always applicable, since \Q@0 = 0@ is syntactical equality, and does not change anything.
 The term \Q@hasOutcome(Symbol)@ holds if there is at least one outcome of the \Q@returns@ or \Q@throws@ form. It is specific to that convention; for example, \Q@$none@ is defined but \Q@hasOutcome($none)@ does not hold.
 The wildcard \Q@_Symbol@ is a fresh metavariable local to the Terminology: there only needs to be one such text.
+
+Note the distinction between a text belonging to the inductively defined set and a fact holding in a Story.
+The text \Q@isTrue(3 < 1)@ is already in the set of derivable texts, since it is of form \Q@Symbol@.
+However, the fact \Q@isTrue(3 < 1)@ does not hold: the body of the Terminology requires \Q@3 < 1 holds@, which is not in the set defined by the common preface.
+The Terminology sections for \Q@isTrue@ and \Q@equiv@ define facts whose truth only depends on the inductively defined set.
+In contrast, the Terminology for \Q@hasContent@ defines a fact whose truth depends on the current state of the world.
+
+The term \Q@oneOf Set@ holds if at least one element of the set holds.
+For example, a Story can contain the line
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+A fact oneOf {"a" hasContent "Hi","b" hasContent "Hi"}
+\end{lstlisting}
+\end{nolinenumbers}
+This works if either or both files contain \Q@"Hi"@, and \Q@oneOf {}@ never holds.
+The elements of the set must be of form \Q@Symbol@: we cannot directly include texts ending in \Q@holds@, equalities using \Q@≡@, or side conditions such as \Q@not(..)@.
+Using \Q@isTrue@ and \Q@equiv@, we can also write
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+A fact oneOf {isTrue(ℤ > 3),equiv(ℤ,2),"a" hasContent "Hi"}
+\end{lstlisting}
+\end{nolinenumbers}
+These are ordinary Terminology sections in the language, rather than extensions to the metalanguage itself.
 
 For a Story with one action, if its initial facts hold and the action occurs as described (including its outcome), its \Q@after@ lines must hold.
 This restricts the possible executions of the design, even if those executions never happen in a particular run.
