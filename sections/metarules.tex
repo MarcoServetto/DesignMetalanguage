@@ -921,15 +921,3 @@ Syntactic subtyping is very convenient in a lot of well known cases as follows:
 \item with \Q@xs ::= x1 .. xn@, the text \Q@x1 .. xn xs@ is an \Q@xs'@: joining two lists needs no definition;
 \item in \Q@v(vs e es)@ above, the arguments of a call are split into the values \Q@vs@, one argument \Q@e@ and the arguments \Q@es@, with no index to find the argument \Q@e@.
 \end{itemize}
-
-% false \subsection{A Notation Adds to a Relation}
-%false, they are sets, the interpretation of those sets as relations is just a way to look at it. A relation is the smallest relation closed under all the Notations of that relation.
-
-\subsection{Precision Where it Matters}
-The right side of a GrammarLine, a premise or a WellFormednessLine can be plain English: \texttt{Pizza ::= something cooked in the oven} is a GrammarLine.
-//this text must go after we describe how defeq work with its predefined stuff
-Some plain English can be translated into mathematics, and that mathematics into metarules: with such English, the metalanguage is still computable, by computing the inductively defined sets up to a size, and all the rewriting steps of \texttt{≝} up to a count.
-This is absurdly slow, but both well defined and `technically' computable.
-Some plain English cannot be translated: a Notation with such English is understood loosely, and has no fully defined meaning.
-This is how a single design can be formal where precision matters, and informal where full formality is not appropriate.
-
