@@ -7,11 +7,17 @@ Notation: Γ ⊢ T ok holds where:
 - @ftv(T) ≡ Set
 - forall X ∈ Set, X inside Γ holds
 
-Characters: inside
+Characters: inside, freeIn
 
 Signature: B inside Γ holds
 
 Notation: B inside Γ B Γ' holds
+
+//A variable declared before Λ X can have a type using another X.
+Signature: X freeIn Γ holds
+
+Notation: X freeIn Γ x:T Γ' holds where:
+- X ∈ ftv(T) holds
 
 Signature: Γ ⊢ e : T holds
 
@@ -28,7 +34,7 @@ Notation: Γ ⊢ e(e') : T' holds where:
 - Γ ⊢ e' : T holds
 
 Notation: Γ ⊢ Λ X.e. : ∀ X.T. holds where:
-- not(X inside Γ holds)
+- not(X freeIn Γ holds)
 - Γ X ⊢ e : T holds
 
 Notation: Γ ⊢ e[T] : T'[X←T] holds where:

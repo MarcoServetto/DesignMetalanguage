@@ -171,7 +171,7 @@ In file: graph.design
 
 080| Notation: Hash ∈ bases(Graph,Hash',Hash'') holds where:
    | ... 2 lines ...
-083| - forall Hash''' ∈ Set Hash ∈ history(Graph,Hash''') holds or not(Hash''' ∈ history(Graph,Hash) holds)
+083| - forall Hash''' ∈ Set Hash''' ∈ history(Graph,Hash) holds or not(Hash ∈ history(Graph,Hash''') holds)
    |   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
 
 While inspecting the Notation section

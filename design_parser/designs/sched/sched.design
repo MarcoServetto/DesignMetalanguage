@@ -1,0 +1,157 @@
+//A scheduler with priorities and time slices, for one processor.
+
+Characters: idle, run, ready, insert, sorted, isOk, work, tick, arrive, leads, ⟨, ⟩, #, steps
+
+NonTerminals: P, Task, Q, Cpu, S, Event, Events
+
+//P#n*m is the process P, of priority n, that still needs m ticks.
+Grammar:
+p, q, r in P
+Task ::= P#n*m
+Q ::= Task1 .. Taskn
+Cpu ::= idle | run(Task,k)
+S ::= ⟨Cpu [Q]⟩
+Event ::= tick | arrive(Task)
+Events ::= Event1 .. Eventn
+
+Well formedness:
+in Task ::= P#n*m : m > 0 holds
+in Cpu ::= run(Task,k) : k > 0 holds
+
+//A task goes behind the tasks of the same priority. A bigger number is more urgent.
+Signature: insert(Task,[Q]) ≝ [Q']
+
+Notation: insert(Task,[]) ≝ [Task]
+
+Notation: insert(P#n*m,[P'#n'*m' Q]) ≝ [P#n*m P'#n'*m' Q] where:
+- n > n' holds
+
+Notation: insert(P#n*m,[P'#n'*m' Q]) ≝ [P'#n'*m' Q'] where:
+- n ≤ n' holds
+- insert(P#n*m,[Q]) ≡ [Q']
+
+Signature: sorted([Q]) holds
+
+Notation: sorted([]) holds
+
+Notation: sorted([Task]) holds
+
+Notation: sorted([P#n*m P'#n'*m' Q]) holds where:
+- n ≥ n' holds
+- sorted([P'#n'*m' Q]) holds
+
+//The next task gets a slice of 2 ticks.
+Signature: ready([Q]) ≝ S
+
+Notation: ready([]) ≝ ⟨idle []⟩
+
+Notation: ready([Task Q]) ≝ ⟨run(Task,2) [Q]⟩
+
+Characters: during
+
+Signature: S → S' during Event holds
+
+Notation: ⟨idle []⟩ → ⟨idle []⟩ during tick holds
+
+//The last tick of the task
+Notation: ⟨run(P#n*1,k) [Q]⟩ → ready([Q]) during tick holds
+
+//The slice goes on
+Notation: ⟨run(P#n*m + 1,k + 1) [Q]⟩ → ⟨run(P#n*m,k) [Q]⟩ during tick holds
+
+//The slice ends: the task goes behind the tasks of its priority
+Notation: ⟨run(P#n*m + 1,1) [Q]⟩ → ready(insert(P#n*m,[Q])) during tick holds where:
+- m > 0 holds
+
+Notation: ⟨idle []⟩ → ready([Task]) during arrive(Task) holds
+
+//A more urgent task takes the processor at once
+Notation: ⟨run(P#n*m,k) [Q]⟩ → ⟨run(P'#n'*m',2) [Q']⟩ during arrive(P'#n'*m') holds where:
+- n' > n holds
+- insert(P#n*m,[Q]) ≡ [Q']
+
+Notation: ⟨run(P#n*m,k) [Q]⟩ → ⟨run(P#n*m,k) [Q']⟩ during arrive(P'#n'*m') holds where:
+- n' ≤ n holds
+- insert(P'#n'*m',[Q]) ≡ [Q']
+
+//The running task is at least as urgent as the first waiting one.
+Signature: isOk(S) holds
+
+Notation: isOk(⟨idle []⟩) holds
+
+Notation: isOk(⟨run(Task,k) [Q]⟩) holds where:
+- sorted([Task Q]) holds
+- k ≤ 2 holds
+
+Signature: work(S) ≝ ℕ
+
+Notation: work(⟨idle []⟩) ≝ 0
+
+Notation: work(⟨idle [P#n*m Q]⟩) ≝ m + work(⟨idle [Q]⟩)
+
+Notation: work(⟨run(Task,k) [Q]⟩) ≝ work(⟨idle [Task Q]⟩)
+
+Signature: steps(S,[Events]) ≝ S'
+
+Notation: steps(S,[]) ≝ S
+
+Notation: steps(S,[Event Events]) ≝ steps(S',[Events]) where:
+- S → S' during Event holds
+
+Story: //the queue stays sorted
+A fact sorted([Q]) holds
+A fact insert(Task,[Q]) ≡ [Q']
+B require sorted([Q']) holds
+
+Story: //every event keeps the invariant
+A fact isOk(S) holds
+A fact S → S' during Event holds
+B require isOk(S') holds
+
+Story: //an event has one result
+A fact S → S1 during Event holds
+A fact S → S2 during Event holds
+B require S1 = S2
+
+Terminology leads(S,Event):
+A fact S → _S during Event holds
+
+Story: //no event is ever refused
+A fact isOk(S) holds
+B require leads(S,Event)
+
+Story: //a tick does exactly one unit of work, and an arrival loses none
+A fact S → S' during tick holds
+A fact S ≠ ⟨idle []⟩
+A fact work(S') ≡ ℕ
+B require work(S) ≡ ℕ + 1
+
+Story:
+A fact S → S' during arrive(P#n*m) holds
+A fact work(S) ≡ ℕ
+B require work(S') ≡ ℕ + m
+
+Story: //two tasks of the same priority take turns
+A fact steps(⟨idle []⟩,[arrive(p#1*3) arrive(q#1*3) tick tick]) ≡ S
+B require S = ⟨run(q#1*3,2) [p#1*1]⟩
+
+//The scheduler of the machine
+Modules: kernel
+
+Characters: .state, $state, $event, ←
+
+Todo: kernel.state returns S
+
+Todo: kernel$state ← S
+
+Define kernel$event(Event) returns done:
+A fact kernel.state returns S
+A fact S → S' during Event holds
+B action kernel$state ← S'
+
+Story:
+A fact kernel.state returns S
+A fact isOk(S) holds
+A fact S → S' during Event holds
+B action require kernel$event(Event) returns done
+C after kernel.state returns S'
