@@ -65,7 +65,6 @@ After expanding indices and \Q@..@ (discussed below), metavariables are nontermi
 Examples: \Q@E@, \Q@E0@, \Q@E'@, \Q@E'0@.
 Declarations must not give two different meanings to the same token, including the indexed metavariables discussed below.
 
-Here we show two important things:
 We can repeat sections, as you can see we use multiple \Q@Characters:@ sections.
 Outside a string literal, \Q@//@ starts a comment extending to the end of the line. Comments have no semantic effect.
 Formal lines are made of declared characters, metavariables and the syntax of the metalanguage.
@@ -221,7 +220,8 @@ We can use them as indices, as in \Q@Xn@ or \Q@Xm@.
 More generally, a parenthesized index consists of a natural number literal or a metavariable of \Q@ℕ@, \Q@n@, \Q@m@, \Q@k@, \Q@i@ or \Q@j@, optionally followed by additions and subtractions of such operands, evaluated left to right.
 For example, \Q@X(n+1)@ and \Q@X(ℕ'2+1)@ are each single metavariable tokens.
 There are no spaces inside such a token: if we want a metavariable followed by a parenthesized text instead, we separate them with a space, as in \Q@X (n+1)@.
-The short form \Q@Xn@ means the same as \Q@X(n)@, so we cannot declare both \Q@X@ and \Q@Xn@ as nonterminals.
+The short form \Q@Xn@ means the same as \Q@X(n)@, and similarly for \Q@Xm@, \Q@Xk@, \Q@Xi@ and \Q@Xj@.
+For any declared nonterminal \Q@X@, these five spellings cannot be declared as characters or nonterminals.
 We only consider choices of index metavariables for which all index expressions evaluate to natural numbers.
 Their arithmetic is part of expanding the notation, not an application of the arithmetic notations we define later.
 
