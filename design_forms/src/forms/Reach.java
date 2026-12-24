@@ -31,7 +31,7 @@ final class Reach{
   }
   private Stream<Part> parts(String n, List<Item> production){
     var except= language.excluded(n, production);
-    return production.stream().flatMap(this::parts).map(p -> p instanceof Family f && !except.isEmpty() ? new Family(f.nonTerminal, except) : p);
+    return production.stream().flatMap(this::parts).map(p -> p instanceof Family f && production.size() == 1 && !except.isEmpty() ? new Family(f.nonTerminal, except) : p);
   }
   private Stream<Part> parts(Item item){
     return switch(item){

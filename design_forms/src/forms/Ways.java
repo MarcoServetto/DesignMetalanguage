@@ -14,13 +14,15 @@ record Ways(Set<Set<Replaced>> sets){
     @Override public boolean equals(Object o){ return o instanceof Replaced r && from == r.from && to == r.to; }
     @Override public int hashCode(){ return from * 1000 + to; }
   }
+  ///With more sets than this the text is only known to be ambiguous.
+  static final int most= 4;
   static final Ways none= new Ways(Set.of());
   static final Ways free= new Ways(Set.of(Set.of()));
   boolean isNone(){ return sets.isEmpty(); }
   int cost(){ return isNone() ? Integer.MAX_VALUE : sets.iterator().next().size(); }
   Ways or(Ways other){
     if (cost() != other.cost()){ return cost() < other.cost() ? this : other; }
-    if (sets.containsAll(other.sets)){ return this; }
+    if (sets.size() >= most || sets.containsAll(other.sets)){ return this; }
     var res= new LinkedHashSet<>(sets);
     res.addAll(other.sets);
     return new Ways(res);
@@ -34,6 +36,7 @@ record Ways(Set<Set<Replaced>> sets){
         var both= new HashSet<>(a);
         both.addAll(b);
         res = res.or(new Ways(Set.of(both)));
+        if (res.sets.size() >= most){ return res; }
       }
     }
     return res;

@@ -19,7 +19,7 @@ In file: a.design
 While inspecting the Notation section
 This text has the form of the "Signature" "fact(ℤ) ≝ ℤ'" at "a.design" line 3 in 2 different ways:
 - replacing "1 * fact(ℤ)"
-- replacing "ℤ + 1"
+- replacing "ℤ + 1" after "fact(ℤ + 1) ≝"
 Write the replacement explicitly: use a new metavariable in this text, and define it with a premise containing "≡".
 Error AmbiguousReplacement
 """, """
@@ -60,12 +60,11 @@ Notation: size([ℤ ℤ1 .. ℤn]) ≝ size([ℤ1 .. ℤn]) + 1
 In file: a.design
 
 005| Notation noReplacement: twice(ℤ) ≝ ℤ + ℤ
-   |                         ^^^^^^^^^^^^^^^^
+   |                         ~~~~~~~~~~~~~^~~
 
 While inspecting the Notation noReplacement section
 This text does not have the form of its "Signature" "twice(ℤ) ≝ ℤ'" at "a.design" line 3.
-It has the form of the "Signature" "Symbol ≝ Symbol'" of the common preface.
-A "Notation:" defines the last "Signature:" before it.
+After "twice(ℤ) ≝ ℤ" the text should end, but there is "+".
 Error NoForm
 """, """
 Characters: twice

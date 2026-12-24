@@ -12,7 +12,7 @@ In file: a.design
 
 While inspecting the Notation section
 This equality never holds.
-No text can be both "size(L,1)" and "3", and no "Signature:" containing "≝" defines one of them.
+No text can be both "size(L,1)" and "3", and no "Signature:" containing "≝" can make them equal.
 The closest is the "Signature" "size(L) ≝ ℤ" at "a.design" line 8.
 After "size(L" that form needs ")", but there is ",".
 Error NeverEqual
@@ -26,7 +26,7 @@ In file: a.design
 
 While inspecting the Notation section
 This equality never holds.
-No text can be both "f(L)" and "3", and no "Signature:" containing "≝" defines one of them.
+No text can be both "f(L)" and "3", and no "Signature:" containing "≝" can make them equal.
 Error NeverEqual
 """, """
 Characters: f,size
@@ -107,18 +107,6 @@ Notation: f(ℤ,Str) holds where:
 - ℤ = "3"
 """); }
   @Test void equalityOfSets(){ fail("""
-In file: a.design
-
-005| Notation: f(Set) holds where:
-   | ... 2 lines ...
-008| - {} ≡ {1}
-   |   ^^^^^^^^
-
-While inspecting the Notation section
-This equality never holds.
-No text can be both "{}" and "{1}", and no "Signature:" containing "≝" defines one of them.
-Error NeverEqual
-
 In file: a.design
 
 005| Notation: f(Set) holds where:

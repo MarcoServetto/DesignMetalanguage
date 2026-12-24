@@ -33,8 +33,8 @@ NoForm                The conclusion of a Notation does not have the form of its
                       The text of an action does not have the form of the head of a Todo or a Define.
                       The set of a "forall" can not be a Set.
 AmbiguousReplacement  The smallest replacements giving that form are more than one.
-NeverEqual            An equality between texts that can not be the same text, when no Signature
-                      containing "≝" defines one of them.
+NeverEqual            An equality between texts that can not be the same text, when no chain of Signatures
+                      containing "≝" relates them.
                       A comparison "=" or "≠" between texts that can not be the same text.
 
 Desugaring
@@ -66,6 +66,7 @@ Fit        a table with all the forms of all the parts of one text, from the sho
            With maybe, it has the forms that at least one instance can have (Reach).
 Ways       the smallest sets of replacements that give a form to a text.
 Fixpoint   solves the questions about nonterminals, that depend on each other.
+Links      the Signatures containing "≝" that can share a side.
 Reach      the characters inside the texts of a nonterminal: a fast answer before a precise question.
 CheckForms chooses the forms that each line can have.
 PrintDesugared  chooses the sections that each section becomes.

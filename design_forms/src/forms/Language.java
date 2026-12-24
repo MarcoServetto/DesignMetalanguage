@@ -25,9 +25,22 @@ import printer.Printer;
 ///What each nonterminal can be, and the equalities "left ≝ right" of the Signatures.
 final class Language{
   ///The name is a nonterminal for the texts replaced by the right side, which can be many items.
-  record Equality(Shape left, List<Item> right, List<Token> result){
-    String name(){ return "≝ "+Text.show(right); }
+  static final class Equality{
+    final Shape left;
+    final List<Item> right;
+    final List<Token> result;
+    final String name;
+    private final Map<List<Item>,Boolean> canBe= new HashMap<>();
+    private List<Fit> fits;
+    Equality(Shape left, List<Item> right, List<Token> result){
+      this.left = left;
+      this.right = right;
+      this.result = result;
+      name = "≝ "+Text.show(right);
+    }
   }
+  ///The items of a form between from and to can be the right side of the equality.
+  record Cover(Equality equality, int from, int to){}
   private record Goal(String nonTerminal, List<Item> form){}
   private static final Map<String,List<String>> wider= Map.of("ℕ", List.of("ℤ"), "UnicodeC", List.of("Str"));
   private final Map<String,List<List<Item>>> productions= new LinkedHashMap<>();
@@ -36,11 +49,23 @@ final class Language{
   private final List<Equality> equalities= new ArrayList<>();
   private final Fixpoint<Goal> always= new Fixpoint<>(true, this::holds);
   private final Set<String> canBeEmpty= new HashSet<>();
+  private final List<String> sequences;
   private final Map<String,List<String>> shown= new HashMap<>();
   private final Set<String> nonTerminals;
   private final Set<String> predefined;
   private final Printer printer;
-  Language(Table table, List<Section> sections){
+  static Language of(Table table, List<Section> sections){
+    var written= new Language(table, sections, Set.of());
+    var replaced= new HashSet<Notation>();
+    Signature last= null;
+    for (var s : sections){
+      if (s instanceof Signature g){ last = g; }
+      if (s instanceof Notation n && !last.block().name().isEmpty() && !new Fit(written, Text.withTwo(n.conclusion()).items(), false, true).has(Item.of(last.text()))){ replaced.add(n); }
+    }
+    return replaced.isEmpty() ? written : new Language(table, sections, replaced);
+  }
+  ///The conclusions that need a replacement can be any text of their Signature.
+  private Language(Table table, List<Section> sections, Set<Notation> replaced){
     nonTerminals = table.with(Role.NonTerminal);
     predefined = nonTerminals.stream().filter(n -> table.names().get(n).at().predefined()).collect(Collectors.toSet());
     printer = new Printer(new Lexer(table));
@@ -49,8 +74,9 @@ final class Language{
       if (s instanceof Grammar g){ g.rules().forEach(this::rule); }
       if (s instanceof WellFormedness w){ w.constraints().forEach(this::constraint); }
       if (s instanceof Signature g){ last = g; equality(g); }
-      if (s instanceof Notation n && !last.block().name().isEmpty()){ production(last.block().name().text(), n.conclusion()); }
+      if (s instanceof Notation n && !last.block().name().isEmpty()){ production(last.block().name().text(), replaced.contains(n) ? last.text() : n.conclusion()); }
     }
+    sequences = productions.keySet().stream().filter(n -> productions.get(n).stream().anyMatch(p -> p.size() == 1 && !(p.getFirst() instanceof Item.Lit))).toList();
     while (canBeEmpty.addAll(productions.keySet().stream().filter(n -> productions.get(n).stream().anyMatch(p -> Text.with(0, p).stream().allMatch(this::isEmpty))).toList())){}
   }
   private void rule(Rule r){
@@ -79,8 +105,9 @@ final class Language{
   }
   private void equality(Signature g){
     var ts= g.text();
-    var at= IntStream.range(0, ts.size()).filter(i -> ts.get(i).is("≝")).findFirst().orElse(0);
-    if (at > 1){ equalities.add(new Equality(new Shape(this, g.block(), ts, Item.of(ts.subList(0, at))), Item.of(ts.subList(at + 1, ts.size())), ts.subList(at + 1, ts.size()))); }
+    var at= IntStream.range(1, ts.size()).filter(i -> ts.get(i).is("≝") || ts.get(i).is("≡")).findFirst().orElse(0);
+    var isAny= g.block().head().code().predefined() && at == 1;
+    if (at > 0 && !isAny){ equalities.add(new Equality(new Shape(this, g.block(), ts, Item.of(ts.subList(0, at))), Item.of(ts.subList(at + 1, ts.size())), ts.subList(at + 1, ts.size()))); }
   }
   Set<String> nonTerminals(){ return nonTerminals; }
   List<Equality> equalities(){ return equalities; }
@@ -101,13 +128,6 @@ final class Language{
     var characters= named.getOrDefault(nonTerminal, Set.of()).stream().map(c -> List.<Item>of(new Item.Lit(c)));
     return Stream.concat(characters, productions.getOrDefault(nonTerminal, List.of()).stream().flatMap(p -> Text.all(p).stream())).toList();
   }
-  ///The replacement is a metavariable of the form needed, when the right side of the equality is wider.
-  List<Token> fresh(Ways.Replaced r){
-    if (r.result().size() != 1 || !nonTerminals.contains(r.form())){ return r.result(); }
-    var result= (Token.Meta)r.result().getFirst();
-    var isWider= !result.nonTerminal().equals(r.form()) && !new Fit(this, List.of(Item.of(result)), false, false).has(List.of(new Item.Form(r.form())));
-    return isWider ? List.of(new Token.Meta(r.form(), 0, "", result.at())) : r.result();
-  }
   boolean isFamily(String nonTerminal){ return !productions.containsKey(nonTerminal); }
   ///The families that contain all the characters of a family.
   Set<String> widerFamilies(String family){
@@ -127,15 +147,42 @@ final class Language{
   Set<String> resultForms(Equality q){
     var res= resultForms.get(q);
     if (res != null){ return res; }
-    var fit= new Fit(this, Text.with(2, q.right()), false, true);
-    res = nonTerminals.stream().filter(n -> fit.has(List.of(new Item.Form(n)))).collect(Collectors.toSet());
+    res = nonTerminals.stream().filter(n -> canBe(q, List.of(new Item.Form(n)))).collect(Collectors.toSet());
     resultForms.put(q, res);
     return res;
+  }
+  ///Some text on the right side of the equality has the form.
+  boolean canBe(Equality q, List<Item> form){
+    if (q.fits == null){ q.fits = Text.all(q.right).stream().map(t -> new Fit(this, t, false, true)).toList(); }
+    var old= q.canBe.get(form);
+    if (old != null){ return old; }
+    var res= q.fits.stream().anyMatch(f -> f.has(form));
+    q.canBe.put(form, res);
+    return res;
+  }
+  private final Map<List<Item>,List<Cover>> covers= new HashMap<>();
+  ///The parts of a form, with two or more items, that can be the right side of an equality.
+  List<Cover> covers(List<Item> form){
+    var old= covers.get(form);
+    if (old != null){ return old; }
+    var res= IntStream.range(0, form.size()).boxed().flatMap(k -> IntStream.rangeClosed(k + 2, form.size()).boxed().flatMap(e -> equalities.stream().filter(q -> canBe(q, form.subList(k, e))).map(q -> new Cover(q, k, e)))).toList();
+    covers.put(form, res);
+    return res;
+  }
+  ///Texts with some instances of the metavariables: the sequences have up to three elements, and one metavariable is replaced by each of its alternatives.
+  Stream<List<Item>> instances(List<Item> pattern){
+    return IntStream.of(1, 3, 0, 2).boxed().flatMap(size -> {
+      var text= Text.with(size, pattern);
+      var one= IntStream.range(0, text.size()).boxed().flatMap(i -> text.get(i) instanceof Item.Form f ? texts(f.nonTerminal()).stream().map(t -> Text.replace(text, i, t)) : Stream.of());
+      return Stream.concat(Stream.of(text), one);
+    }).limit(300);
   }
   private boolean holds(Goal g, Map<List<Item>,Fit> fits){
     return productions.get(g.nonTerminal).stream().flatMap(p -> Text.all(p).stream()).flatMap(t -> withoutEmpty(t).stream()).filter(t -> !t.isEmpty())
       .allMatch(t -> fits.computeIfAbsent(t, _ -> new Fit(this, t, false, false)).has(g.form));
   }
+  ///The nonterminals whose texts can be sequences.
+  List<String> sequences(){ return sequences; }
   boolean canBeEmpty(String nonTerminal){ return canBeEmpty.contains(nonTerminal); }
   ///Every metavariable that can be empty is either omitted or not empty.
   private List<List<Item>> withoutEmpty(List<Item> text){

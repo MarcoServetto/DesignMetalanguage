@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import model.Token;
 import parser.Sequences;
@@ -27,6 +28,7 @@ record Text(List<Item> items, List<Integer> at){
     }
     return List.copyOf(res);
   }
+  static List<Item> replace(List<Item> text, int i, List<Item> part){ return Stream.of(text.subList(0, i), part, text.subList(i + 1, text.size())).flatMap(List::stream).toList(); }
   static List<List<Item>> all(List<Item> pattern){ return IntStream.of(2, 1, 0).mapToObj(i -> with(i, pattern)).distinct().toList(); }
   static String show(List<Item> items){
     return items.stream().map(i -> switch(i){

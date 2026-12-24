@@ -295,7 +295,7 @@ In file: a.design
 
 While inspecting the Notation section
 This equality never holds.
-No text can be both "g(ℤ)" and "1", and no "Signature:" containing "≝" defines one of them.
+No text can be both "g(ℤ)" and "1", and no "Signature:" containing "≝" can make them equal.
 Error NeverEqual
 
 In file: a.design

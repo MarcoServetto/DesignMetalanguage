@@ -24,12 +24,11 @@ B action propagate bank$replace(Account,ℕ' + ℕ) returns done"""); }
 In file: bank.design
 
 022| Notation: total() ≝ 0
-   |           ^^^^^^^^^^^
+   |           ~~~~~~^~~~~
 
 While inspecting the Notation section
 This text does not have the form of its "Signature" "total([Events]) ≝ ℤ" at "bank.design" line 20.
-It has the form of the "Signature" "Symbol ≝ Symbol'" of the common preface.
-A "Notation:" defines the last "Signature:" before it.
+After "total(" that form needs "[", but there is ")".
 Error NoForm
 """, """
 Notation: total([]) ≝ 0""", """
@@ -44,7 +43,7 @@ In file: bank.design
 
 While inspecting the Story section
 This equality never holds.
-No text can be both "total(Events)" and "ℕ", and no "Signature:" containing "≝" defines one of them.
+No text can be both "total(Events)" and "ℕ", and no "Signature:" containing "≝" can make them equal.
 The closest is the "Signature" "total([Events]) ≝ ℤ" at "bank.design" line 20.
 After "total(" that form needs "[", but there is "Events".
 Error NeverEqual

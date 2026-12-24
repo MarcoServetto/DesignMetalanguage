@@ -18,6 +18,8 @@ final class Fit{
   private final Map<String,Ways[][]> table= new HashMap<>();
   private record Span(int from, int to){}
   private final Map<List<Item>,Map<Integer,Ways>> matches= new IdentityHashMap<>();
+  private final Map<Item.Repeat,Ways[][]> sequences= new IdentityHashMap<>();
+  private final Map<List<Item>,List<Language.Cover>> covers= new IdentityHashMap<>();
   private Span growing;
   Fit(Language language, List<Item> text, boolean replace, boolean maybe){
     this.language = language;
@@ -55,10 +57,10 @@ final class Fit{
       }
       if (!replace || get("Symbol", i, j).isNone()){ continue; }
       for (var q : language.equalities()){
-        var ways= match(q.left().form(), 0, i, j);
+        var ways= match(q.left.form(), 0, i, j);
         if (ways.isNone()){ continue; }
-        changed |= add(q.name(), i, j, ways.replacing(i, j, q.result(), q.name()));
-        for (var n : language.resultForms(q)){ changed |= add(n, i, j, ways.replacing(i, j, q.result(), n)); }
+        changed |= add(q.name, i, j, ways.replacing(i, j, q.result, q.name));
+        for (var n : language.resultForms(q)){ changed |= add(n, i, j, ways.replacing(i, j, q.result, n)); }
       }
     }
   }
@@ -110,29 +112,43 @@ final class Fit{
   }
   private static java.util.stream.Stream<Integer> splits(int i, int j){ return IntStream.rangeClosed(i, j).boxed(); }
   private Ways next(Ways before, List<Item> form, int k, int m, int j){ return before.isNone() ? before : before.and(match(form, k + 1, m, j)); }
-  ///The next items of the form can be the whole right side of an equality.
+  ///Two or more items of the form can be the right side of an equality.
   private Ways replaced(List<Item> form, int k, int i, int j){
-    var res= Ways.none;
-    for (var q : language.equalities()){
-      var size= q.right().size();
-      if (size == 1 || k + size > form.size() || !q.right().equals(form.subList(k, k + size))){ continue; }
-      res = res.or(splits(i, j).map(m -> next(get(q.name(), i, m), form, k + size - 1, m, j)).reduce(Ways.none, Ways::or));
-    }
-    return res;
+    return covers.computeIfAbsent(form, language::covers).stream().filter(c -> c.from() == k && table.containsKey(c.equality().name))
+      .map(c -> splits(i, j).map(m -> next(get(c.equality().name, i, m), form, c.to() - 1, m, j)).reduce(Ways.none, Ways::or)).reduce(Ways.none, Ways::or);
   }
   private Ways elements(Item.Repeat r, int i, int j){
-    if (i == j){ return r.canBeEmpty() ? Ways.free : match(r.element(), 0, i, j); }
+    return i == j && r.canBeEmpty() ? Ways.free : some(r, i, j);
+  }
+  private Ways some(Item.Repeat r, int i, int j){
+    if (growing.from == i && growing.to == j){ return computeSome(r, i, j); }
+    var done= sequences.computeIfAbsent(r, _ -> new Ways[text.size() + 1][text.size() + 1]);
+    if (done[i][j] == null){ done[i][j] = computeSome(r, i, j); }
+    return done[i][j];
+  }
+  private Ways computeSome(Item.Repeat r, int i, int j){
     var res= element(r, i, j);
-    for (int m= i + 1; m < j; m += 1){
+    var hasSeparator= !r.separator().isEmpty();
+    for (int m= hasSeparator ? i : i + 1; m < j; m += 1){
+      if (hasSeparator && !text.get(m).equals(new Item.Lit(r.separator()))){ continue; }
       var one= element(r, i, m);
-      var isSeparated= r.separator().isEmpty() || text.get(m).equals(new Item.Lit(r.separator()));
-      if (!one.isNone() && isSeparated){ res = res.or(one.and(elements(r, r.separator().isEmpty() ? m : m + 1, j))); }
+      if (!one.isNone()){ res = res.or(one.and(some(r, hasSeparator ? m + 1 : m, j))); }
     }
     return res;
   }
-  ///A metavariable whose texts are all sequences of the same elements is a part of a longer sequence.
+  ///A text whose instances are all sequences of the same elements is a part of a longer sequence.
   private Ways element(Item.Repeat r, int i, int j){
+    var res= match(r.element(), 0, i, j);
     var isPart= j == i + 1 && text.get(i) instanceof Item.Form m && isAlways(m.nonTerminal(), List.of(r));
-    return isPart ? Ways.free : match(r.element(), 0, i, j);
+    if (isPart){ return Ways.free; }
+    if (!replace || i == j){ return res; }
+    for (var n : language.sequences()){
+      var isReplaced= !get(n, i, j).isNone() && get(n, i, j).cost() > 0;
+      if (isReplaced && isAlways(n, List.of(r))){ res = res.or(get(n, i, j)); }
+    }
+    for (var q : language.equalities()){
+      if (!get(q.name, i, j).isNone() && language.canBe(q, List.of(r))){ res = res.or(get(q.name, i, j)); }
+    }
+    return res;
   }
 }

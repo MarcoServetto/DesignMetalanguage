@@ -22,9 +22,15 @@ final class FormErr{
   private record Near(Shape shape, int k, int i){}
   static DesignError ambiguous(List<Token> ts, Text text, Shape shape, Ways ways){
     var shared= ways.sets().stream().reduce((a, b) -> a.stream().filter(b::contains).collect(Collectors.toSet())).get();
-    var options= ways.sets().stream().map(w -> "- replacing "+w.stream().filter(r -> !shared.contains(r)).sorted(Comparator.comparing(Ways.Replaced::from)).map(r -> disp(text.source(ts, r.from(), r.to()))).collect(Collectors.joining(" and "))).sorted();
-    return new DesignError(Code.AmbiguousReplacement, whole(ts), "This text has the form of the "+shape.where()+" in "+ways.sets().size()+" different ways:\n"+options.collect(Collectors.joining("\n"))
+    var options= ways.sets().stream().map(w -> "- replacing "+w.stream().filter(r -> !shared.contains(r)).sorted(Comparator.comparing(Ways.Replaced::from).thenComparing(Ways.Replaced::to)).map(r -> part(ts, text, r)).collect(Collectors.joining(" and "))).sorted();
+    var size= ways.sets().size() < Ways.most ? ""+ways.sets().size() : "at least "+Ways.most;
+    return new DesignError(Code.AmbiguousReplacement, whole(ts), "This text has the form of the "+shape.where()+" in "+size+" different ways:\n"+options.collect(Collectors.joining("\n"))
       +"\nWrite the replacement explicitly: use a new metavariable in this text, and define it with a premise containing \"≡\".");
+  }
+  private static String part(List<Token> ts, Text text, Ways.Replaced r){
+    var part= text.source(ts, r.from(), r.to());
+    var isUnique= whole(ts).text().indexOf(part) == whole(ts).text().lastIndexOf(part);
+    return disp(part)+(isUnique || r.from() == 0 ? "" : " after "+disp(text.source(ts, 0, r.from())));
   }
   static DesignError noForm(List<Token> ts, Text text, List<Shape> shapes, Fits fits){
     var what= noForm(shapes);
@@ -45,10 +51,12 @@ final class FormErr{
   }
   static DesignError neverEqual(List<Token> left, List<Token> right, List<Shape> shapes, Fits fits){
     return new DesignError(Code.NeverEqual, whole(left).upTo(whole(right)), "This equality never holds.\nNo text can be both "+disp(whole(left).text())+" and "+disp(whole(right).text())
-      +", and no \"Signature:\" containing \"≝\" defines one of them."+closest(Text.withTwo(left), shapes, fits).map(n -> "\nThe closest is the "+n.shape.where()+".\n"+why(left, Text.withTwo(left), n)).orElse(""));
+      +", and no \"Signature:\" containing \"≝\" can make them equal."+(isDefined(shapes, fits) ? Optional.<Near>empty() : closest(Text.withTwo(left), shapes, fits)).map(n -> "\nThe closest is the "+n.shape.where()+".\n"+why(left, Text.withTwo(left), n)).orElse(""));
   }
+  private static boolean isDefined(List<Shape> shapes, Fits fits){ return shapes.stream().anyMatch(s -> fits.maybe.has(s.form())); }
   static DesignError otherForm(List<Token> ts, List<Shape> shapes, Shape other){
-    var why= isOwn(shapes) ? "A \"Notation:\" defines the last \"Signature:\" before it." : "The text of an \"action\" must have the form of a \"Todo\" or of the head of a \"Define\".";
+    var isPremise= shapes.stream().allMatch(s -> s.block().kind() == Kind.Signature);
+    var why= isOwn(shapes) ? "A \"Notation:\" defines the last \"Signature:\" before it." : isPremise ? "A premise must have the form of a \"Signature\"." : "The text of an \"action\" must have the form of a \"Todo\" or of the head of a \"Define\".";
     return new DesignError(Code.NoForm, whole(ts), noForm(shapes)+".\nIt has the form of the "+other.where()+".\n"+why);
   }
   ///The conclusion of a Notation has the form of the only Signature that it can define.
@@ -92,7 +100,7 @@ final class FormErr{
     var depth= 0;
     for (int i= n.i; i < text.items().size(); i += 1){
       var isEnd= text.items().get(i).equals(next) || text.items().get(i) instanceof Item.Lit l && ",)]}".contains(l.text());
-      if (depth == 0 && isEnd && i > n.i){ return i; }
+      if (depth == 0 && isEnd){ return Math.max(i, n.i + 1); }
       depth += Reach.depth(text.items().get(i));
     }
     return text.items().size();
