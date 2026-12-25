@@ -44,7 +44,7 @@ final class RunWorld{
   String unread= "";
   ///What is read as unchanged after an action, when no Story says it.
   String guess= "";
-  ///The Stories about the last action say nothing in this world: maybe no state is like that.
+  ///A world that is there only to doubt the answer: maybe no state is like that.
   boolean isOther= false;
   ///The outcome of the operations that can return and throw, when nothing is known.
   String outcome= "returns";

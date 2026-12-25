@@ -195,7 +195,7 @@ public final class Runs{
     var action= ls.get(i.getAsInt()).text();
     var facts= ls.subList(0, i.getAsInt());
     var afters= ls.stream().skip(i.getAsInt() + 1).takeWhile(Line::isAfter).toList();
-    var isRead= Stream.concat(facts.stream(), afters.stream()).anyMatch(l -> isState(l.text()));
+    var isRead= !isNone(action) && !afters.isEmpty() || Stream.concat(facts.stream(), afters.stream()).anyMatch(l -> isState(l.text()));
     var isChecked= isNone(action) ? afters.stream().flatMap(l -> About.of(l.text()).all()).anyMatch(this::isDefined) : isDefined(action);
     return !isRead || isChecked ? Optional.empty() : Optional.of(new Law(s, facts, action, afters));
   }
@@ -528,6 +528,7 @@ public final class Runs{
       if (w.choice.isEmpty()){ return; }
       var other= old.copy();
       other.outcome = "throws";
+      other.isOther = true;
       tryOblige(run, other, l);
     }
     catch (Engine.Tired t){ unsure(run, old.copy(), l.text()); }
@@ -612,12 +613,17 @@ public final class Runs{
     now.forEach(x -> IntStream.iterate(x.at, i -> x.states.get(i).parent() != -1, i -> x.states.get(i).parent()).forEach(i -> { var y= x.copy(); y.at = i; invariants.forEach(l -> oblige(x, y, l)); }));
     return Stream.concat(now.stream(), stopped.stream()).toList();
   }
-  ///What the Stories about each state say holds in all the states.
+  ///What the Stories about each state say holds in all the states, and each known result is one that the Stories about that action accept.
   private List<RunWorld> assumed(RunWorld w){
     var now= List.of(w);
     for (int i= 0; i < w.states.size(); i += 1){
       var s= i;
       for (var law : invariants){ steps = 0; now = now.stream().flatMap(x -> conclude(x, s, law, Optional.empty()).stream()).toList(); }
+      for (var k : w.states.get(i).known()){ for (var law : laws){
+        if (k.kind().equals("none") || !hasNames(law.action, k.call())){ continue; }
+        steps = 0;
+        now = now.stream().flatMap(x -> conclude(x, s, law, Optional.of(k.kind().equals("holds") ? k.call() : RunWorld.join(k.call(), k.kind(), k.value()))).stream()).toList();
+      } }
     }
     return now.stream().filter(RunWorld::isPossible).toList();
   }
@@ -661,7 +667,7 @@ public final class Runs{
         if (c.line.isEmpty() && ks.stream().allMatch(k -> k.search.examples.isEmpty())){ break; }
       } }
     }
-    return result(first.stream().map(r -> checks.get(r).stream().flatMap(c -> cases.getOrDefault(c, List.of()).stream()).filter(k -> !k.world.isOther || !k.isEmpty()).toList()).toList());
+    return result(first.stream().filter(r -> !cases.get(checks.get(r).getFirst()).isEmpty()).map(r -> checks.get(r).stream().flatMap(c -> cases.getOrDefault(c, List.of()).stream()).filter(k -> !k.world.isOther || !k.isEmpty()).toList()).toList());
   }
   private boolean isBroken(Case k, int round){
     var isLost= k.isEmpty() && (round == rounds || lost > mostLost);
@@ -674,11 +680,10 @@ public final class Runs{
     return k.search.broken().isPresent() && k.world.doubt().isEmpty();
   }
   private String result(List<List<Case>> runs){
-    var possible= runs.stream().filter(ks -> !ks.isEmpty()).toList();
-    var holds= possible.stream().filter(ks -> ks.stream().allMatch(Case::isDecided)).count();
-    var others= possible.stream().filter(ks -> ks.stream().anyMatch(Case::isEmpty)).count();
-    var unknown= possible.size() - holds - others;
-    var why= possible.stream().flatMap(List::stream).filter(k -> !k.isDecided()).sorted(Comparator.comparing(Case::isEmpty)).findFirst().map(this::why).orElse(isCut ? "There are too many runs" : "No run is possible");
+    var holds= runs.stream().filter(ks -> ks.stream().allMatch(Case::isDecided)).count();
+    var others= runs.stream().filter(ks -> ks.stream().anyMatch(Case::isEmpty)).count();
+    var unknown= runs.size() - holds - others;
+    var why= runs.stream().flatMap(List::stream).filter(k -> !k.isDecided()).sorted(Comparator.comparing(Case::isEmpty)).findFirst().map(this::why).orElse(isCut ? "There are too many runs" : "No run is possible");
     if (holds == 0){ return "not decided.\n  "+why+"."; }
     return "holds in "+holds+(holds == 1 ? " run" : " runs")+(others == 0 ? "" : ", "+others+(others == 1 ? " other run has" : " other runs have")+" no example")+(unknown == 0 ? "" : ", not decided in "+unknown)+(isCut ? ", and there are other runs." : ".")+(unknown == 0 ? "" : "\n  "+why+".");
   }

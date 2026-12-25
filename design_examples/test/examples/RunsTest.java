@@ -214,6 +214,280 @@ A fact shop.items returns ["a" is waiting(1) "b" is waiting(2)]
 B action require shop$drop("a") returns _Symbol
 C after shop.items returns ["b" is waiting(2)]
 """))))); }
+  @Test void theStoriesAboutEachStateHoldAlsoWhenTheWorldChanges(){ runs("""
+a.design line 39: holds in 2 runs.
+""", """
+Characters: $show
+
+Story:
+A fact box.size returns ℕ
+B require ℕ ≤ 9 holds
+
+Define box$show returns ℕ:
+A fact box.size returns ℕ
+
+Story:
+A action box$add(1) returns done
+B fact box.size returns ℕ
+C action box$show returns ℕ'
+D after ℕ' ≤ 9 holds
+"""); }
+  @Test void noStateIsAgainstAStory(){ runs("""
+a.design line 39: holds in 1 run.
+""", """
+Characters: $set
+
+Story:
+A fact box.size returns ℕ
+B require ℕ ≤ 9 holds
+
+Define box$set(ℕ):
+A action box$size ← ℕ
+
+Story:
+A action box$set(ℕ)
+B after ℕ ≤ 9 holds
+"""); }
+  @Test void anActionCanChangeWhatItReturns(){ runs("""
+a.design line 46: not decided.
+  No Story says what "box$pop" is after "box$pop returns 2".
+""", """
+Characters: $push, $pop, $swap
+
+Todo: box$push(ℕ) returns done
+
+Todo: box$pop returns ℕ
+
+Story:
+A action box$push(ℕ) returns done
+B after box$pop returns ℕ
+
+Define box$swap:
+A action box$pop returns ℕ
+B action box$pop returns ℕ'
+C action box$push(ℕ) returns done
+D action box$push(ℕ') returns done
+
+Story:
+A action box$push(1) returns done
+B action box$push(2) returns done
+C action box$swap
+D after box$pop returns 1
+"""); }
+  private static final String ask= """
+Characters: $ask, $go
+
+Todo: box$ask returns ℕ
+
+Story:
+A action box$ask returns ℕ
+B after ℕ = 1
+
+""";
+  @Test void aStoryLimitsTheResultOfAnAction(){ runs("""
+a.design line 41: holds in 1 run.
+a.design line 41: holds in 1 run.
+""", ask+"""
+Define box$go returns done:
+A action box$ask returns 1
+
+Story:
+A action require box$go returns done
+"""); }
+  @Test void aStoryLimitsTheResultInAFact(){ runs("""
+a.design line 41: holds in 1 run.
+""", ask+"""
+Define box$go returns ℕ:
+A fact box$ask returns ℕ
+
+Story:
+A action box$go returns ℕ
+B after ℕ = 1
+"""); }
+  @Test void aRunThatStopsIsChecked(){ broken("""
+a.design line 38: does not hold.
+
+In file: a.design
+
+038| Story:
+   | ^^^^^^
+
+While inspecting the Story section
+This Story does not hold in this run:
+  action box$jump   //Define at a.design line 32
+    action box$size ← 2
+    (box.size returns 2, by the Story at a.design line 13)
+"box.size returns 3" does not hold.
+Error BrokenRun
+""", design("""
+Characters: $jump, $one
+
+Define box$jump:
+A action box$size ← 2
+
+Define box$one:
+A fact box.size returns 1
+
+Story:
+A action box$jump
+B after box.size returns 3
+C action box$one
+""")); }
+  @Test void aStoryForSomeStates(){ runs("""
+a.design line 44: not decided.
+  No Story says what "box.size" is after "box$inc returns done".
+""", """
+Characters: $inc, $go
+
+Todo: box$inc returns done
+
+Story:
+A fact box.limit returns 9
+A fact box.size returns ℕ
+A fact ℕ' ≡ ℕ + 1
+B action box$inc returns done
+C after box.size returns ℕ'
+
+Define box$go:
+A action box$inc returns done
+
+Story:
+A fact box.size returns 1
+B action box$go
+C after box.size returns 2
+"""); }
+  @Test void aStoryForSomeArguments(){ runs("""
+a.design line 43: not decided.
+  No Story says what "box.get(Str')" is after "box$put(Str,3)".
+""", """
+Characters: .get, $put, $set
+
+Todo: box.get(Str) returns ℕ
+
+Todo: box$put(Str,ℕ)
+
+Story:
+A action box$put(Str,ℕ)
+B after box.get(Str) returns ℕ
+
+Define box$set(Str,ℕ):
+A action box$put(Str,ℕ)
+
+Story:
+A fact box.get(Str') returns ℕ'
+B action box$set(Str,3)
+C after box.get(Str') returns 3
+"""); }
+  @Test void aStoryThatSaysNotIsRead(){ runs("""
+a.design line 39: not decided.
+  No Story says what "box.size" is after "box$reset".
+""", """
+Characters: $clear
+
+Story:
+A action box$reset
+B after not(box.size returns 5)
+
+Define box$clear:
+A action box$reset
+
+Story:
+A fact box.size returns 5
+B action box$clear
+C after box.size returns 5
+"""); }
+  @Test void aTodoCanThrow(){ runs("""
+a.design line 39: holds in 1 run.
+a.design line 39: not decided.
+  No Story says if "box$save" returns or throws.
+""", """
+Characters: $save, $keep
+
+Todo: box$save returns done
+
+Todo: box$save throws Symbol
+
+Define box$keep returns done:
+A action propagate box$save returns done
+
+Story:
+A action require box$keep returns done
+"""); }
+  @Test void theFirstActionIsATodo(){ broken("""
+a.design line 30: does not hold.
+
+In file: a.design
+
+030| Story:
+   | ^^^^^^
+
+While inspecting the Story section
+This Story does not hold in this run:
+  action box$size ← 1
+  action box$add(1) returns done   //Define at a.design line 17
+    fact box.size returns 1
+    (box.size returns 1, by the Story at a.design line 13)
+    action box$size ← 2
+    (box.size returns 2, by the Story at a.design line 13)
+"box.size returns 3" does not hold.
+Error BrokenRun
+""", design("""
+Story:
+A action box$size ← 1
+B action box$add(1) returns done
+C after box.size returns 3
+""")); }
+  @Test void eachStateShowsItsFacts(){ broken("""
+a.design line 30: does not hold.
+
+In file: a.design
+
+030| Story:
+   | ^^^^^^
+
+While inspecting the Story section
+This Story does not hold in this run:
+  fact box.size returns 2
+  action box$add(1) returns done   //Define at a.design line 17
+    action box$size ← 3
+  fact box.size returns 2
+"2 ≠ 2" does not hold.
+Error BrokenRun
+""", design("""
+Story:
+A fact box.size returns 2
+B action box$add(1) returns done
+C fact box.size returns ℕ
+D require 2 ≠ ℕ
+""")); }
+  @Test void aCharacterAsTheArgument(){ runs("""
+a.design line 51: holds in 2 runs.
+""", """
+NonTerminals: Key
+
+Characters: .get, $put, $fill
+
+Grammar:
+a, b in Key
+
+Todo: box.get(Key) returns ℕ
+
+Todo: box$put(Key,ℕ)
+
+Story:
+A action box$put(Key,ℕ)
+B after box.get(Key) returns ℕ
+
+Define box$fill(a):
+A action box$put(a,1)
+
+Define box$fill(b):
+A action box$put(b,2)
+
+Story:
+A action box$fill(Key)
+B after not(box.get(Key) returns 3)
+"""); }
   @Test void bank3(){ broken("""
 transfer.design line 4: does not hold.
 transfer.design line 4: does not hold.
