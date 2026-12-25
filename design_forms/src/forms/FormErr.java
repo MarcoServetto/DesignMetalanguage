@@ -13,6 +13,7 @@ import java.util.stream.Stream;
 import message.Code;
 import message.DesignError;
 import model.Kind;
+import model.Section.Constraint;
 import model.Slice;
 import model.Table;
 import model.Token;
@@ -58,6 +59,10 @@ final class FormErr{
     var isPremise= shapes.stream().allMatch(s -> s.block().kind() == Kind.Signature);
     var why= isOwn(shapes) ? "A \"Notation:\" defines the last \"Signature:\" before it." : isPremise ? "A premise must have the form of a \"Signature\"." : "The text of an \"action\" must have the form of a \"Todo\" or of the head of a \"Define\".";
     return new DesignError(Code.NoForm, whole(text.tokens()), noForm(shapes)+".\nIt has the form of the "+other.where()+".\n"+why);
+  }
+  static DesignError circular(List<Token> ts, Shape shape, Constraint c){
+    var production= disp(whole(c.production()).text());
+    return new DesignError(Code.Circular, whole(ts), "This condition is circular.\nIt has the form of the "+shape.where()+" only when "+production+" is a "+disp(c.nonTerminal())+", but this line says when "+production+" is a "+disp(c.nonTerminal())+".\nWrite a \"Signature\" about the parts of "+production+", or about any \"Symbol\".");
   }
   ///The conclusion of a Notation has the form of the only Signature that it can define.
   private static boolean isOwn(List<Shape> shapes){ return shapes.size() == 1 && shapes.getFirst().block().kind() == Kind.Signature; }
