@@ -290,7 +290,12 @@ public final class Runs{
     var here= w.at;
     var meanings= matching(w, terms, ts).toList();
     if (!meanings.isEmpty()){ return hypothetical(first(meanings.stream().flatMap(t -> apply(w.copy(), t, ts, depth, false).stream()), false), here); }
-    if (matching(w, defines, ts).findAny().isPresent()){ return hypothetical(action(w, ts, depth, false), here); }
+    if (matching(w, defines, ts).findAny().isPresent()){
+      var size= w.trail.size();
+      var res= hypothetical(action(w, ts, depth, false), here);
+      res.forEach(x -> x.trail.set(size, new Move(depth, "fact", ts, x.trail.get(size).section())));
+      return res;
+    }
     return todos.stream().flatMap(t -> as(w, t, ts)).flatMap(x -> { x.trail.add(new Move(depth, "fact", ts, null)); return know(x, x.at, ts).stream(); }).toList();
   }
   private static List<RunWorld> hypothetical(List<RunWorld> ws, int at){ ws.forEach(x -> x.at = at); return ws; }
@@ -387,8 +392,10 @@ public final class Runs{
   }
   ///A Story about the action says something of the call that is not its result.
   private boolean isUnread(List<Token> action, List<Token> call){
-    var abouts= laws.stream().filter(l -> hasNames(l.action, action)).flatMap(l -> l.afters.stream()).filter(l -> isState(l.text())).map(l -> About.of(l.text()));
-    return abouts.anyMatch(a -> a.all().noneMatch(this::isPrimitive) || (a.isNot || a.isOutcome) && hasNames(a.call, call));
+    return laws.stream().filter(l -> hasNames(l.action, action)).flatMap(l -> l.afters.stream()).filter(l -> isState(l.text())).anyMatch(l -> {
+      var a= About.of(l.text());
+      return a.all().noneMatch(this::isPrimitive) || (a.isNot || a.isOutcome || l.rows.size() > 1) && hasNames(a.call, call);
+    });
   }
   private List<Found> given(RunWorld w, int s, Law law, List<Token> call){
     var names= new HashMap<String,Integer>();

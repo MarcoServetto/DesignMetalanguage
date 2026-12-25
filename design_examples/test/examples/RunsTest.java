@@ -408,6 +408,56 @@ Story:
 A action box$go(ℕ)
 B after not(box.size returns 10)
 """); }
+  @Test void aStoryWithASequenceIsRead(){ runs("""
+a.design line 45: not decided.
+  No Story says what `box.get("a")` is after `box$zero({"a","b"})`.
+""", """
+Characters: .get, $zero, $go
+
+Todo: box.get(Str) returns ℕ
+
+Todo: box$zero({Str1 ,.., Strn})
+
+Story:
+A action box$zero({Str1 ,.., Strn})
+B after box.get(Str1) returns 0
+B ..
+B after box.get(Strn) returns 0
+
+Define box$go:
+A action box$zero({"a","b"})
+
+Story:
+A fact box.get("a") returns 5
+B action box$go
+C after box.get("a") returns 5
+"""); }
+  @Test void aFactDoesNotHappen(){ broken("""
+a.design line 30: does not hold.
+
+In file: a.design
+
+030| Story:
+   | ^^^^^^
+
+While inspecting the Story section
+This Story does not hold in this run:
+  fact box.size returns 1
+  fact box$add(3) returns done   //Define at a.design line 17
+    action box$size ← 4
+  action box$add(2) returns done   //Define at a.design line 17
+    fact box.size returns 1
+    action box$size ← 3
+    (box.size returns 3, by the Story at a.design line 13)
+"box.size returns 6" does not hold.
+Error BrokenRun
+""", design("""
+Story:
+A fact box.size returns 1
+A fact box$add(3) returns done
+B action box$add(2) returns done
+C after box.size returns 6
+""")); }
   @Test void aStoryThatSaysNotIsRead(){ runs("""
 a.design line 39: not decided.
   No Story says what "box.size" is after "box$reset".
