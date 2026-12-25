@@ -16,7 +16,7 @@ import model.Token;
 import parser.Brackets;
 
 ///One way a Story can go, with metavariables: what is known in each state, and the conditions on the metavariables.
-final class World{
+final class RunWorld{
   ///The kind is "returns", "throws", "holds" for a text with no outcome, or "none" for an operation that has no outcome.
   record Known(List<Token> call, String kind, List<Token> value){}
   ///The state after an action, or a state that comes from nothing known when the parent is -1.
@@ -47,10 +47,10 @@ final class World{
   ///The next line says what holds now.
   boolean isNew= false;
   private final Map<String,Boolean> ones;
-  World(Language language){ this(language, new HashMap<>()); states.add(new State(-1, List.of(), new ArrayList<>(), new ArrayList<>())); }
-  private World(Language language, Map<String,Boolean> ones){ this.language = language; this.ones = ones; }
-  World copy(){
-    var res= new World(language, ones);
+  RunWorld(Language language){ this(language, new HashMap<>()); states.add(new State(-1, List.of(), new ArrayList<>(), new ArrayList<>())); }
+  private RunWorld(Language language, Map<String,Boolean> ones){ this.language = language; this.ones = ones; }
+  RunWorld copy(){
+    var res= new RunWorld(language, ones);
     res.values.putAll(values);
     res.facts.addAll(facts);
     res.kept.putAll(kept);
@@ -73,7 +73,7 @@ final class World{
   }
   int root(int s){ return states.get(s).parent == -1 ? s : root(states.get(s).parent); }
   void unread(String why){ unread = unread.isEmpty() ? why : unread; }
-  World frozen(){
+  RunWorld frozen(){
     var res= copy();
     res.frozen = Map.copyOf(primes);
     res.frozenStates = states.size();
@@ -95,7 +95,7 @@ final class World{
   List<List<List<Token>>> all(){
     var done= new HashSet<String>();
     var forms= kept.keySet().stream().filter(m -> done.add(m.nonTerminal()+" "+on(kept.get(m)).stream().map(Token::text).toList())).map(m -> List.of(join(List.of(m), "=", on(kept.get(m)))));
-    return Stream.concat(forms, facts.stream().map(this::rows)).map(rows -> rows.stream().map(World::closed).toList()).distinct().toList();
+    return Stream.concat(forms, facts.stream().map(this::rows)).map(rows -> rows.stream().map(RunWorld::closed).toList()).distinct().toList();
   }
   ///No line has an empty side: "[] = [X]" instead.
   private static List<Token> closed(List<Token> ts){

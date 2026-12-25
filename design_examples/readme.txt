@@ -149,7 +149,7 @@ CheckStories  desugars the design, checks each Story and each Signature, and exp
 Overlaps      writes one Story for each two Defines of an operation, with the facts of both:
               an example of that Story is a call where both apply.
 Runs          writes the runs of each Story, and one Story for each line to check, with the facts of the run.
-World         what is known in one run: its states, its facts, and the texts that replace the metavariables.
+RunWorld      what is known in one run: its states, its facts, and the texts that replace the metavariables.
 Compiler      reads each Signature as a relation, and each Notation as a rule of that relation.
               A text can be read with many Signatures: all of them are kept.
 Engine        finds the texts of a relation from its rules, starting from the known arguments.
