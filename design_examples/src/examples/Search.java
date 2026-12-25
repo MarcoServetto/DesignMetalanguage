@@ -14,10 +14,11 @@ import model.Section.*;
 final class Search{
   record Broken(Search search, int line, Premise after, Env env){}
   private final Engine engine;
+  Engine engine(){ return engine; }
   final Story origin;
-  private final boolean usesState;
-  private final List<Premise> facts;
-  private final List<Premise> afters;
+  final boolean usesState;
+  final List<Premise> facts;
+  final List<Premise> afters;
   final Indexes indexes;
   final Set<Env> examples= new HashSet<>();
   int unknown= 0;
@@ -52,6 +53,10 @@ final class Search{
       if (known >= 100){ return; }
       sampler.solution(facts, afters).filter(indexes::hold).ifPresentOrElse(e -> example(e), () -> engine.why.ifPresent(why::add));
     });
+  }
+  ///Tries the examples with these values.
+  void run(Sampler sampler, Env known){
+    engine.within(100_000, () -> sampler.solution(known, facts, afters).filter(indexes::hold).ifPresent(this::example));
   }
   ///Decides the broken examples again.
   void again(){

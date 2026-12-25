@@ -53,6 +53,8 @@ final class Values{
     };
   }
   private int height(String nonTerminal){ return hasGrammar(nonTerminal) ? 1 + heights.getOrDefault(nonTerminal, never) : 0; }
+  ///The same characters with no name.
+  void share(Values other){ unnamed.putAll(other.unnamed); }
   boolean isUnnamed(String character){ return unnamed.containsKey(character); }
   boolean hasGrammar(String nonTerminal){ return design.nonTerminals.containsKey(nonTerminal); }
   ///All the texts of a nonterminal, when they are few. Some texts can be not well formed.

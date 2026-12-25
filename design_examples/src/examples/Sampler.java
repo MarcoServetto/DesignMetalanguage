@@ -1,6 +1,7 @@
 package examples;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -30,12 +31,13 @@ final class Sampler implements Guide{
     this.random = random;
   }
   ///Grows the samples of all the relations, with texts of about this size. A few samples of the preface are enough.
-  void grow(int size){
+  void grow(int size){ grow(size, 40000, engine.design.relations); }
+  void grow(int size, long total, Collection<Relation> relations){
     engine.values.height = size;
     steps = 5000 * size;
-    engine.design.relations.stream().filter(r -> !(Builtin.isComputed(r) && r.isPreface()) && !(r.isPreface() && samples.containsKey(r))).forEach(r -> {
-      r.rules.forEach(rule -> repeat(40000, () -> derive(r, rule, 10 + size * 10)));
-      if (r.isEquality){ repeat(40000, () -> compute(r)); }
+    relations.stream().filter(r -> !(Builtin.isComputed(r) && r.isPreface()) && !(r.isPreface() && samples.containsKey(r))).forEach(r -> {
+      r.rules.forEach(rule -> repeat(total, () -> derive(r, rule, 10 + size * 10)));
+      if (r.isEquality){ repeat(total, () -> compute(r)); }
     });
   }
   void repeat(long total, Runnable attempt){
@@ -54,7 +56,7 @@ final class Sampler implements Guide{
     return premises.flatMap(Premise::parts).allMatch(p -> !(p instanceof Unread) && calls(p).stream().map(Call::relation).filter(r -> !Builtin.isComputed(r) && done.add(r)).allMatch(r -> isRead(r.rules.stream().flatMap(x -> x.premises().stream()), done)));
   }
   private void derive(Relation r, Relation.Rule rule, int size){
-    search(rule.premises(), e -> rule.arguments().stream().flatMap(a -> Pat.unknown(a, e)).toList(), env -> {
+    search(Env.empty, rule.premises(), e -> rule.arguments().stream().flatMap(a -> Pat.unknown(a, e)).toList(), env -> {
       if (!rule.indexes().hold(env)){ return; }
       var arguments= rule.arguments().stream().map(a -> Pat.build(a, env).get()).toList();
       if (arguments.stream().mapToInt(Txt::size).sum() <= size && isTrue(() -> engine.areHoles(r, arguments))){
@@ -88,14 +90,24 @@ final class Sampler implements Guide{
     return res.orElse(false);
   }
   ///One random solution of the facts, with random values for the other metavariables.
-  Optional<Env> solution(List<Premise> facts, List<Premise> afters){
+  Optional<Env> solution(List<Premise> facts, List<Premise> afters){ return solution(Env.empty, facts, afters); }
+  ///A solution with some known values.
+  Optional<Env> solution(Env known, List<Premise> facts, List<Premise> afters){
     var res= new ArrayList<Env>();
-    search(facts, e -> afters.stream().flatMap(p -> p.unknown(e).stream()).toList(), res::add);
+    search(known, facts, e -> afters.stream().flatMap(p -> p.unknown(e).stream()).toList(), res::add);
+    return res.stream().findFirst();
+  }
+  ///The conclusion of the rule, for one random solution of its premises with some known values.
+  Optional<List<Txt>> derived(Relation.Rule rule, Env known){
+    var res= new ArrayList<List<Txt>>();
+    engine.within(20_000, () -> search(known, rule.premises(), e -> rule.arguments().stream().flatMap(a -> Pat.unknown(a, e)).toList(), env -> {
+      if (rule.indexes().hold(env)){ res.add(rule.arguments().stream().map(a -> Pat.build(a, env).get()).toList()); }
+    }));
     return res.stream().findFirst();
   }
   ///One random solution, with random values for the unknown metavariables.
-  private void search(List<Premise> premises, Function<Env,List<Pat.Var>> unknown, Consumer<Env> out){
-    engine.within(steps, () -> engine.search(Engine.nothing, s -> engine.premises(premises, Env.empty, this, env -> filled(unknown, env).ifPresent(e -> {
+  private void search(Env known, List<Premise> premises, Function<Env,List<Pat.Var>> unknown, Consumer<Env> out){
+    engine.within(steps, () -> engine.search(Engine.nothing, s -> engine.premises(premises, known, this, env -> filled(unknown, env).ifPresent(e -> {
       s.answers.add(List.of());
       out.accept(e);
     }))));
@@ -153,7 +165,7 @@ final class Sampler implements Guide{
     }).toList();
   }
   ///The other side of an equality is the last argument.
-  private static List<Call> calls(Premise p){
+  static List<Call> calls(Premise p){
     return switch(p){
       case Text t -> t.calls();
       case Equal e -> Stream.concat(e.left().calls().stream().map(c -> c.with(e.right().text())), e.right().calls().stream().map(c -> c.with(e.left().text()))).toList();
