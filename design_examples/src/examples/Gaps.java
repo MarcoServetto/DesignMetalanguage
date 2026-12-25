@@ -205,11 +205,15 @@ final class Gaps{
     }
     return List.copyOf(res);
   }
-  ///A metavariable of the condition is in the call, and not before the call.
+  ///The condition computes, from what is known before the call, a metavariable of the call.
   private static boolean isFirst(List<Token> call, List<Row> before, Row r, Row condition){
     var known= Stream.concat(names(call.stream()), before.stream().flatMap(b -> names(b.lines.stream().flatMap(List::stream)))).toList();
     var needed= names(Overlaps.call(r.lines.getFirst()).stream()).filter(v -> !known.contains(v)).toList();
-    return names(condition.lines.stream().flatMap(List::stream)).anyMatch(needed::contains);
+    var line= condition.lines.getFirst();
+    var k= Brackets.outside(line, "≡");
+    if (condition.lines.size() > 1 || k.isEmpty()){ return false; }
+    var sides= List.of(line.subList(0, k.getAsInt()), line.subList(k.getAsInt() + 1, line.size()));
+    return IntStream.range(0, 2).anyMatch(i -> sides.get(i).size() == 1 && names(sides.get(i).stream()).anyMatch(needed::contains) && names(sides.get(1 - i).stream()).allMatch(known::contains));
   }
   private static Stream<String> names(Stream<Token> ts){ return ts.filter(t -> t instanceof Token.Meta).map(Token::text); }
   private static Set<String> families(Stream<Token> ts){ return ts.filter(t -> t instanceof Token.Meta m && !m.index().matches("[0-9]*")).map(t -> new Var(((Token.Meta)t).nonTerminal(), ((Token.Meta)t).primes(), "").base()).collect(Collectors.toSet()); }

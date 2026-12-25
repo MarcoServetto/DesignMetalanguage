@@ -324,4 +324,41 @@ Define os$check(Str) returns done:
 A fact os.good returns Hash
 A fact hash(Str) ≡ Hash
 """); }
+  @Test void aValueOfTheStateUsedInAComputation(){ ok("""
+In file: a.design
+
+013| Define os$pay(Id) returns done:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "fact" shows that this "Define" can apply in only one way to a call.
+Two ways have different actions or outcomes, for example with these values:
+- ℕ = 3, or ℕ = 1
+Warning Overlap
+
+In file: a.design
+
+013| Define os$pay(Id) returns done:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$pay(Id)" does when "not(Id owes _ℕ)".
+Warning Gap
+""", """
+Modules: os
+
+NonTerminals: Id
+
+Characters: owes, $charge, $pay, refused
+
+Todo: Id owes ℕ
+
+Todo: os$charge(ℕ) returns done
+
+Todo: os$charge(ℕ) throws refused
+
+Define os$pay(Id) returns done:
+A fact Id owes ℕ
+B action propagate os$charge(ℕ + 2400) returns done
+"""); }
 }
