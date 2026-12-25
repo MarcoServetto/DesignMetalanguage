@@ -659,6 +659,36 @@ A fact desk.names returns [Name1 .. Namen]
 B action desk$set(Name,Path) returns done
 C after desk.size returns n
 """); }
+  @Test void aNewOutcomeUsedByALaterAction(){ fail("""
+In file: a.design
+
+013| Story:
+014| A action folder$start
+015| B after folder.reachable returns Port
+   |                                  ^^^^
+
+While inspecting the Story section
+"Port" is new in this "after" line, so the line would have to hold for every "Port".
+If one "Port" is enough, write a "Terminology" with this text, and use its name here.
+Error BadStoryLine
+""", """
+Modules: folder
+
+Characters: $start, .reachable, $send
+
+NonTerminals: Port
+
+Todo: folder$start
+
+Todo: folder.reachable returns Port
+
+Todo: folder$send(Port) returns done
+
+Story:
+A action folder$start
+B after folder.reachable returns Port
+C action folder$send(Port) returns done
+"""); }
   @Test void anOutcomeInsideATerminology(){ fail("""
 In file: a.design
 

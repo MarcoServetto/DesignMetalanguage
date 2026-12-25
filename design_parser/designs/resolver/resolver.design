@@ -1,6 +1,6 @@
 //A registry of releases, and the choice of one version for each needed package.
 
-Characters: needs, twice, lacks, solves, unneeded, prefers
+Characters: needs, twice, solves, unneeded, prefers
 
 NonTerminals: Package, Pin, Dep, Release, Registry, Solution, Deps
 
@@ -33,13 +33,6 @@ Signature: Solution meets Dep holds
 Notation: Solution meets Package Range holds where:
 - Package@Version ∈ Solution holds
 - Range accepts Version holds
-
-Signature: Solution lacks Pin holds
-
-Notation: Solution lacks Pin holds where:
-- Pin ∈ Solution holds
-- Pin needs [_Deps Dep _Deps] ∈ _Registry holds
-- not(Solution meets Dep holds)
 
 Characters: :
 
@@ -131,6 +124,10 @@ Todo: project$lock ← Solution
 Todo: web.registry returns Registry
 
 Todo: web.registry throws offline
+
+Story:
+A action project$lock ← Solution
+B after project.lock returns Solution
 
 Define project$update returns Solution:
 A fact project.needs returns [Deps]

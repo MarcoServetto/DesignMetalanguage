@@ -27,7 +27,7 @@ In file: a.design
    | ^^^^^^^^
 
 While inspecting the Grammar section
-That "{Item2,Item2}" is of form "Items" depends on its own negation, so it is neither true nor false.
+That "{Item1,Item1}" is of form "Items" depends on its own negation, so it is neither true nor false.
 Error Paradox
 """, """
 Characters: twice
@@ -41,9 +41,10 @@ Items ::= {Item1 ,.., Itemn}
 Well formedness:
 in Items ::= {Item1 ,.., Itemn} : not(twice({Item1 ,.., Itemn}) holds)
 
-Signature: twice(Items) holds
+Signature: twice(Symbol) holds
 
-Notation: twice({Item,Item}) holds
+Notation: twice(Items) holds where:
+- Items = {Item,Item}
 """); }
   @Test void aPremiseThatNoNotationConcludes(){ ok("""
 In file: a.design

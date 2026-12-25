@@ -51,6 +51,10 @@ public final class Language{
     var written= new Language(table, sections, (_, _) -> true);
     return new Language(table, sections, (g, n) -> Text.of(written, n.conclusion(), false).maybe().has(Item.of(g.text())));
   }
+  Language without(Constraint c){
+    productions.get(c.nonTerminal()).remove(Item.of(c.production()));
+    return this;
+  }
   ///The conclusions that need a replacement can be any text of their Signature.
   private Language(Table table, List<Section> sections, BiPredicate<Signature,Notation> isWritten){
     predefined = table.with(Role.NonTerminal).stream().filter(n -> table.names().get(n).at().predefined()).collect(Collectors.toSet());

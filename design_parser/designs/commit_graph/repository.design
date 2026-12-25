@@ -71,6 +71,10 @@ A invariant fact repo.head(Branch') returns Hash
 A fact Branch ≠ Branch'
 B action repo$commit(Branch,_Str) returns _Hash
 
+Story:
+A fact not(hasOutcome(repo.head(Branch)))
+B action require repo$commit(Branch,_Str) throws unknownBranch
+
 Aim Story:
 Rejected because surprising: create a merge commit without asking
 A fact repo.head(Branch) returns Hash
