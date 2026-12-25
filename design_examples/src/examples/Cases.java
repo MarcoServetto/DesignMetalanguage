@@ -134,8 +134,8 @@ final class Cases{
     var viewed= views.stream().map(this::view).distinct().toList();
     joined = with(plain, Stream.of(viewed.isEmpty() ? Stream.<String>of() : Stream.concat(Stream.of("Characters: "+given), viewed.stream()), terminologies.entrySet().stream().map(e -> "Characters: "+e.getValue()+"\n\nTerminology "+e.getValue()+e.getKey()), stories.stream()).flatMap(x -> x).toList());
     var sections= joined.files().getLast().sections();
-    var correct= Set.copyOf(CheckForms.correct(joined, sections));
     var own= sections.subList(sections.size() - stories.size(), sections.size());
+    var correct= Set.copyOf(CheckForms.correct(joined, own));
     gaps.forEach(g -> { if (g.story.isEmpty()){ found.put(g, Optional.empty()); } });
     gaps.stream().filter(g -> !g.story.isEmpty()).forEach(g -> Optional.of(own.get(stories.indexOf(g.story))).filter(correct::contains).ifPresent(t -> found.put(g, Optional.of((Story)t))));
   }
