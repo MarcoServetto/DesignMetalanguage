@@ -109,3 +109,5 @@ Guide         the choices of a search: the Engine tries everything, the Sampler 
 Sampler       collects known texts of each relation, starting from the rules with no premises,
               and finds random values that satisfy a list of premises.
 Search        tries many values for one Story, and keeps the smallest one that breaks it.
+Unnoticed     a program with its own main: loses one Notation, or one line of a Notation, at a time.
+              When no Story has another answer it prints the smallest example that depends on the line, as a Story.

@@ -100,7 +100,7 @@ final class Sampler implements Guide{
   ///The conclusion of the rule, for one random solution of its premises with some known values.
   Optional<List<Txt>> derived(Relation.Rule rule, Env known){
     var res= new ArrayList<List<Txt>>();
-    engine.within(20_000, () -> search(known, rule.premises(), e -> rule.arguments().stream().flatMap(a -> Pat.unknown(a, e)).toList(), env -> {
+    engine.within(100_000, () -> search(known, rule.premises(), e -> rule.arguments().stream().flatMap(a -> Pat.unknown(a, e)).toList(), env -> {
       if (rule.indexes().hold(env)){ res.add(rule.arguments().stream().map(a -> Pat.build(a, env).get()).toList()); }
     }));
     return res.stream().findFirst();

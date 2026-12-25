@@ -522,8 +522,11 @@ public final class Unnoticed{
       default -> Optional.empty();
     };
   }
-  ///A known example of the Story has another answer in the changed design.
-  private static boolean isNoticed(Search old, Search now){ return known(old, now).anyMatch(e -> now.afters.stream().anyMatch(p -> now.engine().decide(p, e).equals(Optional.of(false)))); }
+  ///A known example of the Story has another answer in the changed design. When a Story has only one example, that answer can also be not decided.
+  private static boolean isNoticed(Search old, Search now){
+    if (old.examples.size() == 1 && old.unknown == 0){ return !known(old, now).anyMatch(e -> now.afters.stream().allMatch(p -> now.engine().decide(p, e).equals(Optional.of(true)))); }
+    return known(old, now).anyMatch(e -> now.afters.stream().anyMatch(p -> now.engine().decide(p, e).equals(Optional.of(false))));
+  }
   private static boolean isLeft(Search old, Search now){ return known(old, now).findAny().isPresent(); }
   ///The examples of the Story that satisfy its facts in the changed design too.
   private static Stream<Env> known(Search old, Search now){
