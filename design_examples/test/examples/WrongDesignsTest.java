@@ -28,8 +28,8 @@ Error BrokenStory
 In file: common preface
 [###]
 This Story does not hold with these facts:
-- [###]{[###]}([###] ≝ [###], of "query.design" line [###]
-- [###]{[###]}([###] ≝ [###], of "query.design" line [###]
+- [###] ≝ [###], of "query.design" line [###]
+- [###] ≝ [###], of "query.design" line [###]
 [###]
 Error BrokenStory
 """, """

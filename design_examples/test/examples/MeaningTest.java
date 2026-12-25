@@ -204,10 +204,10 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "f(a) ≝ g(b)", of "a.design" line 10
 - "g(b) ≝ c", of "a.design" line 14
-- "g(b) ≡ c"
-"interchangeable(g(b),c) holds" does not hold.
+- "f(a) ≝ g(b)", of "a.design" line 10
+- "c ≡ g(b)"
+"interchangeable(c,g(b)) holds" does not hold.
 Error BrokenStory
 """, """
 Characters: f, g, a, b, c
@@ -238,9 +238,9 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "f(a) ≝ b", of "a.design" line 10
 - "f(a) ≝ c", of "a.design" line 12
-"interchangeable(b,c) holds" does not hold.
+- "f(a) ≝ b", of "a.design" line 10
+"interchangeable(c,b) holds" does not hold.
 Error BrokenStory
 """, """
 Characters: f, a, b, c
@@ -844,7 +844,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-"p(1000) holds" depends on its own negation, so it is neither true nor false.
+"p(10) holds" depends on its own negation, so it is neither true nor false.
 Error Paradox
 
 In file: a.design
@@ -853,7 +853,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-"r(149) holds" depends on its own negation, so it is neither true nor false.
+"r(1001) holds" depends on its own negation, so it is neither true nor false.
 Error Paradox
 """, """
 Characters: p, r, count
@@ -933,7 +933,7 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- ℕ1 = 1
+- ℕ1 = 3
 Every "fact" holds, but "even(ℕ1) holds .. even(ℕn) holds" does not.
 Error BrokenStory
 """, """
@@ -1035,8 +1035,8 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- a = 5
-- a1 = 5
+- a = 8
+- a1 = 8
 - a2 = 4
 - k = 2
 Every "fact" holds, but "a = ak" does not.
@@ -1050,11 +1050,11 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- a1 = 5
-- a2 = 1
+- a1 = 8
+- a2 = 3
 - k = 2
 "get([a1 .. an],1) ≡ ak" does not hold.
-"get([5 1],1)" is equal to "5".
+"get([8 3],1)" is equal to "8".
 Error BrokenStory
 """, """
 Characters: f, g, get, last, pair, two, next
@@ -1193,8 +1193,8 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- Symbol = red
-- Symbol' = blue
+- Symbol = blue
+- Symbol' = red
 Every "fact" holds, but "not(clash(Symbol,Symbol') holds)" does not.
 Error BrokenStory
 """, """

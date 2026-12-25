@@ -12,16 +12,19 @@ import model.Slice;
 import model.Source;
 
 public final class Message{
-  private static final int maxErrors= 8;
+  ///The other ones of the same kind are only counted, so one kind never hides another one.
+  private static final int maxSameCode= 5;
   private static final int maxPlaces= 6;
   public static final Pattern invisible= Pattern.compile("[\\p{C}\\p{Z}\u034F\u115F\u1160\u17B4\u17B5\u180B-\u180F\u3164\uFE00-\uFE0F\uFFA0&&[^ ]]");
   static String of(List<DesignError> errors){
-    var groups= errors.stream().collect(Collectors.groupingBy(Message::key, LinkedHashMap::new, Collectors.toList()));
-    var shown= groups.values().stream().limit(maxErrors).map(Message::group).collect(Collectors.joining("\n\n"));
-    var more= groups.size() - maxErrors;
+    var groups= List.copyOf(errors.stream().collect(Collectors.groupingBy(Message::key, LinkedHashMap::new, Collectors.toList())).values());
+    var few= IntStream.range(0, groups.size()).filter(i -> groups.subList(0, i).stream().filter(g -> code(g) == code(groups.get(i))).count() < maxSameCode).mapToObj(groups::get).toList();
+    var shown= few.stream().map(Message::group).collect(Collectors.joining("\n\n"));
+    var more= groups.size() - few.size();
     var noun= noun(errors.getFirst()).toLowerCase();
-    return more <= 0 ? shown : shown+"\n\n"+(more == 1 ? "1 more "+noun+" is" : more+" more "+noun+"s are")+" not shown.";
+    return more == 0 ? shown : shown+"\n\n"+(more == 1 ? "1 more "+noun+" is" : more+" more "+noun+"s are")+" not shown.";
   }
+  private static Code code(List<DesignError> group){ return group.getFirst().code; }
   private static String key(DesignError e){ return e.code+e.at.text()+e.getMessage(); }
   private static String group(List<DesignError> es){
     var first= of(es.getFirst());

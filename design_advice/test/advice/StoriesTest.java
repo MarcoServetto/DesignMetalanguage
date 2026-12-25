@@ -778,4 +778,92 @@ A fact fs.text(Path) returns Str
 B action require fs$read(Path) returns Str'
 C after Str' = Str
 """); }
+  @Test void effectToldByADefineOrARequire(){ ok("""
+2 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 4 Todos, 1 Define.
+Defines of level 1: os$save
+""", """
+Modules: os
+
+Characters: $write, $sync, .text, .isSaved, $save
+
+Todo: os$write(Str,Str') returns done
+
+Todo: os$sync returns done
+
+Todo: os.text(Str) returns Str'
+
+Todo: os.isSaved
+
+Define os$save(Str) returns done:
+A action os$write("a",Str) returns done
+B after os.text("a") returns Str
+C action os$sync returns done
+
+Story:
+A action os$sync returns done
+B require os.isSaved
+
+Story:
+A action os$save(Str) returns done
+B after os.text("a") returns Str
+"""); }
+  @Test void onlyOneOutcomeIsPossible(){ ok("""
+3 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 4 Todos, 1 Define.
+Defines of level 1: fs$load
+""", """
+Modules: fs
+
+Characters: $read, $load, $echo, .last, missing
+
+Todo: fs$read(Str) returns Str'
+
+Todo: fs$read(Str) throws missing
+
+Todo: fs$echo(Str) returns Str
+
+Todo: fs.last returns Str
+
+Define fs$load(Str) returns Str':
+A action propagate fs$read(Str) returns Str'
+
+Story:
+A fact fs$read(Str) throws missing
+B action require fs$load(Str) throws missing
+
+Story:
+A fact fs$read(Str) returns Str'
+B action require fs$load(Str) returns Str''
+C after Str'' = Str'
+
+Story:
+A action require fs$echo(Str) returns Str
+B after fs.last returns Str
+"""); }
+  @Test void knownIndexAsAResult(){ ok("""
+2 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 3 Todos, 0 Defines.
+
+These lines "action require" accept also other outcomes:
+- "fs$count returns n", at "a.design" line 11
+They only exclude the outcomes of the other kind: "throws" for "returns", and "returns" for "throws".
+Write a new metavariable as the outcome, and say its value in a line "after".
+Warning LooseRequire
+""", """
+Modules: fs
+
+Characters: $count, $drop, .files
+
+Todo: fs.files returns [Str1 .. Strn]
+
+Todo: fs$count returns ℕ
+
+Todo: fs$drop([Str1 .. Strn]) returns 1
+
+Story:
+A fact fs.files returns [Str1 .. Strn]
+B action require fs$count returns n
+
+Story:
+A action require fs$drop([Str1 .. Strn]) returns 1
+B after fs.files returns []
+"""); }
 }
