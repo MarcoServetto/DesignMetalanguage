@@ -13,9 +13,9 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "op(10) ≝ blue", of "a.design" line 12
-- "op(10) ≝ red", of "a.design" line 10
-"interchangeable(blue,red) holds" does not hold.
+- "op(2) ≝ red", of "a.design" line 10
+- "op(2) ≝ blue", of "a.design" line 12
+"interchangeable(red,blue) holds" does not hold.
 Error BrokenStory
 """, """
 Characters: op, red, blue
@@ -57,9 +57,9 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "op(3) ≝ [{1,2}]", of "a.design" line 10
-- "op(3) ≝ [{2,3}]", of "a.design" line 12
-"interchangeable([{1,2}],[{2,3}]) holds" does not hold.
+- "op(4) ≝ [{2,3}]", of "a.design" line 12
+- "op(4) ≝ [{1,2}]", of "a.design" line 10
+"interchangeable([{2,3}],[{1,2}]) holds" does not hold.
 Error BrokenStory
 """, """
 Characters: op
@@ -101,8 +101,8 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "op(2) ≝ [2,1]", of "a.design" line 12
-- "op(2) ≝ [1,2]", of "a.design" line 10
+- "op(0) ≝ [2,1]", of "a.design" line 12
+- "op(0) ≝ [1,2]", of "a.design" line 10
 "interchangeable([2,1],[1,2]) holds" does not hold.
 Error BrokenStory
 """, """
@@ -149,9 +149,9 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "op(10) ≝ [grey]", of "a.design" line 12
-- "op(10) ≝ [gray]", of "a.design" line 10
-"interchangeable([grey],[gray]) holds" does not hold.
+- "op(2) ≝ [gray]", of "a.design" line 10
+- "op(2) ≝ [grey]", of "a.design" line 12
+"interchangeable([gray],[grey]) holds" does not hold.
 Error BrokenStory
 """, """
 Characters: op, gray, grey
@@ -198,8 +198,8 @@ In file: common preface
 While inspecting the Story section
 This Story does not hold with these facts:
 - "div(0,0) ≝ 3", of "a.design" line 5
-- "div(0,0) ≝ 2", of "a.design" line 5
-"interchangeable(3,2) holds" does not hold.
+- "div(0,0) ≝ 0", of "a.design" line 5
+"interchangeable(3,0) holds" does not hold.
 Error BrokenStory
 """, """
 Characters: div
@@ -228,10 +228,10 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "1 ≝ 2", of "a.design" line 9
 - "foo(1) ≝ 1", of "a.design" line 5
-- "2 ≡ 1"
-"interchangeable(2,1) holds" does not hold.
+- "1 ≝ 2", of "a.design" line 9
+- "1 ≡ 2"
+"interchangeable(1,2) holds" does not hold.
 Error BrokenStory
 """, """
 Characters: foo
@@ -254,8 +254,8 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "foo(0) ≝ 1", of "a.design" line 5
-- "-1 - -3 ≝ 2"
+- "foo(1) ≝ 1", of "a.design" line 5
+- "1 - 0 ≝ 2"
 - "1 ≡ 2", of "a.design" line 9
 "interchangeable(1,2) holds" does not hold.
 Error BrokenStory
@@ -280,10 +280,10 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "pick(1) ≝ rgb(1,2,3)", of "a.design" line 10
 - "rgb(1,2,3) ≝ rgb(4,5,6)", of "a.design" line 14
-- "rgb(1,2,3) ≡ rgb(4,5,6)"
-"interchangeable(rgb(1,2,3),rgb(4,5,6)) holds" does not hold.
+- "pick(1) ≝ rgb(1,2,3)", of "a.design" line 10
+- "rgb(4,5,6) ≡ rgb(1,2,3)"
+"interchangeable(rgb(4,5,6),rgb(1,2,3)) holds" does not hold.
 Error BrokenStory
 """, """
 Characters: rgb, pick
@@ -324,9 +324,9 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- `).chars ≝ ["a"]`, of "a.design" line 5
 - `).chars ≝ ["b"]`, of "a.design" line 7
-`interchangeable(["a"],["b"]) holds` does not hold.
+- `).chars ≝ ["a"]`, of "a.design" line 5
+`interchangeable(["b"],["a"]) holds` does not hold.
 Error BrokenStory
 """, """
 Characters: foo
@@ -347,9 +347,9 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "foo(3,7) ≝ blue", of "a.design" line 12
 - "foo(3,7) ≝ red", of "a.design" line 10
-"interchangeable(blue,red) holds" does not hold.
+- "foo(3,7) ≝ blue", of "a.design" line 12
+"interchangeable(red,blue) holds" does not hold.
 Error BrokenStory
 """, """
 Characters: foo, red, blue
@@ -543,8 +543,8 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "op(3) ≝ [gray]", of "a.design" line 10
-- "op(3) ≝ [blue]", of "a.design" line 12
+- "op(2) ≝ [gray]", of "a.design" line 10
+- "op(2) ≝ [blue]", of "a.design" line 12
 "interchangeable([gray],[blue]) holds" does not hold.
 Error BrokenStory
 """, """
@@ -575,9 +575,9 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "op(0) ≝ [grey]", of "a.design" line 12
-- "op(0) ≝ [gray]", of "a.design" line 10
-"interchangeable([grey],[gray]) holds" does not hold.
+- "op(2) ≝ [gray]", of "a.design" line 10
+- "op(2) ≝ [grey]", of "a.design" line 12
+"interchangeable([gray],[grey]) holds" does not hold.
 Error BrokenStory
 """, """
 Characters: op, gray, grey, blue
