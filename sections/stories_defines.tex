@@ -343,28 +343,33 @@ We add the following Stories to the common preface:
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Story:
-A fact ℤ ≡ ℤ'
-B require ℤ = ℤ'
-
-Story:
-A fact Str ≡ Str'
-B require Str = Str'
-
-Story:
+Story: //the same input never has different results
 A fact Character1 .. Charactern ≝ Symbol
 A fact Character1 .. Charactern ≝ Symbol'
+B require interchangeable(Symbol,Symbol') holds
+
+Story: //a result has no different result
+A fact Character1 .. Charactern ≝ Symbol
+A fact Symbol ≝ Symbol'
 B require interchangeable(Symbol,Symbol') holds
 \end{lstlisting}
 \end{nolinenumbers}
 
-The first two Stories prevent definitional equality from identifying different integer atoms or different string atoms.
-For example, the accidental definition of division by zero discussed earlier would violate the Story for integers.
-The last Story requires that the same input never has different results.
-It includes the Story on \Q@typed@ shown above as a special case.
-It uses \Q@≝@ to only compare results of the same input: \Q@0 / 4@ and \Q@0 / 5@ are different inputs, so they can both have result \Q@0@.
+The first Story extends to every input what the Story above requires for \Q@typed@.
 The input is a sequence of characters and not a \Q@Symbol@ since, for example, \Q@).chars@ is not a \Q@Symbol@.
-We still need the first two Stories: with \Q@Notation: 1 ≝ 2@ the input \Q@1@ has only one result.
+
+The accidental definition of division by zero discussed earlier violates the first Story: \Q@0 / 0@ would have both the result \Q@1@ and the result \Q@2@.
+Adding \Q@1 ≝ 2@ violates the second Story: \Q@1@ is already a result, since \Q@1 + 0 ≝ 1@.
+
+Together, the two Stories ensure that two results are related by \Q@≡@ only if they are interchangeable.
+Every \Q@≝@ fact goes from an input to a result; by the first Story all the results of that input are interchangeable, and by the second Story we can not reach a different result by continuing from there.
+In particular, all integers and all strings are results of operations in the common preface, thus two different integers or two different strings are never related by \Q@≡@, unless a design declares them interchangeable.
+Two different inputs can still have the same result: \Q@0 / 4 ≡ 0 / 5@ violates no Story.
+
+The same holds for the texts introduced by a design.
+Consider a design where \Q@rgb(1,2,3)@ is a result.
+Adding \Q@rgb(1,2,3) ≝ rgb(4,5,6)@ violates the second Story.
+A text that is never a result is just a name for its result, as in \Q@max ≝ 10@.
 
 \subsection{Replacement and Existential Metavariables in Stories}
 
