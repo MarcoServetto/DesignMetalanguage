@@ -502,4 +502,36 @@ Signature: size(Str) ≝ ℕ
 
 Notation: size("") ≝ 0
 """); }
+  @Test void anOutcomeOfEachOperation(){ ok("""
+1 Story, 0 Signatures, 0 Notations, 0 Terminologies, 3 Todos, 0 Defines.
+
+No Story uses these, directly or through other sections:
+- "os$drop", at "a.design" line 14
+Write a Story saying what must be true when each of them is used, or remove it.
+Warning NoStory
+
+The Stories use these operations, but no Story shows these cases of them:
+- "os$save returns done", at "a.design" line 10
+- "os$load returns done", at "a.design" line 12
+Write a Story where the operation goes in that way, saying what must be true after it.
+Warning UntoldOutcome
+""", """
+Modules: os
+
+NonTerminals: Step
+
+Characters: $save, $load, $drop
+
+Grammar:
+Step ::= $save | $load
+
+Todo: os$save returns done
+
+Todo: os$load returns done
+
+Todo: os$drop returns done
+
+Story:
+A require hasOutcome(os Step)
+"""); }
 }
