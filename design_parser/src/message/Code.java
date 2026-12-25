@@ -8,7 +8,7 @@ public enum Code{
   BadStoryLine, BadStage,
   UnbalancedBrackets, ImperativeInFormal,
   NoForm, AmbiguousReplacement, NeverEqual,
-  BrokenStory, Paradox, NoExample, AnyText, Overlap;
+  BrokenStory, BrokenRun, Paradox, NoExample, AnyText, Overlap;
   ///A warning can be about a correct design.
   boolean isWarning(){ return compareTo(NoExample) >= 0; }
 }

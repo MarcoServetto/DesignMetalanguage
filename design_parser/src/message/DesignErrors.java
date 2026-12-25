@@ -8,7 +8,7 @@ import model.Block;
 
 @SuppressWarnings("serial")
 public final class DesignErrors extends RuntimeException{
-  private DesignErrors(List<DesignError> errors){ super(Message.of(errors)); }
+  private DesignErrors(String text){ super(text); }
   public static final class Collector{
     private static final int enough= 100;
     private final ArrayList<DesignError> errors= new ArrayList<>();
@@ -35,8 +35,10 @@ public final class DesignErrors extends RuntimeException{
       return res;
     }
     public String text(){ return errors.isEmpty() ? "" : Message.of(errors); }
-    public void endRound(){
-      if (!errors.isEmpty()){ throw new DesignErrors(errors); }
+    public void endRound(){ endRound(""); }
+    ///The report is shown before the errors.
+    public void endRound(String report){
+      if (!errors.isEmpty()){ throw new DesignErrors((report+"\n\n"+text()).strip()); }
     }
   }
 }

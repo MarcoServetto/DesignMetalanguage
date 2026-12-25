@@ -48,11 +48,16 @@ final class Compiler{
       if (s instanceof Signature g){ last = g; }
       if (s instanceof Grammar g){ g.rules().forEach(r -> rule(g, r)); }
       if (s instanceof Notation n){ notation(last, n); }
-      if (s instanceof Story t && isDefinition(t)){ rule(t, relation(t, t.head()), t.head(), t.steps().stream().filter(p -> t.block().kind() == Kind.Terminology || !p.keyword().equals("after")).map(p -> p.tokens()).toList()); }
+      if (s instanceof Story t && isDefinition(t)){ definition(t); }
     }
     var symbols= nonTerminals.get("Symbol").rules;
     Stream.concat(nonTerminals.keySet().stream(), named.keySet().stream()).distinct().sorted().forEach(n -> symbols.add(new Relation.Rule(null, List.of(List.of(new Pat.Var(n, 0, ""))), List.of(), Indexes.none)));
   }
+  void add(List<Section> definitions){
+    definitions.forEach(s -> relation(s, ((Story)s).head()));
+    definitions.forEach(s -> definition((Story)s));
+  }
+  private void definition(Story t){ rule(t, relation(t, t.head()), t.head(), t.steps().stream().filter(p -> t.block().kind() == Kind.Terminology || !p.keyword().equals("after")).map(p -> p.tokens()).toList()); }
   private static Stream<List<Token>> texts(Section s){
     return switch(s){
       case Notation n -> Stream.concat(Stream.of(n.conclusion()), n.premises().stream().map(p -> p.tokens()));
