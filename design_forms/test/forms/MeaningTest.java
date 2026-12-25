@@ -594,8 +594,7 @@ B after $x is xs
 
 Story:
 A action $none
-B after hasOutcome($withRev(xs))
-B after not($withRev(xs) throws _Symbol)
+B after $withRev(xs) returns done
 
 Characters: $with2Rev
 
@@ -777,14 +776,18 @@ Define $with3Result(ℤ) throws Symbol'':
 A fact ℤ + 1 ≡ ℤ'
 B action store$push(item(ℤ')) throws Symbol''
 
+Characters: with3ResultThrows
+
+Terminology with3ResultThrows(ℤ):
+A fact $with3Result(ℤ) throws Symbol
+
 Aim Story:
 A action $with3Result(ℤ) throws Symbol
 B after Symbol = 3
 
 Aim Story:
 A action $none
-B after hasOutcome($with3Result(ℤ))
-B after not($with3Result(ℤ) returns _Symbol)
+B after with3ResultThrows(ℤ)
 
 Characters: $with4Result
 

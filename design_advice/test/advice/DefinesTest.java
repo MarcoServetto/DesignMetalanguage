@@ -276,12 +276,6 @@ B after os.x returns 1
 2 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 0 Todos, 3 Defines.
 Defines of level 1: os.div
 Defines of level 2: os.safe
-
-These lines "action require" accept also other outcomes:
-- "os.div(2) returns 1", at "a.design" line 14
-They only exclude the outcomes of the other kind: "throws" for "returns", and "returns" for "throws".
-Write a new metavariable as the outcome, and say its value in a line "after".
-Warning LooseRequire
 """, """
 Modules: os
 

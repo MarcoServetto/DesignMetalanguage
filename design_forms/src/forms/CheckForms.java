@@ -52,7 +52,6 @@ public final class CheckForms{
     return Stream.concat(fitting(text, shapes(keyword)), sides.flatMap(s -> fitting(s, lefts()))).map(Shape::block).toList();
   }
   ///The heads of the operations that the action can be, also with the errors that an "action propagate" gives to a Define.
-  public Stream<List<Token>> operations(List<Token> action){ return fitting(action, operations).map(Shape::tokens); }
   ///All the instances of the text have the form of the other text.
   public boolean isAlways(List<Token> text, List<Token> form){ return instances(Item.of(text)).allMatch(t -> new Fit(language, t, false, false).has(Item.of(form))); }
   ///The text with and without the items that can be empty.

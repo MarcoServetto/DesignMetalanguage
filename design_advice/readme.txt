@@ -41,8 +41,6 @@ UntoldOutcome      A Story uses the operation, but no Story shows this case of i
                    An error that comes only from an "action propagate" is reported when no Story shows any error of the operation.
 UntoldEffect       A Todo "os$x" that a Define uses, when no line "after" or "require" follows it, and some "os.y" tells something about the state.
                    An operation that returns a value is not reported.
-LooseRequire       A line "action require" with a known outcome, as "action require os$read(Str) throws missing", when the operation can have
-                   another outcome of the same kind. The line only requires that there is an error, so any other error is accepted too.
 NoRequirement      A Story that requires nothing about the design: every design satisfies it.
                    A Story with two actions requires something: after the first action, the second one has to happen.
 UntoldAlternative  An alternative of a grammar that nothing else mentions, when other alternatives of the same nonterminal are used.

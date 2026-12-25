@@ -10,7 +10,6 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import forms.CheckForms;
 import forms.Desugared;
 import model.Design;
 import model.Kind;
@@ -83,31 +82,9 @@ public final class Advise{
     warn("UntoldOutcome", "The Stories use these operations, but no Story shows these cases of them:", uses.untold.entrySet().stream().map(e -> disp(uses.head(uses.isPropagated(e) ? e.getKey() : e.getValue()))+at(e.getValue())).distinct().toList(), "Write a Story where the operation goes in that way, saying what must be true after it.");
     var silent= uses.names.keySet().stream().filter(n -> uses.is(n, Kind.Todo) && !uses.observed.contains(n) && canBeSeen(n) && uses.names.keySet().stream().anyMatch(m -> uses.is(m, Kind.Define) && uses.of(m).contains(n)));
     warn("UntoldEffect", "The Defines use these operations, but no Story says what is true after them:", silent.map(this::named).toList(), "Without it, nothing is known about the state after a Define using them.\nWrite a Story with the operation as its \"action\", and a line \"after\".");
-    var loose= sections.stream().<String>mapMulti((s, out) -> { if (s instanceof Story t && t.head().isEmpty()){ loose(t).map(p -> disp(printer.text(p.tokens()))+at(s)).forEach(out); } });
-    warn("LooseRequire", "These lines \"action require\" accept also other outcomes:", loose.toList(), "They only exclude the outcomes of the other kind: \"throws\" for \"returns\", and \"returns\" for \"throws\".\nWrite a new metavariable as the outcome, and say its value in a line \"after\".");
     var empty= sections.stream().filter(s -> isStory(s) && !uses.isRequiring((Story)s));
     warn("NoRequirement", "These Stories require nothing:", empty.map(s -> disp(s.block().kind().keyword)+at(s)).toList(), "The lines \"fact\" and the first \"action\" only say when a Story applies.\nAdd a line \"after\", \"require\" or \"action require\", about something that the design defines.");
     warn("UntoldAlternative", "Only the grammar mentions these alternatives, but other alternatives of the same nonterminal are used:", sections.stream().flatMap(s -> s instanceof Grammar g ? alternatives(g) : Stream.of()).toList(), "Write a Story about the ones that need a behaviour of their own, and remove the ones that nothing can give.");
-  }
-  ///The outcome has a known part, and the operation can also have another outcome of the same kind.
-  private Stream<Step> loose(Story t){
-    var written= CheckForms.reading(design);
-    return t.steps().stream().filter(p -> p.keyword().equals("action require")).filter(p -> {
-      var at= Brackets.outcome(p.tokens());
-      var known= Stream.concat(t.steps().stream().takeWhile(q -> q != p).map(Step::tokens), Stream.of(p.tokens().subList(0, at))).flatMap(List::stream).flatMap(k -> k instanceof Token.Meta m ? Stream.of(m.text(), m.index()) : Stream.of()).collect(Collectors.toSet());
-      var outcome= p.tokens().subList(at, p.tokens().size());
-      var any= Stream.concat(p.tokens().subList(0, at + 1).stream(), Stream.of(new Token.Meta("Symbol", 0, "", null))).toList();
-      var isKnown= outcome.stream().anyMatch(k -> k instanceof Token.Meta && known.contains(k.text()));
-      var heads= written.operations(any).toList();
-      var isGiven= heads.stream().map(printer::text).distinct().count() == 1 && isGiven(heads.getFirst());
-      return !isGiven && (isKnown || heads.stream().anyMatch(h -> !uses.forms.isAlways(h.subList(Brackets.outcome(h), h.size()), outcome)));
-    });
-  }
-  ///The arguments of the operation say its outcome.
-  private static boolean isGiven(List<Token> head){
-    var at= Brackets.outcome(head);
-    var metas= head.subList(at, head.size()).stream().filter(t -> t instanceof Token.Meta).map(Token::text).toList();
-    return !metas.isEmpty() && head.subList(0, at).stream().map(Token::text).toList().containsAll(metas);
   }
   ///An operation "os$x" with no value as a result, when some "os.y" tells something about the state.
   private boolean canBeSeen(String name){
