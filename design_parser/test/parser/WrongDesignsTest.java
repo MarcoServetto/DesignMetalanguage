@@ -113,6 +113,7 @@ In file: core.design
 While inspecting the Notation section
 This section follows the "Characters:" section at line 45.
 A "Notation:" must directly follow its "Signature:", or another "Notation:" of the same Signature.
+Move the "Characters:" section above the "Signature:".
 Error MisplacedSection
 """, """
 Characters: accepts, finds""", """

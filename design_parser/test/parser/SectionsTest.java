@@ -232,6 +232,7 @@ In file: a.design
 While inspecting the Notation section
 This section follows the "Characters:" section at line 1.
 A "Notation:" must directly follow its "Signature:", or another "Notation:" of the same Signature.
+Move the "Characters:" section above the "Signature:".
 Error MisplacedSection
 """, """
 Characters: f
@@ -450,5 +451,25 @@ Error MissingEmptyLine
 Axiom: foo
 Story:
 A fact 0 = 0
+"""); }
+  @Test void aDeclarationBetweenASignatureAndItsNotation(){ fail("""
+In file: a.design
+
+007| Notation: hours(ℕ) ≝ ℕ + ℕ
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Notation section
+This section follows the "Characters:" section at line 5.
+A "Notation:" must directly follow its "Signature:", or another "Notation:" of the same Signature.
+Move the "Characters:" section above the "Signature:".
+Error MisplacedSection
+""", """
+Characters: hours
+
+Signature: hours(ℕ) ≝ ℕ'
+
+Characters: days
+
+Notation: hours(ℕ) ≝ ℕ + ℕ
 """); }
 }

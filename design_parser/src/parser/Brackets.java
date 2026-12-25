@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import message.Err;
 import model.Table;
@@ -18,6 +19,8 @@ public final class Brackets{
   public static OptionalInt outside(List<Token> ts, String character){
     return IntStream.range(1, ts.size() - 1).filter(i -> ts.get(i).is(character) && unmatched(ts.subList(0, i)).isEmpty()).findFirst();
   }
+  ///The position of the "returns" or the "throws" of an operation, or the end of the text.
+  public static int outcome(List<Token> ts){ return Stream.of("returns", "throws").mapToInt(o -> outside(ts, o).orElse(ts.size())).min().getAsInt(); }
   public static Optional<Unmatched> unmatched(List<Token> ts){
     var stack= new ArrayList<Token>();
     for (var t : ts){

@@ -931,4 +931,35 @@ Story:
 A fact $x is [a1 .. an]
 B require next(ak) ≡ an
 """); }
+  @Test void wildcardsInTheHeadOfADefineAndOfATerminology(){ desugared("""
+Modules: os
+
+Characters: .newer,yes,isAny
+
+Todo: os.all(ℕ) returns ℕ'
+
+Characters: .all
+
+Terminology isAny(ℕ,ℕ'):
+A fact ℕ > 3 holds
+
+Define os.newer(ℕ,ℕ'',ℕ''') returns yes:
+A fact isAny(ℕ,ℕ'''')
+A fact os.all(ℕ) returns ℕ'
+""", """
+Modules: os
+
+Characters: .newer, yes, isAny
+
+Todo: os.all(ℕ) returns ℕ'
+
+Characters: .all
+
+Terminology isAny(ℕ,_ℕ):
+A fact ℕ > 3 holds
+
+Define os.newer(ℕ,_ℕ,_ℕ) returns yes:
+A fact isAny(ℕ,_ℕ)
+A fact os.all(ℕ) returns ℕ'
+"""); }
 }

@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import forms.PrintDesugared;
+import forms.Desugared;
 import message.Code;
 import message.DesignError;
 import message.DesignErrors.Collector;
@@ -33,7 +33,6 @@ import model.Source;
 import model.Token;
 import parser.Brackets;
 import parser.Lexer;
-import parser.Parser;
 import printer.Printer;
 
 ///Searches small examples of the Stories with no operations: an example that breaks a Story is an error of the design.
@@ -50,16 +49,10 @@ public final class CheckStories{
   }
   private static String check(Design d, int rounds){
     var overlaps= new Overlaps(d);
-    var pieces= PrintDesugared.files(overlaps.joined);
-    var sources= pieces.entrySet().stream().map(e -> Source.of(e.getKey().source().name(), e.getValue().stream().map(PrintDesugared.Piece::text).collect(Collectors.joining("\n\n")))).toList();
-    var plain= Parser.of(sources);
-    var sections= plain.files().stream().flatMap(f -> f.sections().stream()).toList();
-    var origins= pieces.values().stream().flatMap(List::stream).map(PrintDesugared.Piece::origin).toList();
-    assert origins.size() == sections.size();
-    var origin= new LinkedHashMap<Section,Section>();
-    IntStream.range(0, sections.size()).forEach(i -> origin.put(sections.get(i), origins.get(i)));
-    var self= new CheckStories(new Compiler(plain), new Lexer(plain.table()), origin, overlaps);
-    var stories= Stream.concat(plain.preface().sections().stream(), sections.stream()).filter(s -> s.block().kind() == Kind.Story).map(s -> new Search(self.engine, (Story)s, (Story)origin.getOrDefault(s, s))).toList();
+    var plain= Desugared.of(overlaps.joined);
+    var origin= plain.origin();
+    var self= new CheckStories(new Compiler(plain.design()), new Lexer(plain.design().table()), origin, overlaps);
+    var stories= Stream.concat(plain.design().preface().sections().stream(), origin.keySet().stream()).filter(s -> s.block().kind() == Kind.Story).map(s -> new Search(self.engine, (Story)s, (Story)origin.getOrDefault(s, s))).toList();
     var own= stories.stream().filter(s -> !s.isPredefined()).count();
     var preface= stories.stream().filter(Search::isPredefined).toList();
     for (int round= 1; round <= rounds && preface.stream().allMatch(s -> s.broken().isEmpty()); round += 1){
@@ -175,8 +168,8 @@ public final class CheckStories{
   private static Stream<String> names(Token t){ return Stream.concat(Stream.of(t.text()), t instanceof Token.Meta m ? Stream.of(m.index().split("[+-]")) : Stream.of()); }
   private static Stream<String> name(Token t){ return t instanceof Token.Meta m ? Stream.of(m.nonTerminal()+"'".repeat(m.primes())) : Stream.of(); }
   private void paradox(Relation r, Block b){
-    var smallest= List.copyOf(engine.paradoxes).stream().filter(g -> g.relation() == r).filter(engine::isParadox).map(g -> r.with(g.arguments())).min(Comparator.comparing(Txt::size));
-    smallest.ifPresent(t -> errors.attempt(b, () -> { throw new DesignError(Code.Paradox, b.head().code(), (r.isNonTerminal() ? "That "+disp(text(t))+" is of form "+disp(r.name) : disp(text(t)))+" depends on its own negation, so it is neither true nor false."); }));
+    var smallest= List.copyOf(engine.paradoxes).stream().filter(g -> g.relation() == r).sorted(Comparator.comparing(g -> r.with(g.arguments()).size())).limit(200);
+    smallest.filter(engine::isParadox).map(g -> r.with(g.arguments())).findFirst().ifPresent(t -> errors.attempt(b, () -> { throw new DesignError(Code.Paradox, b.head().code(), (r.isNonTerminal() ? "That "+disp(text(t))+" is of form "+disp(r.name) : disp(text(t)))+" depends on its own negation, so it is neither true nor false."); }));
   }
   private void noExample(Block b){ warnings.attempt(b, () -> { throw new DesignError(Code.NoExample, b.head().code(), "No example of this "+disp(b.kind().keyword)+" was found."); }); }
   ///One mistake breaks the Stories of the common preface in many ways: only the example that explains it best is reported. A mistake is often between two Notations.
