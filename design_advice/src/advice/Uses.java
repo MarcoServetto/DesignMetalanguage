@@ -55,6 +55,7 @@ final class Uses{
       var head= e.getKey() instanceof Signature g ? g.text() : tokens(e.getValue());
       words.putIfAbsent(name, CheckForms.name(head).stream().map(Token::text).filter(table::isOwn).toList());
     }
+    plain.design().preface().sections().stream().filter(s -> s instanceof Story).forEach(s -> byStories.addAll(uses(s).toList()));
     plain.origin().keySet().forEach(s -> user(s).addAll(uses(s).filter(n -> !n.equals(owners.get(s.block()))).toList()));
     plain.origin().entrySet().stream().filter(e -> e.getValue() instanceof Story t && t.head().isEmpty() && isRequiring(t)).forEach(e -> bySaying.addAll(uses(e.getKey()).toList()));
     var heads= plain.origin().keySet().stream().filter(s -> !owners.containsKey(s.block()) || is(owners.get(s.block()), Kind.Terminology)).map(Uses::shown).flatMap(this::heads).collect(Collectors.toSet());

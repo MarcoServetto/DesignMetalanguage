@@ -56,8 +56,8 @@ public final class CheckForms{
   ///The character is written in the token, or in the grammar of its nonterminal.
   public boolean canName(Token t, String character){
     return switch(t){
-      case Token.Meta m -> language.isWritten(m.nonTerminal(), character);
-      case Token.Wild w -> language.isWritten(w.nonTerminal(), character);
+      case Token.Meta m -> language.written(m.nonTerminal()).contains(character);
+      case Token.Wild w -> language.written(w.nonTerminal()).contains(character);
       case Token.Char _, Token.Seq _, Token.Reserved _ -> t.is(character);
     };
   }
