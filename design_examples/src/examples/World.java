@@ -22,9 +22,7 @@ final class World{
   ///The kind is "returns", "throws", "holds" for a text with no outcome, or "none" for an operation that has no outcome.
   record Known(List<Token> call, String kind, List<Token> value){}
   ///The state after an action, or a state that comes from nothing known when the parent is -1.
-  record State(int parent, List<Token> action, List<Known> known, List<List<Token>> negations){
-    State copy(){ return new State(parent, action, new ArrayList<>(known), new ArrayList<>(negations)); }
-  }
+  record State(int parent, List<Token> action, List<Known> known, List<List<Token>> negations){}
   ///A line of the run: the section is the case of the Define that is applied, or the Story that is used.
   record Move(int depth, String keyword, List<Token> text, Section section){}
   private final Language language;
@@ -32,61 +30,64 @@ final class World{
   ///Each fact is one line, or the three lines of a sequence.
   final List<List<List<Token>>> facts= new ArrayList<>();
   ///The metavariables replaced by a text that must have their form.
-  final Map<Token,List<Token>> kept= new LinkedHashMap<>();
+  private final Map<Token.Meta,List<Token>> kept= new LinkedHashMap<>();
   final List<State> states= new ArrayList<>();
   final List<Move> trail= new ArrayList<>();
-  final Set<Section> used= new HashSet<>();
   ///The metavariables of the sequences and of their indexes are never replaced.
   private final Set<String> blocked= new HashSet<>();
   private final Map<String,Integer> primes= new HashMap<>();
   ///The metavariables that existed when the world was frozen are never replaced.
   private Map<String,Integer> frozen= Map.of();
-  boolean isFixed= false;
   int frozenStates= 0;
   int at= 0;
-  ///Some facts were not read.
-  final Set<String> unread= new LinkedHashSet<>();
+  ///A Define was used.
+  boolean isUsed= false;
+  ///Why some facts were not read.
+  String unread= "";
   ///What is read as unchanged after an action, when no Story says it.
   String guess= "";
   ///The next line says what holds now.
   boolean isNew= false;
-  World(Language language){ this(language, new HashMap<>()); }
-  private World(Language language, Map<String,Boolean> ones){ this.language = language; this.ones = ones; root(); }
+  private final Map<String,Boolean> ones;
+  World(Language language){ this(language, new HashMap<>()); states.add(new State(-1, List.of(), new ArrayList<>(), new ArrayList<>())); }
+  private World(Language language, Map<String,Boolean> ones){ this.language = language; this.ones = ones; }
   World copy(){
     var res= new World(language, ones);
     res.values.putAll(values);
     res.facts.addAll(facts);
     res.kept.putAll(kept);
-    res.states.clear();
-    states.forEach(s -> res.states.add(s.copy()));
+    states.forEach(s -> res.states.add(new State(s.parent, s.action, new ArrayList<>(s.known), new ArrayList<>(s.negations))));
     res.trail.addAll(trail);
-    res.used.addAll(used);
     res.blocked.addAll(blocked);
     res.primes.putAll(primes);
-    res.own = own;
     res.frozen = frozen;
-    res.isFixed = isFixed;
     res.frozenStates = frozenStates;
     res.at = at;
+    res.isUsed = isUsed;
+    res.unread = unread;
     res.guess = guess;
     res.isNew = isNew;
-    res.unread.addAll(unread);
     return res;
   }
-  void root(){ at = add(new State(-1, List.of(), new ArrayList<>(), new ArrayList<>())); }
-  private int add(State s){ states.add(s); return states.size() - 1; }
-  ///The same action in the same state gives the same state.
   void move(List<Token> action){
-    var same= IntStream.range(0, states.size()).filter(i -> states.get(i).parent == at && same(on(states.get(i).action), action)).findFirst();
-    at = same.orElseGet(() -> add(new State(at, action, new ArrayList<>(), new ArrayList<>())));
+    states.add(new State(at, action, new ArrayList<>(), new ArrayList<>()));
+    at = states.size() - 1;
   }
+  int root(int s){ return states.get(s).parent == -1 ? s : root(states.get(s).parent); }
+  void unread(String why){ unread = unread.isEmpty() ? why : unread; }
   ///The other world comes from this one and says nothing new about its metavariables.
   boolean isSame(World o){
     var known= all().stream().flatMap(List::stream).flatMap(List::stream).map(Token::text).collect(Collectors.toSet());
     return facts.size() == o.facts.size() && known.stream().filter(k -> !values.containsKey(k) && o.values.containsKey(k)).map(k -> o.on(o.values.get(k))).allMatch(v -> v.size() == 1 && v.getFirst() instanceof Token.Meta m && !known.contains(m.text()));
   }
-  void freeze(){ isFixed = true; frozen = Map.copyOf(primes); frozenStates = states.size(); }
-  boolean isFrozen(Token.Meta m){ return isFixed && m.primes() < frozen.getOrDefault(m.nonTerminal(), 0); }
+  World frozen(){
+    var res= copy();
+    res.frozen = Map.copyOf(primes);
+    res.frozenStates = states.size();
+    return res;
+  }
+  boolean isFixed(){ return frozenStates > 0; }
+  boolean isFrozen(Token.Meta m){ return m.primes() < frozen.getOrDefault(m.nonTerminal(), 0); }
   static String base(Token.Meta m){ return m.nonTerminal()+"'".repeat(m.primes()); }
   static boolean same(List<Token> a, List<Token> b){ return a.size() == b.size() && IntStream.range(0, a.size()).allMatch(i -> a.get(i).is(b.get(i).text())); }
   static Token character(String text){ return new Token.Char(text, null); }
@@ -98,22 +99,13 @@ final class World{
   }
   List<List<Token>> rows(List<List<Token>> rows){ return rows.stream().map(this::on).toList(); }
   ///The facts, and the forms of the replaced metavariables.
-  List<List<List<Token>>> all(){ return Stream.concat(forms(), facts.stream().map(this::rows)).distinct().toList(); }
-  ///The metavariables of the Story are all there, the other ones only to check one form of a text.
-  Stream<List<List<Token>>> forms(){ return forms(Set.of()); }
-  Set<String> formNames(){ return kept.keySet().stream().map(t -> form((Token.Meta)t)).collect(Collectors.toSet()); }
-  private String form(Token.Meta m){ return m.nonTerminal()+" "+on(kept.get(m)).stream().map(Token::text).toList(); }
-  Stream<List<List<Token>>> forms(Set<String> known){
-    var done= new HashSet<>(known);
-    var own= kept.keySet().stream().map(t -> (Token.Meta)t).sorted(java.util.Comparator.comparing((Token.Meta m) -> !isOwn(m)));
-    return own.filter(m -> done.add(form(m)) && !m.nonTerminal().equals("Symbol") || isOwn(m) && !isFixed).map(m -> List.of(join(List.of(m), "=", on(kept.get(m)))));
+  List<List<List<Token>>> all(){
+    var done= new HashSet<String>();
+    var forms= kept.keySet().stream().filter(m -> done.add(m.nonTerminal()+" "+on(kept.get(m)).stream().map(Token::text).toList())).map(m -> List.of(join(List.of(m), "=", on(kept.get(m)))));
+    return Stream.concat(forms, facts.stream().map(this::rows)).distinct().toList();
   }
   ///No fact says that a text is different from itself.
   boolean isPossible(){ return all().stream().map(rows -> split(rows.getFirst(), "≠")).noneMatch(s -> s.size() == 2 && same(s.getFirst(), s.getLast())); }
-  private boolean isOwn(Token.Meta m){ return m.primes() < own.getOrDefault(m.nonTerminal(), 0); }
-  ///The metavariables of the Story.
-  Map<String,Integer> own= Map.of();
-  void own(){ own = Map.copyOf(primes); }
   void fact(List<Token> ts){ facts.add(List.of(ts)); }
   Token.Meta fresh(String nonTerminal){ return new Token.Meta(nonTerminal, primes.merge(nonTerminal, 1, Integer::sum) - 1, "", null); }
   ///Keeps the names of these metavariables.
@@ -167,7 +159,6 @@ final class World{
     return Stream.of(List.<Token>of(), any).flatMap(a -> Stream.of(List.<Token>of(), any).map(b -> Stream.of(a, c, b).flatMap(List::stream).toList())).anyMatch(ts -> language.canBe(ts, nonTerminal(t)));
   }
   private boolean hides(List<Token> ts, String character){ return outside(ts).stream().anyMatch(i -> hides(ts.get(i), character)); }
-  private final Map<String,Boolean> ones;
   ///A character, a text in brackets, or a metavariable for only one of them.
   private boolean isOne(Token t){ return !isVariable(t) || ones.computeIfAbsent(nonTerminal(t), n -> !language.canBe(List.of(), n) && !language.canBe(List.of(any.getFirst(), any.getFirst()), n)); }
   ///Makes the two texts equal: false when no choice of the metavariables can.
@@ -212,14 +203,14 @@ final class World{
     var x= (Token.Meta)v;
     if (canReplace(x, t)){ return replace(x, t); }
     if (t.size() == 1 && t.getFirst() instanceof Token.Meta y && canReplace(y, List.of(x))){ return replace(y, List.of(x)); }
-    if (t.isEmpty()){ unread.add("\""+x.text()+"\" must be empty"); return true; }
+    if (t.isEmpty()){ unread("\""+x.text()+"\" must be empty"); return true; }
     return equation(List.of(x), t);
   }
   private boolean canReplace(Token.Meta x, List<Token> t){ return x.index().matches("[0-9]*") && !blocked.contains(base(x)) && !isFrozen(x) && t.stream().noneMatch(u -> u.is(x.text())); }
   private boolean replace(Token.Meta x, List<Token> t){
     values.put(x.text(), t);
     var isSame= t.size() == 1 && t.getFirst() instanceof Token.Meta y && y.nonTerminal().equals(x.nonTerminal());
-    if (!isSame && !t.isEmpty()){ kept.put(x, t); }
+    if (!isSame && !t.isEmpty() && !x.nonTerminal().equals("Symbol")){ kept.put(x, t); }
     return true;
   }
   boolean isPlain(Token.Meta m){ return m.index().matches("[0-9]*") && !blocked.contains(base(m)); }

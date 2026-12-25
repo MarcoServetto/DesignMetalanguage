@@ -53,9 +53,9 @@ final class Compiler{
     var symbols= nonTerminals.get("Symbol").rules;
     Stream.concat(nonTerminals.keySet().stream(), named.keySet().stream()).distinct().sorted().forEach(n -> symbols.add(new Relation.Rule(null, List.of(List.of(new Pat.Var(n, 0, ""))), List.of(), Indexes.none)));
   }
-  void add(List<Section> definitions){
-    definitions.forEach(s -> relation(s, ((Story)s).head()));
-    definitions.forEach(s -> definition((Story)s));
+  void add(List<Story> definitions){
+    definitions.forEach(s -> relation(s, s.head()));
+    definitions.forEach(this::definition);
   }
   private void definition(Story t){ rule(t, relation(t, t.head()), t.head(), t.steps().stream().filter(p -> t.block().kind() == Kind.Terminology || !p.keyword().equals("after")).map(p -> p.tokens()).toList()); }
   private static Stream<List<Token>> texts(Section s){

@@ -17,7 +17,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
-import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -61,7 +61,7 @@ public final class Runs{
   ///What a Story says about one action of a Todo, or about each state when the action is "$none".
   private record Law(Story origin, List<Line> facts, List<Token> action, List<Line> afters){}
   ///The condition must hold in every example of the world, that comes from a run of the Story.
-  private record Check(World run, World world, List<List<Token>> condition, List<Token> line, String unread){}
+  private record Check(World run, World world, List<List<Token>> condition, List<Token> line){}
   private record Found(World world, Optional<Known> known){}
   ///The answer needs the result of this call in this state.
   private static final class Needs extends RuntimeException{
@@ -69,10 +69,6 @@ public final class Runs{
     final int state;
     final List<Token> call;
     Needs(int state, List<Token> call){ super(null, null, false, false); this.state = state; this.call = call; }
-  }
-  private static final class TooLong extends RuntimeException{
-    private static final long serialVersionUID= 1L;
-    TooLong(){ super(null, null, false, false); }
   }
   private int steps= 0;
   private int count= 0;
@@ -101,7 +97,7 @@ public final class Runs{
   private final List<Law> invariants;
   private final Engine engine;
   private final Sampler sampler;
-  private final List<Section> tests= new ArrayList<>();
+  private final List<Story> tests= new ArrayList<>();
   private final List<Check> checks= new ArrayList<>();
   private final Collector errors= new Collector();
   private Runs(Design d){
@@ -179,10 +175,19 @@ public final class Runs{
   private static List<Token> call(List<Token> ts){ return ts.subList(0, split(ts)); }
   private static String kind(List<Token> ts){ return split(ts) == ts.size() ? "holds" : ts.get(split(ts)).text(); }
   private static List<Token> value(List<Token> ts){ return split(ts) == ts.size() ? List.of() : ts.subList(split(ts) + 1, ts.size()); }
-  private static List<Token> text(Known k){ return k.kind().equals("holds") ? k.call() : World.join(k.call(), k.kind(), k.value()); }
   private static List<Token> not(List<Token> ts){ return Stream.of(List.of(World.character("not"), World.character("(")), ts, List.of(World.character(")"))).flatMap(List::stream).toList(); }
   private static boolean isNot(List<Token> ts){ return ts.getFirst().is("not"); }
   private static List<Token> body(List<Token> ts){ return ts.subList(2, ts.size() - 1); }
+  ///A line about one call: "not(hasOutcome(f(X)))" is about "f(X)".
+  private record About(boolean isNot, List<Token> body, boolean isOutcome, List<Token> call){
+    static About of(List<Token> ts){
+      var body= Runs.isNot(ts) ? Runs.body(ts) : ts;
+      var isOutcome= body.getFirst().is("hasOutcome");
+      return new About(Runs.isNot(ts), body, isOutcome, isOutcome ? Runs.body(body) : Runs.call(body));
+    }
+    ///The outcomes that the line is about.
+    Stream<List<Token>> all(){ return isOutcome ? outcomes.stream().map(k -> World.join(call, k, List.of(new Token.Wild("Symbol", null)))) : Stream.of(body); }
+  }
   private static final List<Token> no= Stream.of("1", "<", "0", "holds").map(World::character).toList();
   private static final List<Token> yes= Stream.of("0", "=", "0").map(World::character).toList();
   private static List<Token> negated(List<Token> ts){
@@ -212,30 +217,18 @@ public final class Runs{
     var facts= ls.subList(0, i.getAsInt());
     var afters= ls.stream().skip(i.getAsInt() + 1).takeWhile(Line::isAfter).toList();
     var isRead= Stream.concat(facts.stream(), afters.stream()).anyMatch(l -> isState(l.text()));
-    return !isRead || !isNone(action) && isDefined(action) ? Optional.empty() : Optional.of(new Law(s, facts, action, afters));
+    var isChecked= isNone(action) ? afters.stream().flatMap(l -> About.of(l.text()).all()).anyMatch(this::isDefined) : isDefined(action);
+    return !isRead || isChecked ? Optional.empty() : Optional.of(new Law(s, facts, action, afters));
   }
   private boolean isDefined(List<Token> ts){ return matching(world(List.of(ts)), defines, ts).findAny().isPresent(); }
-  private boolean isPrimitive(List<Token> ts){
-    var x= world(List.of(ts));
-    return todos.stream().anyMatch(t -> canBe(x, t, ts));
-  }
-  private World world(List<List<Token>> rows){ var res= new World(language); res.declare(rows); res.own(); return res; }
+  private boolean isPrimitive(List<Token> ts){ return todos.stream().anyMatch(t -> canBe(world(List.of(ts)), t, ts)); }
+  private World world(List<List<Token>> rows){ var res= new World(language); res.declare(rows); return res; }
   ///A quick answer: the characters of the head are in the text.
-  private boolean hasNames(List<Token> head, List<Token> ts){
-    return names(head).equals(names(ts));
-  }
+  private boolean hasNames(List<Token> head, List<Token> ts){ return names(head).equals(names(ts)); }
   private List<String> names(List<Token> ts){ return outside(call(ts)).stream().filter(imperative::contains).toList(); }
-  private final Map<List<Token>,List<String>> heads= new IdentityHashMap<>();
-  private List<Token> last= List.of();
-  private List<String> lastNames= List.of();
-  ///The same text is compared with many heads.
-  private boolean isCall(List<Token> head, List<Token> ts){
-    if (last != ts){ last = ts; lastNames = names(ts); }
-    return heads.computeIfAbsent(head, this::names).equals(lastNames);
-  }
   private static List<String> outside(List<Token> ts){ return World.outside(ts).stream().map(i -> ts.get(i).text()).toList(); }
   private boolean canBe(World w, List<Token> head, List<Token> ts){
-    if (!isCall(head, ts)){ return false; }
+    if (!hasNames(head, ts)){ return false; }
     var x= w.copy();
     return equal(x, again(x, head, new HashMap<>()), ts);
   }
@@ -244,7 +237,7 @@ public final class Runs{
   ///Fewer runs can still have a broken one, while fewer ways to do a fact would say that it does not hold.
   private <T> List<T> first(Stream<T> ts, boolean isReal){
     var res= ts.limit(most + 1).toList();
-    if (res.size() > most && !isReal){ throw new TooLong(); }
+    if (res.size() > most && !isReal){ throw new Engine.Tired(); }
     isCut |= res.size() > most;
     return res.stream().limit(most).toList();
   }
@@ -258,11 +251,15 @@ public final class Runs{
   private List<World> one(World w, Line l, int depth, boolean isReal){
     steps += 1;
     try{
-      if (steps > longest){ throw new TooLong(); }
-      if (l.isAfter()){ return isReal ? List.of(w) : fact(w, l, depth); }
-      return l.isFact() ? fact(w, l, depth) : action(w, l.text(), depth, isReal);
+      if (steps > longest){ throw new Engine.Tired(); }
+      if (l.isAfter() && isReal){ return List.of(w); }
+      if (!l.isFact() && !l.isAfter()){ return action(w, l.text(), depth, isReal); }
+      if (l.rows.size() == 1){ return fact(w, l.text(), depth); }
+      if (l.rows.stream().anyMatch(this::isState)){ return unread(w, l.text()); }
+      w.facts.add(l.rows);
+      return List.of(w);
     }
-    catch (TooLong t){
+    catch (Engine.Tired t){
       if (!isReal){ throw t; }
       isCut = true;
       return List.of();
@@ -284,8 +281,8 @@ public final class Runs{
     var head= again(x, c.head(), names);
     if (!equal(x, head, ts)){ return List.of(); }
     x.trail.add(new Move(depth, c.block().kind() == Kind.Terminology ? "fact" : "action", ts, c));
-    if (isReal){ x.used.add(c); }
-    return all(x, renamed(x, lines(c.steps()), names), depth + 1, isReal);
+    x.isUsed |= isReal;
+    return all(x, renamed(x, lines(c.steps()), names), isGenerated(c) ? depth : depth + 1, isReal);
   }
   ///An operation with a dot, or with a result that a fact or an after line observes, does not change the state.
   private boolean isObserver(List<Token> ts){ return isDotted(ts) || !value(ts).isEmpty() && !isDone(ts) && isReading(ts); }
@@ -303,18 +300,10 @@ public final class Runs{
     if (!isObserver(ts)){ now.forEach(x -> x.move(ts)); }
     return now;
   }
-  private List<World> fact(World w, Line l, int depth){
-    if (l.rows.size() > 1){
-      if (l.rows.stream().anyMatch(this::isState)){ return unread(w, l.text()); }
-      w.facts.add(l.rows);
-      return List.of(w);
-    }
-    return fact(w, l.text(), depth);
-  }
   private List<World> fact(World w, List<Token> line, int depth){
     var ts= w.on(line);
     if (!isState(ts)){ w.fact(ts); return List.of(w); }
-    if (isNot(ts)){ return isNot(body(ts)) ? unread(w, ts) : negative(w, body(ts), depth); }
+    if (isNot(ts)){ return isNot(body(ts)) ? unread(w, ts) : negative(w, ts, depth); }
     if (ts.stream().anyMatch(t -> t instanceof Token.Reserved)){ return unread(w, ts); }
     if (ts.getFirst().is("hasOutcome")){ return outcomes.stream().flatMap(k -> { var x= w.copy(); return fact(x, World.join(body(ts), k, List.of(x.fresh("Symbol"))), depth).stream(); }).toList(); }
     if (ts.getFirst().is("oneOf")){ return World.split(ts.subList(2, ts.size() - 1), ",").stream().flatMap(e -> fact(w.copy(), e, depth).stream()).toList(); }
@@ -330,52 +319,43 @@ public final class Runs{
     }).toList();
   }
   private static List<World> hypothetical(List<World> ws, int at){ ws.forEach(x -> x.at = at); return ws; }
-  private List<World> unread(World w, List<Token> ts){ w.unread.add(unknown(w, w.at, ts)); return List.of(w); }
-  private List<World> negative(World w, List<Token> body, int depth){
-    var isOutcome= body.getFirst().is("hasOutcome");
-    var inside= isOutcome ? body(body) : body;
-    if (isPrimitive(isOutcome ? inside : body) || isOutcome && isPrimitiveCall(inside)){
-      if (isOutcome && isDefined(World.join(inside, "returns", w.opened(List.of(new Token.Wild("Symbol", null)))))){ return coded(w, body, depth, true); }
-      return look(w, w.at, isOutcome ? inside : call(body)).stream().flatMap(f -> absent(f.world, body, depth, isOutcome ? inside : call(body)).stream()).toList();
-    }
-    return coded(w, body, depth, true);
+  private List<World> unread(World w, List<Token> ts){ w.unread(unknown(w, w.at, ts)); return List.of(w); }
+  private List<World> negative(World w, List<Token> ts, int depth){
+    var a= About.of(ts);
+    if (a.all().noneMatch(this::isPrimitive) || a.isOutcome && a.all().anyMatch(this::isDefined)){ return coded(w, ts, depth); }
+    return look(w, w.at, a.call).stream().flatMap(f -> absent(f.world, ts, a, depth).stream()).toList();
   }
   ///Nothing known about the call is not a reason to say that it does not hold.
-  private List<World> absent(World x, List<Token> body, int depth, List<Token> call){
+  private List<World> absent(World x, List<Token> ts, About a, int depth){
     var state= x.states.get(x.at);
-    var isKnown= state.known().stream().anyMatch(k -> World.same(x.on(k.call()), x.on(call))) || state.negations().stream().anyMatch(n -> World.same(x.on(n), x.on(body)));
-    if (!isKnown && x.isFixed){ return unread(x, not(body)); }
-    var isOld= !isKnown && isInherited(x, call);
-    if (isOld && state.parent() != -1){ guess(x, x.at, not(body)); }
-    x.trail.add(new Move(depth, "fact", not(body), null));
-    x.states.get(isOld ? root(x, x.at) : x.at).negations().add(body);
-    return state.known().stream().allMatch(k -> isAllowed(x, k, body)) ? List.of(x) : List.of();
+    var isKnown= state.known().stream().anyMatch(k -> World.same(x.on(k.call()), x.on(a.call))) || state.negations().stream().anyMatch(n -> World.same(x.on(n), x.on(a.body)));
+    if (!isKnown && x.isFixed()){ return unread(x, ts); }
+    var isOld= !isKnown && isInherited(x, a.call);
+    if (isOld && state.parent() != -1){ guess(x, x.at, ts); }
+    x.trail.add(new Move(depth, "fact", ts, null));
+    x.states.get(isOld ? x.root(x.at) : x.at).negations().add(a.body);
+    return state.known().stream().allMatch(k -> isAllowed(x, k, a.body)) ? List.of(x) : List.of();
   }
   private String unknown(World w, int s, List<Token> ts){
     var state= w.states.get(s);
-    var inside= isNot(ts) ? body(ts) : ts;
-    var call= shown(w.on(call(inside.getFirst().is("hasOutcome") ? body(inside) : inside)));
+    var call= shown(w.on(About.of(ts).call));
     return state.parent() == -1 ? "Nothing is known about "+call : "No Story says what "+call+" is "+(state.action().isEmpty() ? "when the world has changed" : "after "+shown(w.on(state.action())));
   }
   private String shown(List<Token> ts){ return disp(text(ts).replaceAll("''+", "'")); }
-  private boolean isPrimitiveCall(List<Token> call){ return outcomes.stream().anyMatch(k -> isPrimitive(World.join(call, k, List.of(new Token.Wild("Symbol", null))))); }
   ///Adds the conditions such that the known text is not the negated one.
   private boolean isAllowed(World w, Known k, List<Token> negated){
-    var isOutcome= negated.getFirst().is("hasOutcome");
-    var body= w.on(isOutcome ? body(negated) : negated);
-    if (k.kind().equals("none") || k.kind().equals("holds") && isOutcome || !isOutcome && !k.kind().equals(kind(body))){ return true; }
+    var a= About.of(w.on(negated));
+    if (k.kind().equals("none") || k.kind().equals("holds") && a.isOutcome || !a.isOutcome && !k.kind().equals(kind(a.body))){ return true; }
     var mine= w.on(k.call());
-    if (!World.same(mine, call(body))){
-      if (hasNames(mine, body) && w.copy().equal(mine, call(body))){ w.fact(World.join(mine, "≠", call(body))); }
+    if (!World.same(mine, a.call)){
+      if (hasNames(mine, a.call) && w.copy().equal(mine, a.call)){ w.fact(World.join(mine, "≠", a.call)); }
       return true;
     }
-    if (isOutcome || k.value().isEmpty()){ return false; }
-    var x= w.copy();
-    x.freeze();
-    var size= x.facts.size();
-    if (!x.equal(k.value(), value(body))){ return true; }
-    if (x.facts.size() == size){ return false; }
-    w.fact(not(World.join(w.on(k.value()), "=", value(body))));
+    if (a.isOutcome || k.value().isEmpty()){ return false; }
+    var x= w.frozen();
+    if (!x.equal(k.value(), value(a.body))){ return true; }
+    if (x.facts.size() == w.facts.size()){ return false; }
+    w.fact(not(World.join(w.on(k.value()), "=", value(a.body))));
     return true;
   }
   ///The state knows that the text holds.
@@ -383,15 +363,12 @@ public final class Runs{
     return look(w, s, call(ts)).stream().flatMap(f -> {
       var x= f.world;
       if (f.known.isPresent()){ return f.known.get().kind().equals(kind(ts)) && x.equal(f.known.get().value(), value(ts)) ? Stream.of(x) : Stream.of(); }
-      if (!x.isFixed){
-        return add(x, isInherited(x, ts) ? root(x, s) : s, new Known(call(ts), kind(ts), value(ts))) ? Stream.of(x) : Stream.of();
-      }
-      if (isAny && x.on(call(ts)).stream().anyMatch(t -> t instanceof Token.Meta m && !x.isFrozen(m))){ return known(x, s, ts); }
-      var from= isInherited(x, ts) ? root(x, s) : s;
+      var from= isInherited(x, ts) ? x.root(s) : s;
+      if (!x.isFixed()){ return add(x, from, new Known(call(ts), kind(ts), value(ts))) ? Stream.of(x) : Stream.of(); }
+      if (isAny){ return known(x, s, ts); }
       var isWorld= from < x.frozenStates && x.states.get(from).parent() == -1 && x.on(call(ts)).stream().allMatch(t -> !(t instanceof Token.Meta m) || x.isFrozen(m) && x.isPlain(m));
       if (isWorld && !kind(ts).equals("holds")){ throw new Needs(from, x.on(call(ts))); }
-      x.unread.add(unknown(x, s, ts));
-      return Stream.of(x);
+      return unread(x, x.on(ts)).stream();
     }).toList();
   }
   ///A Story about each state is about all the calls that the state knows.
@@ -421,14 +398,13 @@ public final class Runs{
     if (state.negations().stream().anyMatch(n -> n.getFirst().is("hasOutcome") && World.same(w.on(body(n)), call))){ return List.of(new Found(w, Optional.of(new Known(call, "none", List.of())))); }
     if (state.parent() == -1){ return List.of(new Found(w, Optional.empty())); }
     var res= first(laws.stream().filter(l -> hasNames(l.action, state.action())).flatMap(l -> given(w, s, l, call).stream()), false);
-    if (w.isFixed && res.stream().anyMatch(f -> f.world.facts.size() > w.facts.size() || f.world.unread.size() > w.unread.size())){ return List.of(new Found(w, Optional.empty())); }
+    if (w.isFixed() && res.stream().anyMatch(f -> f.world.facts.size() > w.facts.size() || !f.world.unread.equals(w.unread))){ return List.of(new Found(w, Optional.empty())); }
     var all= !res.isEmpty() || !isInherited(w, call) ? res : look(w, state.parent(), call).stream().peek(f -> guess(f.world, s, call)).toList();
     all.forEach(f -> f.known.ifPresent(k -> f.world.states.get(s).known().add(k)));
     return all.isEmpty() ? List.of(new Found(w, Optional.empty())) : all;
   }
   ///What no Story says to change stays the same, but an error never uses it.
   private boolean isInherited(World w, List<Token> call){ return !w.isNew && (isDotted(call) || isReading(call)); }
-  private static int root(World w, int s){ return w.states.get(s).parent() == -1 ? s : root(w, w.states.get(s).parent()); }
   private List<Found> given(World w, int s, Law law, List<Token> call){
     var names= new HashMap<String,Integer>();
     var x= w.copy();
@@ -441,7 +417,7 @@ public final class Runs{
       m.lines.stream().filter(o -> !isState(o)).forEach(y::fact);
       var here= y.at;
       y.at = y.states.get(s).parent();
-      y.trail.add(new Move(0, "law", l, law.origin));
+      y.trail.add(new Move(y.trail.getLast().depth(), "law", l, law.origin));
       var size= y.trail.size();
       return all(y, renamed(y, law.facts, names), deepest - 1, false).stream().peek(z -> z.at = here).peek(z -> z.trail.subList(size, z.trail.size()).clear()).map(z -> new Found(z, Optional.of(new Known(z.on(call), kind(l), value(l)))));
     })).toList();
@@ -474,164 +450,136 @@ public final class Runs{
     }
     return false;
   }
-  ///Chooses the result, unless the world is already fixed by who asked for it.
-  private boolean serve(World w, Needs n){
-    if (!w.isFixed){ return extend(w, n.state, n.call); }
-    if (n.state < w.frozenStates && n.call.stream().allMatch(t -> !(t instanceof Token.Meta m) || w.isFrozen(m))){ throw n; }
-    return false;
-  }
-  ///The text as a new Terminology about the known results. It is false when no way to do its lines has only conditions that hold.
-  private Optional<Coded> code(World w, List<Token> line, int depth){
-    for (int i= 0; i < 12; i += 1){
-      try{ return Optional.of(tryCode(w, line, depth)); }
-      catch (Needs n){ if (!serve(w, n)){ return Optional.empty(); } }
-      catch (TooLong t){ return Optional.empty(); }
+  ///Tries again after choosing the results that the answer needs. There is no answer when it is too long.
+  private <T> Optional<T> served(World w, Supplier<T> answer){
+    try{ return Optional.of(answer.get()); }
+    catch (Engine.Tired t){ return Optional.empty(); }
+    catch (Needs n){
+      if (w.isFixed() && n.state < w.frozenStates && n.call.stream().allMatch(t -> !(t instanceof Token.Meta m) || w.isFrozen(m))){ throw n; }
+      return !w.isFixed() && extend(w, n.state, n.call) ? served(w, answer) : Optional.empty();
     }
-    return Optional.empty();
   }
   ///The last guess of the text that is becoming a Terminology, also when no way to do its lines is left.
   private String guessed= "";
   private void guess(World w, int s, List<Token> ts){ guessed = unknown(w, s, ts); w.guess = guessed; }
-  private record Coded(List<Token> line, Set<String> unread, String guess){ boolean isRead(){ return unread.isEmpty(); } }
-  private Coded tryCode(World w, List<Token> line, int depth){
-    var x= w.copy();
-    x.freeze();
-    x.unread.clear();
-    var size= x.facts.size();
-    x.kept.clear();
-    var old= guessed;
+  ///A Terminology about the known results. The reason is there when it can hold also when it seems false.
+  private record Coded(List<Token> line, String unread, String guess){}
+  private Optional<Coded> code(World w, List<Token> line, int depth){ return served(w, () -> {
     guessed = "";
-    var res= code(fact(x, x.opened(x.on(line)), depth).stream().map(y -> new Way(y, size, w.formNames())).toList());
-    guessed = guessed.isEmpty() ? old : guessed;
-    return res;
+    var x= w.frozen();
+    x.unread = "";
+    return code(w, fact(x, x.opened(x.on(line)), depth));
+  }); }
+  ///It is false when no way has only conditions that hold.
+  private Coded code(World w, List<World> ways){
+    var old= Set.copyOf(w.all());
+    var rows= ways.stream().map(y -> Stream.concat(y.all().stream().filter(r -> !old.contains(r)), y.unread.isEmpty() ? Stream.of() : Stream.of(List.of(unknown))).toList()).toList();
+    var unread= ways.stream().map(y -> y.unread).filter(u -> !u.isEmpty()).findFirst().orElse("");
+    if (rows.isEmpty()){ return new Coded(no, "", guessed); }
+    if (rows.stream().anyMatch(List::isEmpty)){ return new Coded(yes, "", guessed); }
+    var frozen= new LinkedHashMap<String,Token.Meta>();
+    rows.stream().flatMap(List::stream).flatMap(List::stream).flatMap(List::stream).forEach(t -> { if (t instanceof Token.Meta m && ways.getFirst().isFrozen(m)){ frozen.putIfAbsent(m.text(), m); } });
+    if (!frozen.values().stream().allMatch(ways.getFirst()::isPlain)){ return new Coded(unknown, "A line has a sequence", guessed); }
+    count += 1;
+    var head= Stream.of(Stream.of(World.character("run"+count+"$"), World.character("(")), frozen.values().stream().flatMap(m -> Stream.of(m, World.character(","))), Stream.of(World.character(")"))).flatMap(s -> s).toList();
+    rows.forEach(r -> tests.add(section(Kind.Terminology, head, r, List.of())));
+    return new Coded(head, unread, guessed);
   }
-  private record Way(World world, int size, Set<String> forms){ List<List<List<Token>>> rows(){ return Stream.concat(world.forms(forms), world.facts.stream().skip(size).map(world::rows)).toList(); } }
-  private Coded code(List<Way> ways){
-    var unread= ways.stream().flatMap(y -> y.world.unread.stream()).collect(Collectors.toCollection(LinkedHashSet::new));
-    if (ways.isEmpty()){ return new Coded(no, Set.of(), guessed); }
-    if (ways.stream().anyMatch(y -> y.world.unread.isEmpty() && y.rows().isEmpty())){ return new Coded(yes, Set.of(), guessed); }
-    var frozen= ways.stream().flatMap(y -> y.rows().stream().flatMap(List::stream).flatMap(List::stream).filter(t -> t instanceof Token.Meta m && y.world.isFrozen(m)).map(t -> (Token.Meta)t)).toList();
-    if (frozen.stream().anyMatch(m -> !ways.getFirst().world.isPlain(m))){ return new Coded(List.of(World.character("?"), World.character("?")), Set.of("A line has a sequence"), guessed); }
-    var arguments= frozen.stream().map(Token.Meta::text).distinct().map(n -> frozen.stream().filter(m -> m.is(n)).findFirst().get()).toList();
-    var head= new ArrayList<Token>(List.of(World.character("run"+(count += 1)+"$"), World.character("(")));
-    arguments.forEach(m -> { head.add(m); head.add(World.character(",")); });
-    head.add(World.character(")"));
-    ways.forEach(y -> tests.add(section(Kind.Terminology, head, Stream.concat(y.rows().stream(), y.world.unread.stream().map(_ -> List.of(List.of(World.character("?"), World.character("?"))))).toList(), List.of())));
-    return new Coded(List.copyOf(head), unread, guessed);
-  }
+  private static final List<Token> unknown= Stream.of("?", "?").map(World::character).toList();
+  ///The results first: a search that chooses a number smaller than 9 rarely finds the sum that it must be.
   private static Story section(Kind k, List<Token> head, List<List<List<Token>>> facts, List<List<Token>> afters){
     var line= new model.Line(List.of(), Source.of("run", "").line(0), "");
     var steps= new ArrayList<Step>();
-    facts.forEach(rows -> rows.forEach(ts -> steps.add(step(line, "fact", ts))));
+    facts.stream().sorted(Comparator.comparing(rows -> rows.getFirst().stream().noneMatch(t -> t.is("≡")))).forEach(rows -> rows.forEach(ts -> steps.add(step(line, "fact", ts))));
     afters.forEach(ts -> steps.add(step(line, "after", ts)));
     return new Story(new Block(k, line, line.code(), line.code(), List.of(), List.of()), head, List.of(), List.copyOf(steps));
   }
   private static Step step(model.Line line, String keyword, List<Token> ts){ return new Step(line, 'A', ts.isEmpty() ? ".." : keyword, Optional.empty(), ts, ts.isEmpty() ? new model.Cond.Dots() : Conditions.premise(ts)); }
-  private List<World> coded(World w, List<Token> body, int depth, boolean isNegated){
-    var c= code(w, body, depth).filter(Coded::isRead);
-    if (c.isEmpty()){ return unread(w, isNegated ? not(body) : body); }
+  ///The text of the "not(..)" is false.
+  private List<World> coded(World w, List<Token> ts, int depth){
+    var c= code(w, body(ts), depth).filter(x -> x.unread.isEmpty());
+    if (c.isEmpty()){ return unread(w, ts); }
     if (!c.get().guess.isEmpty()){ w.guess = c.get().guess; }
-    if (World.same(c.get().line, isNegated ? yes : no)){ return List.of(); }
-    if (!World.same(c.get().line, isNegated ? no : yes)){ w.fact(isNegated ? not(c.get().line) : c.get().line); }
-    w.trail.add(new Move(depth, "fact", isNegated ? not(body) : body, null));
+    if (World.same(c.get().line, yes)){ return List.of(); }
+    if (!World.same(c.get().line, no)){ w.fact(not(c.get().line)); }
+    w.trail.add(new Move(depth, "fact", ts, null));
     return List.of(w);
   }
   ///What a Story says about the state, or about the outcome of an action: its facts are not all true, or its formal lines hold.
   private List<World> conclude(World w, int s, Law law, Optional<List<Token>> action){
-    for (int i= 0; i < 6; i += 1){
-      try{ return tryConclude(w, s, law, action); }
-      catch (Needs n){ if (action.isEmpty() || !serve(w, n)){ return List.of(w); } }
-    }
-    return List.of(w);
+    return served(w, () -> tryConclude(w, s, law, action)).orElseGet(() -> notUsed(w, law));
   }
-  private List<World> tryConclude(World w, int s, Law law, Optional<List<Token>> action){
-    var x= w.copy();
-    x.freeze();
-    x.kept.clear();
-    x.unread.clear();
-    var size= x.facts.size();
+  private List<World> notUsed(World w, Law law){ w.guess = "The Story at "+where(law.origin)+" is not used"; return List.of(w); }
+  private List<World> tryConclude(World old, int s, Law law, Optional<List<Token>> action){
+    var x= old.frozen();
+    x.unread = "";
     var names= new HashMap<String,Integer>();
-    if (action.isPresent() && !equal(x, again(x, law.action, names), action.get())){ return List.of(w); }
+    if (action.isPresent() && !equal(x, again(x, law.action, names), action.get())){ return List.of(old); }
     x.at = s;
-    isAny = action.isEmpty();
-    var all= renamed(x, law.facts, names);
+    var facts= renamed(x, law.facts, names);
     var ways= List.<World>of();
-    try{ ways = all(x, all, deepest - 1, false).stream().filter(y -> y.unread.isEmpty()).toList(); }
+    isAny = action.isEmpty();
+    try{ ways = all(x, facts, deepest - 1, false); }
     finally{ isAny = false; }
+    var w= old.copy();
     for (var y : ways){
       for (var l : renamed(y, law.afters, names)){
-        if (l.rows.size() > 1){ continue; }
         var after= y.on(l.text());
-        if (isState(after)){
-          if (action.isPresent()){ continue; }
-          for (var o : contradicting(y, s, after)){
-            var c= code(List.of(new Way(o, size, w.formNames())));
-            if (World.same(c.line, yes)){ return List.of(); }
-            if (c.isRead()){ w.fact(not(c.line)); }
-          }
-          continue;
-        }
+        if (l.rows.size() > 1 || isState(after) && action.isPresent()){ continue; }
+        if (!y.unread.isEmpty()){ notUsed(w, law); continue; }
         var z= y.copy();
         z.fact(negated(after));
-        var isAlone= new Way(y, size, w.formNames()).rows().isEmpty() && after.stream().allMatch(t -> !(t instanceof Token.Meta m) || y.isFrozen(m));
-        var c= isAlone ? new Coded(negated(after), Set.of(), guessed) : code(List.of(new Way(z, size, w.formNames())));
-        if (c.isRead()){ w.fact(isAlone ? after : not(c.line)); }
+        for (var o : isState(after) ? contradicting(y, s, after) : List.of(z)){
+          var c= code(old, List.of(o));
+          if (World.same(c.line, yes)){ return List.of(); }
+          w.fact(not(c.line));
+        }
       }
     }
     return List.of(w);
   }
   ///The state knows the opposite, for a call that the line can be about.
   private List<World> contradicting(World w, int s, List<Token> after){
-    var isNot= isNot(after);
-    var body= isNot ? body(after) : after;
-    var isOutcome= body.getFirst().is("hasOutcome");
-    var call= isOutcome ? body(body) : call(body);
-    var isAny= !isOutcome && value(body).size() == 1 && value(body).getFirst() instanceof Token.Wild;
-    return w.states.get(s).known().stream().filter(k -> hasNames(k.call(), call) && (isOutcome ? k.kind().equals("none") != isNot : isAny && k.kind().equals(kind(body)) == isNot)).flatMap(k -> {
+    var a= About.of(after);
+    var isAny= !a.isOutcome && value(a.body).size() == 1 && value(a.body).getFirst() instanceof Token.Wild;
+    return w.states.get(s).known().stream().filter(k -> hasNames(k.call(), a.call) && (a.isOutcome ? k.kind().equals("none") != a.isNot : isAny && k.kind().equals(kind(a.body)) == a.isNot)).flatMap(k -> {
       var x= w.copy();
-      return x.equal(k.call(), call) && x.facts.size() == w.facts.size() ? Stream.of(x) : Stream.of();
+      return x.equal(k.call(), a.call) && x.facts.size() == w.facts.size() ? Stream.of(x) : Stream.of();
     }).toList();
   }
-  private void oblige(World run, World w, Line l){
-    if (l.rows.size() > 1){
-      if (l.rows.stream().anyMatch(this::isState)){ unsure(run, w, l.text()); return; }
-      checks.add(new Check(run, w, w.rows(l.rows), l.text(), ""));
-      return;
-    }
+  private void oblige(World run, World old, Line l){
+    var w= old.copy();
     var ts= w.on(l.text());
-    if (!isState(ts)){ if (!w.used.isEmpty()){ checks.add(new Check(run, w, List.of(ts), ts, "")); } return; }
-    var isNot= isNot(ts);
-    var body= isNot ? body(ts) : ts;
-    var isOutcome= body.getFirst().is("hasOutcome");
-    var call= isOutcome ? body(body) : call(body);
-    var isDefined= isOutcome ? outcomes.stream().anyMatch(k -> isDefined(World.join(call, k, List.of(new Token.Wild("Symbol", null))))) : isDefined(body);
-    if (w.used.isEmpty() && !isDefined){ return; }
-    var x= w.copy();
-    if (!isDefined && !body.getFirst().is("oneOf") && matching(w, terms, body).findAny().isEmpty()){ observe(run, x, ts, body, call, isNot, isOutcome); return; }
-    var c= code(x, body, 1);
+    if (l.rows.stream().noneMatch(this::isState)){ if (w.isUsed){ checks.add(new Check(run, w, w.rows(l.rows), ts)); } return; }
+    var a= About.of(ts);
+    var isDefined= a.all().anyMatch(this::isDefined);
+    run.isUsed |= isDefined;
+    if (!run.isUsed){ return; }
+    if (l.rows.size() == 1 && !isDefined && !a.body.getFirst().is("oneOf") && matching(w, terms, a.body).findAny().isEmpty()){ observe(run, w, ts, a); return; }
+    var c= l.rows.size() > 1 ? Optional.<Coded>empty() : code(w, a.body, 1);
     if (c.isEmpty()){ unsure(run, w, ts); return; }
-    if (!c.get().guess.isEmpty()){ x.guess = c.get().guess; }
-    checks.add(new Check(run, x, List.of(isNot ? not(c.get().line) : c.get().line), ts, c.get().unread.stream().findFirst().orElse("")));
+    if (!c.get().guess.isEmpty()){ w.guess = c.get().guess; }
+    if (!c.get().unread.isEmpty()){ w.guess = c.get().unread; }
+    checks.add(new Check(run, w, List.of(a.isNot ? not(c.get().line) : c.get().line), ts));
   }
   private void unsure(World run, World w, List<Token> ts){
-    var x= w.copy();
-    unread(x, ts);
-    checks.add(new Check(run, x, List.of(yes), ts, ""));
+    unread(w, ts);
+    checks.add(new Check(run, w, List.of(yes), ts));
   }
-  private void observe(World run, World w, List<Token> ts, List<Token> body, List<Token> call, boolean isNot, boolean isOutcome){
-    for (var f : look(w, w.at, call)){
+  private void observe(World run, World w, List<Token> ts, About a){
+    for (var f : look(w, w.at, a.call)){
       var x= f.world;
-      if (f.known.isPresent()){ checks.add(new Check(run, x, List.of(x.on(condition(f.known.get(), body, isNot, isOutcome))), ts, "")); continue; }
-      if ((x.states.get(x.at).parent() == -1 || isInherited(x, call)) && !kind(body).equals("holds") && extend(x, root(x, x.at), call)){ observe(run, x, ts, body, call, isNot, isOutcome); continue; }
-      unsure(run, w, ts);
+      if (f.known.isPresent()){ checks.add(new Check(run, x, List.of(x.on(condition(f.known.get(), a))), ts)); continue; }
+      if ((x.states.get(x.at).parent() == -1 || isInherited(x, a.call)) && !kind(a.body).equals("holds") && extend(x, x.root(x.at), a.call)){ observe(run, x, ts, a); continue; }
+      unsure(run, x, ts);
     }
   }
-  private static List<Token> condition(Known k, List<Token> body, boolean isNot, boolean isOutcome){
-    if (isOutcome){ return k.kind().equals("none") == isNot ? yes : no; }
-    if (!k.kind().equals(kind(body))){ return isNot ? yes : no; }
-    if (isNot){ return not(World.join(k.value(), "=", value(body))); }
-    if (World.same(k.value(), value(body))){ return yes; }
-    return Stream.of(List.of(World.character("interchangeable"), World.character("(")), k.value(), List.of(World.character(",")), value(body), List.of(World.character(")"), World.character("holds"))).flatMap(List::stream).toList();
+  private static List<Token> condition(Known k, About a){
+    if (a.isOutcome){ return k.kind().equals("none") == a.isNot ? yes : no; }
+    if (!k.kind().equals(kind(a.body))){ return a.isNot ? yes : no; }
+    if (World.same(k.value(), value(a.body))){ return a.isNot ? no : yes; }
+    if (a.isNot){ return not(World.join(k.value(), "=", value(a.body))); }
+    return Stream.of(Stream.of("interchangeable", "(").map(World::character), k.value().stream(), Stream.of(World.character(",")), value(a.body).stream(), Stream.of(")", "holds").map(World::character)).flatMap(s -> s).toList();
   }
   ///The runs of the Story, up to its last action.
   private List<World> run(Story s){
@@ -643,9 +591,9 @@ public final class Runs{
       if (l.isAfter()){ now.forEach(x -> oblige(x, x, l)); continue; }
       if (l.isFact()){ now = first(now.stream().flatMap(x -> observed(x, l).stream()), true); continue; }
       now = first(now.stream().flatMap(x -> one(x.copy(), l, 0, true).stream()), true);
-      now.forEach(x -> path(x).forEach(i -> invariant.forEach(v -> { var y= x.copy(); y.at = i; oblige(x, y, new Line("after", v.rows)); })));
+      now.forEach(x -> IntStream.iterate(x.at, i -> x.states.get(i).parent() != -1, i -> x.states.get(i).parent()).forEach(i -> { var y= x.copy(); y.at = i; invariant.forEach(v -> oblige(x, y, v)); }));
     }
-    now.forEach(x -> checks.add(new Check(x, x, List.of(yes), List.of(), "")));
+    now.forEach(x -> checks.add(new Check(x, x, List.of(yes), List.of())));
     return now;
   }
   ///After an action the world can change before the next fact.
@@ -653,33 +601,18 @@ public final class Runs{
     w.isNew = true;
     var res= new ArrayList<>(one(w.copy(), l, 0, true));
     var isSame= w.states.get(w.at).parent() == -1 || !isState(l.text()) || !res.isEmpty() && res.stream().allMatch(w::isSame);
-    var other= w.copy();
-    other.move(List.of());
-    if (!isSame){ res.addAll(one(other, l, 0, true)); }
+    if (!isSame){ w.move(List.of()); res.addAll(one(w, l, 0, true)); }
     res.forEach(x -> x.isNew = false);
     return res;
-  }
-  private static List<Integer> path(World w){
-    var res= new ArrayList<Integer>();
-    for (int i= w.at; w.states.get(i).parent() != -1; i = w.states.get(i).parent()){ res.add(i); }
-    return res;
-  }
-  private List<World> assumed(World w, int s, Law law){
-    var old= steps;
-    steps = longest - longest / 10;
-    try{ return conclude(w, s, law, Optional.empty()); }
-    catch (TooLong t){ w.unread.add("The Story at "+where(law.origin)+" has too many runs"); return List.of(w); }
-    finally{ steps = old; }
   }
   ///What the Stories about each state say holds in the states that come from nothing known.
   private List<World> assumed(World w){
     var now= List.of(w);
     for (int i= 0; i < w.states.size(); i += 1){
       var s= i;
-      if (w.states.get(i).parent() != -1){ continue; }
-      for (var law : invariants){ now = now.stream().flatMap(x -> assumed(x, s, law).stream()).toList(); }
+      if (w.states.get(i).parent() == -1){ for (var law : invariants){ steps = 0; now = now.stream().flatMap(x -> conclude(x, s, law, Optional.empty()).stream()).toList(); } }
     }
-    return now;
+    return now.stream().filter(World::isPossible).toList();
   }
   private String where(Section s){ var head= origin.getOrDefault(s, s).block().head().code(); return head.source().name()+" line "+(head.line() + 1); }
   ///Then the Stories that follow say what is accepted when the aim is not possible.
@@ -707,12 +640,12 @@ public final class Runs{
     var first= checks.stream().map(Check::run).distinct().sorted(Comparator.comparing(r -> r.trail.size())).limit(mostRuns).toList();
     var sorted= first.stream().flatMap(r -> checks.stream().filter(c -> c.run == r)).toList();
     isCut |= sorted.size() < checks.size();
-    if (!isCut && checks.stream().allMatch(c -> c.run.used.isEmpty())){ return "not decided.\n  No Define is used."; }
+    if (!isCut && checks.stream().allMatch(c -> !c.run.isUsed)){ return "not decided.\n  No Define is used."; }
     var cases= new LinkedHashMap<Check,List<Case>>();
     for (int round= 1; round <= rounds; round += 1){
       engine.values.height = round;
       for (var c : sorted){
-        for (var k : cases.computeIfAbsent(c, _ -> assumed(c.world.copy()).stream().filter(World::isPossible).map(w -> new Case(c, w, search(s, w, c))).toList())){
+        for (var k : cases.computeIfAbsent(c, _ -> assumed(c.world.copy()).stream().map(w -> new Case(c, w, search(s, w, c))).toList())){
           if (!k.isRead() || k.search.examples.size() >= enough){ continue; }
           k.search.run(sampler, Long.getLong("st", 100_000));
           if (Boolean.getBoolean("log")){ System.err.println("DBG "+k.search.examples.size()+" "+k.search.unknown); }
@@ -732,37 +665,37 @@ public final class Runs{
     var others= possible.stream().filter(ks -> ks.stream().anyMatch(k -> k.isRead() && k.search.examples.isEmpty())).count();
     var unknown= possible.size() - holds - others;
     if (holds == 0){ return "not decided.\n  "+(all.isEmpty() && isCut ? "There are too many runs" : all.stream().filter(k -> !k.isDecided()).findFirst().map(this::why).orElse("No run is possible"))+"."; }
-    return "holds in "+holds+(holds == 1 ? " run" : " runs")+(others == 0 ? "" : ", no example found of "+others)+(unknown == 0 ? "" : ", not decided in "+unknown)+(isCut ? ", and there are other runs." : ".")+(unknown == 0 ? "" : "\n  "+all.stream().filter(k -> !k.isDecided() && !(k.isRead() && k.search.examples.isEmpty())).findFirst().map(this::why).get()+".");
+    return "holds in "+holds+(holds == 1 ? " run" : " runs")+(others == 0 ? "" : ", "+others+(others == 1 ? " other run has" : " other runs have")+" no example")+(unknown == 0 ? "" : ", not decided in "+unknown)+(isCut ? ", and there are other runs." : ".")+(unknown == 0 ? "" : "\n  "+all.stream().filter(k -> !k.isDecided() && !(k.isRead() && k.search.examples.isEmpty())).findFirst().map(this::why).get()+".");
   }
   private String why(Case k){
-    if (!k.isRead()){ return k.world.unread.iterator().next(); }
-    if (k.search.broken().isPresent()){ return k.world.guess; }
+    if (!k.isRead()){ return k.world.unread; }
     if (k.search.examples.isEmpty()){ return "No example of a run was found"; }
-    return k.check.unread.isEmpty() ? "The search could not decide "+shown(k.check.line) : k.check.unread;
+    return k.world.guess.isEmpty() ? "The search could not decide "+shown(k.check.line) : k.world.guess;
   }
+  ///Only the Terminology that these lines need, directly or not: each one comes after the ones that it uses.
   private Search search(Story s, World w, Check c){
-    var all= used(Stream.of(w.all(), List.of(c.condition)));
-    tests.removeAll(all);
-    engine.design.add(all);
-    if (Boolean.getBoolean("log")){ System.err.println("CASE "+w.unread+w.all().stream().map(r -> r.stream().map(this::text).toList()).toList()+" => "+c.condition.stream().map(this::text).toList()+" where "+all.stream().map(t -> text(((Story)t).head())+": "+((Story)t).steps().stream().map(p -> text(p.tokens())).toList()).toList()); }
-    return new Search(engine, section(Kind.Story, List.of(), w.all(), c.condition), s);
+    var story= section(Kind.Story, List.of(), w.all(), c.condition);
+    var names= new HashSet<>(tokens(story).stream().map(Token::text).toList());
+    var used= tests.reversed().stream().filter(t -> names.contains(t.head().getFirst().text())).peek(t -> tokens(t).forEach(o -> names.add(o.text()))).toList();
+    tests.removeAll(used);
+    engine.design.add(used);
+    if (Boolean.getBoolean("log")){ System.err.println("CASE "+w.guess+w.unread+w.all().stream().map(r -> r.stream().map(this::text).toList()).toList()+" => "+c.condition.stream().map(this::text).toList()+" where "+used.stream().map(t -> text(t.head())+": "+t.steps().stream().map(p -> text(p.tokens())).toList()).toList()); }
+    return new Search(engine, story, s);
   }
-  ///The Terminology that these lines need, directly or not.
-  private List<Section> used(Stream<List<List<List<Token>>>> all){
-    var names= all.flatMap(List::stream).flatMap(List::stream).flatMap(List::stream).map(Token::text).collect(Collectors.toCollection(HashSet::new));
-    for (int size= -1; size < names.size();){
-      size = names.size();
-      tests.stream().filter(t -> isUsed(t, names)).forEach(t -> ((Story)t).steps().forEach(p -> p.tokens().forEach(o -> names.add(o.text()))));
-    }
-    return tests.stream().filter(t -> isUsed(t, names)).toList();
-  }
-  private static boolean isUsed(Section t, Set<String> names){ return names.contains(((Story)t).head().getFirst().text()); }
   private DesignError broken(Story s, Case k){
     var env= k.search.broken().get().env();
-    var lines= k.world.trail.stream().filter(m -> m.section() == null || !isGenerated(m.section())).map(m -> "  "+"  ".repeat(m.depth())+(m.keyword().equals("law") ? "(" : m.keyword()+" ")+concrete(k.world.on(m.text()), env)+(m.section() == null ? "" : m.keyword().equals("law") ? ", by the Story at "+where(m.section())+")" : "   //"+m.section().block().kind().keyword+" at "+where(m.section()))).toList();
-    var trail= IntStream.range(0, lines.size()).filter(i -> lines.get(i).strip().startsWith("action ") || lines.indexOf(lines.get(i)) == i).mapToObj(lines::get).collect(Collectors.joining("\n"));
-    return new DesignError(Code.BrokenRun, origin.get(s).block().head().code(), "This Story does not hold in this run:\n"+trail+"\n"+disp(concrete(k.check.line, env))+" does not hold.");
+    var known= k.world.states.getFirst().known().stream().filter(x -> !x.kind().equals("none")).map(x -> new Move(0, "fact", x.kind().equals("holds") ? x.call() : World.join(x.call(), x.kind(), x.value()), null));
+    var lines= new LinkedHashMap<String,String>();
+    Stream.concat(k.world.trail.stream(), known).filter(m -> m.section() == null || !isGenerated(m.section())).forEach(m -> {
+      var text= m.keyword()+" "+concrete(k.world.on(m.text()), env);
+      var isLaw= m.keyword().equals("law");
+      var why= m.section() == null ? "" : isLaw ? ", by the Story at "+where(m.section())+")" : "   //"+m.section().block().kind().keyword+" at "+where(m.section());
+      lines.putIfAbsent(m.keyword().equals("action") ? text+lines.size() : text, "  "+"  ".repeat(m.depth())+(isLaw ? text.replaceFirst("law ", "(") : text)+why);
+    });
+    var trail= String.join("\n", lines.values());
+    return new DesignError(Code.BrokenRun, origin.get(s).block().head().code(), "This Story does not hold in this run:\n"+trail+"\n"+lastly(k.check.line, env)+".");
   }
+  private String lastly(List<Token> line, Env env){ return line.getFirst().is("hasOutcome") ? "No Define applies to "+disp(concrete(body(line), env)) : disp(concrete(line, env))+" does not hold"; }
   private String text(Txt t){ return t.size() == 0 ? "(empty)" : text(lexer.of(Source.of("", t.toString()).line(0))); }
   ///The metavariables with a value are replaced.
   private String concrete(List<Token> ts, Env env){
