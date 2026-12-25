@@ -721,4 +721,30 @@ Story:
 A action os$save(Str) returns done
 B after os.text("a") returns Str
 """); }
+  @Test void duringSaysNothing(){ ok("""
+1 Story, 0 Signatures, 0 Notations, 0 Terminologies, 2 Todos, 0 Defines.
+
+No Story uses these, directly or through other sections:
+- "os$clear", at "a.design" line 7
+Write a Story saying what must be true when each of them is used, or remove it.
+Warning NoStory
+
+These Stories require nothing:
+- "Story", at "a.design" line 9
+The lines "fact" and the first "action" only say when a Story applies.
+Add a line "after", "require" or "action require", about something that the design defines.
+Warning NoRequirement
+""", """
+Modules: os
+
+Characters: $save, $clear, .items
+
+Todo: os$save(Str) returns done
+
+Todo: os$clear returns done
+
+Story:
+A action os$save(Str) returns done
+A during: The user sees os$clear returns done, and os.items is empty.
+"""); }
 }

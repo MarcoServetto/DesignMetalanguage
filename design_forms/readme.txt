@@ -64,6 +64,7 @@ The printed design has no errors, and desugars to itself.
 - an "or" gives one Notation for each alternative, and a "forall" gives the elements of its set;
 - a wildcard outside of "not" is a new metavariable;
 - "require", "action propagate" and "action require" are the Stories and Defines that they stand for.
+  The "during:" lines of an action are in every Story and Define with that action and its original outcome.
   When the outcome of an "action require" has a new metavariable, one value is enough: the second Story requires
   a new Terminology, with the whole line as its fact. The metavariables of the line that are not new are its arguments.
   An xk with a new k, or an x2, is one of the x: the argument is their sequence, also when only a line before has it;

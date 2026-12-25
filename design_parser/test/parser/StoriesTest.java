@@ -96,7 +96,7 @@ In file: a.design
 
 While inspecting the Story section
 "given" is not a keyword of this section.
-The keywords are "fact", "invariant fact", "action", "after", "require", "action require".
+The keywords are "fact", "invariant fact", "action", "during:", "after", "require", "action require".
 Error BadStoryLine
 """, """
 Characters: f
@@ -780,5 +780,241 @@ A fact os.all returns [Path1 .. Pathn]
 B action os$delete(Path1)
 B ..
 B action os$delete(Pathn)
+"""); }
+  @Test void during(){ ok("""
+Modules: os
+
+Characters: $writeSecret,userRefusal,.secretUpdateDialog,closed
+
+Todo: os$writeSecret(Str) throws userRefusal
+
+Todo: os.secretUpdateDialog returns closed
+
+Story:
+A action os$writeSecret(Str) throws userRefusal
+A during: The user is shown a dialog asking whether to update the secret, and refuses.
+B after os.secretUpdateDialog returns closed
+""", """
+Modules: os
+
+Characters: $writeSecret,userRefusal,.secretUpdateDialog,closed
+
+Todo: os$writeSecret(Str) throws userRefusal
+
+Todo: os.secretUpdateDialog returns closed
+
+Story:
+A action os$writeSecret(Str) throws userRefusal
+A during: The user is shown a dialog asking whether to update the secret, and refuses.
+B after os.secretUpdateDialog returns closed
+"""); }
+  @Test void duringEveryAction(){ ok("""
+Characters: f
+
+Todo: f returns done
+
+Aim Story:
+Rejected because slow: foo
+A action require f returns done //the action
+//about the dialog
+A during: A dialog shows "f (see http://foo
+A during: The dialog closes.
+B action f returns done
+B during: ..
+C after 1 = 1
+
+Accept Story:
+A action f returns done
+A during: not( f //text
+
+Define f returns done:
+A fact 1 = 1
+B action propagate[f] f returns done
+B during: One.
+C action f throws _Symbol
+C during: Two.
+
+Terminology f:
+A action f returns done
+A during: Three.
+""", """
+Characters: f
+
+Todo: f returns done
+
+Aim Story:
+Rejected because slow: foo
+A action require f returns done //the action
+//about the dialog
+A   during:A dialog shows "f (see http://foo
+A during:   The dialog closes.
+B action f returns done
+B during: ..
+C after 1 = 1
+
+Accept Story:
+A action f returns done
+A during: not( f //text
+
+Define f returns done:
+A fact 1 = 1
+B action propagate[f] f returns done
+B during: One.
+C action f throws _Symbol
+C during: Two.
+
+Terminology f:
+A action f returns done
+A during: Three.
+"""); }
+  @Test void duringIsACharacterOfAGrammar(){ ok("""
+Characters: during
+
+NonTerminals: A
+
+Grammar:
+A ::= Str | \\
+  A during A //interval
+""", """
+Characters: during
+
+NonTerminals: A
+
+Grammar:
+A ::= Str | \\
+  A during A //interval
+"""); }
+  @Test void duringBadForm(){ fail("""
+In file: a.design
+
+005| Story:
+006| A action f
+007| A during The user refuses.
+   | ~~^^^^^^~~~~~~~~~~~~~~~~~~
+
+While inspecting the Story section
+The word "during" must be directly followed by the colon.
+The form is "A during: text", where the text is plain English.
+Error BadStoryLine
+
+In file: a.design
+
+005| Story:
+   | ... 2 lines ...
+008| A during:
+   |   ^^^^^^^
+
+While inspecting the Story section
+No text follows "during:".
+Error MissingContent
+
+In file: a.design
+
+005| Story:
+   | ... 4 lines ...
+010| B while: The user refuses.
+   | ~~^^^^^^~~~~~~~~~~~~~~~~~~
+
+While inspecting the Story section
+"while:" is not a keyword of this section.
+The keywords are "fact", "invariant fact", "action", "during:", "after", "require", "action require".
+Error BadStoryLine
+""", """
+Characters: f
+
+Todo: f
+
+Story:
+A action f
+A during The user refuses.
+A during:
+B action f
+B while: The user refuses.
+"""); }
+  @Test void duringWithNoAction(){ fail("""
+In file: a.design
+
+005| Story:
+006| A during: The user refuses.
+   | ^
+
+While inspecting the Story section
+No action of stage "A" comes directly before this "during:".
+A "during:" line must directly follow its action, with the letter of that action.
+Error BadStage
+""", """
+Characters: f
+
+Todo: f
+
+Story:
+A during: The user refuses.
+A action f
+"""); }
+  @Test void duringWithAnotherLetterOrTooLate(){ fail("""
+In file: a.design
+
+005| Story:
+   | ... 2 lines ...
+008| B during: The user refuses.
+   | ^
+
+While inspecting the Story section
+No action of stage "B" comes directly before this "during:".
+A "during:" line must directly follow its action, with the letter of that action.
+Error BadStage
+
+In file: a.design
+
+011| Story:
+   | ... 2 lines ...
+014| A during: The dialog closes.
+   | ^
+
+While inspecting the Story section
+No action of stage "A" comes directly before this "during:".
+A "during:" line must directly follow its action, with the letter of that action.
+Error BadStage
+The same error occurs also in "a.design" line 18.
+""", """
+Characters: f
+
+Todo: f
+
+Story:
+A action f
+A during: The user is asked.
+B during: The user refuses.
+C after f
+
+Story:
+A action f
+B after f
+A during: The dialog closes.
+
+Story:
+A fact f
+A during: The user waits.
+B action f
+"""); }
+  @Test void duringAfterAnEmptyLine(){ fail("""
+In file: a.design
+
+008| A during: The user refuses.
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting [###]
+This line starts a section, but it is not a header.
+It looks like a line of a Story, and these lines must directly follow the header of their section.
+Error UnknownHeader
+""", """
+Characters: f
+
+Todo: f
+
+Story:
+A action f
+
+A during: The user refuses.
 """); }
 }
