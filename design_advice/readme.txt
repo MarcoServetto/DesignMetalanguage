@@ -48,6 +48,8 @@ NoRequirement      A Story that requires nothing about the design: every design 
 UntoldAlternative  An alternative of a grammar that nothing else mentions, when other alternatives of the same nonterminal are used.
 TextHead           The head of a Define, a Terminology or a Todo contains a text with a result, as in "returns ℕ + 1" or "os$wait(ℕ + 1)".
                    It stays as it is written.
+MostlyDefines      A design with at least 5 operations told by Defines, where the Defines have more lines than the Stories and
+                   the Terminologies.
 DeepDefines        A chain of Defines with four levels or more.
 OnlyComputes       A Define that does not use the state, directly or through other Defines. It can be a Notation.
                    A Define with an error, or with an "action propagate", is not reported.

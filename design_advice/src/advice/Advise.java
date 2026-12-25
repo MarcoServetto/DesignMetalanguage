@@ -5,6 +5,7 @@ import static message.Message.disp;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -121,7 +122,12 @@ public final class Advise{
     };
   }
   private boolean canFail(Section s){ return uses.isError(s) || s instanceof Story t && t.steps().stream().anyMatch(p -> p.keyword().equals("action propagate")); }
+  private int lines(Predicate<Kind> isCounted){ return sections.stream().filter(s -> s instanceof Story && isCounted.test(s.block().kind())).mapToInt(s -> ((Story)s).steps().size() + 1).sum(); }
   private void defines(){
+    var isLong= operations().count() >= 5;
+    var how= lines(k -> k == Kind.Define);
+    var what= lines(k -> k == Kind.Terminology || k.keyword.endsWith("Story"));
+    warn("MostlyDefines", "The Defines have more lines than the Stories and the Terminologies:", isLong && how > what ? List.of("Defines: "+how+" lines", "Stories and Terminologies: "+what+" lines") : List.of(), "A Define says how an operation works, as an implementation plan does. A Story says what must be true after it.\nWrite the Stories first, and keep a Define only when the Stories are not enough.");
     var chains= operations().map(levels.chains::get).filter(c -> c.size() >= deep).sorted(Comparator.comparing(c -> -c.size())).toList();
     var longest= chains.stream().filter(c -> chains.stream().filter(o -> o.getFirst().equals(c.getFirst())).findFirst().get() == c);
     warn("DeepDefines", "These chains of Defines are long, and no Story uses the operations after the first one:", longest.map(c -> c.size()+" levels: "+c.stream().map(n -> disp(n)).collect(Collectors.joining(" > "))).toList(), "This is how an implementation plan is written. In a design, Stories say what the first operation does, Notations compute the values, and most of the operations in the middle are not needed.");

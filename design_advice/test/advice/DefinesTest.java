@@ -353,4 +353,56 @@ Notation noReplacement: f(ℕ) ≝ ℕ
 Story:
 A require f(1) ≡ 1
 """); }
+  @Test void moreDefinesThanStories(){ ok("""
+1 Story, 0 Signatures, 0 Notations, 0 Terminologies, 1 Todo, 5 Defines.
+Defines of level 1: app$open, app$read, app$move, app$copy, app$drop
+
+The Stories use these operations, but no Story shows these cases of them:
+- "os$save(Path) returns done", at "a.design" line 7
+Write a Story where the operation goes in that way, saying what must be true after it.
+Warning UntoldOutcome
+
+The Defines have more lines than the Stories and the Terminologies:
+- Defines: 15 lines
+- Stories and Terminologies: 7 lines
+A Define says how an operation works, as an implementation plan does. A Story says what must be true after it.
+Write the Stories first, and keep a Define only when the Stories are not enough.
+Warning MostlyDefines
+""", """
+Modules: os, app
+
+NonTerminals: Path
+
+Characters: $open, $read, $move, $copy, $drop, $save
+
+Todo: os$save(Path) returns done
+
+Define app$open(Path) returns done:
+A action propagate os$save(Path) returns done
+B after hasOutcome(os$save(Path))
+
+Define app$read(Path) returns done:
+A action propagate os$save(Path) returns done
+B after hasOutcome(os$save(Path))
+
+Define app$move(Path) returns done:
+A action propagate os$save(Path) returns done
+B after hasOutcome(os$save(Path))
+
+Define app$copy(Path) returns done:
+A action propagate os$save(Path) returns done
+B after hasOutcome(os$save(Path))
+
+Define app$drop(Path) returns done:
+A action propagate os$save(Path) returns done
+B after hasOutcome(os$save(Path))
+
+Story:
+A action app$open(Path) returns done
+B action app$read(Path) returns done
+C action app$move(Path) returns done
+D action app$copy(Path) returns done
+E action app$drop(Path) returns done
+F after hasOutcome(os$save(Path))
+"""); }
 }
