@@ -31,6 +31,7 @@ import model.Section;
 import model.Section.*;
 import model.Source;
 import model.Token;
+import parser.Brackets;
 import parser.Lexer;
 import parser.Parser;
 import printer.Printer;
@@ -48,7 +49,8 @@ public final class CheckStories{
     catch (InterruptedException e){ throw new Error(e); }
   }
   private static String check(Design d, int rounds){
-    var pieces= PrintDesugared.files(d);
+    var overlaps= new Overlaps(d);
+    var pieces= PrintDesugared.files(overlaps.joined);
     var sources= pieces.entrySet().stream().map(e -> Source.of(e.getKey().source().name(), e.getValue().stream().map(PrintDesugared.Piece::text).collect(Collectors.joining("\n\n")))).toList();
     var plain= Parser.of(sources);
     var sections= plain.files().stream().flatMap(f -> f.sections().stream()).toList();
@@ -56,7 +58,7 @@ public final class CheckStories{
     assert origins.size() == sections.size();
     var origin= new LinkedHashMap<Section,Section>();
     IntStream.range(0, sections.size()).forEach(i -> origin.put(sections.get(i), origins.get(i)));
-    var self= new CheckStories(new Compiler(plain), new Lexer(plain.table()), origin);
+    var self= new CheckStories(new Compiler(plain), new Lexer(plain.table()), origin, overlaps);
     var stories= Stream.concat(plain.preface().sections().stream(), sections.stream()).filter(s -> s.block().kind() == Kind.Story).map(s -> new Search(self.engine, (Story)s, (Story)origin.getOrDefault(s, s))).toList();
     var own= stories.stream().filter(s -> !s.isPredefined()).count();
     var preface= stories.stream().filter(Search::isPredefined).toList();
@@ -68,6 +70,7 @@ public final class CheckStories{
     if (isBroken){ preface.forEach(s -> s.run(self.sampler, 1_000_000)); }
     self.engine.forget();
     stories.forEach(Search::again);
+    stories.stream().filter(s -> s.broken().isPresent()).forEach(s -> self.broken.add(s.origin));
     stories.stream().filter(s -> !s.isPredefined()).forEach(self::check);
     self.checkRelations();
     self.errors.endRound();
@@ -90,16 +93,21 @@ public final class CheckStories{
   private final Collector errors= new Collector();
   private Collector warnings= new Collector();
   private final Set<Section> unread= new HashSet<>();
+  private final Set<Section> broken= new HashSet<>();
   private final Set<String> report= new LinkedHashSet<>();
-  private CheckStories(Compiler design, Lexer lexer, Map<Section,Section> origin){
+  private final Overlaps overlaps;
+  private CheckStories(Compiler design, Lexer lexer, Map<Section,Section> origin, Overlaps overlaps){
     var random= new Random(0);
     engine = new Engine(design, random, false);
     plain = new Engine(design, random, true);
     sampler = new Sampler(engine, random);
     this.lexer = lexer;
     this.origin = origin;
+    this.overlaps = overlaps;
   }
   private void check(Search s){
+    var overlap= overlaps.of(s.origin);
+    if (overlap.isPresent()){ check(overlap.get(), s); return; }
     s.broken().ifPresent(b -> errors.attempt(s.origin.block(), () -> { throw broken(s.origin, b); }));
     if (s.isPredefined()){ return; }
     if (s.examples.isEmpty() && !s.isRead()){ unread.add(s.origin); return; }
@@ -157,10 +165,11 @@ public final class CheckStories{
     var known= others.flatMap(List::stream).flatMap(CheckStories::names).toList();
     var here= part.stream().flatMap(CheckStories::names).toList();
     var free= part.stream().filter(t -> t instanceof Token.Meta m && m.index().isEmpty() && !known.contains(m.text()) || t instanceof Token.Wild && why.contains("≠"));
-    free.filter(t -> !isOnce || Collections.frequency(here, t.text()) == 1).findFirst().ifPresent(t -> warnings.attempt(s.block(), () -> {
-      var kind= t instanceof Token.Meta m ? m.nonTerminal() : ((Token.Wild)t).nonTerminal();
-      throw new DesignError(Code.AnyText, t.at(), disp(t.text())+" "+why.formatted(disp(kind), disp("_"+kind)));
-    }));
+    free.filter(t -> !isOnce || Collections.frequency(here, t.text()) == 1).findFirst().ifPresent(t -> anyText(s, t, why));
+  }
+  private void anyText(Section s, Token t, String why){
+    var kind= t instanceof Token.Meta m ? m.nonTerminal() : ((Token.Wild)t).nonTerminal();
+    warnings.attempt(s.block(), () -> { throw new DesignError(Code.AnyText, t.at(), disp(t.text())+" "+why.formatted(disp(kind), disp("_"+kind))); });
   }
   ///The metavariables that the token uses, also the ones of its index.
   private static Stream<String> names(Token t){ return Stream.concat(Stream.of(t.text()), t instanceof Token.Meta m ? Stream.of(m.index().split("[+-]")) : Stream.of()); }
@@ -191,10 +200,25 @@ public final class CheckStories{
     var code= step.getFirst().line().code();
     var condition= disp(step.stream().map(p -> p.tokens().isEmpty() ? ".." : text(p.tokens())).collect(Collectors.joining(" ")));
     var names= Stream.concat(origin.steps().stream().flatMap(p -> p.tokens().stream()).flatMap(CheckStories::name), Indexes.of(origin.steps().stream().map(p -> p.tokens()).toList()).selected()).distinct().toList();
-    var values= b.env().values().entrySet().stream().filter(e -> names.contains(e.getKey().replaceAll("#.*", ""))).map(e -> "\n- "+e.getKey().replace("#", "")+(e.getValue().size() == 0 ? " is empty" : " = "+text(e.getValue()))).sorted().toList();
+    var values= b.env().values().entrySet().stream().filter(e -> names.contains(e.getKey().replaceAll("#.*", ""))).map(e -> "\n- "+e.getKey().replace("#", "")+value(e.getValue())).sorted().toList();
     var isExample= values.isEmpty() ? "This Story does not hold.\n" : "This Story does not hold with these values:"+String.join("", values)+"\n";
     var hasFacts= origin.steps().stream().anyMatch(p -> p.keyword().equals("fact"));
     return new DesignError(Code.BrokenStory, code, code, isExample+(hasFacts ? "Every \"fact\" holds, but "+condition+" does not." : condition+" does not hold.")+reasons(b)+unnamed(b.env().values().values().stream()));
+  }
+  private void check(Overlaps.Overlap o, Search s){
+    if (o.shift() == 0){ return; }
+    var isExcluded= s.broken().isEmpty() && why(s).isEmpty() && Stream.of(o.first(), o.second()).allMatch(c -> overlaps.alone(c).map(broken::contains).orElse(true));
+    if (isExcluded){ return; }
+    var values= s.broken().map(b -> b.env().values()).orElse(Map.of());
+    var isSelf= o.first() == o.second();
+    var example= Stream.concat(Stream.of(o.first().head()), o.first().steps().stream().map(Step::tokens)).flatMap(List::stream).filter(t -> t instanceof Token.Meta && values.containsKey(t.text())).map(t -> (Token.Meta)t).map(m -> {
+      var one= values.get(m.text());
+      var other= values.getOrDefault(new Token.Meta(m.nonTerminal(), m.primes() + o.shift(), m.index(), m.at()).text(), one);
+      return "\n- "+m.text()+value(one)+(isSelf && !other.equals(one) ? ", or "+m.text()+value(other) : "");
+    }).distinct().sorted().collect(Collectors.joining());
+    var head= o.first().block().head().code();
+    var what= isSelf ? "can apply in only one way to a call.\nTwo ways have different actions or outcomes" : "and the one at "+disp(head.source().name())+" line "+(head.line() + 1)+" exclude each other.\nThey have different actions or outcomes";
+    warnings.attempt(o.second().block(), () -> { throw new DesignError(Code.Overlap, o.second().block().head().code(), "No \"fact\" shows that this \"Define\" "+what+(example.isEmpty() ? "." : ", for example with these values:"+example)); });
   }
   private String unnamed(Stream<Txt> texts){
     var all= texts.flatMap(t -> t.characters.stream()).filter(engine.values::isUnnamed).distinct().sorted().toList();
@@ -224,5 +248,6 @@ public final class CheckStories{
     return results.map(r -> "\n"+disp(text(side))+r).orElse("");
   }
   private String text(List<Token> ts){ return new Printer(lexer).text(ts); }
+  private String value(Txt t){ return t.size() == 0 ? " is empty" : " = "+text(t); }
   private String text(Txt t){ return t.size() == 0 ? "" : text(lexer.of(Source.of("", t.toString()).line(0))); }
 }

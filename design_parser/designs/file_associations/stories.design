@@ -1,0 +1,442 @@
+//What the person and the programs that use the library see.
+
+Characters: otherOwner, storesFor, getterShows, listed, menuShows, sameEntries, .isPicture, .isMetadata
+
+Characters: $install, $uninstall, $choose, $associate, $openAll, $wait
+
+Todo: desk.isPicture(Path) //a square picture in the format SVG or PNG
+
+Todo: desk.isMetadata(Path)
+
+Todo: desk$delete(Path) returns done
+
+Todo: desk$install(Path) returns done //the installed program takes the extensions that it wants
+
+Todo: desk$uninstall(Path) returns done
+
+Todo: desk$associate(FamilyId,(Extension ↦ Program,Path),FamilyId') returns done //another program changes the desk
+
+Todo: desk$wait(ℕ) returns done //seconds
+
+Todo: person$choose(Extension,Path) returns done //in the window of the desk to choose a program
+
+Todo: person$openAll({Path1 ,.., Pathn}) returns [Symbol1 ,.., Symboln]
+
+Terminology otherOwner(FamilyId,Path):
+A fact desk.stores(FamilyId',(_Extension ↦ Path,_Path),_FamilyId)
+A fact FamilyId' ≠ FamilyId
+
+Terminology storesFor(FamilyId,Extension):
+A fact desk.stores(FamilyId,(Extension ↦ _Program,_Path),_FamilyId)
+
+Terminology getterShows(FamilyId,Extension ↦ Program,FamilyId'):
+A fact fileAssociations$associations returns IconAssociations
+A fact IconAssociations gives (FamilyId,Extension ↦ Program,FamilyId') holds
+
+Terminology listed(FamilyId,Extension ↦ Program):
+A fact getterShows(FamilyId,Extension ↦ Program,_FamilyId)
+
+Terminology menuShows(Path,Path',Icon): //the menu "Open With" of the file at Path shows the program at Path'
+A fact screen.openWith(Path) returns Set
+A fact entry(Path',_Str,Icon) ∈ Set holds
+
+Terminology sameEntries(IconAssociations,IconAssociations'):
+A fact IconAssociations = [(FamilyId1,(Extension1 ↦ Program1,_AbstractIcon),FamilyId'1) ,.., (FamilyIdn,(Extensionn ↦ Programn,_AbstractIcon),FamilyId'n)]
+A fact IconAssociations' = [(FamilyId1,(Extension1 ↦ Program1,_AbstractIcon),FamilyId'1) ,.., (FamilyIdn,(Extensionn ↦ Programn,_AbstractIcon),FamilyId'n)]
+
+//The permission of the person
+
+Story:
+A fact not(associated(FamilyId,Objective))
+A fact not(associated(FamilyId,Objective'))
+A fact person.questions returns [Questions]
+B action fileAssociations$setExtensions(FamilyId,{Objective},{Objective'}) throws refused
+C after person.questions returns [Questions {Objective'}]
+C after not(associated(FamilyId,Objective))
+C after not(associated(FamilyId,Objective'))
+
+Story:
+A fact not(associated(FamilyId,Objective))
+A fact not(associated(FamilyId,Objective'))
+A fact person.questions returns [Questions]
+B action fileAssociations$setExtensions(FamilyId,{Objective},{Objective'}) returns done
+C after person.questions returns [Questions {Objective'}]
+C after associated(FamilyId,Objective)
+C after associated(FamilyId,Objective')
+
+Story:
+A fact not(associated(FamilyId,Objective))
+A fact associated(FamilyId,Objective')
+A fact person.questions returns [Questions]
+B action fileAssociations$setExtensions(FamilyId,{Objective},{Objective'}) returns done
+C after person.questions returns [Questions]
+C after associated(FamilyId,Objective)
+C after associated(FamilyId,Objective')
+
+Story: //one question for all the extensions
+A fact not(associated(FamilyId,Objective))
+A fact not(associated(FamilyId,Objective'))
+A fact person.questions returns [Questions]
+B action fileAssociations$setExtensions(FamilyId,{},{Objective,Objective'}) returns done
+C after person.questions returns [Questions {Objective,Objective'}]
+
+//The arguments
+
+Story:
+A fact not(Path isProgram)
+B action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path')},{}) returns done
+C after storesFor(FamilyId,Extension)
+
+Story:
+A fact desk.isPicture(Path')
+B action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path')},{}) returns done
+C after associated(FamilyId,(Extension ↦ Path,Path'))
+
+Story:
+A fact not(desk.isPicture(Path'))
+B action require fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path')},{}) throws noPicture
+
+Story:
+A action require fileAssociations$setExtensions(FamilyId,Objectives,{(extension("pdf") ↦ Path,Path')}) throws reservedExtension
+
+Story:
+A fact not(screen.available)
+B action require fileAssociations$setExtensions(FamilyId,Objectives,Objectives') throws noScreen
+
+Story:
+A fact not(screen.available)
+B action require fileAssociations$releaseExtensions(FamilyId,Extensions) throws noScreen
+
+Story:
+A fact not(screen.available)
+B action require fileAssociations$eradicateAll(FamilyId) throws noScreen
+
+Story:
+A fact not(screen.available)
+B action require fileAssociations$associations throws noScreen
+
+Story:
+A fact not(person.opener)
+B action require fileAssociations$setExtensions(FamilyId,Objectives,Objectives') throws noOpener
+
+Story:
+A fact not(person.opener)
+B action require fileAssociations$releaseExtensions(FamilyId,Extensions) throws noOpener
+
+Story:
+A fact not(person.opener)
+B action require fileAssociations$eradicateAll(FamilyId) throws noOpener
+
+Story:
+A fact not(person.opener)
+B action require fileAssociations$knownExtensions throws noOpener
+
+//Each extension can be independently set and unset.
+Aim Story:
+A fact os.programsOf(FamilyId) returns {}
+A fact not(otherOwner(FamilyId,Path))
+A fact Extension ≠ Extension'
+B action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path'),(Extension' ↦ Path,Path'')},{}) returns done
+C after Extension opens Path
+D action fileAssociations$releaseExtensions(FamilyId,{Extension}) returns done
+E after associated(FamilyId,(Extension' ↦ Path,Path''))
+E after not(Extension opens Path)
+
+Accept Story:
+A fact desk.kind returns Desk
+A fact Desk ≠ windows
+A fact Extensions isSealedGroup
+A fact Extension ∈ Extensions holds
+A fact Extension' ∈ Extensions holds
+A fact (Path,Path') ≠ (Path'',Path''')
+B action require fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path'),(Extension' ↦ Path'',Path''')},{}) throws notAble
+
+Accept Story:
+A fact desk.kind returns Desk
+A fact Desk ≠ windows
+A fact Extensions isSealedGroup
+A fact Extension ∈ Extensions holds
+A fact Extension' ∈ Extensions holds
+A fact Extension ≠ Extension'
+B action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path'),(Extension' ↦ Path,Path')},{}) returns done
+C action fileAssociations$releaseExtensions(FamilyId,{Extension}) throws notAble
+
+Story:
+A fact Extension fixable
+B action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path')},{}) returns done
+C after associated(FamilyId,(Extension ↦ Path,Path'))
+
+Story:
+A fact Extension corrupted
+B action require fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path')},{}) throws notAble
+
+//A set changes only its extensions.
+Aim Story:
+A fact not((Extension ↦ _Path,_Path) ∈ Objectives holds)
+A fact associated(FamilyId',(Extension ↦ Program,Path),FamilyId'')
+B action fileAssociations$setExtensions(FamilyId,Objectives,{}) returns done
+C after associated(FamilyId',(Extension ↦ Program,Path),FamilyId'')
+
+Accept Story: //the two extensions are stored in the same ProgID
+A fact desk.kind returns windows
+A fact Extension ≠ Extension'
+A fact associated(FamilyId,(Extension' ↦ Path,Path'),FamilyId)
+B action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path'',Path''')},{}) returns done
+C after associated(FamilyId,(Extension ↦ Path'',Path'''))
+C after not(storesFor(FamilyId,Extension'))
+
+Story: //a file with no extension
+A fact not(Path hasExtensionText _Str)
+A fact screen.icon(Path) returns Icon
+B action fileAssociations$setExtensions(FamilyId,Objectives,{}) returns done
+C after screen.icon(Path) returns Icon
+
+//The clicks
+
+Story:
+A fact associated(FamilyId,(Extension ↦ Path,Path'))
+A fact Path'' hasExtension Extension
+B action require person$click(Path'') returns started(Path,[Path''])
+
+Story: //uppercase and lowercase extensions are the same
+A fact associated(FamilyId,(ext("foo") ↦ Path,_Path))
+A fact Path' hasExtensionText "FOO"
+B action require person$click(Path') returns started(Path,[Path'])
+
+Story:
+A fact associated(FamilyId,(Extension ↦ Path,_Path))
+A fact Path1 hasExtension Extension
+A fact Path2 hasExtension Extension
+B action require person$openAll({Path1,Path2}) returns [started(Path,[Path1]),started(Path,[Path2])]
+
+//The menu "Open With" shows the program.
+Aim Story:
+A fact associated(FamilyId,(Extension ↦ Path,Path'))
+A fact Path'' hasExtension Extension
+B require menuShows(Path'',Path,picture(Path'))
+
+Accept Story:
+A fact desk.uses("Nemo")
+A fact associated(FamilyId,(Extension ↦ Path,Path'))
+A fact Path'' hasExtension Extension
+B require menuShows(Path'',Path,noProgram)
+
+//Set and then release is no operation.
+
+Story:
+A fact desk.clean(FamilyId)
+B action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path')},{}) returns done
+C action fileAssociations$releaseExtensions(FamilyId,{Extension}) returns done
+D after desk.clean(FamilyId)
+
+Story:
+A fact not(storesFor(_FamilyId,Extension))
+A fact os.programsOf(FamilyId) returns {}
+A fact os.associations returns Associations
+B action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path')},{}) returns done
+C action fileAssociations$releaseExtensions(FamilyId,{Extension}) returns done
+D after os.associations returns Associations
+
+Aim Story:
+Rejected because fragile: a copy of each overwritten setting, kept in files named after the library
+A fact os.programsOf(FamilyId) returns {}
+A fact os.associations returns Associations
+A fact Extension opens Path
+B action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path',Path'')},{}) returns done
+C action fileAssociations$releaseExtensions(FamilyId,{Extension}) returns done
+D after os.associations returns Associations
+D after Extension opens Path
+
+Accept Story:
+A fact desk.kind returns windows
+A fact os.programsOf(FamilyId) returns {}
+A fact Extension opens Path
+B action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path',Path'')},{}) returns done
+C action fileAssociations$releaseExtensions(FamilyId,{Extension}) returns done
+D after not(Extension opens _Path)
+
+Accept Story:
+A fact desk.kind returns Desk
+A fact Desk ≠ linux
+A fact os.programsOf(FamilyId) returns {}
+A fact FamilyId' sealed
+A fact associated(FamilyId',(Extension ↦ Path'',Path'''))
+B action person$choose(Extension,Path) returns done
+C fact Extension opens Path
+D action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path',Path'''')},{}) returns done
+E action fileAssociations$releaseExtensions(FamilyId,{Extension}) returns done
+F after Extension opens Path''
+
+Story:
+A fact os.programsOf(FamilyId) returns {}
+A fact os.associations returns Associations
+B action fileAssociations$releaseExtensions(FamilyId,Extensions) returns done
+C after os.associations returns Associations
+
+//The last set wins.
+
+Story:
+A fact FamilyId ≠ FamilyId'
+A fact associated(FamilyId,(Extension ↦ Path,Path'),FamilyId)
+B action fileAssociations$setExtensions(FamilyId',{},{(Extension ↦ Path'',Path''')}) returns done
+C after associated(FamilyId',(Extension ↦ Path'',Path'''))
+C after Extension opens Path''
+
+Aim Story:
+Rejected because fragile: a copy of each overwritten setting, kept in files named after the library
+A fact FamilyId ≠ FamilyId'
+A fact associated(FamilyId',(Extension ↦ Path',Path'''),FamilyId')
+B action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path'')},{}) returns done
+C after associated(FamilyId,(Extension ↦ Path,Path''))
+C after getterShows(FamilyId',Extension ↦ Path',FamilyId')
+D action fileAssociations$releaseExtensions(FamilyId,{Extension}) returns done
+E after associated(FamilyId',(Extension ↦ Path',Path'''),FamilyId')
+
+Accept Story:
+A fact desk.kind returns windows
+A fact FamilyId ≠ FamilyId'
+A fact not(FamilyId' sealed)
+A fact associated(FamilyId',(Extension ↦ Path',Path'''),FamilyId')
+B action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path'')},{}) returns done
+C after not(getterShows(FamilyId',Extension ↦ Path',FamilyId'))
+D action fileAssociations$releaseExtensions(FamilyId,{Extension}) returns done
+E after not(Extension opens _Path)
+
+Story: //another program changed the desk
+A fact associated(FamilyId,(Extension ↦ Path,Path'))
+B action desk$associate(FamilyId',(Extension ↦ Path'',Path'''),FamilyId') returns done
+C action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path')},{}) returns done
+D after Extension opens Path
+
+//Release and eradicate
+
+Story:
+A action fileAssociations$eradicateAll(FamilyId) returns done
+B after desk.clean(FamilyId)
+
+Story:
+A action fileAssociations$releaseExtensions(FamilyId,{Extension}) returns done
+B after not(storesFor(FamilyId,Extension))
+
+Story:
+A action fileAssociations$eradicateAll(FamilyId) returns done
+B after not(getterShows(_FamilyId,_Extension ↦ _Program,FamilyId))
+
+Aim Story: //the associations of another family stay
+A action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path')},{}) returns done
+B action desk$associate(FamilyId',(Extension ↦ Path'',Path'''),FamilyId) returns done
+C action fileAssociations$eradicateAll(FamilyId) returns done
+D after associated(FamilyId',(Extension ↦ Path'',Path'''),FamilyId')
+D after desk.clean(FamilyId)
+
+Accept Story:
+A fact desk.kind returns macOS
+B action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path')},{}) returns done
+C action desk$associate(FamilyId',(Extension ↦ Path'',Path'''),FamilyId) returns done
+D action fileAssociations$eradicateAll(FamilyId) returns done
+E after not(Extension opens _Path)
+
+Story: //the program or the picture is deleted
+A fact associated(FamilyId,(Extension ↦ Path,Path'))
+A fact not(otherOwner(FamilyId,Path))
+B action desk$delete(Path) returns done
+C action fileAssociations$eradicateAll(FamilyId) returns done
+D after os.programsOf(FamilyId) returns {}
+D after not(Extension showsIcon Path')
+
+Story:
+A fact associated(FamilyId,(Extension ↦ Path,Path'))
+B action desk$install(Path'') returns done
+C fact Extension opens Path''
+D action fileAssociations$eradicateAll(FamilyId) returns done
+E after Extension opens Path''
+F action desk$uninstall(Path'') returns done
+G after not(Extension opens Path)
+
+//The getters
+
+Aim Story:
+A fact kept(FamilyId,(Extension ↦ Path,Path'),FamilyId')
+B action desk$delete(Path) returns done
+C after getterShows(FamilyId,Extension ↦ Path,FamilyId')
+
+Story: //the same order
+A fact desk.metadata returns Metadata
+B action fileAssociations$associations returns IconAssociations
+C fact desk.metadata returns Metadata
+D action fileAssociations$associations returns IconAssociations'
+E after sameEntries(IconAssociations,IconAssociations')
+
+Aim Story: //a family of the getter works like any family
+A fact listed(FamilyId,Extension ↦ Path)
+B action fileAssociations$eradicateAll(FamilyId) returns done
+C after not(listed(FamilyId,_Extension ↦ _Program))
+
+Accept Story:
+A fact listed(FamilyId,Extension ↦ Path)
+A fact FamilyId sealed
+B action require fileAssociations$eradicateAll(FamilyId) throws notAble
+
+Aim Story:
+A fact listed(FamilyId,Extension ↦ Path)
+A fact Extension ≠ Extension'
+B action fileAssociations$setExtensions(FamilyId,{(Extension' ↦ Path',Path'')},{}) returns done
+C after listed(FamilyId,Extension ↦ Path)
+C after listed(FamilyId,Extension' ↦ Path')
+C after Extension' opens Path'
+
+Accept Story:
+A fact listed(FamilyId,Extension ↦ Path)
+A fact FamilyId sealed
+B action require fileAssociations$setExtensions(FamilyId,{(Extension' ↦ Path',Path'')},{}) throws notAble
+
+//The calls change only the desk metadata.
+Aim Story:
+A fact desk.file(Path'') returns Content
+A fact not(desk.isMetadata(Path''))
+B action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path')},{}) returns done
+C after desk.file(Path'') returns Content
+
+//The refresh
+
+Characters: .window, .selection, .copying
+
+Todo: screen.window(Path) returns Extensions //a window of the file manager shows this folder
+
+Todo: screen.selection(Path) returns Set //the selected files of that window
+
+Todo: desk.copying(Path) returns ℕ //the number of copied bytes
+
+//The screen shows the change at once.
+Aim Story:
+A fact Path'' hasExtension Extension
+B action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path')},{}) returns done
+C after screen.icon(Path'') returns picture(Path')
+
+Accept Story:
+A fact desk.kind returns linux
+A fact Path'' hasExtension Extension
+B action fileAssociations$setExtensions(FamilyId,{(Extension ↦ Path,Path')},{}) returns done
+C action desk$wait(15) returns done
+D after screen.icon(Path'') returns picture(Path')
+
+//A refresh disturbs nothing that the person is doing.
+Aim Story:
+A fact screen.window(Path) returns Extensions
+A fact screen.selection(Path) returns Set
+B action os$refresh returns done
+C after screen.window(Path) returns Extensions
+C after screen.selection(Path) returns Set
+
+Accept Story:
+A fact desk.kind returns macOS
+A fact screen.window(Path) returns Extensions
+B action os$refresh returns done
+C after screen.window(Path) returns Extensions
+C after screen.selection(Path) returns {}
+
+Accept Story:
+A fact desk.uses("Thunar 4.20.7")
+A fact desk.copying(Path) returns ℕ
+B action os$refresh returns done
+C after not(desk.copying(Path) returns _ℕ)

@@ -487,4 +487,234 @@ Todo: f returns done
 Define f returns done:
 A action propagate[f f returns done
 """); }
+  @Test void wildcardsAfterAnAction(){ fail("""
+In file: a.design
+
+020| Story:
+021| A action f
+022| B after g(Str) returns _Str
+   |                        ^^^^
+
+While inspecting the Story section
+"_Str" is new in this "after" line, so the line would have to hold for every "Str".
+If one "Str" is enough, write a "Terminology" with this text, and use its name here.
+Error BadStoryLine
+The same error occurs also in "a.design" line 34.
+
+In file: a.design
+
+024| Story:
+025| A fact g("a") returns _
+026| B require g(_)
+   |             ^
+
+While inspecting the Story section
+"_Symbol" is new in this "require" line, so the line would have to hold for every "Symbol".
+If one "Symbol" is enough, write a "Terminology" with this text, and use its name here.
+Error BadStoryLine
+""", """
+Characters: f, g, p
+
+Todo: f
+
+Todo: g(Str) returns Str'
+
+Terminology p(Str):
+A fact g(Str) returns _Str
+
+Define g(Str):
+A action f
+B after g(Str) returns _Str
+
+Story:
+A fact g(Str) returns _Str
+B action f
+C after p(Str)
+C after not(g(Str) returns _Str)
+
+Story:
+A action f
+B after g(Str) returns _Str
+
+Story:
+A fact g("a") returns _
+B require g(_)
+
+Aim Story:
+A action f
+B after p("a")
+
+Accept Story:
+A action f
+B after "a" ≠ _Str
+"""); }
+  @Test void aNewOutcomeAfterAnAction(){ fail("""
+In file: a.design
+
+013| Story:
+014| A action desk$set(Name,Path) returns done
+015| B after desk.opens(Name) returns Path'
+   |                                  ^^^^^
+
+While inspecting the Story section
+"Path'" is new in this "after" line, so the line would have to hold for every "Path".
+If one "Path" is enough, write a "Terminology" with this text, and use its name here.
+Error BadStoryLine
+""", """
+Modules: desk
+
+NonTerminals: Path, Name
+
+Characters: $set, $get, .opens, shows
+
+Todo: desk$set(Name,Path) returns done
+
+Todo: desk$get(Name) returns Path
+
+Todo: desk.opens(Name) returns Path
+
+Story:
+A action desk$set(Name,Path) returns done
+B after desk.opens(Name) returns Path'
+"""); }
+  @Test void knownTextsAfterAnAction(){ ok("""
+Modules: desk
+
+NonTerminals: Path,Name
+
+Characters: $set,$get,.opens,shows
+
+Todo: desk$set(Name,Path) returns done
+
+Todo: desk$get(Name) returns Path
+
+Todo: desk.opens(Name) returns Path
+
+Terminology shows(Name):
+A fact desk.opens(Name) returns _Path
+
+Story:
+A action desk$set(Name,Path) returns done
+B after desk.opens(Name) returns Path
+B after shows(Name)
+
+Story:
+A fact not(desk.opens(Name) returns _Path)
+B action desk$set(Name,Path) returns done
+C after not(desk.opens(Name) returns Path')
+
+Story:
+A action require desk$get(Name) returns Path
+B after desk.opens(Name) returns Path
+
+Characters: .names,.size
+
+Todo: desk.names returns [Name1 .. Namen]
+
+Todo: desk.size returns ℕ
+
+Story:
+A fact desk.names returns [Name1 .. Namen]
+B action desk$set(Name,Path) returns done
+C after desk.size returns n
+""", """
+Modules: desk
+
+NonTerminals: Path, Name
+
+Characters: $set, $get, .opens, shows
+
+Todo: desk$set(Name,Path) returns done
+
+Todo: desk$get(Name) returns Path
+
+Todo: desk.opens(Name) returns Path
+
+Terminology shows(Name):
+A fact desk.opens(Name) returns _Path
+
+Story:
+A action desk$set(Name,Path) returns done
+B after desk.opens(Name) returns Path
+B after shows(Name)
+
+Story:
+A fact not(desk.opens(Name) returns _Path)
+B action desk$set(Name,Path) returns done
+C after not(desk.opens(Name) returns Path')
+
+Story:
+A action require desk$get(Name) returns Path
+B after desk.opens(Name) returns Path
+
+Characters: .names, .size
+
+Todo: desk.names returns [Name1 .. Namen]
+
+Todo: desk.size returns ℕ
+
+Story:
+A fact desk.names returns [Name1 .. Namen]
+B action desk$set(Name,Path) returns done
+C after desk.size returns n
+"""); }
+  @Test void anOutcomeInsideATerminology(){ fail("""
+In file: a.design
+
+021| Story:
+022| A action $f(Str,"Hi")
+023| B after Str has Str'
+   |                 ^^^^
+
+While inspecting the Story section
+"Str'" is new in this "after" line, so the line would have to hold for every "Str".
+If one "Str" is enough, write a "Terminology" with this text, and use its name here.
+Error BadStoryLine
+The same error occurs also in "a.design" line 28.
+""", """
+Characters: f, $f, has, both, all, odd
+
+Todo: f(Str) returns Str'
+
+Todo: $f(Str,Str')
+
+Todo: all(Str) returns [Symbols]
+
+Terminology Str has Str':
+A fact f(Str) returns Str'
+
+Terminology both(Str,Str'):
+A fact f(Str) returns Str'
+
+Terminology both(Str,Str'):
+A fact f(Str') returns Str
+
+Terminology odd(Str,Str'):
+A fact all(Str) returns [_Symbols Str' _Symbols]
+
+Story:
+A action $f(Str,"Hi")
+B after Str has Str'
+
+Story:
+A action $f(Str,"Hi")
+B after Str has "Hi"
+B after f("Hi") has f(Str')
+
+Story:
+A fact Str has Str'
+B action $f("a","Hi")
+C after Str has Str'
+C after Str'' has Str''
+C after not(Str has Str''')
+
+Story:
+A action $f(Str,"Hi")
+B after both(Str,Str')
+B after odd(Str,Str')
+
+Define $f(Str,Str'):
+A action $f(Str',Str)
+B after Str has Str''
+"""); }
 }

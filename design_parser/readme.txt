@@ -36,6 +36,8 @@ so a round with errors reports all of its errors, and the rounds after it do not
    Notations follow their Signature, Accept Stories follow their Aim Story.
 5  Checks: lines made only of "..", the stages of the Stories, nonterminals with more than one kind
    of definition, imperative terms used in the functional core, and brackets.
+   A wildcard, or a new metavariable as an outcome, can not be in an "after" or "require" line of a Story:
+   the metavariables of a Story are universal, and a Terminology gives a name to "one of them".
 6  Indexes, only for the design as a person writes it: Xk selects one of the X that a sequence, or an index
    that is a number, already introduces, so there must be one.
 

@@ -64,11 +64,12 @@ final class Sampler implements Guide{
       }
     });
   }
-  ///Searches longer when no known sample has the text of the conclusion. An undecided premise can be an example.
+  ///Searches longer when no known sample has the text of the conclusion, that can be long. An undecided premise can be an example.
   boolean hasExample(Relation r, Relation.Rule rule){
     if (isMatching(r, rule)){ return true; }
     isUndecided = false;
-    repeat(600000, () -> derive(r, rule, 100));
+    var written= (int)rule.arguments().stream().flatMap(List::stream).filter(p -> p instanceof Pat.Lit).count();
+    repeat(600000, () -> derive(r, rule, 100 + written));
     return isUndecided || isMatching(r, rule);
   }
   private boolean isMatching(Relation r, Relation.Rule rule){ return engine.decide(100 * steps, () -> samples(r).stream().anyMatch(a -> !engine.matching(rule, a).isEmpty())).orElse(false); }

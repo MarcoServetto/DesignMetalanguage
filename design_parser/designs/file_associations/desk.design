@@ -1,0 +1,231 @@
+//A desk is an operating system with its file systems, its screen and its mouse.
+
+Modules: desk, screen, person, os
+
+NonTerminals: Desk, Answer, Question, Questions, Icon, Content, Metadata, Error
+
+Characters: linux, macOS, windows, yes, no, picture, noProgram, absent, started
+
+Characters: refused, notAble, reservedExtension, noPicture, noScreen, noOpener
+
+Grammar:
+Desk ::= linux | macOS | windows
+Answer ::= yes | no
+Question ::= Objectives
+Questions ::= Question1 .. Questionn
+Icon ::= picture(Path) | noProgram //noProgram is the icon of a file with no program
+Content ::= [Bytes] | absent
+Error ::= refused | notAble | reservedExtension | noPicture | noScreen | noOpener
+
+//The files
+
+Characters: .kind, .uses, .file, .utf8, .utf16, .lower, $write, $delete, $run
+
+Todo: desk.kind returns Desk
+
+Todo: desk.uses(Str) //the desk has a program, for example "GNOME Files 46"
+
+Todo: desk.file(Path) returns Content
+
+Todo: desk$write(Path,Content) returns done
+
+Todo: desk$run(Path) returns done
+
+Story:
+A action desk$write(Path,Content) returns done
+B after desk.file(Path) returns Content
+
+Todo: os.utf8([Bytes]) returns Str
+
+Todo: os.utf16([Bytes]) returns Str
+
+Todo: os.lower(Str) returns Str'
+
+Story:
+A fact os.lower(Str) returns Str'
+B require os.lower(Str') returns Str'
+
+Characters: hasExtensionText, hasExtension, isProgram
+
+Terminology Path hasExtensionText Str:
+A fact desk.kind returns Desk
+A fact Desk ≠ windows
+A fact Path = path(Byte1 .. Byten x2E Byte'0 .. Byte'm)
+A fact x2E ∉ {Byte'0 ,.., Byte'm} holds
+A fact x2F ∉ {Byte'0 ,.., Byte'm} holds
+A fact os.utf8([Byte'0 .. Byte'm]) returns Str
+
+Terminology Path hasExtensionText Str:
+A fact desk.kind returns windows
+A fact Path = path(Byte1 Byte'1 .. Byten Byte'n x2E x00 Byte''0 Byte'''0 .. Byte''m Byte'''m)
+A fact x2E x00 ∉ {Byte''0 Byte'''0 ,.., Byte''m Byte'''m} holds
+A fact x2F x00 ∉ {Byte''0 Byte'''0 ,.., Byte''m Byte'''m} holds
+A fact x5C x00 ∉ {Byte''0 Byte'''0 ,.., Byte''m Byte'''m} holds
+A fact os.utf16([Byte''0 Byte'''0 .. Byte''m Byte'''m]) returns Str
+
+Terminology Path hasExtension Extension:
+A fact Path hasExtensionText Str
+A fact os.lower(Str) returns Str'
+A fact Extension = ext(Str')
+
+Terminology Path isProgram:
+A fact desk.kind returns Desk
+A fact Desk ≠ windows
+A fact Path = path(x2F Bytes)
+B action desk$run(Path) returns done
+
+Terminology Path isProgram:
+A fact desk.kind returns windows
+A fact Path = path(_Byte x00 x3A x00 x5C x00 _Bytes)
+B action desk$run(Path) returns done
+
+Terminology Path isProgram:
+A fact desk.kind returns windows
+A fact Path = path(x5C x00 x5C x00 _Bytes)
+B action desk$run(Path) returns done
+
+//The person and the screen
+
+Characters: $click, $ask, .questions, .icon, .covered, .openWith, .available, .opener, entry
+
+Todo: person$click(Path) returns started(Path',[Path''])
+
+Todo: person$click(Path) returns noProgram
+
+Todo: person$ask(Question) returns Answer
+
+Todo: person.questions returns [Questions] //all the questions that the library asked
+
+Todo: screen.icon(Path) returns Icon
+
+Todo: screen.covered(Path) //the desk puts an image over the file, so the person clicks that image
+
+Todo: screen.openWith(Path) returns {entry(Path1,Str1,Icon1) ,.., entry(Pathn,Strn,Iconn)}
+
+Todo: screen.available
+
+Todo: person.opener //a running program reacts to the clicks
+
+Story:
+A fact person.questions returns [Questions]
+B action person$ask(Question) returns Answer
+C after person.questions returns [Questions Question]
+
+//The metadata of the desk
+
+Characters: .metadata, .stores, .clean, .canChange, .signed, .associations, $setAssociations, .hidden, $refresh
+
+Todo: desk.metadata returns Metadata
+
+Todo: desk.clean(FamilyId) //the desk stores nothing under this name
+
+Todo: desk.stores(FamilyId,(Extension ↦ Program,Path),FamilyId') //the extension is declared under FamilyId'
+
+Todo: desk.canChange(FamilyId)
+
+Todo: desk.signed(FamilyId) //a bundle of macOS signed by a developer
+
+Todo: os.associations returns Associations
+
+Todo: os$setAssociations(Associations) returns done
+
+Todo: os$setAssociations(Associations) throws Error
+
+Todo: os.hidden(Associations,Associations')
+
+Todo: os$refresh returns done
+
+Story:
+A action os$setAssociations(Associations) returns done
+B after os.associations returns Associations
+
+Story:
+A fact desk.clean(FamilyId)
+B require not(desk.stores(FamilyId,(_Extension ↦ _Program,_Path),_FamilyId))
+
+Characters: confused, opens, fixable, corrupted, sealed, connectedUnder, isSealedGroup, showsIcon, kept, associated, .connected
+
+Terminology Extension confused:
+A fact Path hasExtension Extension
+B action desk$write(Path,[Bytes]) returns done
+C fact screen.covered(Path)
+
+Terminology Extension opens Path:
+A fact not(Extension confused)
+A fact Path' hasExtension Extension
+B action person$click(Path') returns started(Path,[Path'])
+
+Terminology Extension fixable:
+A fact Extension confused
+A fact desk.file(Path) returns absent
+A fact not(FamilyId sealed)
+B action desk$write(Path,[Bytes]) returns done
+C action desk$run(Path) returns done
+D after not(Extension confused)
+D after not(FamilyId sealed)
+
+Terminology Extension corrupted:
+A fact Extension confused
+A fact not(Extension fixable)
+
+Terminology FamilyId sealed:
+A fact not(desk.clean(FamilyId))
+A fact not(desk.canChange(FamilyId))
+
+Terminology FamilyId sealed:
+A fact desk.kind returns macOS
+A fact desk.signed(FamilyId)
+
+Todo: desk.connected(FamilyId) returns Extensions //one setting decides the program and the icon of all of them
+
+Terminology Extensions connectedUnder FamilyId:
+A fact desk.connected(FamilyId) returns Extensions
+
+Terminology Extensions isSealedGroup:
+A fact FamilyId sealed
+A fact Extensions connectedUnder FamilyId
+
+Terminology Extension showsIcon Path:
+A fact Path' hasExtension Extension
+A fact screen.icon(Path') returns picture(Path)
+
+Terminology kept(FamilyId,(Extension ↦ Program,Path),FamilyId'):
+A fact desk.stores(FamilyId,(Extension ↦ Program,Path),FamilyId')
+A fact not(Extension confused)
+
+Terminology associated(FamilyId,(Extension ↦ Path,Path'),FamilyId'):
+A fact kept(FamilyId,(Extension ↦ Path,Path'),FamilyId')
+A fact Extension opens Path
+A fact Extension showsIcon Path'
+
+Terminology associated(FamilyId,(Extension ↦ none,Path'),FamilyId'):
+A fact kept(FamilyId,(Extension ↦ none,Path'),FamilyId')
+A fact not(Extension opens _Path)
+A fact Extension showsIcon Path'
+
+Terminology associated(FamilyId,(Extension ↦ Program,Path)):
+A fact associated(FamilyId,(Extension ↦ Program,Path),_FamilyId)
+
+Story:
+A fact os.associations returns Associations
+A fact associated(FamilyId,(Extension ↦ Path,Path'))
+B require (FamilyId,(Extension ↦ Path,Path')) ∈ Associations holds
+
+Story:
+A fact os.associations returns Associations
+A fact (FamilyId,(Extension ↦ Path,Path')) ∈ Associations holds
+B require associated(FamilyId,(Extension ↦ Path,Path'))
+
+Axiom: a program does not own data, not even data with the path of that program.
+
+Axiom: no data shows reliably which program wrote that data.
+
+Axiom: on windows, a program of the person can delete the value UserChoice of every extension.
+
+Axiom: on windows, with the scale S of the screen, Explorer shows for a file the image of the ICO file of size 16*S, 32*S, 48*S or 256.
+
+Axiom: on windows, for a size with no image in the ICO file, Explorer scales down the next larger image.
+
+Axiom: on windows, two names of the registry are equivalent iff their uppercase versions are the same text.
+
+Axiom: on macOS, the option "Show icon preview" of Finder is off.

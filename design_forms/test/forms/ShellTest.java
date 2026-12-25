@@ -139,4 +139,73 @@ Todo: $go returns 1
 Terminology finished(Symbol):
 A fact Symbol returns _
 """); }
+  @Test void anErrorThatNoOperationGives(){ fail("""
+In file: a.design
+
+026| Story:
+027| A action $readAll(Str) throws missing
+   |          ~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+
+While inspecting the Story section
+This text does not have the form of any "Todo" or "Define".
+The closest is the "Define" "$readAll(Str) throws full" at "a.design" line 15.
+After "$readAll(Str) throws" that form needs "full", but there is "missing".
+Error NoForm
+""", """
+Characters: $get, $read, $readAll, full, missing
+
+NonTerminals: Error
+
+Grammar:
+Error ::= full | missing
+
+Todo: $get(Str) returns ℤ
+
+Todo: $get(Str) throws full
+
+Define $read(Str) returns ℤ:
+A action propagate $get(Str) returns ℤ
+
+Define $readAll(Str) returns ℤ:
+A action propagate $read(Str) returns ℤ
+
+Story:
+A action $readAll(Str) throws full
+B after 1 < 2 holds
+
+Story:
+A action $readAll(Str) throws Error
+B after Error = full
+
+Story:
+A action $readAll(Str) throws missing
+B after 1 < 2 holds
+"""); }
+  @Test void everyErrorOfAnAction(){ ok("""
+Characters: $get, $read, $odd, $even, full, missing, noLine
+
+NonTerminals: Error
+
+Grammar:
+Error ::= full | missing | noLine(ℕ)
+
+Todo: $get(Str) returns ℤ
+
+Todo: $get(Str) throws Error
+
+Define $odd(Str) returns ℤ:
+A action propagate $even(Str) returns ℤ
+
+Define $even(Str) returns ℤ:
+A action propagate $odd(Str) returns ℤ
+
+Define $even(Str) returns ℤ:
+A action propagate $get(Str) returns ℤ
+
+Story:
+A action require $odd("a") throws noLine(3)
+
+Story:
+A action require $even("a") throws missing
+"""); }
 }

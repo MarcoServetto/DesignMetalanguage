@@ -52,7 +52,7 @@ A fact sheet.cells returns Sheet
 A fact with(Sheet,Cell,Formula) ≡ Sheet'
 A fact not(cyclic(Sheet') holds)
 B action require sheet$set(Cell,Formula) returns done
-C after sheet.value(Cell) returns Value
+C after hasOutcome(sheet.value(Cell))
 
 Story: //after a set, the cell has the value of its formula
 A fact sheet.cells returns Sheet

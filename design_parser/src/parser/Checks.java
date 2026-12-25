@@ -11,6 +11,7 @@ import message.DesignErrors.Collector;
 import message.DesignError;
 import message.Err;
 import model.Cond;
+import model.Kind;
 import model.Section;
 import model.Section.*;
 import model.Slice;
@@ -21,7 +22,11 @@ import model.Token;
 ///The checks that need the texts of the whole design.
 record Checks(Table table, List<Productions> grammar, List<Section> sections, Collector errors){
   void all(){
-    sections.forEach(s -> errors.attempt(s.block(), () -> lines(s)));
+    var afters= new Afters(sections.stream().<Story>flatMap(s -> s instanceof Story t && t.block().kind() == Kind.Terminology ? Stream.of(t) : Stream.of()).toList());
+    sections.forEach(s -> errors.attempt(s.block(), () -> {
+      lines(s);
+      if (s instanceof Story t){ afters.check(t); }
+    }));
     sections.forEach(s -> defined(s).forEach(n -> errors.attempt(s.block(), () -> checkUndefined(n, s instanceof Grammar ? Err.namingRule : Err.signatureRule))));
     var formal= sections.stream().flatMap(this::defining).flatMap(ts -> names(ts).stream()).collect(Collectors.toSet());
     each(sections.stream().filter(s -> !isShell(s)), ts -> characters(ts).forEach(t -> checkFormal(t, formal)));

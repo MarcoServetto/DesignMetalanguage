@@ -296,6 +296,9 @@ public final class Err{
       : "The text of this \"action propagate\" and the head "+quoted(head)+" of this \"Define\" do not have the form \"text returns text\".";
     return new DesignError(Code.BadStoryLine, keyword, keyword.upTo(tokens.getLast().at()), what+"\n\"action propagate\" is sugar that rewrites the \"returns\" of the action and the \"returns\" of the \"Define\" into \"throws\".\nAn action with no \"returns\" has no error to propagate: its keyword is just \"action\".");
   }
+  public static DesignError everyInAfter(Token t, String nonTerminal, String keyword){
+    return of(Code.BadStoryLine, t.at(), "%s is new in this %s line, so the line would have to hold for every %s.\nIf one %3$s is enough, write a \"Terminology\" with this text, and use its name here.".formatted(disp(t.text()), disp(keyword), disp(nonTerminal)));
+  }
   public static DesignError rejectedOutsideAim(Slice line, Kind kind){ return of(Code.UnexpectedLine, line, "\"Rejected because\" is inside a %s section.\nThese lines can be only in an \"Aim Story:\" section.".formatted(disp(kind.form()))); }
   public static DesignError rejectedAfterSteps(Slice line){ return of(Code.UnexpectedLine, line, "This \"Rejected because\" line is after a stage.\nIn an \"Aim Story:\" these lines must come before the first stage."); }
   public static DesignError badRejected(Slice line){ return of(Code.BadStoryLine, line, "This line does not have the form \"Rejected because reason: approach\"."); }
