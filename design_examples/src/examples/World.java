@@ -151,6 +151,7 @@ final class World{
     if (same(a, b)){ return true; }
     if (a.size() == 1 && isVariable(a.getFirst())){ return bind(a.getFirst(), b); }
     if (b.size() == 1 && isVariable(b.getFirst())){ return bind(b.getFirst(), a); }
+    if ((a.isEmpty() || b.isEmpty()) && (hasSequence(a) || hasSequence(b))){ unread("A line has a sequence"); return true; }
     if (a.isEmpty() || b.isEmpty()){ return Stream.concat(a.stream(), b.stream()).allMatch(t -> isVariable(t) && bind(t, List.of())); }
     if (hasSequence(a) || hasSequence(b)){ return isPossible(a, b) && isPossible(b, a) && equation(a, b); }
     var commas= split(a, ",");
