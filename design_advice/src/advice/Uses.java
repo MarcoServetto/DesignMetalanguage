@@ -37,9 +37,11 @@ final class Uses{
   ///The characters that the design declares, in the name of each Signature, operation and Terminology.
   private final Map<String,List<String>> words= new HashMap<>();
   final CheckForms forms;
+  private final Desugared plain;
   private final Printer printer;
   private final Table table;
   Uses(Desugared plain, Printer printer){
+    this.plain = plain;
     this.printer = printer;
     table = plain.design().table();
     forms = CheckForms.reading(plain.design());
@@ -65,7 +67,8 @@ final class Uses{
     var told= told();
     var cases= plain.origin().entrySet().stream().filter(e -> isOperation(e.getValue()) && told.contains(name(e.getValue())) && name(e.getKey()).equals(name(e.getValue()))).toList();
     var failing= cases.stream().filter(e -> isError(e.getKey()) && (!isPropagated(e) || heads.contains(e.getKey().block()))).map(e -> name(e.getKey())).collect(Collectors.toCollection(LinkedHashSet::new));
-    untold = cases.stream().filter(e -> !heads.contains(e.getKey().block()) && (!isPropagated(e) || failing.add(name(e.getKey())))).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, _) -> a, LinkedHashMap::new));
+    var recursive= plain.origin().keySet().stream().filter(s -> owners.containsKey(s.block()) && uses(s).anyMatch(owners.get(s.block())::equals)).map(s -> owners.get(s.block())).collect(Collectors.toSet());
+    untold = cases.stream().filter(e -> !heads.contains(e.getKey().block()) && (isError(e.getKey()) || !recursive.contains(name(e.getKey()))) && (!isPropagated(e) || failing.add(name(e.getKey())))).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, _) -> a, LinkedHashMap::new));
   }
   ///An "action propagate" gives this error to its Define.
   boolean isPropagated(Map.Entry<Section,Section> e){ return isError(e.getKey()) && !isError(e.getValue()); }
@@ -103,6 +106,11 @@ final class Uses{
     if (!ts.getFirst().is("oneOf")){ return Stream.of(ts); }
     var ends= IntStream.range(1, ts.size()).filter(i -> i == 1 || i == ts.size() - 1 || ts.get(i).is(",") && Brackets.unmatched(ts.subList(2, i)).isEmpty()).boxed().toList();
     return Stream.concat(Stream.of(ts), IntStream.range(1, ends.size()).mapToObj(i -> ts.subList(ends.get(i - 1) + 1, ends.get(i))).filter(p -> !p.isEmpty()));
+  }
+  ///The heads of the operations that the action can be.
+  Stream<List<Token>> heads(List<Token> action){
+    var blocks= forms.heads(action, "action");
+    return plain.origin().keySet().stream().filter(s -> blocks.contains(s.block())).map(Uses::tokens);
   }
   private Stream<Block> heads(Section s){ return texts(s).flatMap(t -> forms.heads(t.tokens, t.keyword).stream()); }
   private Stream<String> uses(Section s){

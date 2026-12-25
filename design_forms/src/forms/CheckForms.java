@@ -50,6 +50,14 @@ public final class CheckForms{
     var sides= at.isEmpty() ? Stream.<List<Token>>of() : Stream.of(text.subList(0, at.getAsInt()), text.subList(at.getAsInt() + 1, text.size()));
     return Stream.concat(fitting(text, shapes(keyword)), sides.flatMap(s -> fitting(s, lefts()))).toList();
   }
+  ///All the instances of the text have the form of the other text.
+  public boolean isAlways(List<Token> text, List<Token> form){ return texts(Item.of(text)).allMatch(t -> new Fit(language, t, false, false).has(Item.of(form))); }
+  ///The text with and without the items that can be empty.
+  private Stream<List<Item>> texts(List<Item> text){
+    if (text.isEmpty()){ return Stream.of(text); }
+    var first= List.of(text.getFirst());
+    return texts(text.subList(1, text.size())).flatMap(r -> Stream.concat(Stream.of(Stream.concat(first.stream(), r.stream()).toList()), language.canBe(first, List.of()) ? Stream.of(r) : Stream.of()));
+  }
   ///A Signature gives a result to every instance of the text.
   public boolean hasResult(List<Token> text){ return lefts().stream().anyMatch(s -> isNamed(s, text) && Text.of(language, text, false).sure().has(s.form())); }
   private boolean isNamed(Shape s, List<Token> text){ return s.name().stream().allMatch(t -> isAtom(t.text()) || text.stream().anyMatch(o -> canName(o, t.text()))); }

@@ -37,9 +37,12 @@ NoStory            No Story uses a section, directly or through other sections.
                    When an untold section is used only by other untold sections, only those are reported.
 UntoldOutcome      A Story uses the operation, but no Story shows this case of it: an outcome, or the arguments of one of its Defines.
                    A text inside "not(..)" does not show its outcome.
+                   The cases of an operation that uses itself are shown by any Story about it, except for its errors.
                    An error that comes only from an "action propagate" is reported when no Story shows any error of the operation.
 UntoldEffect       A Todo "os$x" that a Define uses, when no Story has a line "after" for it, and some "os.y" tells something about the state.
                    An operation that returns a value is not reported.
+LooseRequire       A line "action require" with a known outcome, as "action require os$read(Str) throws missing", when the operation can have
+                   another outcome of the same kind. The line only requires that there is an error, so any other error is accepted too.
 NoRequirement      A Story that requires nothing about the design: every design satisfies it.
                    A Story with two actions requires something: after the first action, the second one has to happen.
 UntoldAlternative  An alternative of a grammar that nothing else mentions, when other alternatives of the same nonterminal are used.

@@ -276,6 +276,13 @@ B after os.x returns 1
 2 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 0 Todos, 3 Defines.
 Defines of level 1: os.div
 Defines of level 2: os.safe
+
+These lines "action require" accept also other outcomes:
+- "os.div(2) returns 1", at "a.design" line 14
+- "os.div(0) throws zero", at "a.design" line 17
+They only exclude the outcomes of the other kind: "throws" for "returns", and "returns" for "throws".
+Write a new metavariable as the outcome, and say its value in a line "after".
+Warning LooseRequire
 """, """
 Modules: os
 
@@ -305,11 +312,6 @@ These heads contain a text that is not computed:
 - "ℕ * 2" in "small(ℕ * 2)", at "a.design" line 15
 Write a new metavariable in its place. A Define or a Terminology computes it in a line "fact" with "≡"; for a Todo, a Story says its value.
 Warning TextHead
-
-The Stories use these operations, but no Story shows these cases of them:
-- "os$down(ℕ + 1)", at "a.design" line 12
-Write a Story where the operation goes in that way, saying what must be true after it.
-Warning UntoldOutcome
 
 The Defines use these operations, but no Story says what is true after them:
 - "os$x ←", at "a.design" line 7
