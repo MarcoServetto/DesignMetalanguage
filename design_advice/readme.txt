@@ -24,7 +24,7 @@ The exit code is 0 for a design with no errors, 1 for a design with errors, 2 fo
 The levels of the Defines
 -------------------------
 An operation that a Story uses, directly or through a Terminology, is at level 1.
-The level of any other operation is one more than the largest level of the Defines using it: the longest way to reach it.
+The level of any other operation is one more than the largest level of the Defines using it, directly or through a Terminology: the longest way to reach it.
 So an operation used by a Story and also by a Define of level 2 is at level 1.
 - The longest way counts how many Defines a reader has to open to know what the first operation does.
 - The count starts again from an operation with a Story, because the Story already says what that operation does.
@@ -35,19 +35,24 @@ Warnings
 --------
 NoStory            No Story uses a section, directly or through other sections.
                    When an untold section is used only by other untold sections, only those are reported.
-UntoldOutcome      A Story uses the operation, but no Story shows it ending in that way.
+UntoldOutcome      A Story uses the operation, but no Story shows this case of it: an outcome, or the arguments of one of its Defines.
+                   A text inside "not(..)" does not show its outcome.
+                   An error that comes only from an "action propagate" is reported when no Story shows any error of the operation.
 NoRequirement      A Story that requires nothing about the design: every design satisfies it.
+                   A Story with two actions requires something: after the first action, the second one has to happen.
 UntoldAlternative  An alternative of a grammar that nothing else mentions, when other alternatives of the same nonterminal are used.
-TextOutcome        The outcome of a Define or of a Todo contains a text with a result, as in "returns ℕ + 1". It stays as it is written.
+TextHead           The head of a Define, a Terminology or a Todo contains a text with a result, as in "returns ℕ + 1" or "os$wait(ℕ + 1)".
+                   It stays as it is written.
 DeepDefines        A chain of Defines with four levels or more.
 OnlyComputes       A Define that does not use the state, directly or through other Defines. It can be a Notation.
-                   A Define with an error is not reported.
-OneCaller          An operation of the third level or more, with only one Define and used by only one operation.
+                   A Define with an error, or with an "action propagate", is not reported.
 
 How a design is read
 --------------------
 - A text uses each Signature, Todo, Terminology and Define whose form some of its instances have.
 - "@fv(e)" uses the Signature "x ∈ fv(e) holds".
+- A text inside brackets uses each name with all its characters there: "hasOutcome(os$save(Str))" uses "os$save".
+- The elements of "oneOf {..}" are read as lines of the Story.
 - Two operations are the same when the characters outside of the brackets are the same.
 - When some operations use each other, each of them is counted once.
 

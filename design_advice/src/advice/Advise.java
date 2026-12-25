@@ -50,7 +50,7 @@ public final class Advise{
   private static String count(long n, String one, String many){ return n+" "+(n == 1 ? one : many); }
   private Stream<String> operations(){ return uses.names.keySet().stream().filter(levels.chains::containsKey); }
   private void shape(){
-    var kinds= Stream.of(Kind.Signature, Kind.Notation, Kind.Terminology, Kind.Todo, Kind.Define).map(k -> count(sections.stream().filter(s -> s.block().kind() == k).count(), k.keyword, k == Kind.Terminology ? "Terminologies" : k.keyword+"s"));
+    var kinds= Stream.of(Kind.Signature, Kind.Notation, Kind.Terminology, Kind.Todo, Kind.Define).map(k -> count(sections.stream().filter(s -> s.block().kind().keyword.startsWith(k.keyword)).count(), k.keyword, k == Kind.Terminology ? "Terminologies" : k.keyword+"s"));
     report.add(count(sections.stream().filter(Advise::isStory).count(), "Story", "Stories")+", "+kinds.collect(Collectors.joining(", "))+".");
     var depth= levels.chains.values().stream().mapToInt(List::size).max().orElse(0);
     IntStream.rangeClosed(1, depth).forEach(l -> report.add("Defines of level "+l+": "+operations().filter(n -> levels.chains.get(n).size() == l).collect(Collectors.joining(", "))));
@@ -64,24 +64,24 @@ public final class Advise{
   }
   private static String at(Section s){ return ", at "+disp(s.block().head().code().source().name())+" line "+(s.block().head().code().line() + 1); }
   private String named(String name){ return disp(name)+at(uses.names.get(name).getFirst()); }
-  ///The parts of an outcome that a Signature would compute.
+  ///The largest part of a head that a Signature would compute. The whole head is not such a part.
   private Stream<String> computed(Section s){
     var ts= Uses.tokens(s);
-    var at= Brackets.outcome(ts) + 1;
-    var spans= IntStream.range(at, ts.size()).boxed().flatMap(i -> IntStream.iterate(ts.size(), j -> j > i, j -> j - 1).mapToObj(j -> ts.subList(i, j))).filter(p -> Brackets.unmatched(p).isEmpty());
+    var spans= IntStream.range(1, ts.size()).boxed().flatMap(i -> IntStream.iterate(ts.size(), j -> j > i, j -> j - 1).mapToObj(j -> ts.subList(i, j))).filter(p -> Brackets.unmatched(p).isEmpty());
     return spans.filter(uses.forms::hasResult).findFirst().map(p -> disp(printer.text(p))+" in "+disp(uses.head(s))+at(s)).stream();
   }
   private void stories(){
-    warn("TextOutcome", "These outcomes contain a text that is not computed:", sections.stream().filter(s -> s instanceof Todo || s.block().kind() == Kind.Define).flatMap(this::computed).toList(), "To compute it, write a new metavariable in the outcome, and a line \"fact\" with \"≡\".");
+    warn("TextHead", "These heads contain a text that is not computed:", sections.stream().flatMap(this::computed).toList(), "Write a new metavariable in its place. A Define or a Terminology computes it in a line \"fact\" with \"≡\"; for a Todo, a Story says its value.");
     var reached= uses.reachedByStories();
     var untold= uses.names.keySet().stream().filter(n -> !reached.contains(n)).toList();
     var tops= new ArrayList<>(untold.stream().filter(n -> untold.stream().noneMatch(m -> uses.of(m).contains(n))).toList());
     untold.stream().filter(n -> !uses.reached(tops.stream()).contains(n)).forEach(tops::add);
-    warn("NoStory", "No Story uses these, directly or through other sections:", tops.stream().map(this::named).toList(), "Write a Story showing what each of them is for, or remove it.");
-    warn("UntoldOutcome", "No Story shows these outcomes:", uses.untold.stream().map(s -> disp(uses.head(s))+at(s)).toList(), "Write a Story where the operation ends in that way.");
-    var empty= sections.stream().filter(s -> isStory(s) && uses.requirements((Story)s).isEmpty());
-    warn("NoRequirement", "These Stories require nothing:", empty.map(s -> disp(s.block().kind().keyword)+at(s)).toList(), "The lines \"fact\" and \"action\" only say when a Story applies.\nAdd a line \"after\", \"require\" or \"action require\", about something that the design defines.");
-    warn("UntoldAlternative", "Only the grammar mentions these alternatives, but other alternatives of the same nonterminal are used:", sections.stream().flatMap(s -> s instanceof Grammar g ? alternatives(g) : Stream.of()).toList(), "Write a Story about each of them, or remove it.");
+    if (sections.stream().noneMatch(Advise::isStory)){ report.add("\nThis design has no Story.\nWrite Stories saying what must be true when a person uses the program.\nWarning NoStory"); return; }
+    warn("NoStory", "No Story uses these, directly or through other sections:", tops.stream().map(this::named).toList(), "Write a Story saying what must be true when each of them is used, or remove it.");
+    warn("UntoldOutcome", "The Stories use these operations, but no Story shows these cases of them:", uses.untold.entrySet().stream().map(e -> disp(uses.head(uses.isPropagated(e) ? e.getKey() : e.getValue()))+at(e.getValue())).distinct().toList(), "Write a Story where the operation goes in that way, saying what must be true after it.");
+    var empty= sections.stream().filter(s -> isStory(s) && !uses.isRequiring((Story)s));
+    warn("NoRequirement", "These Stories require nothing:", empty.map(s -> disp(s.block().kind().keyword)+at(s)).toList(), "The lines \"fact\" and the first \"action\" only say when a Story applies.\nAdd a line \"after\", \"require\" or \"action require\", about something that the design defines.");
+    warn("UntoldAlternative", "Only the grammar mentions these alternatives, but other alternatives of the same nonterminal are used:", sections.stream().flatMap(s -> s instanceof Grammar g ? alternatives(g) : Stream.of()).toList(), "Write a Story about the ones that need a behaviour of their own, and remove the ones that nothing can give.");
   }
   private Stream<String> alternatives(Grammar g){
     var used= sections.stream().flatMap(Advise::texts).flatMap(List::stream).map(Token::text).collect(Collectors.toSet());
@@ -101,13 +101,12 @@ public final class Advise{
       case Plain _, Declaration _, Grammar _, WellFormedness _ -> Stream.of();
     };
   }
+  private boolean canFail(Section s){ return uses.isError(s) || s instanceof Story t && t.steps().stream().anyMatch(p -> p.keyword().equals("action propagate")); }
   private void defines(){
     var chains= operations().map(levels.chains::get).filter(c -> c.size() >= deep).sorted(Comparator.comparing(c -> -c.size())).toList();
     var longest= chains.stream().filter(c -> chains.stream().filter(o -> o.getFirst().equals(c.getFirst())).findFirst().get() == c);
-    warn("DeepDefines", "These chains of Defines are long, and no Story uses the operations after the first one:", longest.map(c -> c.size()+" levels: "+c.stream().map(n -> disp(n)).collect(Collectors.joining(" > "))).toList(), "This is how an implementation plan is written. A design says what happens with Stories, and computes with Notations.");
-    var computing= operations().filter(n -> uses.names.get(n).stream().noneMatch(s -> uses.head(s).contains(" throws ")) && uses.reached(Stream.of(n)).stream().noneMatch(m -> uses.is(m, Kind.Todo)));
+    warn("DeepDefines", "These chains of Defines are long, and no Story uses the operations after the first one:", longest.map(c -> c.size()+" levels: "+c.stream().map(n -> disp(n)).collect(Collectors.joining(" > "))).toList(), "This is how an implementation plan is written. In a design, Stories say what the first operation does, Notations compute the values, and most of the operations in the middle are not needed.");
+    var computing= operations().filter(n -> uses.names.get(n).stream().noneMatch(this::canFail) && uses.reached(Stream.of(n)).stream().noneMatch(m -> uses.is(m, Kind.Todo)));
     warn("OnlyComputes", "These Defines do not use the state, directly or through other Defines:", computing.map(this::named).toList(), "They can be Signatures and Notations.");
-    var single= operations().filter(n -> levels.chains.get(n).size() > 2 && uses.names.get(n).size() == 1 && levels.callers(n).size() == 1);
-    warn("OneCaller", "These Defines have only one case, and only one other operation uses them:", single.map(n -> named(n)+", used by "+disp(levels.callers(n).getFirst())).toList(), "Their lines can be written in the Define using them.");
   }
 }

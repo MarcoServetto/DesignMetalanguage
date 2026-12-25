@@ -24,7 +24,7 @@ Defines of level 1: os$clearAll
 
 No Story uses these, directly or through other sections:
 - "os$clearAll", at "a.design" line 23
-Write a Story showing what each of them is for, or remove it.
+Write a Story saying what must be true when each of them is used, or remove it.
 Warning NoStory
 """, """
 Modules: os
@@ -60,11 +60,11 @@ A fact os.items returns [Items]
 B require os.items returns [Items]
 """); }
   @Test void twoSectionsThatOnlyUseEachOther(){ ok("""
-0 Stories, 2 Signatures, 3 Notations, 0 Terminologies, 0 Todos, 0 Defines.
+1 Story, 2 Signatures, 3 Notations, 0 Terminologies, 0 Todos, 0 Defines.
 
 No Story uses these, directly or through other sections:
 - "isEven(ℕ) holds", at "a.design" line 3
-Write a Story showing what each of them is for, or remove it.
+Write a Story saying what must be true when each of them is used, or remove it.
 Warning NoStory
 """, """
 Characters: isEven, isOdd
@@ -82,6 +82,10 @@ Signature: isOdd(ℕ) holds
 Notation: isOdd(ℕ) holds where:
 - ℕ > 0 holds
 - isEven(ℕ - 1) holds
+
+Story:
+A fact ℕ < 3 holds
+B require ℕ < 4 holds
 """); }
   @Test void aSetOfAllTheResultsIsAUse(){ ok("""
 1 Story, 1 Signature, 1 Notation, 0 Terminologies, 0 Todos, 0 Defines.
@@ -101,10 +105,11 @@ A require @small(1) ≡ {0,1}
 1 Story, 0 Signatures, 0 Notations, 1 Terminology, 4 Todos, 2 Defines.
 Defines of level 1: os$save
 
-No Story shows these outcomes:
+The Stories use these operations, but no Story shows these cases of them:
 - "os.free throws notSaved", at "a.design" line 11
+- "os$save(Str) throws Symbol", at "a.design" line 13
 - "os$save(Str) returns changed", at "a.design" line 16
-Write a Story where the operation ends in that way.
+Write a Story where the operation goes in that way, saying what must be true after it.
 Warning UntoldOutcome
 """, """
 Modules: os
@@ -141,7 +146,7 @@ B action require os$save(Str) returns done
 These Stories require nothing:
 - "Story", at "a.design" line 9
 - "Aim Story", at "a.design" line 13
-The lines "fact" and "action" only say when a Story applies.
+The lines "fact" and the first "action" only say when a Story applies.
 Add a line "after", "require" or "action require", about something that the design defines.
 Warning NoRequirement
 """, """
@@ -176,11 +181,16 @@ B action os$save("a") returns done
   @Test void alternativesOfTheGrammar(){ ok("""
 1 Story, 0 Signatures, 0 Notations, 0 Terminologies, 4 Todos, 0 Defines.
 
+The Stories use these operations, but no Story shows these cases of them:
+- "os$save(Str) returns done", at "a.design" line 12
+Write a Story where the operation goes in that way, saying what must be true after it.
+Warning UntoldOutcome
+
 Only the grammar mentions these alternatives, but other alternatives of the same nonterminal are used:
 - "slow(ℕ)" of "Error", at "a.design" line 7
 - "down" of "Error", at "a.design" line 7
 - "close" of "Event", at "a.design" line 7
-Write a Story about each of them, or remove it.
+Write a Story about the ones that need a behaviour of their own, and remove the ones that nothing can give.
 Warning UntoldAlternative
 """, """
 NonTerminals: Error, Color, Event
@@ -216,7 +226,7 @@ Defines of level 2: os$b
 
 These Stories require nothing:
 - "Story", at "a.design" line 19
-The lines "fact" and "action" only say when a Story applies.
+The lines "fact" and the first "action" only say when a Story applies.
 Add a line "after", "require" or "action require", about something that the design defines.
 Warning NoRequirement
 """, """
@@ -247,12 +257,12 @@ B after 0 = 0
 
 No Story uses these, directly or through other sections:
 - "os$delete", at "a.design" line 21
-Write a Story showing what each of them is for, or remove it.
+Write a Story saying what must be true when each of them is used, or remove it.
 Warning NoStory
 
-No Story shows these outcomes:
+The Stories use these operations, but no Story shows these cases of them:
 - "os$pause(Path) throws Symbol", at "a.design" line 17
-Write a Story where the operation ends in that way.
+Write a Story where the operation goes in that way, saying what must be true after it.
 Warning UntoldOutcome
 """, """
 Modules: os
@@ -280,5 +290,216 @@ Todo: os$delete(Path) returns done
 Story:
 A invariant fact os.isOk
 B action os Step returns done
+"""); }
+  @Test void aResultWithItsOwnCharacters(){ ok("""
+1 Story, 1 Signature, 1 Notation, 0 Terminologies, 0 Todos, 0 Defines.
+""", """
+Characters: size, ok
+
+Signature: size(Str) ≝ ok ℕ
+
+Notation: size("") ≝ ok 0
+
+Story:
+A require size("") ≡ Symbol
+"""); }
+  @Test void aTextInsideBracketsIsAUse(){ ok("""
+1 Story, 2 Signatures, 2 Notations, 1 Terminology, 3 Todos, 0 Defines.
+
+The Stories use these operations, but no Story shows these cases of them:
+- "os$save(Str) returns done", at "a.design" line 9
+Write a Story where the operation goes in that way, saying what must be true after it.
+Warning UntoldOutcome
+""", """
+Modules: os
+
+Characters: .x, .y, small, big, size, $save
+
+Todo: os.x returns ℕ
+
+Todo: os.y(ℕ,ℕ') returns done
+
+Todo: os$save(Str) returns done
+
+Signature: small(ℕ) holds
+
+Notation: small(0) holds
+
+Signature: size(ℕ) ≝ ℕ'
+
+Notation: size(ℕ) ≝ ℕ
+
+Terminology ℕ big:
+A fact ℕ > 10 holds
+
+Story:
+A require hasOutcome(os$save("a"))
+A require isTrue(small(0))
+A require oneOf {os.x returns ℕ, os.y(ℕ,1) returns done, ℕ big}
+A require equiv(size(1),1)
+"""); }
+  @Test void theActionsAfterTheFirstOneHaveToHappen(){ ok("""
+1 Story, 0 Signatures, 0 Notations, 0 Terminologies, 2 Todos, 0 Defines.
+""", """
+Modules: user
+
+Characters: $request, $confirm
+
+Todo: user$request(Str)
+
+Todo: user$confirm(Str) returns Str'
+
+Story:
+A action user$request(Str)
+B action user$confirm(Str) returns "no"
+"""); }
+  @Test void aTextInsideNotShowsNoOutcome(){ ok("""
+1 Story, 0 Signatures, 0 Notations, 0 Terminologies, 2 Todos, 0 Defines.
+
+The Stories use these operations, but no Story shows these cases of them:
+- "os$save(Str) throws full", at "a.design" line 7
+Write a Story where the operation goes in that way, saying what must be true after it.
+Warning UntoldOutcome
+""", """
+Modules: os
+
+Characters: $save, full
+
+Todo: os$save(Str) returns done
+
+Todo: os$save(Str) throws full
+
+Story:
+A action require os$save("a") returns done
+"""); }
+  @Test void aStoryWithAComputedArgument(){ ok("""
+2 Stories, 1 Signature, 1 Notation, 0 Terminologies, 2 Todos, 3 Defines.
+Defines of level 1: os$a, os$save
+
+The Stories use these operations, but no Story shows these cases of them:
+- "os.x throws full", at "a.design" line 7
+Write a Story where the operation goes in that way, saying what must be true after it.
+Warning UntoldOutcome
+""", """
+Modules: os
+
+Characters: .x, $x, ←, dbl, $a, $save, full
+
+Todo: os.x returns ℕ
+
+Todo: os.x throws full
+
+Signature: dbl(ℕ) ≝ ℕ'
+
+Notation: dbl(ℕ) ≝ ℕ + ℕ
+
+Define os$a:
+A action os$save(1) returns done
+
+Define os$save(ℕ) returns done:
+A fact os.x returns ℕ
+
+Define os$save(ℕ) throws full:
+A fact os.x throws full
+
+Story:
+A action os$save(dbl(1)) returns done
+B after os.x returns dbl(1)
+
+Story:
+A action os$a
+B after os.x returns 1
+"""); }
+  @Test void aCaseWithAWildcard(){ ok("""
+1 Story, 0 Signatures, 0 Notations, 0 Terminologies, 2 Todos, 2 Defines.
+Defines of level 1: os$down
+
+The Stories use these operations, but no Story shows these cases of them:
+- "os$down(_ℕ) throws bad", at "a.design" line 12
+Write a Story where the operation goes in that way, saying what must be true after it.
+Warning UntoldOutcome
+""", """
+Modules: os
+
+Characters: .x, $x, $down, ←, bad
+
+Todo: os.x returns ℕ
+
+Todo: os$x ← ℕ
+
+Define os$down(ℕ) returns done:
+A action os$x ← ℕ
+
+Define os$down(_ℕ) throws bad:
+A fact os.x returns 3
+
+Story:
+A action os$down(3) returns done
+B after os.x returns 3
+"""); }
+  @Test void anErrorOfAnActionPropagate(){ ok("""
+6 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 3 Todos, 4 Defines.
+Defines of level 1: os$save, os$saveAll, os$copy
+
+The Stories use these operations, but no Story shows these cases of them:
+- "os$save(Str) throws Symbol", at "a.design" line 11
+- "os$saveAll(Str) returns done", at "a.design" line 15
+- "os$copy(Str) throws full", at "a.design" line 21
+Write a Story where the operation goes in that way, saying what must be true after it.
+Warning UntoldOutcome
+""", """
+Modules: os
+
+Characters: $write, $save, $saveAll, $copy, full, slow
+
+Todo: os$write(Str) returns done
+
+Todo: os$write(Str) throws full
+
+Todo: os$write(Str) throws slow
+
+Define os$save(Str) returns done:
+A action propagate os$write(Str) returns done
+B action propagate os$write("end") returns done
+
+Define os$saveAll(Str) returns done:
+A action propagate os$write(Str) returns done
+
+Define os$copy(Str) returns done:
+A action propagate os$write(Str) returns done
+
+Define os$copy(Str) throws full:
+A fact Str = ""
+
+Story:
+A action require os$save("a") returns done
+
+Story:
+A action require os$saveAll("a") throws slow
+
+Story:
+A action require os$copy("a") returns done
+
+Story:
+A action require os$write("a") throws full
+
+Story:
+A action require os$write("a") throws slow
+
+Story:
+A action require os$write("b") returns done
+"""); }
+  @Test void noStory(){ ok("""
+0 Stories, 1 Signature, 1 Notation, 0 Terminologies, 0 Todos, 0 Defines.
+
+This design has no Story.
+Write Stories saying what must be true when a person uses the program.
+Warning NoStory
+""", """
+Characters: size
+
+Signature: size(Str) ≝ ℕ
+
+Notation: size("") ≝ 0
 """); }
 }

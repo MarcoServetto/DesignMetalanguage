@@ -12,7 +12,7 @@ Defines of level 4: os$d
 
 These chains of Defines are long, and no Story uses the operations after the first one:
 - 4 levels: "os$a" > "os$b" > "os$c" > "os$d"
-This is how an implementation plan is written. A design says what happens with Stories, and computes with Notations.
+This is how an implementation plan is written. In a design, Stories say what the first operation does, Notations compute the values, and most of the operations in the middle are not needed.
 Warning DeepDefines
 """, """
 Modules: os
@@ -91,14 +91,8 @@ Defines of level 4: os$d
 
 These chains of Defines are long, and no Story uses the operations after the first one:
 - 4 levels: "os$a" > "os$b" > "os$c" > "os$d"
-This is how an implementation plan is written. A design says what happens with Stories, and computes with Notations.
+This is how an implementation plan is written. In a design, Stories say what the first operation does, Notations compute the values, and most of the operations in the middle are not needed.
 Warning DeepDefines
-
-These Defines have only one case, and only one other operation uses them:
-- "os$c", at "a.design" line 15, used by "os$b"
-- "os$d", at "a.design" line 19, used by "os$c"
-Their lines can be written in the Define using them.
-Warning OneCaller
 """, """
 Modules: os
 
@@ -172,12 +166,12 @@ C action os$show(ℕ)
 1 Story, 1 Signature, 2 Notations, 0 Terminologies, 2 Todos, 3 Defines.
 Defines of level 1: os.used, os.size
 
-These outcomes contain a text that is not computed:
+These heads contain a text that is not computed:
 - "ℕ + 1" in "os.state returns busy(ℕ + 1)", at "a.design" line 18
 - "ℕ + 1" in "os.used returns ℕ + 1", at "a.design" line 20
 - "size(Str)" in "os.size(Str) returns [size(Str)]", at "a.design" line 23
-To compute it, write a new metavariable in the outcome, and a line "fact" with "≡".
-Warning TextOutcome
+Write a new metavariable in its place. A Define or a Terminology computes it in a line "fact" with "≡"; for a Todo, a Story says its value.
+Warning TextHead
 """, """
 Modules: os
 
@@ -213,5 +207,118 @@ A fact os.used returns Symbol
 A fact os.size(Str) returns Symbol'
 A fact os.state returns Symbol
 B require Symbol ≠ Symbol'
+"""); }
+  @Test void aTerminologyBetweenDefines(){ ok("""
+1 Story, 0 Signatures, 0 Notations, 1 Terminology, 2 Todos, 4 Defines.
+Defines of level 1: os$a
+Defines of level 2: os$b
+Defines of level 3: os$c
+Defines of level 4: os$d
+
+These chains of Defines are long, and no Story uses the operations after the first one:
+- 4 levels: "os$a" > "os$b" > "os$c" > "os$d"
+This is how an implementation plan is written. In a design, Stories say what the first operation does, Notations compute the values, and most of the operations in the middle are not needed.
+Warning DeepDefines
+""", """
+Modules: os
+
+Characters: .x, $x, $a, $b, $c, $d, ←, ready, done1
+
+Todo: os.x returns ℕ
+
+Todo: os$x ← ℕ
+
+Define os$a:
+A fact ready
+B action os$x ← 1
+
+Terminology ready:
+A action os$b
+
+Define os$b:
+A action os$c
+
+Define os$c:
+A action os$d
+
+Define os$d:
+A action os$x ← 2
+
+Story:
+A action os$a
+B after os.x returns 1
+"""); }
+  @Test void aDefineThatPropagatesAnError(){ ok("""
+2 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 0 Todos, 3 Defines.
+Defines of level 1: os.div
+Defines of level 2: os.safe
+""", """
+Modules: os
+
+Characters: .safe, .div, zero
+
+Define os.safe(ℕ) returns ℕ':
+A fact ℕ - 1 ≡ ℕ'
+
+Define os.safe(ℕ) throws zero:
+A fact ℕ = 0
+
+Define os.div(ℕ) returns ℕ':
+A action propagate os.safe(ℕ) returns ℕ'
+
+Story:
+A action require os.div(2) returns 1
+
+Story:
+A action require os.div(0) throws zero
+"""); }
+  @Test void aHeadThatIsNotComputed(){ ok("""
+1 Story, 0 Signatures, 0 Notations, 1 Terminology, 2 Todos, 2 Defines.
+Defines of level 1: os$down
+
+These heads contain a text that is not computed:
+- "ℕ + 1" in "os$down(ℕ + 1)", at "a.design" line 12
+- "ℕ * 2" in "small(ℕ * 2)", at "a.design" line 15
+Write a new metavariable in its place. A Define or a Terminology computes it in a line "fact" with "≡"; for a Todo, a Story says its value.
+Warning TextHead
+
+The Stories use these operations, but no Story shows these cases of them:
+- "os$down(ℕ + 1)", at "a.design" line 12
+Write a Story where the operation goes in that way, saying what must be true after it.
+Warning UntoldOutcome
+""", """
+Modules: os
+
+Characters: .x, $x, $down, ←, small
+
+Todo: os.x returns ℕ
+
+Todo: os$x ← ℕ
+
+Define os$down(0):
+A action os$x ← 0
+
+Define os$down(ℕ + 1):
+A action os$down(ℕ)
+
+Terminology small(ℕ * 2):
+A fact ℕ < 3 holds
+
+Story:
+A action os$down(ℕ)
+B after os.x returns 0
+B after small(2 * 2)
+"""); }
+  @Test void aNotationWithNoReplacement(){ ok("""
+1 Story, 1 Signature, 1 Notation, 0 Terminologies, 0 Todos, 0 Defines.
+""", """
+Characters: f
+
+Signature: f(ℕ) ≝ ℕ'
+
+Notation noReplacement: f(ℕ) ≝ ℕ
+
+Story:
+A require f(1) ≡ 1
 """); }
 }

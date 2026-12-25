@@ -28,12 +28,12 @@ final class Levels{
   }
   private void visit(String name){
     if (!uses.is(name, Kind.Define) || !seen.add(name)){ return; }
-    uses.of(name).forEach(this::visit);
+    uses.direct(name).forEach(this::visit);
     order.addFirst(name);
   }
   private List<String> chain(String name){
     var before= told.contains(name) ? Stream.<String>of() : callers(name).stream().map(c -> chains.getOrDefault(c, List.of())).max(Comparator.comparing(List::size)).stream().flatMap(List::stream);
     return Stream.concat(before, Stream.of(name)).toList();
   }
-  List<String> callers(String name){ return uses.names.keySet().stream().filter(c -> uses.is(c, Kind.Define) && uses.of(c).contains(name)).toList(); }
+  private List<String> callers(String name){ return uses.names.keySet().stream().filter(c -> uses.is(c, Kind.Define) && uses.direct(c).contains(name)).toList(); }
 }

@@ -40,9 +40,9 @@ public final class CheckForms{
     return sections.stream().filter(s -> { self.check(List.of(s)); return !errors.clear(); }).toList();
   }
   public static CheckForms reading(Design design){ return new CheckForms(design, Stream.concat(Stream.of(design.preface()), design.files().stream()).flatMap(f -> f.sections().stream()).toList(), new Collector()); }
-  ///The characters outside of the brackets, before the outcome.
+  ///The characters outside of the brackets, before the outcome or the result.
   public static List<Token> name(List<Token> head){
-    return IntStream.range(0, Brackets.outcome(head)).filter(i -> head.get(i) instanceof Token.Char c && !Table.brackets.containsKey(c.text()) && Brackets.unmatched(head.subList(0, i)).isEmpty()).mapToObj(head::get).toList();
+    return IntStream.range(0, Math.min(Brackets.outcome(head), Brackets.outside(head, "≝").orElse(head.size()))).filter(i -> head.get(i) instanceof Token.Char c && !Table.brackets.containsKey(c.text()) && Brackets.unmatched(head.subList(0, i)).isEmpty()).mapToObj(head::get).toList();
   }
   ///The heads whose form some instance of the text has, with their names written in the text or in the grammar of its metavariables. An equality has the heads of its two sides.
   public List<Block> heads(List<Token> text, String keyword){
@@ -52,7 +52,7 @@ public final class CheckForms{
   }
   ///A Signature gives a result to every instance of the text.
   public boolean hasResult(List<Token> text){ return lefts().stream().anyMatch(s -> isNamed(s, text) && Text.of(language, text, false).sure().has(s.form())); }
-  private boolean isNamed(Shape s, List<Token> text){ return name(s.tokens()).stream().allMatch(t -> t.is("≝") || isAtom(t.text()) || text.stream().anyMatch(o -> canName(o, t.text()))); }
+  private boolean isNamed(Shape s, List<Token> text){ return name(s.tokens()).stream().allMatch(t -> isAtom(t.text()) || text.stream().anyMatch(o -> canName(o, t.text()))); }
   private boolean canName(Token t, String character){
     return switch(t){
       case Token.Meta m -> language.written(m.nonTerminal()).contains(character);
