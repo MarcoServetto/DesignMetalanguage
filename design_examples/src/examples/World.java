@@ -37,13 +37,15 @@ final class World{
   ///The design with one change, or with none.
   final class Run{
     private final Set<Section> off;
+    private final Optional<Section> lost;
     final Engine engine;
     final Sampler sampler;
     final List<Search> preface;
     final Map<Section,Search> stories= new LinkedHashMap<>();
     Run(Optional<Change> change){
       off = changes.stream().filter(c -> !c.isLoss()).map(Change::now).collect(Collectors.toSet());
-      change.ifPresent(c -> { off.remove(c.now()); off.add(c.old()); });
+      change.ifPresent(c -> { off.remove(c.now()); if (!c.isLoss()){ off.add(c.old()); } });
+      lost = change.filter(Change::isLoss).map(Change::old);
       on();
       var random= new Random(0);
       engine = new Engine(design, random, false);
@@ -55,7 +57,12 @@ final class World{
     void on(){
       if (active == this){ return; }
       active = this;
-      all.forEach((r, rules) -> { r.rules.clear(); rules.stream().filter(x -> !off.contains(origin.get(x.section()))).forEach(r.rules::add); });
+      all.forEach((r, rules) -> { r.rules.clear(); rules.stream().filter(x -> !off.contains(origin.get(x.section()))).map(this::rule).forEach(r.rules::add); });
+    }
+    ///Nothing is known about a relation with no rules, so a lost one never applies.
+    private Relation.Rule rule(Relation.Rule r){
+      var isLost= lost.filter(n -> n == origin.get(r.section())).isPresent();
+      return isLost ? new Relation.Rule(r.section(), r.arguments(), List.of(new examples.Premise.Same(List.of(new Pat.Lit("0")), List.of(new Pat.Lit("1")))), r.indexes()) : r;
     }
     Optional<Boolean> decide(long steps, BooleanSupplier question){
       on();
@@ -87,7 +94,9 @@ final class World{
       default -> {}
     } });
   }
+  ///An "@" collects the texts of a relation with "∈".
   private void uses(List<Pat> ps, Set<Relation> res){
+    if (ps.contains(new Pat.Lit("@"))){ design.relations.stream().filter(r -> r.characters.contains("∈")).forEach(r -> uses(r, res)); }
     ps.forEach(p -> { switch(p){
       case Pat.Var v -> uses(v.nonTerminal(), res);
       case Pat.Wild w -> uses(w.nonTerminal(), res);

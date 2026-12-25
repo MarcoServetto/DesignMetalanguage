@@ -19,6 +19,9 @@ Java 26 is needed. From design_examples/Build/src:
 From design_examples, with /abs/folder the absolute path of a design:
   java -ea --module-path out/jars -m DesignExamples/examples.CheckStories /abs/folder
     prints the errors, or what was checked and the warnings.
+  java -ea --module-path out/jars -m DesignExamples/examples.Unnoticed /abs/folder
+    prints the lines of the Notations that no Story notices, and Stories that notice them.
+    The design must have no errors for examples.CheckStories.
 The exit code is 0 for a design with no errors, 1 for a design with errors, 2 for a bad argument.
 A design gets the same answer every time: the random choices start from a fixed seed.
 A design with many Stories needs about one minute.
@@ -55,6 +58,35 @@ Overlap      Two Defines of the same operation, or two choices for the metavaria
              "fact" shows that they exclude each other, and they have different actions or outcomes.
              The Defines can still be right: the reason can be in a text that the tool does not read.
 
+The lines that no Story notices
+-------------------------------
+Unnoticed loses one line at a time: a Notation with all its premises, or one premise.
+A Story notices the line if the Story does not hold, or loses all its examples, without that line.
+The result is advice, not a list of errors: for each line that no Story notices, Unnoticed prints
+a text that has another answer without the line, and a Story with that text. For example, for a sorted list:
+  heap.design "Signature: sorted(L) holds"
+  No Story was found that notices these lines, although the Story at line 148 uses this Signature:
+  - line 109 "- ℕ ≤ ℕ' holds".
+    Without it, "sorted([1 0]) holds" is true too.
+  - line 110 "- sorted([ℕ' Ns]) holds".
+    Without it, "sorted([0 2 0]) holds" is true too.
+  A Story that notices all of them:
+
+  Story:
+  A require not(sorted([1 0]) holds)
+  A require not(sorted([0 2 0]) holds)
+The suggested Story says what the design says: if the author does not agree with that Story, a Notation is wrong.
+When an operation has a result for each of 300 random inputs, the suggested Story is that every input has a result.
+There is one message for each Signature, and one for all the Signatures that only the same not decided Stories use.
+The Signatures that no Story uses come first.
+TIME
+What Unnoticed does not see:
+- the lines of the Grammar, Well formedness and Define sections;
+- a line that is wrong, when a Story notices that line;
+- a line with no text that depends on it: the other lines can already say the same, or the text is too large.
+  The last line of the report counts these lines;
+- a Story that notices the line only with a large example: the report can have a line that a Story notices.
+
 How a design is read
 --------------------
 - "≡" is reflexive, symmetric and transitive: "a ≡ b" holds when results of a and results of b meet.
@@ -87,7 +119,7 @@ How a design is read
 
 What is not found
 -----------------
-- A mistake that no Story talks about.
+- A mistake that no Story talks about. Unnoticed finds some of the lines that no Story talks about.
 - An example that needs large texts, many different numbers, or the same name used in a special way:
   for example a substitution that captures a variable under two binders.
 
@@ -109,5 +141,9 @@ Guide         the choices of a search: the Engine tries everything, the Sampler 
 Sampler       collects known texts of each relation, starting from the rules with no premises,
               and finds random values that satisfy a list of premises.
 Search        tries many values for one Story, and keeps the smallest one that breaks it.
-Unnoticed     a program with its own main: loses one Notation, or one line of a Notation, at a time.
-              When no Story has another answer it prints the smallest example that depends on the line, as a Story.
+Unnoticed     loses the Notations and their premises one at a time, and searches a Story that has another answer.
+Change        a design that loses one Notation, or one premise of it.
+LostLines     writes one Story for each lost premise: what breaks it holds only without the premise.
+World         compiles all the changes together, and has the rules of one of them at a time.
+Suggested     writes the Stories that notice some changes.
+Report        explains the changes that no Story notices.

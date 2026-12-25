@@ -43,7 +43,7 @@ final class Report{
     var r= all.keySet().iterator().next();
     var lines= all.values().stream().mapToInt(List::size).sum();
     var end= (stories.size() == 1 ? "This Story checks " : "These Stories check ")+(lines == 1 ? "one" : lines)+" of "+(all.size() == 1 ? "its" : "their")+" lines:";
-    var why= isUndecided(r) ? undecided(all.keySet()) : users.get(r).isEmpty() ? head(r)+"\n"+(isUsed(r) ? "Only Stories with operations use" : "Nothing in the design uses")+" this Signature, so nothing checks its Notations." : unnoticed(r, all.get(r));
+    var why= isUndecided(r) ? undecided(all.keySet()) : users.get(r).isEmpty() ? head(r)+"\n"+(isUsed(r) ? "Only Defines and Stories with operations use" : "Nothing in the design uses")+" this Signature, so nothing checks its Notations." : unnoticed(r, all.get(r));
     return why+"\n"+(users.get(r).stream().allMatch(Search::isUndecided) ? end : (stories.size() == 1 ? "A Story that notices " : "Two Stories that notice ")+(lines == 1 ? "it:" : "all of them:"))+"\n\n"+String.join("\n\n", stories);
   }
   private String undecided(Collection<Relation> all){
@@ -59,7 +59,10 @@ final class Report{
     var lines= all.stream().map(f -> "\n- line "+f.change().line()+" "+disp(f.change().text(printer))+".\n  Without it, "+disp(suggested.text(r, f.example()))+(f.change().isLoss() ? " is not true any more." : " is true too."));
     return head(r)+"\n"+why+lines.collect(Collectors.joining())+(other.isEmpty() ? "" : "\nThe "+places(other, file)+(other.size() == 1 ? " uses it too, but is" : " use it too, but are")+" not decided.");
   }
-  private String head(Relation r){ return file(world.origin.get(r.section))+" \"Signature: "+printer.text(((Signature)world.origin.get(r.section)).text())+"\""; }
+  private String head(Relation r){
+    var signature= (Signature)world.origin.getOrDefault(r.section, r.section);
+    return file(signature)+" \"Signature: "+printer.text(signature.text())+"\"";
+  }
   private static String file(Section s){ return s.block().head().code().source().name(); }
   ///The file is written only when it is another one.
   private static String places(List<Search> all, String file){

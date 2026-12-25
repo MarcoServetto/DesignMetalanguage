@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -22,12 +23,12 @@ import model.Source;
 ///A loss that no Story notices gets the smallest text that has another answer.
 public final class Unnoticed{
   static void main(String[] args){ main.Folder.run(args, Unnoticed::of); }
-  public static String of(Design d){ return CheckStories.deep(() -> new Unnoticed(d).check()); }
-  private static final int rounds= 8;
+  public static String of(Design d){ return of(d, 6); }
+  static String of(Design d, int rounds){ return CheckStories.deep(() -> new Unnoticed(d).check(rounds)); }
   ///The steps of one round to search the examples of all the Stories.
   private static final long steps= 3_000_000;
   ///The most steps for one change.
-  private static final long most= 40_000_000;
+  private final long most;
   record Finding(Change change, Relation relation, List<Txt> example){}
   private final Design design;
   private final List<Change> changes;
@@ -40,6 +41,7 @@ public final class Unnoticed{
   private Unnoticed(Design design){
     this.design = design;
     changes = Change.of(design);
+    most = Math.min(4_000_000, 200_000_000 / Math.max(1, changes.size()));
     lost = new LostLines(design, changes);
     var joined= new ArrayList<>(LostLines.changed(design, changes, _ -> true).files());
     joined.add(new Design.File(Source.of("lost", ""), lost.stories.values().stream().flatMap(List::stream).distinct().toList()));
@@ -48,7 +50,7 @@ public final class Unnoticed{
     var own= design.files().stream().flatMap(f -> f.sections().stream()).filter(s -> base.stories.containsKey(s)).map(base.stories::get).filter(Search::isRead).toList();
     users = world.design.relations.stream().collect(Collectors.toMap(r -> r, r -> own.stream().filter(s -> world.uses(s).contains(r)).toList()));
   }
-  private String check(){
+  private String check(int rounds){
     var stories= base.stories.values().stream().filter(Search::isRead).toList();
     for (int round= 1; round <= rounds; round += 1){
       base.sampler.grow(1 + (round - 1) * 6 / rounds);
@@ -58,7 +60,7 @@ public final class Unnoticed{
     changes.stream().sorted(Comparator.comparing(c -> rank(world.of(c.old())))).forEach(this::check);
     base.on();
     var unknown= changes.size() - noticed - findings.size();
-    var end= "The Stories notice "+noticed+" of the "+changes.size()+" lines of the Notations."+(unknown == 0 ? "" : "\nNo example was found for "+unknown+" of the other ones.");
+    var end= "The Stories notice "+(noticed == changes.size() ? "all " : noticed+" of the ")+changes.size()+" lines of the Notations."+(unknown == 0 ? "" : "\nNo text was found that depends on "+(unknown == 1 ? "one" : unknown)+" of the other lines.");
     return (new Report(design, world, base, users).of(findings)+"\n\n"+end).strip();
   }
   ///First the relations with no decided Story: their changes need no search.
@@ -109,15 +111,16 @@ public final class Unnoticed{
     var changed= world.design.relations.stream().filter(x -> used.contains(x) && world.uses(x).contains(r)).toList();
     world.design.relations.forEach(x -> run.sampler.samples(x).addAll(changed.contains(x) ? pick(base.sampler.samples(x), 30) : base.sampler.samples(x)));
     var news= new HashMap<Relation,Set<List<Txt>>>(Map.of(r, new LinkedHashSet<>(found)));
+    var tried= new HashSet<Engine.Goal>();
     for (int round= 1; round <= 3; round += 1){
       run.sampler.grow(1 + round, 10_000, changed);
-      changed.forEach(x -> propagate(run, x, news));
+      changed.forEach(x -> propagate(run, x, news, tried));
       run.on();
       for (var s : stories){
         var calls= Stream.concat(s.facts.stream(), s.afters.stream()).flatMap(Unnoticed::calls).filter(c -> news.containsKey(c.relation())).toList();
         calls.stream().flatMap(c -> news.get(c.relation()).stream().flatMap(a -> run.engine.matching(c.arguments(), a, Env.empty).stream()).limit(200)).forEach(e -> s.run(run.sampler, e));
       }
-      var each= (round == 3 ? 3_000_000 : 500_000) / stories.size();
+      var each= (round == 3 ? 1_000_000 : 300_000) / stories.size();
       all.forEach(s -> s.run(run.sampler, s.isPredefined() ? 100_000 : each));
       if (all.stream().anyMatch(s -> s.broken().isPresent()) || stories.stream().anyMatch(s -> isEmpty(base.stories.get(s.origin), s))){ return true; }
     }
@@ -125,11 +128,12 @@ public final class Unnoticed{
   }
   private static Stream<Premise.Call> calls(Premise p){ return p instanceof Premise.Not n ? calls(n.body()) : Sampler.calls(p).stream(); }
   ///Adds the texts where the two designs differ because a premise differs.
-  private void propagate(World.Run run, Relation r, Map<Relation,Set<List<Txt>>> news){
+  private void propagate(World.Run run, Relation r, Map<Relation,Set<List<Txt>>> news, Set<Engine.Goal> tried){
     for (var from : List.of(run, base)){
       from.on();
       var texts= r.rules.stream().flatMap(rule -> rule.premises().stream().flatMap(Unnoticed::calls).flatMap(c -> List.copyOf(news.getOrDefault(c.relation(), Set.of())).stream().limit(20)
-        .flatMap(a -> from.engine.matching(c.arguments(), a, Env.empty).stream().limit(3)).flatMap(e -> from.sampler.derived(rule, e).stream()))).distinct().sorted(smallest).limit(50).toList();
+        .flatMap(a -> from.engine.matching(c.arguments(), a, Env.empty).stream().limit(3)).flatMap(e -> from.sampler.derived(rule, e).stream()))).filter(a -> !tried.contains(new Engine.Goal(r, a))).distinct().sorted(smallest).limit(30).toList();
+      texts.forEach(a -> tried.add(new Engine.Goal(r, a)));
       var other= from == run ? base : run;
       texts.stream().filter(a -> isFormed(r, a) && other.holds(r, a).equals(Optional.of(false))).forEach(news.computeIfAbsent(r, _ -> new LinkedHashSet<>())::add);
     }
@@ -173,7 +177,7 @@ public final class Unnoticed{
     return Stream.concat(world.design.named.getOrDefault(kind, Set.of()).stream().sorted(), IntStream.range(1, 5).mapToObj(i -> kind+i)).takeWhile(y -> !y.equals(x));
   }
   ///The arguments are texts of their nonterminals, also for the Well formedness lines.
-  private boolean isFormed(Relation r, List<Txt> a){ return r.isNonTerminal() || base.decide(1_000_000, () -> base.engine.areHoles(r, a)).orElse(false); }
+  private boolean isFormed(Relation r, List<Txt> a){ return r.isNonTerminal() || base.decide(200_000, () -> base.engine.areHoles(r, a)).orElse(false); }
   private Optional<List<Txt>> renamed(Relation r, List<Txt> a, String from, String to, boolean isResult){
     var res= a.stream().map(t -> new Txt(t.characters.stream().map(y -> y.equals(from) ? to : y).toList())).toList();
     if (!isFormed(r, res)){ return Optional.empty(); }
