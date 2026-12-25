@@ -348,28 +348,22 @@ A fact Character1 .. Charactern ≝ Symbol
 A fact Character1 .. Charactern ≝ Symbol'
 B require interchangeable(Symbol,Symbol') holds
 
-Story: //a result has no different result
+Story: //equivalent results must be interchangeable
 A fact Character1 .. Charactern ≝ Symbol
-A fact Symbol ≝ Symbol'
+A fact Character'1 .. Character'm ≝ Symbol'
+A fact Symbol ≡ Symbol'
 B require interchangeable(Symbol,Symbol') holds
 \end{lstlisting}
 \end{nolinenumbers}
 
-The first Story extends to every input what the Story above requires for \Q@typed@.
+The first Story generalizes the \Q@typed@ example by requiring interchangeable rather than syntactically equal results.
 The input is a sequence of characters and not a \Q@Symbol@ since, for example, \Q@).chars@ is not a \Q@Symbol@.
+The second Story requires two results of form \Q@Symbol@ to be interchangeable whenever they are related by \Q@≡@, regardless of how that equality was derived.
 
 The accidental definition of division by zero discussed earlier violates the first Story: \Q@0 / 0@ would have both the result \Q@1@ and the result \Q@2@.
-Adding \Q@1 ≝ 2@ violates the second Story: \Q@1@ is already a result, since \Q@1 + 0 ≝ 1@.
-
-Together, the two Stories ensure that two results are related by \Q@≡@ only if they are interchangeable.
-Every \Q@≝@ fact goes from an input to a result; by the first Story all the results of that input are interchangeable, and by the second Story we can not reach a different result by continuing from there.
-In particular, all integers and all strings are results of operations in the common preface, thus two different integers or two different strings are never related by \Q@≡@, unless a design declares them interchangeable.
+All integers and strings are results of operations in the common preface, so adding \Q@1 ≝ 2@ or even \Q@1 ≡ 2@ violates the second Story unless we make those integers interchangeable.
 Two different inputs can still have the same result: \Q@0 / 4 ≡ 0 / 5@ violates no Story.
-
-The same holds for the texts introduced by a design.
-Consider a design where \Q@rgb(1,2,3)@ is a result.
-Adding \Q@rgb(1,2,3) ≝ rgb(4,5,6)@ violates the second Story.
-A text that is never a result is just a name for its result, as in \Q@max ≝ 10@.
+Similarly, a user-defined name such as \Q@max@ can have the result \Q@10@ without itself being a result.
 
 \subsection{Replacement and Existential Metavariables in Stories}
 
