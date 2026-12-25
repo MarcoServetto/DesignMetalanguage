@@ -203,7 +203,7 @@ final class Cases{
   }
   ///The Terminologies that are only conditions on the results of the Getters.
   private List<Story> views(){
-    var res= terminologies().toList();
+    var res= terminologies().filter(t -> !isFormal(t.head())).toList();
     while (true){
       var old= res;
       res = old.stream().filter(t -> isView(t, old)).toList();
@@ -250,7 +250,7 @@ final class Cases{
     var getters= isRead ? getters(t.steps().stream().map(Step::tokens).toList()) : List.<Getter>of();
     if (getters.isEmpty()){ return Stream.of(); }
     var lines= t.steps().stream().filter(p -> !p.tokens().getFirst().is("$none")).collect(Collectors.partitioningBy(p -> p.keyword().equals("fact"), Collectors.mapping(p -> viewed(p.tokens()), Collectors.toList())));
-    return lines.get(false).stream().map(r -> new Invariant(getters, Stream.concat(lines.get(true).stream(), Stream.of(not(r))).toList()));
+    return lines.get(false).stream().map(r -> new Invariant(getters, Stream.concat(lines.get(true).stream(), Stream.of(isNot(r) ? body(r) : not(r))).toList()));
   }
   ///The Invariants about the results that these atoms choose.
   private Stream<String> invariants(List<Atom> atoms){

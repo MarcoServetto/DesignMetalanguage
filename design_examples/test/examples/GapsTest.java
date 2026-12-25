@@ -418,4 +418,25 @@ A fact os.start returns ℕ
 A fact os.now returns ℕ'
 A fact ℕ < ℕ' holds
 """); }
+  @Test void aStoryRequiresTheOppositeOfACondition(){ ok("""
+1 Story is not checked: only the Stories about Notations are.
+""", """
+Modules: os
+
+Characters: .size, $add, big
+
+Todo: os.size returns ℕ
+
+Story:
+A fact os.size returns ℕ
+B require not(ℕ = 7)
+
+Define os$add returns done:
+A fact os.size returns ℕ
+A fact ℕ < 7 holds
+
+Define os$add throws big:
+A fact os.size returns ℕ
+A fact ℕ > 7 holds
+"""); }
 }
