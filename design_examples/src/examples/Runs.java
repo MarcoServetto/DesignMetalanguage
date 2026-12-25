@@ -64,10 +64,13 @@ public final class Runs{
   private static final class Needs extends RuntimeException{
     private static final long serialVersionUID= 1L;
     final int state;
-    final List<Token> call;
+    final transient List<Token> call;
     Needs(int state, List<Token> call){ super(null, null, false, false); this.state = state; this.call = call; }
   }
   private int steps= 0;
+  ///The searches of one Story without examples, a longer one counts more.
+  private int lost= 0;
+  private static final int mostLost= 16;
   private int count= 0;
   ///The steps to write the runs of one Story.
   private static final int longest= 3_000;
@@ -400,6 +403,7 @@ public final class Runs{
     try{ return Optional.of(answer.get()); }
     catch (Engine.Tired t){ return Optional.empty(); }
     catch (Needs n){
+      steps += longest / 30;
       if (w.isFixed() && n.state < w.frozenStates && n.call.stream().allMatch(t -> !(t instanceof Token.Meta m) || w.isFrozen(m))){ throw n; }
       return !w.isFixed() && extend(w, n.state, n.call) ? served(w, answer) : Optional.empty();
     }
@@ -585,6 +589,7 @@ public final class Runs{
   }
   private String answer(Story s){
     isCut = false;
+    lost = 0;
     checks.clear();
     tests.clear();
     engine.design.relations.removeIf(r -> r.name.startsWith("run"));
@@ -608,9 +613,10 @@ public final class Runs{
     return result(first.stream().map(r -> checks.get(r).stream().flatMap(c -> cases.getOrDefault(c, List.of()).stream()).toList()).toList());
   }
   private boolean isBroken(Case k, int round){
-    var isLost= round == rounds && k.isEmpty();
+    var isLost= k.isEmpty() && (round == rounds || lost > mostLost);
     if (!k.isRead() || isLost || k.search.examples.size() >= enough){ return false; }
     k.search.run(sampler, 30_000 * round);
+    if (k.isEmpty()){ lost += round; }
     if (k.search.broken().isEmpty()){ return false; }
     engine.forget();
     k.search.again();
