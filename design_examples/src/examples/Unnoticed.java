@@ -50,8 +50,8 @@ public final class Unnoticed{
   private static final int rounds= 8;
   private static final long steps= 3_000_000;
   private static final boolean isLog= Boolean.getBoolean("log");
-  ///The Notation without some premises, with a false one so that the whole Notation is lost, or with two metavariables of its conclusion swapped.
-  private record Change(Notation old, Notation now, int from, int to, String swap){
+  ///The Notation without some premises, or with a false one so that the whole Notation is lost.
+  private record Change(Notation old, Notation now, int from, int to){
     boolean isLoss(){ return from == to; }
     int line(){ return 1 + (isLoss() ? old.block().head().code().line() : old.premises().get(from).line().code().line()); }
   }
@@ -68,19 +68,12 @@ public final class Unnoticed{
   private void change(Notation n){
     var no= tokens("1 < 0 holds");
     var all= n.premises();
-    changes.add(new Change(n, new Notation(n.block(), n.conclusion(), Stream.concat(all.stream(), Stream.of(new Section.Premise(n.block().head(), no, Conditions.premise(no)))).toList()), 0, 0, ""));
+    changes.add(new Change(n, new Notation(n.block(), n.conclusion(), Stream.concat(all.stream(), Stream.of(new Section.Premise(n.block().head(), no, Conditions.premise(no)))).toList()), 0, 0));
     for (int i= 0; i < all.size(); i += 1){
       var to= i + 1 < all.size() && all.get(i + 1).tokens().isEmpty() ? i + 3 : i + 1;
-      changes.add(new Change(n, new Notation(n.block(), n.conclusion(), Stream.concat(all.subList(0, i).stream(), all.subList(to, all.size()).stream()).toList()), i, to, ""));
+      changes.add(new Change(n, new Notation(n.block(), n.conclusion(), Stream.concat(all.subList(0, i).stream(), all.subList(to, all.size()).stream()).toList()), i, to));
       i = to - 1;
     }
-    var start= equality(n.conclusion()) + 1;
-    var metas= n.conclusion().stream().skip(start).filter(t -> t instanceof Token.Meta m && m.index().isEmpty()).map(t -> (Token.Meta)t).toList();
-    var swaps= metas.stream().flatMap(a -> metas.stream().filter(b -> a.nonTerminal().equals(b.nonTerminal()) && a.primes() < b.primes()).findFirst().map(b -> List.of(a.text(), b.text())).stream()).distinct().toList();
-    swaps.forEach(s -> changes.add(new Change(n, new Notation(n.block(), swapped(n.conclusion(), start, s, metas), all), 0, 0, disp(s.getFirst())+" and "+disp(s.getLast()))));
-  }
-  private static List<Token> swapped(List<Token> ts, int start, List<String> names, List<Token.Meta> metas){
-    return IntStream.range(0, ts.size()).mapToObj(i -> i < start || !names.contains(ts.get(i).text()) ? ts.get(i) : metas.stream().filter(m -> names.contains(m.text()) && !m.text().equals(ts.get(i).text())).findFirst().<Token>map(m -> m).get()).toList();
   }
   private List<Token> tokens(String text){ return lexer.of(Source.of("", text).line(0)); }
   private Design with(List<Design.File> files){ return new Design(design.table(), design.preface(), files); }
@@ -265,10 +258,11 @@ public final class Unnoticed{
   private String group(Relation r, List<Finding> all){
     var users= base.stories.entrySet().stream().filter(e -> !extra.contains(e.getKey()) && world.uses(e.getValue()).contains(r)).map(Map.Entry::getValue).toList();
     var decided= users.stream().filter(s -> s.examples.size() > s.unknown).toList();
-    var why= "No Story was found that notices "+(all.size() == 1 ? "this line, although " : "these lines, although ")+places(decided)+" this Signature:";
-    var lines= all.stream().map(f -> "\n- line "+f.change.line()+" "+disp(source(f.change))+".\n  "+(f.change.swap.isEmpty() ? "Without it, " : "With "+f.change.swap+" swapped, ")+disp(text(r, f.example))+(f.change.isLoss() ? " is not true any more." : " is true too.")).collect(Collectors.joining());
-    var isTotal= r.isDirect && all.stream().anyMatch(f -> f.change.isLoss() && f.change.swap.isEmpty()) && isTotal(r);
-    var requires= all.stream().filter(f -> !isTotal || !f.change.isLoss() || !f.change.swap.isEmpty()).collect(Collectors.toMap(f -> f.example, f -> f, (x, _) -> x, LinkedHashMap::new)).values().stream().toList();
+    var others= users.stream().filter(s -> !decided.contains(s)).toList();
+    var why= "No Story was found that notices "+(all.size() == 1 ? "this line, although " : "these lines, although ")+places(decided)+" this Signature"+(others.isEmpty() ? "" : " ("+places(others).replaceFirst(" uses?$", "")+(others.size() == 1 ? " has" : " have")+" no decided example)")+":";
+    var lines= all.stream().map(f -> "\n- line "+f.change.line()+" "+disp(source(f.change))+".\n  Without it, "+disp(text(r, f.example))+(f.change.isLoss() ? " is not true any more." : " is true too.")).collect(Collectors.joining());
+    var isTotal= r.isDirect && all.stream().anyMatch(f -> f.change.isLoss()) && isTotal(r);
+    var requires= all.stream().filter(f -> !isTotal || !f.change.isLoss()).collect(Collectors.toMap(f -> f.example, f -> f, (x, _) -> x, LinkedHashMap::new)).values().stream().toList();
     var stories= Stream.concat(isTotal ? Stream.of(total(r)) : Stream.of(), requires.isEmpty() ? Stream.of() : Stream.of(suggested(r, requires))).toList();
     if (decided.isEmpty()){ return head(all, r)+"\n"+(!isUsed(r) ? "Nothing in the design uses this Signature" : users.isEmpty() ? "Only Stories with operations use this Signature" : "This Signature is used only by "+places(users).replaceFirst(" uses?$", "")+", with no decided example")+", so nothing checks its "+(notations(r) == 1 ? "Notation" : notations(r)+" Notations")+".\n"+(stories.size() == 1 ? "A Story" : "Two Stories")+" about them, that would notice "+(all.size() == 1 ? "one lost or changed line" : all.size()+" lost or changed lines")+":\n\n"+String.join("\n\n", stories); }
     return head(all, r)+"\n"+why+lines+"\n"+(stories.size() == 1 ? "A Story that notices " : "Two Stories that notice ")+(all.size() == 1 ? "it:" : "all of them:")+"\n\n"+String.join("\n\n", stories);
@@ -325,12 +319,11 @@ public final class Unnoticed{
   private static final int enough= 300;
   private Finding one(Change c){
     var relation= world.of(c.old);
-    if (!c.swap.isEmpty() && findings.stream().anyMatch(f -> f.change.old == c.old && f.change.isLoss() && f.kind == Answer.Unnoticed)){ return new Finding(c, relation, Answer.Unknown, List.of(), 0, "lost"); }
     var run= world.run(off(Optional.of(c)));
     spent = 0;
     run.engine.values.share(base.engine.values);
     var found= c.isLoss() ? lost(run, c, relation) : news(c, relation);
-    if (found.all.isEmpty()){ return new Finding(c, relation, found.unknown == 0 && found.same >= enough && c.swap.isEmpty() ? Answer.Same : Answer.Unknown, List.of(), found.same, "same "+found.same+", unknown "+found.unknown); }
+    if (found.all.isEmpty()){ return new Finding(c, relation, found.unknown == 0 && found.same >= enough ? Answer.Same : Answer.Unknown, List.of(), found.same, "same "+found.same+", unknown "+found.unknown); }
     var by= noticed(run, c, relation, found.all);
     if (!by.isEmpty()){ return new Finding(c, relation, Answer.Noticed, found.all.getFirst(), 0, by+" "+text(relation, found.all.getFirst())); }
     var old= findings.stream().filter(f -> f.kind == Answer.Unnoticed && f.relation == relation).map(Finding::example).filter(a -> isDifferent(run, c, relation, a)).findFirst();
