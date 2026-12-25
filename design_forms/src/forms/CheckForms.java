@@ -47,17 +47,21 @@ public final class CheckForms{
     }
     while (operations.addAll(failures(all))){}
   }
-  ///An "action propagate" gives more heads to its Define: one for the errors of the action, and one for its missing outcome.
+  ///An "action propagate" gives more heads to its Define: one for each error of the action, and one for its missing outcome.
   private List<Shape> failures(List<Section> all){
     return all.stream().flatMap(s -> s instanceof Story t ? failures(t) : Stream.of()).filter(s -> operations.stream().noneMatch(o -> o.form().equals(s.form()))).toList();
   }
   private Stream<Shape> failures(Story t){
-    return t.steps().stream().filter(p -> p.keyword().equals("action propagate")).flatMap(p -> Stream.concat(
-      canThrow(p.tokens()) ? Stream.of(throwing(t.head(), List.of(new Token.Meta("Symbol", 0, "", t.head().getLast().at())))) : Stream.of(),
-      p.undefinedError().stream().map(e -> throwing(t.head(), e)))).map(h -> new Shape(t.block(), h));
+    return t.steps().stream().filter(p -> p.keyword().equals("action propagate")).flatMap(p -> Stream.concat(errors(p.tokens()), p.undefinedError().stream())).map(e -> new Shape(t.block(), throwing(t.head(), e)));
+  }
+  ///The errors of the Todos and of the Defines that the action can use.
+  private Stream<List<Token>> errors(List<Token> action){
+    var text= Text.of(language, throwing(action), true).maybe();
+    return List.copyOf(operations).stream().map(Shape::tokens).filter(o -> Brackets.outside(o, "throws").isPresent() && text.has(Item.of(o))).map(o -> o.subList(Brackets.outside(o, "throws").getAsInt() + 1, o.size()));
   }
   void define(Block b, List<Token> head){ operations.add(new Shape(b, head)); }
-  boolean canThrow(List<Token> action){ return isPossible(throwing(action, List.of(new Token.Meta("Symbol", 0, "", action.getLast().at()))), "action"); }
+  boolean canThrow(List<Token> action){ return isPossible(throwing(action), "action"); }
+  private static List<Token> throwing(List<Token> action){ return throwing(action, List.of(new Token.Meta("Symbol", 0, "", action.getLast().at()))); }
   ///The text before "returns", with "throws" and the error.
   static List<Token> throwing(List<Token> ts, List<Token> error){
     var at= Brackets.outside(ts, "returns").getAsInt();

@@ -31,6 +31,7 @@ import model.Section;
 import model.Section.*;
 import model.Source;
 import model.Token;
+import parser.Brackets;
 import parser.Lexer;
 import parser.Parser;
 import printer.Printer;
@@ -145,8 +146,18 @@ public final class CheckStories{
         n.premises().forEach(p -> anyText(s, p.tokens(), p.condition(), Stream.concat(Stream.of(n.conclusion()), n.premises().stream().filter(o -> o != p).map(Section.Premise::tokens))));
       }
       case WellFormedness w -> w.constraints().forEach(c -> anyText(s, c.tokens(), c.condition(), Stream.of(c.production())));
+      case Story t when t.head().isEmpty() -> t.steps().stream().filter(CheckStories::isAfter).filter(p -> !(p.condition() instanceof Cond.Not)).forEach(p -> everyText(t, p));
       default -> {}
     }
+  }
+  private static boolean isAfter(Step p){ return p.keyword().equals("after") || p.keyword().equals("require"); }
+  ///The metavariables of a Story are universal: a wildcard, or a new metavariable for the outcome, is often meant as existential.
+  private void everyText(Story s, Step p){
+    var ts= p.tokens();
+    var outcome= Stream.of("returns", "throws").mapToInt(o -> Brackets.outside(ts, o).orElse(ts.size())).min().getAsInt();
+    var known= Stream.concat(s.steps().stream().filter(o -> !isAfter(o)).flatMap(o -> o.tokens().stream()), ts.stream().limit(outcome)).flatMap(CheckStories::names).toList();
+    IntStream.range(0, ts.size()).filter(i -> ts.get(i) instanceof Token.Wild || i > outcome && ts.get(i) instanceof Token.Meta m && m.index().isEmpty() && !known.contains(m.text())).mapToObj(ts::get)
+      .findFirst().ifPresent(t -> anyText(s, t, "is new in this line, so the line must hold for every %1$s.\nIf one %1$s is enough, write a \"Terminology\" with this line, and use that Terminology here."));
   }
   private void anyText(Section s, List<Token> condition, Cond cond, Stream<List<Token>> others){
     if (cond instanceof Cond.Not){ anyText(s, condition, others, false, "occurs only inside this \"not(..)\", so one %1$s for which the text does not hold is enough.\nIf the text must hold for no %1$s, write %2$s."); return; }
@@ -157,10 +168,11 @@ public final class CheckStories{
     var known= others.flatMap(List::stream).flatMap(CheckStories::names).toList();
     var here= part.stream().flatMap(CheckStories::names).toList();
     var free= part.stream().filter(t -> t instanceof Token.Meta m && m.index().isEmpty() && !known.contains(m.text()) || t instanceof Token.Wild && why.contains("≠"));
-    free.filter(t -> !isOnce || Collections.frequency(here, t.text()) == 1).findFirst().ifPresent(t -> warnings.attempt(s.block(), () -> {
-      var kind= t instanceof Token.Meta m ? m.nonTerminal() : ((Token.Wild)t).nonTerminal();
-      throw new DesignError(Code.AnyText, t.at(), disp(t.text())+" "+why.formatted(disp(kind), disp("_"+kind)));
-    }));
+    free.filter(t -> !isOnce || Collections.frequency(here, t.text()) == 1).findFirst().ifPresent(t -> anyText(s, t, why));
+  }
+  private void anyText(Section s, Token t, String why){
+    var kind= t instanceof Token.Meta m ? m.nonTerminal() : ((Token.Wild)t).nonTerminal();
+    warnings.attempt(s.block(), () -> { throw new DesignError(Code.AnyText, t.at(), disp(t.text())+" "+why.formatted(disp(kind), disp("_"+kind))); });
   }
   ///The metavariables that the token uses, also the ones of its index.
   private static Stream<String> names(Token t){ return Stream.concat(Stream.of(t.text()), t instanceof Token.Meta m ? Stream.of(m.index().split("[+-]")) : Stream.of()); }

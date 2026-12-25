@@ -34,6 +34,8 @@ NoForm                The conclusion of a Notation does not have the form of its
                       The text of a fact, after or require line does not have the form of a Signature
                       or of the head of a Todo, a Terminology or a Define.
                       The text of an action does not have the form of the head of a Todo or a Define.
+                      The errors of an "action propagate" are also errors of its Define: a Story about an error
+                      that no Todo and no Define can give is reported.
                       The set of a "forall" can not be a Set.
 AmbiguousReplacement  The smallest replacements giving that form are more than one.
 NeverEqual            An equality between texts that can not be the same text, when no chain of Signatures

@@ -50,6 +50,8 @@ AnyText      A metavariable that any text satisfies, while the author can have m
              a condition of a Notation or of a Well formedness line.
              A wildcard in "≠" is reported too: "E ≠ f(_E)" holds as soon as one E is different.
              "not(E = f(_E))" holds only when E is different from every f(E).
+             In an "after" or "require" line of a Story, a wildcard or a new metavariable for the outcome
+             is reported too: the line must hold for every text, while one text is often enough.
 
 How a design is read
 --------------------
