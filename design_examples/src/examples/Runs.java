@@ -83,6 +83,7 @@ public final class Runs{
   private static final List<String> outcomes= List.of("returns", "throws");
   private final Design design;
   private final Table table;
+  private final List<Productions> grammar;
   private final Printer printer;
   private final Lexer lexer;
   private final Language language;
@@ -104,19 +105,22 @@ public final class Runs{
   private final List<String> report= new ArrayList<>();
   private Runs(Design d){
     table = d.table();
+    grammar = d.files().stream().flatMap(f -> f.sections().stream()).<Productions>mapMulti((s, out) -> { if (s instanceof Grammar g){ g.rules().forEach(r -> { if (r instanceof Productions p){ out.accept(p); } }); } }).toList();
     var pieces= PrintDesugared.files(d);
     design = Parser.of(pieces.entrySet().stream().map(e -> Source.of(e.getKey().source().name(), e.getValue().stream().map(PrintDesugared.Piece::text).collect(Collectors.joining("\n\n")))).toList());
     lexer = new Lexer(design.table());
     printer = new Printer(lexer);
     language = Language.of(design);
-    sections = design.files().stream().flatMap(f -> f.sections().stream()).toList();
+    var read= design.files().stream().flatMap(f -> f.sections().stream()).toList();
     var origins= pieces.values().stream().flatMap(List::stream).map(PrintDesugared.Piece::origin).toList();
-    IntStream.range(0, sections.size()).forEach(i -> origin.put(sections.get(i), origins.get(i)));
+    IntStream.range(0, read.size()).forEach(i -> outcome(read.get(i)).forEach(s -> origin.put(s, origins.get(i))));
+    sections = List.copyOf(origin.keySet());
     todos = sections.stream().<List<Token>>mapMulti((s, out) -> { if (s instanceof Todo t){ out.accept(t.text()); } }).toList();
     defines = stories(Kind.Define);
     Stream.concat(todos.stream(), defines.stream().map(Story::head)).forEach(ts -> characters(call(ts)).forEach(imperative::add));
     imperative.addAll(design.table().with(Role.Module));
-    var formal= Stream.concat(Stream.of(design.preface()), design.files().stream()).flatMap(f -> f.sections().stream()).flatMap(s -> s instanceof Signature g ? characters(g.text()) : s instanceof Grammar g ? g.rules().stream().flatMap(r -> r instanceof Productions p ? characters(p.tokens()) : Stream.of()) : Stream.of()).collect(Collectors.toSet());
+    var signatures= Stream.concat(Stream.of(design.preface()), design.files().stream()).flatMap(f -> f.sections().stream()).flatMap(s -> s instanceof Signature g ? characters(g.text()) : Stream.of());
+    var formal= Stream.concat(signatures, grammar.stream().flatMap(p -> characters(p.tokens()))).collect(Collectors.toSet());
     imperative.removeAll(formal);
     var all= stories(Kind.Terminology);
     for (int size= -1; size < imperative.size();){
@@ -128,6 +132,33 @@ public final class Runs{
     invariants = laws.stream().filter(l -> isNone(l.action)).toList();
     laws = laws.stream().filter(l -> !isNone(l.action)).toList();
   }
+  ///A NonTerminal of outcomes, like "returns [Bytes] | throws noFile", stands for one section for each of its outcomes.
+  private List<Section> outcome(Section s){
+    var all= tokens(s);
+    var found= all.stream().<Token.Meta>mapMulti((t, out) -> { if (t instanceof Token.Meta m && !outcomes(m).isEmpty()){ out.accept(m); } }).findFirst();
+    if (found.isEmpty()){ return List.of(s); }
+    return outcomes(found.get()).stream().flatMap(o -> outcome(replaced(s, found.get().text(), o.stream().map(t -> later(t, all)).toList())).stream()).toList();
+  }
+  private static List<Token> tokens(Section s){
+    return switch(s){ case Todo t -> t.text(); case Story t -> Stream.concat(t.head().stream(), t.steps().stream().flatMap(p -> p.tokens().stream())).toList(); default -> List.of(); };
+  }
+  private List<List<Token>> outcomes(Token.Meta m){
+    var all= grammar.stream().filter(p -> p.nonTerminal().equals(m.nonTerminal())).flatMap(p -> p.alternatives().stream()).toList();
+    return all.stream().allMatch(a -> outcomes.contains(a.getFirst().text())) ? all : List.of();
+  }
+  private static Token later(Token t, List<Token> all){
+    if (!(t instanceof Token.Meta m)){ return t; }
+    var last= all.stream().filter(o -> o instanceof Token.Meta x && x.nonTerminal().equals(m.nonTerminal())).mapToInt(o -> ((Token.Meta)o).primes() + 1).max().orElse(0);
+    return new Token.Meta(m.nonTerminal(), m.primes() + last, m.index(), m.at());
+  }
+  private static Section replaced(Section s, String name, List<Token> with){
+    return switch(s){
+      case Todo t -> new Todo(t.block(), replaced(t.text(), name, with));
+      case Story t -> new Story(t.block(), replaced(t.head(), name, with), t.rejected(), t.steps().stream().map(p -> new Step(p.line(), p.stage(), p.keyword(), p.undefinedError(), replaced(p.tokens(), name, with), p.condition())).toList());
+      default -> throw new AssertionError();
+    };
+  }
+  private static List<Token> replaced(List<Token> ts, String name, List<Token> with){ return ts.stream().flatMap(t -> t.is(name) ? with.stream() : Stream.of(t)).toList(); }
   private List<Story> stories(Kind k){ return sections.stream().<Story>mapMulti((s, out) -> { if (s instanceof Story t && t.block().kind() == k){ out.accept(t); } }).toList(); }
   private static Stream<String> characters(List<Token> ts){ return ts.stream().filter(t -> t instanceof Token.Char && !",()[]{}".contains(t.text())).map(Token::text); }
   private boolean isState(List<Token> ts){ return ts.stream().anyMatch(t -> imperative.contains(t.text())); }
@@ -754,12 +785,12 @@ public final class Runs{
     var searches= new IdentityHashMap<Check,Search>();
     var bySearch= new HashMap<String,Search>();
     Stream.concat(ready.stream(), ends.stream().flatMap(e -> e.checks.stream())).forEach(c -> searches.put(c, bySearch.computeIfAbsent(c.world.all()+" "+c.condition, _ -> new Search(engine, section(Kind.Story, List.of(), c.world.all(), c.condition), c.story))));
-    var rounds= 5;
+    var rounds= 3;
     var needed= ready.stream().map(searches::get).collect(Collectors.toCollection(() -> Collections.newSetFromMap(new IdentityHashMap<>())));
     var growing= 0L;
     for (int round= 1; round <= rounds && System.nanoTime() - symbolic < longestSearch; round += 1){
       var before= System.nanoTime();
-      sampler.grow(1 + (round - 1) * 5 / rounds);
+      sampler.grow(round);
       growing += System.nanoTime() - before;
       bySearch.values().stream().filter(s -> s.examples.size() < (needed.contains(s) ? enough : 1)).forEach(s -> s.run(sampler, Math.min(100_000, 2_000_000 / bySearch.size())));
     }
