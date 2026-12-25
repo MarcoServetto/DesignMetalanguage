@@ -1,0 +1,58 @@
+Characters: λ,.,←,fv,duplicate
+
+NonTerminals: e,es,x,xs,v,vs
+
+Grammar:
+a,b,c in x
+e  ::= x | v | e(es)
+v  ::= λ xs.e.
+es ::= e1 .. en
+xs ::= x1 .. xn
+vs ::= v1 .. vn
+
+Well formedness:
+in v ::= λ xs.e. : not(duplicate(xs) holds)
+
+Signature: duplicate(xs) holds
+
+Notation: duplicate(xs x xs' x xs'') holds
+
+Signature: x ∈ fv(e) holds
+
+Notation: x ∈ fv(x) holds
+
+Notation: x ∈ fv(λ x1 .. xn.e.) holds where:
+- x ∉ {x1 ,.., xn} holds
+- x ∈ fv(e) holds
+
+Notation: x ∈ fv(e0(e1 .. en)) holds where:
+- x ∈ fv(e0) holds or..or x ∈ fv(en) holds
+
+Signature: e → e' holds
+
+Notation: λ x1 .. xn.e.(v1 .. vn) → e[x1←v1] .. [xn←vn] holds
+
+Notation: e(es) → e'(es) holds where:
+- e → e' holds
+
+Notation: v(vs e es) → v(vs e' es) holds where:
+- e → e' holds
+
+Signature: e[x←v] ≝ e'
+
+Notation: x[x←v] ≝ v where:
+- @fv(v) ≡ {}
+
+Notation: x[x'←v] ≝ x where:
+- x ≠ x'
+
+Notation: e0(e1 .. en)[x←v] ≝ e'0(e'1 .. e'n) where:
+- e0[x←v] ≡ e'0
+- ..
+- en[x←v] ≡ e'n
+
+Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v]. where:
+- x ∉ {x1 ,.., xn} holds
+
+Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e. where:
+- x ∈ {x1 ,.., xn} holds

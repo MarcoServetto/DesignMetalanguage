@@ -1,0 +1,38 @@
+//The text a user types, for example "(a|b)*c", and its R.
+
+Characters: .regex
+
+NonTerminals: AltText, SeqText, PostText, AtomText, Plain
+
+Grammar:
+AltText ::= SeqText | SeqText "|" AltText
+SeqText ::= PostText1 .. PostTextn
+PostText ::= AtomText | PostText "*" | PostText "+" | PostText "?"
+AtomText ::= Plain | "." | "\" UnicodeC | "(" AltText ")"
+Plain ::= UnicodeC
+
+Well formedness:
+in Plain ::= UnicodeC : UnicodeC ∉ {"|","*","+","?",".","\","(",")"} holds
+
+Signature: [AltText].regex ≝ R
+
+Notation: [SeqText "|" AltText].regex ≝ alt([SeqText].regex,[AltText].regex)
+
+Notation: [].regex ≝ ε
+
+Notation: [PostText PostText1 .. PostTextn].regex ≝ seq([PostText].regex,[PostText1 .. PostTextn].regex) where:
+- n > 0 holds
+
+Notation: [PostText "*"].regex ≝ star([PostText].regex)
+
+Notation: [PostText "+"].regex ≝ seq([PostText].regex,star([PostText].regex))
+
+Notation: [PostText "?"].regex ≝ alt([PostText].regex,ε)
+
+Notation: [Plain].regex ≝ Plain
+
+Notation: ["."].regex ≝ any
+
+Notation: ["\" UnicodeC].regex ≝ UnicodeC
+
+Notation: ["(" AltText ")"].regex ≝ [AltText].regex

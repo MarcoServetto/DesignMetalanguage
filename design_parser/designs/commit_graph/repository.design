@@ -1,0 +1,85 @@
+//The mutable part: the graph only grows, the branches move.
+
+Modules: repo
+
+NonTerminals: Branch
+
+Characters: .graph, $graph, .head, $head, $commit, $merge, ←
+
+Characters: extends, isBefore, notFastForward, unknownBranch
+
+Grammar:
+main in Branch
+
+Todo: repo.graph returns Graph
+
+Todo: repo$graph ← Graph
+
+Todo: repo.head(Branch) returns Hash
+
+Todo: repo$head(Branch) ← Hash
+
+Story:
+A action repo$graph ← Graph
+B after repo.graph returns Graph
+
+Story:
+A action repo$head(Branch) ← Hash
+B after repo.head(Branch) returns Hash
+
+Characters: with
+
+Signature: Graph extends Graph' with Commit holds
+
+Notation: {Commit0 ,.., Commitn} extends {Commit1 ,.., Commitn} with Commit0 holds
+
+Characters: .hash
+
+Todo: [Hashes Str].hash returns Hash
+
+Define repo$commit(Branch,Str) returns Hash':
+A action propagate[unknownBranch] repo.head(Branch) returns Hash
+B action [Hash Str].hash returns Hash'
+C fact repo.graph returns Graph
+C fact Graph' extends Graph with Hash' ◂ [Hash] holds
+D action repo$graph ← Graph'
+E action repo$head(Branch) ← Hash'
+
+//Fast forward: the target already contains the history of the branch.
+Define repo$merge(Branch,Hash) returns done:
+A action propagate[unknownBranch] repo.head(Branch) returns Hash'
+B fact repo.graph returns Graph
+B fact Hash' ∈ history(Graph,Hash) holds
+C action repo$head(Branch) ← Hash
+
+Define repo$merge(Branch,Hash) throws notFastForward:
+A action repo.head(Branch) returns Hash'
+B fact repo.graph returns Graph
+B fact not(Hash' ∈ history(Graph,Hash) holds)
+
+Terminology Hash isBefore Hash':
+A fact repo.graph returns Graph
+A fact Hash ∈ history(Graph,Hash') holds
+
+Story: //no operation loses history
+A fact repo.head(Branch) returns Hash
+B action repo$commit(Branch,Str) returns Hash'
+C after Hash isBefore Hash'
+
+Story:
+A invariant fact repo.head(Branch') returns Hash
+A fact Branch ≠ Branch'
+B action repo$commit(Branch,_Str) returns _Hash
+
+Aim Story:
+Rejected because surprising: create a merge commit without asking
+A fact repo.head(Branch) returns Hash
+B action repo$merge(Branch,Hash') returns done
+C after repo.head(Branch) returns Hash'
+
+Accept Story:
+A fact repo.head(Branch) returns Hash
+B action repo$merge(Branch,Hash') throws notFastForward
+C after repo.head(Branch) returns Hash
+
+Axiom: Two different contents never have the same Hash.

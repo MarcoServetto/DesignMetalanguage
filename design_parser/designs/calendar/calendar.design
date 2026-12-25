@@ -1,0 +1,101 @@
+//A shared calendar: rooms, conflicts and reminders. Times are minutes of the day.
+
+Modules: calendar, clock, mail
+
+NonTerminals: Id, Room, Title, Events, Error, When
+
+Characters: room, starting, busy, overlaps, clashes, unknownEvent, notAnOccurrence
+
+Grammar:
+Title ::= Str
+Event ::= Id Title room Room Slot starting Day Series
+Events ::= {Event1 ,.., Eventn}
+Error ::= busy(Id) | unknownEvent | notAnOccurrence
+
+Signature: Slot overlaps Slot' holds
+
+Notation: [ℕ1,ℕ2] overlaps [ℕ3,ℕ4] holds where:
+- ℕ1 < ℕ4 holds
+- ℕ3 < ℕ2 holds
+
+Signature: Event clashes Event' holds
+
+Notation: Id Title room Room Slot starting Day1 Series clashes Id' Title' room Room Slot' starting Day2 Series' holds where:
+- Id ≠ Id'
+- Slot overlaps Slot' holds
+- Series hits Day from Day1 holds
+- Series' hits Day from Day2 holds
+
+Characters: .events, $events, ←, .now, $book, $cancelOne, $remind, $send
+
+Todo: calendar.events returns Events
+
+Todo: calendar$events ← Events
+
+Todo: clock.now returns When
+
+Todo: mail$send(Str)
+
+Grammar:
+When ::= Day at ℕ
+
+Characters: at
+
+Define calendar$book(Event) returns done:
+A fact calendar.events returns {Event1 ,.., Eventn}
+A fact not(Event clashes Event1 holds)
+A ..
+A fact not(Event clashes Eventn holds)
+B action calendar$events ← {Event ,Event1 ,.., Eventn}
+
+Define calendar$book(Event) throws busy(Id):
+A fact calendar.events returns Events
+A fact Event' ∈ Events holds
+A fact Event clashes Event' holds
+A fact Event' = Id _Title room _Room _Slot starting _Day _Series
+
+Define calendar$cancelOne(Id,Day) returns done:
+A fact calendar.events returns Events
+A fact Event ∈ Events holds
+A fact Event = Id Title room Room Slot starting Day' Rule End except {Day1 ,.., Dayn}
+A fact Rule End except {Day1 ,.., Dayn} hits Day from Day' holds
+A fact Events ∖ {Event} ≡ {Event1 ,.., Eventm}
+B action calendar$events ← {Event1 ,.., Eventm ,Id Title room Room Slot starting Day' Rule End except {Day1 ,.., Dayn ,Day}}
+
+Define calendar$cancelOne(Id,Day) throws unknownEvent:
+A fact calendar.events returns Events
+A fact not(Id _Title room _Room _Slot starting _Day _Series ∈ Events holds)
+
+Define calendar$cancelOne(Id,Day) throws notAnOccurrence:
+A fact calendar.events returns Events
+A fact Id _Title room _Room _Slot starting Day' Series ∈ Events holds
+A fact not(Series hits Day from Day' holds)
+
+//A reminder leaves ten minutes before the start.
+Define calendar$remind(Id):
+A fact clock.now returns Day at ℕ
+A fact calendar.events returns Events
+A fact Id Title room _Room [ℕ + 10,_ℕ] starting Day' Series ∈ Events holds
+A fact Series hits Day from Day' holds
+B action mail$send(Title)
+
+Story: //a room is never used twice at the same time
+A fact calendar.events returns Events
+A fact {Event,Event'} ⊆ Events holds
+B require not(Event clashes Event' holds)
+
+Story:
+A fact calendar.events returns Events
+B action calendar$book(_Event) throws _Error
+C after calendar.events returns Events
+
+Terminology isFree(Day,Id):
+A fact calendar.events returns Events
+A fact Id _Title room _Room _Slot starting Day' Series ∈ Events holds
+A fact not(Series hits Day from Day' holds)
+
+Characters: isFree
+
+Story:
+A action calendar$cancelOne(Id,Day) returns done
+B after isFree(Day,Id)

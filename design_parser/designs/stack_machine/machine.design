@@ -1,0 +1,44 @@
+//A stack machine with integers and booleans.
+//The top of the stack is the leftmost value.
+
+Characters: push, add, mul, lessThan, dup, drop, swap, branch, run
+
+Characters: Int, Bool, true, false
+
+NonTerminals: V, Vs, I, Is, T, Ts, State
+
+Grammar:
+V ::= ℤ | true | false
+Vs ::= V1 .. Vn
+T ::= Int | Bool
+Ts ::= T1 .. Tn
+I ::= push(V) | add | mul | lessThan \
+  | dup | drop | swap \
+  | branch([Is],[Is'])
+Is ::= I1 .. In
+State ::= run([Vs],[Is])
+
+Signature: State → State' holds
+
+Notation: run([Vs],[push(V) Is]) → run([V Vs],[Is]) holds
+
+Notation: run([ℤ2 ℤ1 Vs],[add Is]) → run([ℤ1 + ℤ2 Vs],[Is]) holds
+
+Notation: run([ℤ2 ℤ1 Vs],[mul Is]) → run([ℤ3 Vs],[Is]) holds where:
+- ℤ1 * ℤ2 ≡ ℤ3
+
+Notation: run([ℤ2 ℤ1 Vs],[lessThan Is]) → run([true Vs],[Is]) holds where:
+- ℤ1 < ℤ2 holds
+
+Notation: run([ℤ2 ℤ1 Vs],[lessThan Is]) → run([false Vs],[Is]) holds where:
+- ℤ1 ≥ ℤ2 holds
+
+Notation: run([V Vs],[dup Is]) → run([V V Vs],[Is]) holds
+
+Notation: run([V Vs],[drop Is]) → run([Vs],[Is]) holds
+
+Notation: run([V V' Vs],[swap Is]) → run([V' V Vs],[Is]) holds
+
+Notation: run([true Vs],[branch([Is],[Is']) Is'']) → run([Vs],[Is Is'']) holds
+
+Notation: run([false Vs],[branch([Is],[Is']) Is'']) → run([Vs],[Is' Is'']) holds

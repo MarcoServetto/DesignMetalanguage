@@ -1,0 +1,189 @@
+//Interval arithmetic: the values of an expression when its variables are known only roughly.
+
+Characters: ↦, ⊢, ⇓, ⇝, ⊔, ⊓, ⊑, ?, :, low, high, inside, canMeet
+
+NonTerminals: I, x, e, S, A
+
+Grammar:
+a, b, c in x
+I ::= [ℤ,ℤ']
+e ::= ℤ | x | (e + e') | (e - e') | (e * e') | (e ? e' : e'')
+S ::= x1 ↦ ℤ1 .. xn ↦ ℤn
+A ::= x1 ↦ I1 .. xn ↦ In
+
+Well formedness:
+in I ::= [ℤ,ℤ'] : ℤ ≤ ℤ' holds
+
+Signature: ℤ ∈ I holds
+
+Notation: ℤ ∈ [ℤ1,ℤ2] holds where:
+- ℤ1 ≤ ℤ holds
+- ℤ ≤ ℤ2 holds
+
+Signature: I ⊑ I' holds
+
+Notation: [ℤ1,ℤ2] ⊑ [ℤ3,ℤ4] holds where:
+- ℤ3 ≤ ℤ1 holds
+- ℤ2 ≤ ℤ4 holds
+
+Signature: low(ℤ,ℤ') ≝ ℤ''
+
+Notation: low(ℤ,ℤ') ≝ ℤ where:
+- ℤ ≤ ℤ' holds
+
+Notation: low(ℤ,ℤ') ≝ ℤ' where:
+- ℤ' < ℤ holds
+
+Signature: high(ℤ,ℤ') ≝ ℤ''
+
+Notation: high(ℤ,ℤ') ≝ ℤ' where:
+- ℤ ≤ ℤ' holds
+
+Notation: high(ℤ,ℤ') ≝ ℤ where:
+- ℤ' < ℤ holds
+
+Signature: I + I' ≝ I''
+
+Notation: [ℤ1,ℤ2] + [ℤ3,ℤ4] ≝ [ℤ1 + ℤ3,ℤ2 + ℤ4]
+
+Signature: I - I' ≝ I''
+
+Notation: [ℤ1,ℤ2] - [ℤ3,ℤ4] ≝ [ℤ1 - ℤ4,ℤ2 - ℤ3]
+
+//The smallest and the biggest product are products of two ends.
+Signature: I * I' ≝ I''
+
+Notation: [ℤ1,ℤ2] * [ℤ3,ℤ4] ≝ [low(low(ℤ5,ℤ6),low(ℤ7,ℤ8)),high(high(ℤ5,ℤ6),high(ℤ7,ℤ8))] where:
+- ℤ1 * ℤ3 ≡ ℤ5
+- ℤ1 * ℤ4 ≡ ℤ6
+- ℤ2 * ℤ3 ≡ ℤ7
+- ℤ2 * ℤ4 ≡ ℤ8
+
+Signature: I ⊔ I' ≝ I''
+
+Notation: [ℤ1,ℤ2] ⊔ [ℤ3,ℤ4] ≝ [low(ℤ1,ℤ3),high(ℤ2,ℤ4)]
+
+//Two intervals with no common number have no ⊓.
+Signature: I ⊓ I' ≝ I''
+
+Notation: [ℤ1,ℤ2] ⊓ [ℤ3,ℤ4] ≝ [high(ℤ1,ℤ3),low(ℤ2,ℤ4)]
+
+//Evaluation; (e ? e' : e'') is e' if e is not zero.
+Signature: [S] ⊢ e ⇓ ℤ holds
+
+Notation: [S] ⊢ ℤ ⇓ ℤ holds
+
+Notation: [_S x ↦ ℤ S'] ⊢ x ⇓ ℤ holds where:
+- not([S'] ⊢ x ⇓ _ℤ holds)
+
+Notation: [S] ⊢ (e + e') ⇓ ℤ + ℤ' holds where:
+- [S] ⊢ e ⇓ ℤ holds
+- [S] ⊢ e' ⇓ ℤ' holds
+
+Notation: [S] ⊢ (e - e') ⇓ ℤ - ℤ' holds where:
+- [S] ⊢ e ⇓ ℤ holds
+- [S] ⊢ e' ⇓ ℤ' holds
+
+Notation: [S] ⊢ (e * e') ⇓ ℤ * ℤ' holds where:
+- [S] ⊢ e ⇓ ℤ holds
+- [S] ⊢ e' ⇓ ℤ' holds
+
+Notation: [S] ⊢ (e ? e' : _e) ⇓ ℤ' holds where:
+- [S] ⊢ e ⇓ ℤ holds
+- ℤ ≠ 0
+- [S] ⊢ e' ⇓ ℤ' holds
+
+Notation: [S] ⊢ (e ? _e : e') ⇓ ℤ holds where:
+- [S] ⊢ e ⇓ 0 holds
+- [S] ⊢ e' ⇓ ℤ holds
+
+//The same evaluation with intervals
+Signature: [A] ⊢ e ⇝ I holds
+
+Notation: [A] ⊢ ℤ ⇝ [ℤ,ℤ] holds
+
+Notation: [_A x ↦ I A] ⊢ x ⇝ I holds where:
+- not([A] ⊢ x ⇝ _I holds)
+
+Notation: [A] ⊢ (e + e') ⇝ I + I' holds where:
+- [A] ⊢ e ⇝ I holds
+- [A] ⊢ e' ⇝ I' holds
+
+Notation: [A] ⊢ (e - e') ⇝ I - I' holds where:
+- [A] ⊢ e ⇝ I holds
+- [A] ⊢ e' ⇝ I' holds
+
+Notation: [A] ⊢ (e * e') ⇝ I * I' holds where:
+- [A] ⊢ e ⇝ I holds
+- [A] ⊢ e' ⇝ I' holds
+
+Notation: [A] ⊢ (e ? e' : e'') ⇝ I' holds where:
+- [A] ⊢ e ⇝ I holds
+- not(0 ∈ I holds)
+- [A] ⊢ e' ⇝ I' holds
+- [A] ⊢ e'' ⇝ _I holds
+
+Notation: [A] ⊢ (e ? e' : e'') ⇝ I'' holds where:
+- [A] ⊢ e ⇝ [0,0] holds
+- [A] ⊢ e' ⇝ _I holds
+- [A] ⊢ e'' ⇝ I'' holds
+
+Notation: [A] ⊢ (e ? e' : e'') ⇝ I' ⊔ I'' holds where:
+- [A] ⊢ e ⇝ I holds
+- 0 ∈ I holds
+- I ≠ [0,0]
+- [A] ⊢ e' ⇝ I' holds
+- [A] ⊢ e'' ⇝ I'' holds
+
+Signature: [S] inside [A] holds
+
+Notation: [x1 ↦ ℤ1 .. xn ↦ ℤn] inside [x1 ↦ I1 .. xn ↦ In] holds where:
+- ℤ1 ∈ I1 holds
+- ..
+- ℤn ∈ In holds
+
+Story: //the intervals hold every result
+A fact [S] inside [A] holds
+A fact [S] ⊢ e ⇓ ℤ holds
+A fact [A] ⊢ e ⇝ I holds
+B require ℤ ∈ I holds
+
+Story:
+A fact ℤ ∈ I holds
+A fact ℤ' ∈ I' holds
+B require ℤ + ℤ' ∈ I + I' holds
+B require ℤ - ℤ' ∈ I - I' holds
+B require ℤ * ℤ' ∈ I * I' holds
+
+Story: //⊔ is the smallest interval over both
+A fact I ⊔ I' ≡ I''
+B require I ⊑ I'' holds
+B require I' ⊑ I'' holds
+
+Story:
+A fact I1 ⊑ I holds
+A fact I2 ⊑ I holds
+B require I1 ⊔ I2 ⊑ I holds
+
+Story: //⊓ holds exactly the common numbers
+A fact I ⊓ I' ≡ I''
+A fact ℤ ∈ I'' holds
+B require ℤ ∈ I holds
+B require ℤ ∈ I' holds
+
+Terminology canMeet(I,I'):
+A fact I ⊓ I' ≡ _I
+
+Story:
+A fact ℤ ∈ I holds
+A fact ℤ ∈ I' holds
+B require canMeet(I,I')
+
+Story: //smaller arguments give a smaller result
+A fact I ⊑ I' holds
+B require I * I'' ⊑ I' * I'' holds
+B require I'' - I ⊑ I'' - I' holds
+
+Story:
+A fact [a ↦ [-2,3]] ⊢ (a * a) ⇝ I holds
+B require I = [-6,9]

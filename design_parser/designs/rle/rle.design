@@ -1,0 +1,143 @@
+//Run-length encoding: a text is a list of runs, and each run is a number and a character.
+
+Characters: ×, encode, decode, push, join, length, isNormal, zero, twins, canEncode, canDecode, reduces
+
+NonTerminals: C, Cs, Run, Runs
+
+Grammar:
+x, y in C
+Cs ::= C1 .. Cn
+Run ::= ℕ×C
+Runs ::= Run1 .. Runn
+
+Signature: push(C,[Runs]) ≝ [Runs']
+
+Notation: push(C,[]) ≝ [1×C]
+
+Notation: push(C,[ℕ×C Runs]) ≝ [ℕ + 1×C Runs]
+
+Notation: push(C,[ℕ×C' Runs]) ≝ [1×C ℕ×C' Runs] where:
+- C ≠ C'
+
+Signature: encode([Cs]) ≝ [Runs]
+
+Notation: encode([]) ≝ []
+
+Notation: encode([C Cs]) ≝ push(C,encode([Cs]))
+
+Signature: decode([Runs]) ≝ [Cs]
+
+Notation: decode([]) ≝ []
+
+Notation: decode([0×C Runs]) ≝ decode([Runs])
+
+Notation: decode([ℕ + 1×C Runs]) ≝ [C Cs] where:
+- decode([ℕ×C Runs]) ≡ [Cs]
+
+//A list of runs is normal if no run is empty and no two neighbours have the same character.
+Signature: zero([Runs]) holds
+
+Notation: zero([Runs 0×C Runs']) holds
+
+Signature: twins([Runs]) holds
+
+Notation: twins([Runs ℕ×C ℕ'×C Runs']) holds
+
+Signature: isNormal([Runs]) holds
+
+Notation: isNormal([Runs]) holds where:
+- not(zero([Runs]) holds)
+- not(twins([Runs]) holds)
+
+//A list of runs becomes normal one step at a time.
+Signature: [Runs] → [Runs'] holds
+
+Notation: [Runs 0×C Runs'] → [Runs Runs'] holds
+
+Notation: [Runs ℕ×C ℕ'×C Runs'] → [Runs ℕ + ℕ'×C Runs'] holds
+
+Signature: [Runs] reduces [Runs'] holds
+
+Notation: [Runs] reduces [Runs] holds where:
+- isNormal([Runs]) holds
+
+Notation: [Runs] reduces [Runs''] holds where:
+- [Runs] → [Runs'] holds
+- [Runs'] reduces [Runs''] holds
+
+//Two normal lists are joined by looking only at the place where they meet.
+Signature: join([Runs],[Runs']) ≝ [Runs'']
+
+Notation: join([],[Runs]) ≝ [Runs]
+
+Notation: join([Runs],[]) ≝ [Runs]
+
+Notation: join([Runs ℕ×C],[ℕ'×C Runs']) ≝ [Runs ℕ + ℕ'×C Runs']
+
+Notation: join([Runs ℕ×C],[ℕ'×C' Runs']) ≝ [Runs ℕ×C ℕ'×C' Runs'] where:
+- C ≠ C'
+
+Signature: length([Runs]) ≝ ℕ
+
+Notation: length([]) ≝ 0
+
+Notation: length([ℕ×C Runs]) ≝ ℕ + length([Runs])
+
+Terminology canEncode([Cs]):
+A fact encode([Cs]) ≡ [_Runs]
+
+Terminology canDecode([Runs]):
+A fact decode([Runs]) ≡ [_Cs]
+
+Story: //both directions are total
+A require canEncode([Cs])
+A require canDecode([Runs])
+
+Story: //nothing is lost
+A fact encode([Cs]) ≡ [Runs]
+B require decode([Runs]) ≡ [Cs]
+B require isNormal([Runs]) holds
+
+Story: //a normal list is the encoding of its text
+A fact isNormal([Runs]) holds
+A fact decode([Runs]) ≡ [Cs]
+B require encode([Cs]) ≡ [Runs]
+
+Story: //the normal form is unique
+A fact isNormal([Runs]) holds
+A fact isNormal([Runs']) holds
+A fact decode([Runs]) ≡ [Cs]
+A fact decode([Runs']) ≡ [Cs]
+B require [Runs] = [Runs']
+
+Story: //a step does not change the text
+A fact [Runs] → [Runs'] holds
+A fact decode([Runs]) ≡ [Cs]
+B require decode([Runs']) ≡ [Cs]
+
+Story: //the steps stop exactly at the normal lists
+A fact isNormal([Runs]) holds
+B require not([Runs] → [_Runs] holds)
+
+Story:
+A fact not([Runs] → [_Runs] holds)
+B require isNormal([Runs]) holds
+
+Story: //the order of the steps does not matter
+A fact [Runs] reduces [Runs1] holds
+A fact [Runs] reduces [Runs2] holds
+B require [Runs1] = [Runs2]
+
+Story: //join works on the encoded texts as concatenation works on the texts
+A fact encode([Cs]) ≡ [Runs]
+A fact encode([Cs']) ≡ [Runs']
+A fact join([Runs],[Runs']) ≡ [Runs'']
+B require encode([Cs Cs']) ≡ [Runs'']
+
+Story: //the length does not need to decode
+A fact decode([Runs]) ≡ [Cs]
+A fact [Cs] = [C1 .. Cn]
+B require length([Runs]) ≡ n
+
+Story:
+A require encode([x x x y x]) ≡ [3×x 1×y 1×x]

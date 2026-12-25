@@ -1,0 +1,22 @@
+Characters: cond1
+
+Signature: cond1(ℤ) holds
+
+Notation: cond1(ℤ) holds where:
+- 0 < ℤ holds
+- ℤ < 1 holds
+
+Characters: lessThen
+
+Signature: ℕ ∈ lessThen(ℕ') holds
+
+Notation: ℕ ∈ lessThen(ℕ') holds where:
+- ℕ < ℕ' holds
+
+Characters: f, g
+
+NonTerminals: X
+
+Signature: typed(g(X)) ≝ [TypedStr]
+
+Notation: typed(g(X)) ≝ ["?"]

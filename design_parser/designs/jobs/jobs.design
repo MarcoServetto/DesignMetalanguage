@@ -1,0 +1,21 @@
+Characters: local, remote, queued, running, finished, stuck
+
+NonTerminals: Source, Job
+
+Grammar:
+Source ::= local | remote
+Job ::= queued(Source) | running(Source) | finished(Source)
+
+Signature: Job → Job' holds
+
+Notation: queued(Source) → running(Source) holds //A
+
+Notation: running(local) → finished(local) holds //B
+
+Notation: running(Source) → queued(Source) holds where: //C
+- stuck(running(Source)) holds
+
+Signature: stuck(Job) holds
+
+Notation: stuck(running(Source)) holds where:
+- not(running(Source) → _Job holds)

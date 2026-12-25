@@ -1,0 +1,52 @@
+Characters: ok
+
+//T ok: every type variable of T is in the environment.
+Signature: Γ ⊢ T ok holds
+
+Notation: Γ ⊢ T ok holds where:
+- @ftv(T) ≡ Set
+- forall X ∈ Set, X inside Γ holds
+
+Characters: inside, freeIn
+
+Signature: B inside Γ holds
+
+Notation: B inside Γ B Γ' holds
+
+//A variable declared before Λ X can have a type using another X.
+Signature: X freeIn Γ holds
+
+Notation: X freeIn Γ x:T Γ' holds where:
+- X ∈ ftv(T) holds
+
+Signature: Γ ⊢ e : T holds
+
+//The rightmost binding of x hides the others.
+Notation: Γ x:T Γ' ⊢ x : T holds where:
+- not(x ∈ dom(Γ') holds)
+
+Notation: Γ ⊢ λ x:T.e. : (T ⇒ T') holds where:
+- Γ ⊢ T ok holds
+- Γ x:T ⊢ e : T' holds
+
+Notation: Γ ⊢ e(e') : T' holds where:
+- Γ ⊢ e : (T ⇒ T') holds
+- Γ ⊢ e' : T holds
+
+Notation: Γ ⊢ Λ X.e. : ∀ X.T. holds where:
+- not(X freeIn Γ holds)
+- Γ X ⊢ e : T holds
+
+Notation: Γ ⊢ e[T] : T'[X←T] holds where:
+- Γ ⊢ e : ∀ X.T'. holds
+- Γ ⊢ T ok holds
+
+Notation: Γ ⊢ {l1 ↦ e1 .. ln ↦ en} : {l1 : T1 ,.., ln : Tn} holds where:
+- Γ ⊢ e1 : T1 holds
+- ..
+- Γ ⊢ en : Tn holds
+
+//A record type is a Set, so we reuse the predefined membership.
+Notation: Γ ⊢ e.l : T holds where:
+- Γ ⊢ e : R holds
+- l : T ∈ R holds

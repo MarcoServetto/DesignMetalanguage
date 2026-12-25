@@ -1,0 +1,89 @@
+//Stories about the Notations.
+
+Characters: hasValue, hasOrder
+
+Terminology hasValue(Sheet,Cell):
+A fact value(Sheet,Cell) ≡ Value
+
+Terminology hasOrder(Sheet,Cell):
+A fact recomputes(Sheet,Cell,[Cells]) holds
+
+Story: //every cell has a value
+A fact Cell = Cell
+B require hasValue(Sheet,Cell)
+
+Story: //every cell has at most one value
+A fact value(Sheet,Cell) ≡ Value
+A fact value(Sheet,Cell) ≡ Value'
+B require Value = Value'
+
+Story: //a cell that does not depend on the changed cell keeps its value
+A fact with(Sheet,Cell,Formula) ≡ Sheet'
+A fact Cell ≠ Cell'
+A fact not(dependsOn(Sheet,Cell',Cell) holds)
+A fact value(Sheet,Cell') ≡ Value
+A fact value(Sheet',Cell') ≡ Value'
+B require Value = Value'
+
+Story: //a cell that is not in the order keeps its value
+A fact with(Sheet,Cell,Formula) ≡ Sheet'
+A fact recomputes(Sheet',Cell,[Cell1 .. Celln]) holds
+A fact Cell' ∉ {Cell1 ,.., Celln} holds
+A fact value(Sheet,Cell') ≡ Value
+A fact value(Sheet',Cell') ≡ Value'
+B require Value = Value'
+
+Story: //the order lists only the cells that can change
+A fact recomputes(Sheet,Cell,[Cell1 .. Celln]) holds
+A fact Cell' ∈ {Cell1 ,.., Celln} holds
+B require Cell' ∈ affected(Sheet,Cell) holds
+
+Story: //the order lists every cell that can change
+A fact recomputes(Sheet,Cell,[Cell1 .. Celln]) holds
+A fact dependsOn(Sheet,Cell',Cell) holds
+B require Cell' ∈ {Cell1 ,.., Celln} holds
+
+Story: //the order never recomputes a cell before a cell that it depends on
+A fact recomputes(Sheet,Cell,[Cells Cell' Cells' Cell'' Cells'']) holds
+B require not(dependsOn(Sheet,Cell',Cell'') holds)
+
+Story: //a changed cell that depends on itself has no order
+A fact dependsOn(Sheet,Cell,Cell) holds
+B require not(recomputes(Sheet,Cell,[_Cells]) holds)
+
+Story: //a sheet with no cycle has no cell with the value cycle
+A fact not(cyclic(Sheet) holds)
+A fact value(Sheet,Cell) ≡ Value
+B require Value ≠ cycle
+
+Story: //a chain of cells, and an empty cell
+A fact Sheet = [a1 ↦ 2 b1 ↦ add(a1,a1) c1 ↦ mul(b1,3) a2 ↦ total([a1 b1 c1 b2])]
+B require value(Sheet,c1) ≡ 12
+B require value(Sheet,b2) ≡ 0
+B require value(Sheet,a2) ≡ 18
+B require dependsOn(Sheet,c1,a1) holds
+B require not(dependsOn(Sheet,a1,c1) holds)
+
+Story: //an error in the branch that is not taken is a dependency but not an error of the value
+A fact Sheet = [a1 ↦ ifz(0,7,b1) b1 ↦ add(b1,1) c1 ↦ add(b1,1) a2 ↦ ifz(1,7,b1)]
+B require value(Sheet,a1) ≡ 7
+B require value(Sheet,b1) ≡ cycle
+B require value(Sheet,c1) ≡ error
+B require value(Sheet,a2) ≡ error
+B require dependsOn(Sheet,a1,b1) holds
+B require not(cyclic([a1 ↦ ifz(0,7,b2)]) holds)
+
+Story: //a cycle through the branch that is not taken
+A fact Sheet = [a1 ↦ ifz(0,1,b1) b1 ↦ mul(a1,2)]
+B require value(Sheet,a1) ≡ cycle
+B require value(Sheet,b1) ≡ cycle
+B require cyclic(Sheet) holds
+
+Story: //the order of a diamond
+A fact Sheet = [a1 ↦ 1 b1 ↦ add(a1,1) c1 ↦ mul(a1,2) a2 ↦ add(b1,c1) b2 ↦ 5]
+B require recomputes(Sheet,a1,[a1 b1 c1 a2]) holds
+B require recomputes(Sheet,a1,[a1 c1 b1 a2]) holds
+B require not(recomputes(Sheet,a1,[a1 a2 b1 c1]) holds)
+B require not(recomputes(Sheet,a1,[a1 b1 c1]) holds)
+B require not(recomputes(Sheet,a1,[a1 b1 c1 a2 b2]) holds)
+B require recomputes(Sheet,b2,[b2]) holds

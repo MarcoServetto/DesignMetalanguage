@@ -1,0 +1,85 @@
+//The window manager applies the layout to the screen.
+
+Modules: wm, screen
+
+Characters: .tree, $tree, .focus, $focus, .area, $open, $close, $click, $arrange, $drawAll, ←, none, noWindow
+
+NonTerminals: Focus, Layout
+
+Grammar:
+Focus ::= Window | none
+Layout ::= Tree | empty
+
+Todo: wm.tree returns Layout
+
+Todo: wm$tree ← Layout
+
+Todo: wm.focus returns Focus
+
+Todo: wm$focus ← Focus
+
+Todo: screen.area returns Rect
+
+Todo: screen.place(Window) returns Rect
+
+Todo: screen$drawAll([Tiles])
+
+Characters: .place
+
+Story:
+A action wm$tree ← Layout
+B after wm.tree returns Layout
+
+Story:
+A action screen$drawAll([_Tiles Window ↦ Rect _Tiles])
+B after screen.place(Window) returns Rect
+
+Define wm$arrange(Tree):
+A fact screen.area returns Rect
+A fact layout(Tree,Rect) ≡ [Tiles]
+B action wm$tree ← Tree
+C action screen$drawAll([Tiles])
+
+Define wm$open(Window):
+A fact wm.tree returns empty
+B action wm$arrange(Window)
+C action wm$focus ← Window
+
+Define wm$open(Window):
+A fact wm.tree returns Tree
+A fact wm.focus returns Window'
+B action wm$arrange(split(Tree,Window',row,Window))
+C action wm$focus ← Window
+
+Define wm$close(Window) returns done:
+A fact wm.tree returns Tree
+A fact Window isIn Tree holds
+A fact close(Tree,Window) ≡ Tree'
+B action wm$arrange(Tree')
+C action wm$focus ← none
+
+Define wm$close(Window) returns done:
+A fact wm.tree returns Window
+B action wm$tree ← empty
+C action screen$drawAll([])
+D action wm$focus ← none
+
+Define wm$close(Window) throws noWindow:
+A fact wm.tree returns Tree
+A fact not(Window isIn Tree holds)
+
+Define wm$click(ℤ,ℤ'):
+A fact wm.tree returns Tree
+A fact screen.area returns Rect
+A fact layout(Tree,Rect) ≡ [_Tiles Window ↦ Rect' _Tiles]
+A fact Rect' contains (ℤ,ℤ') holds
+B action wm$focus ← Window
+
+Aim Story:
+Rejected because surprising: move the pointer to the new window
+A fact wm.focus returns Window
+B action wm$open(Window')
+C after wm.focus returns Window'
+
+Implementation notes:
+Move all the windows in one transaction, so that the user never sees them overlap.

@@ -1,0 +1,51 @@
+//System F with records: terms, types and environments.
+
+Characters: λ, Λ, ∀, ., :, ⇒, ↦, ⊢, ←
+
+Characters: duplicate, dom, ftv
+
+NonTerminals: x, X, l, ls, e, v, fs, vfs, T, R, B, Γ
+
+Grammar:
+e ::= x | v | e(e') | e[T] | {fs} | e.l
+v ::= λ x:T.e. | Λ X.e. | {vfs}
+fs ::= l1 ↦ e1 .. ln ↦ en
+vfs ::= l1 ↦ v1 .. ln ↦ vn
+ls ::= l1 .. ln
+T ::= X | (T ⇒ T') | ∀ X.T. | R
+R ::= {l1 : T1 ,.., ln : Tn}
+B ::= x:T | X
+Γ ::= B1 .. Bn
+
+Well formedness:
+in e ::= {fs} : not(duplicate(labels(fs)) holds)
+in v ::= {vfs} : not(duplicate(labels(vfs)) holds)
+in R ::= {l1 : T1 ,.., ln : Tn} : not(duplicate(l1 .. ln) holds)
+
+Characters: labels
+
+Signature: labels(fs) ≝ ls
+
+Notation: labels(l1 ↦ e1 .. ln ↦ en) ≝ l1 .. ln
+
+Signature: duplicate(ls) holds
+
+Notation: duplicate(ls l ls' l ls'') holds
+
+Signature: x ∈ dom(Γ) holds
+
+Notation: x ∈ dom(Γ x:T Γ') holds
+
+Signature: X ∈ ftv(T) holds
+
+Notation: X ∈ ftv(X) holds
+
+Notation: X ∈ ftv((T ⇒ T')) holds where:
+- X ∈ ftv(T) holds or X ∈ ftv(T') holds
+
+Notation: X ∈ ftv(∀ X'.T.) holds where:
+- X ≠ X'
+- X ∈ ftv(T) holds
+
+Notation: X ∈ ftv({l1 : T1 ,.., ln : Tn}) holds where:
+- X ∈ ftv(T1) holds or..or X ∈ ftv(Tn) holds

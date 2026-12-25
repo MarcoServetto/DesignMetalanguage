@@ -1,0 +1,82 @@
+Characters: $edit, $type, $backspace, $moveLeft, $moveRight, $undo, $redo
+
+Characters: nothingToUndo, nothingToRedo
+
+//Every change of the text goes through $edit.
+Define editor$edit(Buffer):
+A fact editor.buffer returns Buffer'
+A fact editor.undoStack returns [Buffers]
+B action editor$undoStack ← [Buffer' Buffers]
+C action editor$redoStack ← []
+D action editor$buffer ← Buffer
+
+Define editor$type(Str):
+A fact editor.buffer returns [TypedStr ▮ TypedStr']
+A fact typed(Str) ≡ [TypedStr'']
+B action editor$edit([TypedStr TypedStr'' ▮ TypedStr'])
+
+Define editor$backspace:
+A fact editor.buffer returns [TypedStr UnicodeC ▮ TypedStr']
+B action editor$edit([TypedStr ▮ TypedStr'])
+
+Define editor$backspace:
+A fact editor.buffer returns [▮ TypedStr]
+B action $none
+
+//Moving the cursor is not an edit.
+Define editor$moveLeft:
+A fact editor.buffer returns [TypedStr UnicodeC ▮ TypedStr']
+B action editor$buffer ← [TypedStr ▮ UnicodeC TypedStr']
+
+Define editor$moveRight:
+A fact editor.buffer returns [TypedStr ▮ UnicodeC TypedStr']
+B action editor$buffer ← [TypedStr UnicodeC ▮ TypedStr']
+
+Define editor$undo returns done:
+A fact editor.buffer returns Buffer
+A fact editor.undoStack returns [Buffer' Buffers]
+A fact editor.redoStack returns [Buffers']
+B action editor$undoStack ← [Buffers]
+C action editor$redoStack ← [Buffer Buffers']
+D action editor$buffer ← Buffer'
+
+Define editor$undo throws nothingToUndo:
+A fact editor.undoStack returns []
+
+Define editor$redo returns done:
+A fact editor.buffer returns Buffer
+A fact editor.undoStack returns [Buffers]
+A fact editor.redoStack returns [Buffer' Buffers']
+B action editor$redoStack ← [Buffers']
+C action editor$undoStack ← [Buffer Buffers]
+D action editor$buffer ← Buffer'
+
+Define editor$redo throws nothingToRedo:
+A fact editor.redoStack returns []
+
+Story: //undo goes back to the text before the last edit
+A fact editor.buffer returns Buffer
+B action editor$type(Str)
+C action require editor$undo returns done
+D after editor.buffer returns Buffer
+
+Story: //redo cancels undo
+A fact editor.buffer returns Buffer
+A fact editor.undoStack returns [Buffer1 .. Buffern]
+A fact n > 0 holds
+B action editor$undo returns done
+C action require editor$redo returns done
+D after editor.buffer returns Buffer
+D after editor.undoStack returns [Buffer1 .. Buffern]
+
+Story: //an edit forgets what was undone
+A action editor$undo returns done
+B action editor$type(Str)
+C after editor.redoStack returns []
+
+Story:
+A fact editor.buffer returns ["a" "b" ▮ "c"]
+B action editor$type("X")
+C after editor.buffer returns ["a" "b" "X" ▮ "c"]
+D action editor$backspace
+E after editor.buffer returns ["a" "b" ▮ "c"]

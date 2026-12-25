@@ -1,0 +1,47 @@
+//A cache of texts read from a slow origin.
+//The entries go from the most recently used to the least recently used.
+
+Characters: ↦, until, without, take, live, repeated
+
+NonTerminals: Key, Entry, Entries
+
+Grammar:
+Key ::= Str
+Entry ::= Key ↦ Str until ℕ
+Entries ::= Entry1 .. Entryn
+
+//A key has at most one entry.
+Well formedness:
+in Entries ::= Entry1 .. Entryn : not(repeated(Entry1 .. Entryn) holds)
+
+Signature: repeated(Entry1 .. Entryn) holds
+
+Notation: repeated(Entry1 .. Entryn Key ↦ Str until ℕ Entry'1 .. Entry'm Key ↦ Str' until ℕ' Entry''1 .. Entry''k) holds
+
+Signature: [Entries] without Key ≝ [Entries']
+
+Notation: [] without Key ≝ []
+
+Notation: [Key ↦ Str until ℕ Entries] without Key ≝ [Entries] without Key
+
+Notation: [Key' ↦ Str until ℕ Entries] without Key ≝ [Key' ↦ Str until ℕ Entries'] where:
+- Key ≠ Key'
+- [Entries] without Key ≡ [Entries']
+
+Signature: take(ℕ,[Entries]) ≝ [Entries']
+
+Notation: take(n,[Entry1 .. Entry(n+m)]) ≝ [Entry1 .. Entryn]
+
+Notation: take(ℕ,[Entry1 .. Entryn]) ≝ [Entry1 .. Entryn] where:
+- n < ℕ holds
+
+//The entry of a key is live at a time before its end.
+Signature: live([Entries],Key,ℕ) ≝ Str
+
+Notation: live([_Entries Key ↦ Str until ℕ _Entries],Key,ℕ') ≝ Str where:
+- ℕ' < ℕ holds
+
+Story:
+A fact take(ℕ,[Entry1 .. Entryn]) ≡ [Entry'1 .. Entry'm]
+B require m ≤ n holds
+B require m ≤ ℕ holds

@@ -1,0 +1,67 @@
+//A bank account service. Many clients act on the same accounts at the same time.
+
+Modules: bank
+
+Characters: .balance, .history, $replace, $deposit, $withdraw, $transfer
+
+Characters: changed, closed, insufficient, deposited, withdrawn
+
+NonTerminals: Account, Event, Events, Error
+
+Grammar:
+reserve in Account
+Event ::= deposited(ℕ) | withdrawn(ℕ)
+Events ::= Event1 .. Eventn
+Error ::= changed | closed | insufficient(ℕ)
+
+//The balance is the sum of the history.
+Characters: total
+
+Signature: total([Events]) ≝ ℤ
+
+Notation: total([]) ≝ 0
+
+Notation: total([deposited(ℕ) Events]) ≝ total([Events]) + ℕ
+
+Notation: total([withdrawn(ℕ) Events]) ≝ total([Events]) - ℕ
+
+Todo: bank.balance(Account) returns ℕ
+
+Todo: bank.balance(Account) throws closed
+
+Todo: bank.history(Account) returns [Events]
+
+Story:
+A fact bank.balance(Account) returns ℕ
+A fact bank.history(Account) returns [Events]
+B require total([Events]) ≡ ℕ
+
+//$replace writes the new balance only if nobody changed the old one.
+Todo: bank$replace(Account,ℕ,ℕ') returns done
+
+Todo: bank$replace(Account,ℕ,ℕ') throws changed
+
+Story:
+A fact bank.balance(Account) returns ℕ
+B action require bank$replace(Account,ℕ,ℕ') returns done
+C after bank.balance(Account) returns ℕ'
+
+Story:
+A fact bank.balance(Account) returns ℕ''
+A fact ℕ ≠ ℕ''
+B action require bank$replace(Account,ℕ,ℕ') throws Symbol
+C after Symbol = changed
+C after bank.balance(Account) returns ℕ''
+
+Define bank$deposit(Account,ℕ) returns done:
+A action propagate[closed] bank.balance(Account) returns ℕ'
+B action propagate bank$replace(Account,ℕ',ℕ' + ℕ) returns done
+
+Define bank$withdraw(Account,ℕ) returns done:
+A action propagate[closed] bank.balance(Account) returns ℕ'
+B fact ℕ' ≥ ℕ holds
+C action propagate bank$replace(Account,ℕ',ℕ' - ℕ) returns done
+
+Define bank$withdraw(Account,ℕ) throws insufficient(ℕ'):
+A action bank.balance(Account) returns ℕ'
+B fact ℕ' < ℕ holds

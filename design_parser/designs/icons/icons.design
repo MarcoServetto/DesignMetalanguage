@@ -1,0 +1,34 @@
+Modules: desk
+
+NonTerminals: Window,Icon,Path,Selection
+
+Characters: metadata,icon,for,is,window,displays,with,selection,refresh
+
+Grammar:
+Path ::= Str
+Selection ::= {Path1 ,.., Pathn}
+
+Todo: desk metadata icon for Path is Icon
+
+Todo: desk window Window displays Path with icon Icon
+
+Todo: desk window Window selection is Selection
+
+Todo: desk refresh window Window returns done
+
+Aim Story:
+Rejected because fragile: simulate mouse clicks to restore the selection
+A fact desk metadata icon for Path is Icon
+A fact desk window Window displays Path with icon Icon'
+A fact desk window Window selection is Selection
+B action desk refresh window Window returns done
+C after desk window Window displays Path with icon Icon
+C after desk window Window selection is Selection
+
+Accept Story:
+A fact desk metadata icon for Path is Icon
+A fact desk window Window displays Path with icon Icon'
+A fact desk window Window selection is Selection
+B action desk refresh window Window returns done
+C after desk window Window displays Path with icon Icon
+C after desk window Window selection is {}

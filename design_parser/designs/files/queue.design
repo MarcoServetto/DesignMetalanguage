@@ -1,0 +1,21 @@
+Modules: fearlessManager
+
+Characters: .queue,$queue,←,$scheduleRefresh
+
+NonTerminals: Message,Queue
+
+Grammar:
+Message ::= "RefreshCache" | "Extensions" | "Quit"
+Queue ::= Message1 .. Messagen
+
+Todo: fearlessManager.queue returns [Queue]
+
+Todo: fearlessManager$queue ← [Queue]
+
+Story:
+A action fearlessManager$queue ← [Queue]
+B after fearlessManager.queue returns [Queue]
+
+Define fearlessManager$scheduleRefresh:
+A fact fearlessManager.queue returns [Queue]
+B action fearlessManager$queue ← ["RefreshCache" Queue]

@@ -1,0 +1,87 @@
+//The imperative shell: two folders of the file system and the memory of the synchronizer.
+
+Modules: fs, sync
+
+NonTerminals: Folder, Name, Error, Path
+
+Characters: noAccess, unreadable, conflictOn
+
+Characters: $names, $read, $write, $delete, $put, .last, $last, $one, $all, $modified, ←
+
+Grammar:
+left, right in Folder
+Name ::= Str
+Path ::= Folder/Name
+Error ::= noAccess | unreadable | conflictOn(Name)
+
+Todo: fs$names(Folder) returns {Name1 ,.., Namen}
+
+Todo: fs$read(Path) returns Entry
+
+Todo: fs$read(Path) throws Error
+
+Todo: fs$write(Path,Str) returns done
+
+Todo: fs$write(Path,Str) throws Error
+
+Todo: fs$delete(Path) returns done
+
+Todo: fs$delete(Path) throws Error
+
+Todo: fs$modified(Path) returns ℕ
+
+Todo: sync.last(Name) returns Entry
+
+Todo: sync$last(Name) ← Entry
+
+Story:
+A action sync$last(Name) ← Entry
+B after sync.last(Name) returns Entry
+
+Story:
+A action fs$write(Path,Str) returns done
+B after fs$read(Path) returns Str
+
+Story:
+A action fs$delete(Path) returns done
+B after fs$read(Path) returns absent
+
+Story: //a failed write leaves the old content
+A fact fs$read(Path) returns Entry
+B action fs$write(Path,Str) throws Error
+C after fs$read(Path) returns Entry
+
+Define fs$put(Path,Str) returns done:
+A action propagate fs$write(Path,Str) returns done
+
+Define fs$put(Path,absent) returns done:
+A action propagate fs$delete(Path) returns done
+
+Define sync$one(Name) returns done:
+A fact sync.last(Name) returns Entry
+B action propagate[unreadable] fs$read(left/Name) returns Entry'
+C action propagate[unreadable] fs$read(right/Name) returns Entry''
+D fact decide(Entry,Entry',Entry'') ≡ keep
+E action sync$last(Name) ← Entry'
+
+Define sync$one(Name) returns done:
+A fact sync.last(Name) returns Entry
+B action propagate[unreadable] fs$read(left/Name) returns Entry'
+C action propagate[unreadable] fs$read(right/Name) returns Entry''
+D fact decide(Entry,Entry',Entry'') ≡ copyLeftToRight
+E action propagate fs$put(right/Name,Entry') returns done
+F action sync$last(Name) ← Entry'
+
+Define sync$one(Name) returns done:
+A fact sync.last(Name) returns Entry
+B action propagate[unreadable] fs$read(left/Name) returns Entry'
+C action propagate[unreadable] fs$read(right/Name) returns Entry''
+D fact decide(Entry,Entry',Entry'') ≡ copyRightToLeft
+E action propagate fs$put(left/Name,Entry'') returns done
+F action sync$last(Name) ← Entry''
+
+Define sync$one(Name) throws conflictOn(Name):
+A fact sync.last(Name) returns Entry
+B action fs$read(left/Name) returns Entry'
+C action fs$read(right/Name) returns Entry''
+D fact decide(Entry,Entry',Entry'') ≡ conflict

@@ -1,0 +1,60 @@
+Characters: transferred
+
+//Between two actions other clients can change the balances.
+Story:
+A fact bank.balance(Account) returns 10
+B action bank$withdraw(Account,4) returns done
+C after bank.balance(Account) returns 6
+D fact bank.balance(Account) returns 1 //another client was faster
+E action require bank$withdraw(Account,4) throws Symbol
+F after Symbol = insufficient(1)
+F after bank.balance(Account) returns 1
+
+Todo: bank$transfer(Account,Account',ℕ) returns done
+
+Todo: bank$transfer(Account,Account',ℕ) throws Error
+
+Terminology transferred(Account,Account',ℕ):
+A fact bank.history(Account) returns [withdrawn(ℕ) _Events]
+A fact bank.history(Account') returns [deposited(ℕ) _Events]
+
+Aim Story:
+Rejected because deadlocks: lock the two accounts for the whole transfer
+A fact Account ≠ Account'
+A fact bank.balance(Account) returns ℕ1
+A fact bank.balance(Account') returns ℕ2
+A fact ℕ1 ≥ ℕ holds
+B action bank$transfer(Account,Account',ℕ) returns done
+C after bank.balance(Account) returns ℕ1 - ℕ
+C after bank.balance(Account') returns ℕ2 + ℕ
+
+Accept Story:
+A fact Account ≠ Account'
+B action bank$transfer(Account,Account',ℕ) returns done
+C after transferred(Account,Account',ℕ)
+
+Story: //a failed transfer moves no money
+A fact bank.history(Account) returns [Events]
+A fact bank.history(Account') returns [Events']
+B action bank$transfer(Account,Account',ℕ) throws Error
+C after bank.history(Account) returns [Events]
+C after bank.history(Account') returns [Events']
+
+Story: //the service never touches the reserve
+A invariant fact bank.balance(reserve) returns ℕ
+A fact oneOf {equiv(ℕ',1),isTrue(ℕ' > 1)}
+B action bank$transfer(Account,Account',ℕ') returns done
+
+Story: //no money is created
+A fact bank.balance(Account1) returns ℕ1
+A ..
+A fact bank.balance(Accountn) returns ℕn
+A fact total([deposited(ℕ1) .. deposited(ℕn)]) ≡ ℕ
+A fact {Account,Account'} ⊆ {Account1 ,.., Accountn} holds
+B action bank$transfer(Account,Account',_ℕ) returns done
+C fact bank.balance(Account1) returns ℕ'1
+C ..
+C fact bank.balance(Accountn) returns ℕ'n
+D require total([deposited(ℕ'1) .. deposited(ℕ'n)]) ≡ ℕ
+
+Axiom: Only the owner of the bank changes the balance of reserve.

@@ -1,0 +1,47 @@
+Characters: sameContent
+
+Terminology sameContent(Name):
+A fact fs$read(left/Name) returns Entry
+A fact fs$read(right/Name) returns Entry
+
+Story:
+A action sync$one(Name) returns done
+B after sameContent(Name)
+
+Story: //a conflict never loses data
+A invariant fact fs$read(left/Name) returns Entry
+A invariant fact fs$read(right/Name) returns Entry'
+B action sync$one(Name) throws conflictOn(Name)
+
+Story: //every name of the two folders is synchronized
+A action sync$all({Name1 ,.., Namen}) returns done
+B after sameContent(Name1)
+B ..
+B after sameContent(Namen)
+
+Todo: sync$all({Name1 ,.., Namen}) returns done
+
+Todo: sync$all({Name1 ,.., Namen}) throws Error
+
+//A copy looks as old as its original.
+Aim Story:
+Rejected because fragile: change the clock of the computer before writing the copy
+Rejected because slow: run an external archive tool for each file
+A fact fs$modified(left/Name) returns ℕ
+A fact decide(Entry,Entry',Entry'') ≡ copyLeftToRight
+A fact sync.last(Name) returns Entry
+A fact fs$read(left/Name) returns Entry'
+A fact fs$read(right/Name) returns Entry''
+B action sync$one(Name) returns done
+C after fs$modified(right/Name) returns ℕ
+
+Accept Story:
+A fact fs$modified(left/Name) returns ℕ
+B action sync$one(Name) returns done
+C after fs$modified(left/Name) returns ℕ
+C after sameContent(Name)
+
+Axiom: No other application changes a file while the synchronizer is reading or writing that file.
+
+Implementation notes:
+Reading a big file twice is slow: compare size and modification time first.

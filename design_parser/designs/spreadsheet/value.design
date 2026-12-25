@@ -1,0 +1,63 @@
+//The value of a formula and of a cell.
+
+Characters: plus, times, num, eval, value
+
+Signature: plus(Result,Result') ≝ Result''
+
+Notation: plus(ℤ,ℤ') ≝ ℤ + ℤ'
+
+Notation: plus(error,Result) ≝ error
+
+Notation: plus(Result,error) ≝ error
+
+Signature: times(Result,Result') ≝ Result''
+
+Notation: times(ℤ,ℤ') ≝ ℤ * ℤ'
+
+Notation: times(error,Result) ≝ error
+
+Notation: times(Result,error) ≝ error
+
+//A reference to a cell with an error is an error.
+Signature: num(Value) ≝ Result
+
+Notation: num(Result) ≝ Result
+
+Notation: num(cycle) ≝ error
+
+Signature: eval(Sheet,Formula) ≝ Result
+
+Notation: eval(Sheet,ℤ) ≝ ℤ
+
+Notation: eval(Sheet,Cell) ≝ num(value(Sheet,Cell))
+
+Notation: eval(Sheet,add(Formula,Formula')) ≝ plus(eval(Sheet,Formula),eval(Sheet,Formula'))
+
+Notation: eval(Sheet,mul(Formula,Formula')) ≝ times(eval(Sheet,Formula),eval(Sheet,Formula'))
+
+Notation: eval(Sheet,total([])) ≝ 0
+
+Notation: eval(Sheet,total([Cell Cells])) ≝ plus(num(value(Sheet,Cell)),eval(Sheet,total([Cells])))
+
+//Only the branch that is taken matters for the value.
+Notation: eval(Sheet,ifz(Formula,Formula',Formula'')) ≝ Result where:
+- eval(Sheet,Formula) ≡ 0
+- eval(Sheet,Formula') ≡ Result
+
+Notation: eval(Sheet,ifz(Formula,Formula',Formula'')) ≝ Result where:
+- eval(Sheet,Formula) ≡ ℤ
+- ℤ ≠ 0
+- eval(Sheet,Formula'') ≡ Result
+
+Notation: eval(Sheet,ifz(Formula,Formula',Formula'')) ≝ error where:
+- eval(Sheet,Formula) ≡ error
+
+Signature: value(Sheet,Cell) ≝ Value
+
+Notation: value(Sheet,Cell) ≝ cycle where:
+- dependsOn(Sheet,Cell,Cell) holds
+
+Notation: value(Sheet,Cell) ≝ Value where:
+- not(dependsOn(Sheet,Cell,Cell) holds)
+- at(Sheet,Cell) ≡ Formula
+- eval(Sheet,Formula) ≡ Value
