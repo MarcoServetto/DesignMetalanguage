@@ -26,6 +26,12 @@ No Story uses these, directly or through other sections:
 - "os$clearAll", at "a.design" line 23
 Write a Story saying what must be true when each of them is used, or remove it.
 Warning NoStory
+
+The Defines use these operations, but no Story says what is true after them:
+- "os$clear", at "a.design" line 21
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
 """, """
 Modules: os
 
@@ -111,6 +117,12 @@ The Stories use these operations, but no Story shows these cases of them:
 - "os$save(Str) returns changed", at "a.design" line 16
 Write a Story where the operation goes in that way, saying what must be true after it.
 Warning UntoldOutcome
+
+The Defines use these operations, but no Story says what is true after them:
+- "os$write", at "a.design" line 5
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
 """, """
 Modules: os
 
@@ -223,6 +235,12 @@ C after os.color returns Color
 2 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 2 Todos, 2 Defines.
 Defines of level 1: os$a
 Defines of level 2: os$b
+
+The Defines use these operations, but no Story says what is true after them:
+- "os$x ←", at "a.design" line 7
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
 
 These Stories require nothing:
 - "Story", at "a.design" line 19
@@ -418,6 +436,12 @@ The Stories use these operations, but no Story shows these cases of them:
 - "os$down(_ℕ) throws bad", at "a.design" line 12
 Write a Story where the operation goes in that way, saying what must be true after it.
 Warning UntoldOutcome
+
+The Defines use these operations, but no Story says what is true after them:
+- "os$x ←", at "a.design" line 7
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
 """, """
 Modules: os
 
@@ -556,5 +580,46 @@ Notation: mix(gray) ≝ grey
 
 Story:
 A require mix(gray) ≡ grey
+"""); }
+  @Test void untoldEffect(){ ok("""
+2 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 6 Todos, 1 Define.
+Defines of level 1: clock$tick
+
+The Defines use these operations, but no Story says what is true after them:
+- "clock$last ←", at "a.design" line 5
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
+""", """
+Modules: clock, mail, store
+
+Characters: $tick, .now, .last, ←, $last, $send, $read, $drop, .all
+
+Todo: clock$last ← ℕ
+
+Todo: clock.last returns ℕ
+
+Todo: mail$send(ℕ)
+
+Todo: store$read returns ℕ
+
+Todo: store$drop(ℕ) returns done
+
+Todo: store.all returns [ℕ1 .. ℕn]
+
+Define clock$tick(ℕ) returns done:
+A action clock$last ← ℕ
+B action mail$send(ℕ)
+C action store$read returns ℕ'
+D action store$drop(ℕ') returns done
+
+Story:
+A action store$drop(ℕ) returns done
+B action clock$tick(ℕ) returns done
+C after clock.last returns ℕ
+
+Story:
+A action store$drop(ℕ) returns done
+B after store.all returns []
 """); }
 }

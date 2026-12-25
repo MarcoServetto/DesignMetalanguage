@@ -10,6 +10,12 @@ Defines of level 2: os$b
 Defines of level 3: os$c
 Defines of level 4: os$d
 
+The Defines use these operations, but no Story says what is true after them:
+- "os$x ←", at "a.design" line 7
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
+
 These chains of Defines are long, and no Story uses the operations after the first one:
 - 4 levels: "os$a" > "os$b" > "os$c" > "os$d"
 This is how an implementation plan is written. In a design, Stories say what the first operation does, Notations compute the values, and most of the operations in the middle are not needed.
@@ -51,6 +57,12 @@ B after os.x returns 3
 1 Story, 0 Signatures, 0 Notations, 1 Terminology, 2 Todos, 4 Defines.
 Defines of level 1: os$a, os$c
 Defines of level 2: os$b, os$d
+
+The Defines use these operations, but no Story says what is true after them:
+- "os$x ←", at "a.design" line 7
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
 """, """
 Modules: os
 
@@ -88,6 +100,12 @@ Defines of level 1: os$a
 Defines of level 2: os$b
 Defines of level 3: os$c
 Defines of level 4: os$d
+
+The Defines use these operations, but no Story says what is true after them:
+- "os$x ←", at "a.design" line 7
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
 
 These chains of Defines are long, and no Story uses the operations after the first one:
 - 4 levels: "os$a" > "os$b" > "os$c" > "os$d"
@@ -215,6 +233,12 @@ Defines of level 2: os$b
 Defines of level 3: os$c
 Defines of level 4: os$d
 
+The Defines use these operations, but no Story says what is true after them:
+- "os$x ←", at "a.design" line 7
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
+
 These chains of Defines are long, and no Story uses the operations after the first one:
 - 4 levels: "os$a" > "os$b" > "os$c" > "os$d"
 This is how an implementation plan is written. In a design, Stories say what the first operation does, Notations compute the values, and most of the operations in the middle are not needed.
@@ -286,6 +310,12 @@ The Stories use these operations, but no Story shows these cases of them:
 - "os$down(ℕ + 1)", at "a.design" line 12
 Write a Story where the operation goes in that way, saying what must be true after it.
 Warning UntoldOutcome
+
+The Defines use these operations, but no Story says what is true after them:
+- "os$x ←", at "a.design" line 7
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
 """, """
 Modules: os
 

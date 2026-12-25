@@ -79,9 +79,16 @@ public final class Advise{
     if (sections.stream().noneMatch(Advise::isStory)){ report.add("\nThis design has no Story.\nWrite Stories saying what must be true when a person uses the program.\nWarning NoStory"); return; }
     warn("NoStory", "No Story uses these, directly or through other sections:", tops.stream().map(this::named).toList(), "Write a Story saying what must be true when each of them is used, or remove it.");
     warn("UntoldOutcome", "The Stories use these operations, but no Story shows these cases of them:", uses.untold.entrySet().stream().map(e -> disp(uses.head(uses.isPropagated(e) ? e.getKey() : e.getValue()))+at(e.getValue())).distinct().toList(), "Write a Story where the operation goes in that way, saying what must be true after it.");
+    var silent= uses.names.keySet().stream().filter(n -> uses.is(n, Kind.Todo) && !uses.observed.contains(n) && canBeSeen(n) && uses.names.keySet().stream().anyMatch(m -> uses.is(m, Kind.Define) && uses.of(m).contains(n)));
+    warn("UntoldEffect", "The Defines use these operations, but no Story says what is true after them:", silent.map(this::named).toList(), "Without it, nothing is known about the state after a Define using them.\nWrite a Story with the operation as its \"action\", and a line \"after\".");
     var empty= sections.stream().filter(s -> isStory(s) && !uses.isRequiring((Story)s));
     warn("NoRequirement", "These Stories require nothing:", empty.map(s -> disp(s.block().kind().keyword)+at(s)).toList(), "The lines \"fact\" and the first \"action\" only say when a Story applies.\nAdd a line \"after\", \"require\" or \"action require\", about something that the design defines.");
     warn("UntoldAlternative", "Only the grammar mentions these alternatives, but other alternatives of the same nonterminal are used:", sections.stream().flatMap(s -> s instanceof Grammar g ? alternatives(g) : Stream.of()).toList(), "Write a Story about the ones that need a behaviour of their own, and remove the ones that nothing can give.");
+  }
+  ///An operation "os$x" with no value as a result, when some "os.y" tells something about the state.
+  private boolean canBeSeen(String name){
+    var hasValue= uses.names.get(name).stream().map(Uses::tokens).anyMatch(ts -> Brackets.outside(ts, "returns").stream().anyMatch(i -> ts.subList(i, ts.size()).stream().anyMatch(t -> t instanceof Token.Meta)));
+    return name.contains("$") && !hasValue && uses.names.keySet().stream().anyMatch(n -> uses.is(n, Kind.Todo) && n.startsWith(name.substring(0, name.indexOf("$"))+"."));
   }
   private Stream<String> alternatives(Grammar g){
     var used= sections.stream().flatMap(Advise::texts).flatMap(List::stream).map(Token::text).collect(Collectors.toSet());

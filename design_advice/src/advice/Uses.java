@@ -28,6 +28,8 @@ final class Uses{
   final Map<String,LinkedHashSet<Section>> names= new LinkedHashMap<>();
   ///The Todos and the Defines that are in no Story, when the Stories use their name, and the sections they come from.
   final Map<Section,Section> untold;
+  ///The operations that a Story does just before a line "after" about something.
+  final Set<String> observed;
   private final Map<String,Set<String>> used= new HashMap<>();
   private final Set<String> byStories= new LinkedHashSet<>();
   private final Set<String> bySaying= new LinkedHashSet<>();
@@ -59,6 +61,7 @@ final class Uses{
     plain.origin().keySet().forEach(s -> user(s).addAll(uses(s).filter(n -> !n.equals(owners.get(s.block()))).toList()));
     plain.origin().entrySet().stream().filter(e -> e.getValue() instanceof Story t && t.head().isEmpty() && isRequiring(t)).forEach(e -> bySaying.addAll(uses(e.getKey()).toList()));
     var heads= plain.origin().keySet().stream().filter(s -> !owners.containsKey(s.block()) || is(owners.get(s.block()), Kind.Terminology)).map(Uses::shown).flatMap(this::heads).collect(Collectors.toSet());
+    observed = plain.origin().keySet().stream().flatMap(s -> s instanceof Story t && t.head().isEmpty() ? observed(t) : Stream.of()).filter(owners::containsKey).map(owners::get).collect(Collectors.toSet());
     var told= told();
     var cases= plain.origin().entrySet().stream().filter(e -> isOperation(e.getValue()) && told.contains(name(e.getValue())) && name(e.getKey()).equals(name(e.getValue()))).toList();
     var failing= cases.stream().filter(e -> isError(e.getKey()) && (!isPropagated(e) || heads.contains(e.getKey().block()))).map(e -> name(e.getKey())).collect(Collectors.toCollection(LinkedHashSet::new));
@@ -76,6 +79,11 @@ final class Uses{
   }
   ///The outcome of a text inside "not(..)" is not shown.
   private static Section shown(Section s){ return s instanceof Story t ? new Story(t.block(), t.head(), t.rejected(), t.steps().stream().filter(p -> !(p.condition() instanceof Cond.Not(Cond.Text x) && Brackets.outcome(x.tokens()) < x.tokens().size())).toList()) : s; }
+  private Stream<Block> observed(Story s){
+    var steps= s.steps();
+    var afters= IntStream.range(0, steps.size()).filter(i -> steps.get(i).keyword().equals("after") && steps.get(i).tokens().stream().anyMatch(this::isSaying));
+    return afters.mapToObj(i -> steps.subList(0, i).reversed().stream().filter(p -> p.keyword().startsWith("action")).findFirst().get()).distinct().flatMap(p -> forms.heads(p.tokens(), p.keyword()).stream());
+  }
   boolean isError(Section s){ return head(s).contains(" throws "); }
   private boolean isSaying(Token t){ return t instanceof Token.Meta || table.isOwn(t.text()); }
   String head(Section s){ return printer.text(tokens(s)); }
