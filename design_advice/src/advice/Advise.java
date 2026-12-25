@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import forms.CheckForms;
 import forms.Desugared;
 import model.Design;
 import model.Kind;
@@ -89,13 +90,23 @@ public final class Advise{
   }
   ///The outcome has a known part, and the operation can also have another outcome of the same kind.
   private Stream<Step> loose(Story t){
+    var written= CheckForms.reading(design);
     return t.steps().stream().filter(p -> p.keyword().equals("action require")).filter(p -> {
       var at= Brackets.outcome(p.tokens());
-      var known= Stream.concat(t.steps().stream().takeWhile(q -> q != p).map(Step::tokens), Stream.of(p.tokens().subList(0, at))).flatMap(List::stream).filter(k -> k instanceof Token.Meta).map(Token::text).collect(Collectors.toSet());
+      var known= Stream.concat(t.steps().stream().takeWhile(q -> q != p).map(Step::tokens), Stream.of(p.tokens().subList(0, at))).flatMap(List::stream).flatMap(k -> k instanceof Token.Meta m ? Stream.of(m.text(), m.index()) : Stream.of()).collect(Collectors.toSet());
       var outcome= p.tokens().subList(at, p.tokens().size());
       var any= Stream.concat(p.tokens().subList(0, at + 1).stream(), Stream.of(new Token.Meta("Symbol", 0, "", null))).toList();
-      return outcome.stream().anyMatch(k -> known.contains(k.text())) || uses.heads(any).map(h -> h.subList(Brackets.outcome(h), h.size())).anyMatch(o -> !uses.forms.isAlways(o, outcome));
+      var isKnown= outcome.stream().anyMatch(k -> k instanceof Token.Meta && known.contains(k.text()));
+      var heads= written.operations(any).toList();
+      var isGiven= heads.stream().map(printer::text).distinct().count() == 1 && isGiven(heads.getFirst());
+      return !isGiven && (isKnown || heads.stream().anyMatch(h -> !uses.forms.isAlways(h.subList(Brackets.outcome(h), h.size()), outcome)));
     });
+  }
+  ///The arguments of the operation say its outcome.
+  private static boolean isGiven(List<Token> head){
+    var at= Brackets.outcome(head);
+    var metas= head.subList(at, head.size()).stream().filter(t -> t instanceof Token.Meta).map(Token::text).toList();
+    return !metas.isEmpty() && head.subList(0, at).stream().map(Token::text).toList().containsAll(metas);
   }
   ///An operation "os$x" with no value as a result, when some "os.y" tells something about the state.
   private boolean canBeSeen(String name){
