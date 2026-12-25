@@ -68,6 +68,13 @@ public final class Runs{
     final List<Token> call;
     Needs(int state, List<Token> call){ super(null, null, false, false); this.state = state; this.call = call; }
   }
+  private static final class TooLong extends RuntimeException{
+    private static final long serialVersionUID= 1L;
+    TooLong(){ super(null, null, false, false); }
+  }
+  private int steps= 0;
+  ///The steps to write the runs of one Story.
+  private static final int longest= 3_000;
   private static final int most= 40;
   private static final int deepest= 8;
   ///A Search with more examples has decided.
@@ -172,12 +179,20 @@ public final class Runs{
   private World world(List<List<Token>> rows){ var res= new World(language); res.declare(rows); res.own(); return res; }
   ///A quick answer: the characters of the head are in the text.
   private boolean hasNames(List<Token> head, List<Token> ts){
-    var outside= outside(call(ts));
-    return outside(call(head)).stream().filter(imperative::contains).toList().equals(outside.stream().filter(imperative::contains).toList());
+    return names(head).equals(names(ts));
+  }
+  private List<String> names(List<Token> ts){ return outside(call(ts)).stream().filter(imperative::contains).toList(); }
+  private final Map<List<Token>,List<String>> heads= new IdentityHashMap<>();
+  private List<Token> last= List.of();
+  private List<String> lastNames= List.of();
+  ///The same text is compared with many heads.
+  private boolean isCall(List<Token> head, List<Token> ts){
+    if (last != ts){ last = ts; lastNames = names(ts); }
+    return heads.computeIfAbsent(head, this::names).equals(lastNames);
   }
   private static List<String> outside(List<Token> ts){ return World.outside(ts).stream().map(i -> ts.get(i).text()).toList(); }
   private boolean canBe(World w, List<Token> head, List<Token> ts){
-    if (!hasNames(head, ts)){ return false; }
+    if (!isCall(head, ts)){ return false; }
     var x= w.copy();
     return equal(x, again(x, head, new HashMap<>()), ts);
   }
@@ -199,6 +214,8 @@ public final class Runs{
     return now;
   }
   private List<World> one(World w, Line l, int depth, boolean isReal){
+    steps += 1;
+    if (steps > longest){ throw new TooLong(); }
     if (l.isAfter()){ return isReal ? List.of(w) : fact(w, l, depth); }
     if (isNoisy && w.isMoved){ w.root(); w.isMoved = false; }
     return l.isFact() ? fact(w, l, depth) : action(w, l.text(), depth, isReal);
@@ -219,18 +236,19 @@ public final class Runs{
     var names= new HashMap<String,Integer>();
     var head= again(x, c.head(), names);
     if (!equal(x, head, ts)){ return List.of(); }
-    x.trail.add(new Move(depth, "action", ts, c));
+    x.trail.add(new Move(depth, c.block().kind() == Kind.Terminology ? "fact" : "action", ts, c));
     if (isReal){ x.used.add(c); }
     return all(x, renamed(x, lines(c.steps()), names), depth + 1, isReal);
   }
   ///An operation with a dot, or with a result that a fact or an after line observes, does not change the state.
-  private boolean isObserver(List<Token> ts){ return isDotted(ts) || !value(ts).isEmpty() && !text(value(ts)).equals("done") && isReading(ts); }
+  private boolean isObserver(List<Token> ts){ return isDotted(ts) || !value(ts).isEmpty() && !isDone(ts) && isReading(ts); }
+  private static boolean isDone(List<Token> ts){ return value(ts).size() == 1 && value(ts).getFirst().is("done"); }
   private boolean isDotted(List<Token> ts){ return outside(call(ts)).stream().filter(imperative::contains).reduce((_, b) -> b).get().startsWith("."); }
   private boolean isReading(List<Token> ts){
     var all= Stream.concat(laws.stream(), invariants.stream()).flatMap(l -> Stream.concat(l.facts.stream(), l.afters.stream())).flatMap(l -> l.rows.stream());
     return Stream.concat(all, terms.stream().flatMap(t -> t.steps().stream()).filter(p -> p.keyword().endsWith("fact")).map(Step::tokens)).anyMatch(l -> isObserved(l, ts));
   }
-  private boolean isObserved(List<Token> line, List<Token> ts){ return !line.isEmpty() && !isNot(line) && kind(line).equals("returns") && !text(value(line)).equals("done") && hasNames(line, ts); }
+  private boolean isObserved(List<Token> line, List<Token> ts){ return !line.isEmpty() && !isNot(line) && kind(line).equals("returns") && !isDone(line) && hasNames(line, ts); }
   private List<World> perform(World w, List<Token> ts, int depth){
     w.trail.add(new Move(depth, "action", ts, null));
     var now= kind(ts).equals("holds") ? List.of(w) : know(w, w.at, ts);
@@ -563,6 +581,17 @@ public final class Runs{
   private record Stage(Story story, List<World> quiet, List<World> noisy, List<Token> action){}
   private record End(Stage stage, int quiet, List<Check> checks){}
   private final List<Stage> stages= new ArrayList<>();
+  private final Set<String> tooLong= new LinkedHashSet<>();
+  private void limited(Story s, Runnable r){
+    var old= laws;
+    steps = 0;
+    try{ r.run(); }
+    catch (TooLong t){ tooLong.add(where(s)); }
+    checks.removeIf(c -> c.level == Level.Against && !other.containsKey(c));
+    laws = old;
+    opaque = Optional.empty();
+    isNoisy = false;
+  }
   private void check(Story s){
     var quiet= run(s, false, Level.Broken);
     var noisy= run(s, true, Level.OtherWorld);
@@ -584,7 +613,6 @@ public final class Runs{
       now.forEach(x -> path(x).forEach(i -> invariant.forEach(v -> { var y= x.copy(); y.at = i; oblige(level, s, y, new Line("after", v.rows)); })));
       res.add(new Ends(now.stream().flatMap(x -> assumed(x.copy()).stream()).toList(), l.text()));
     }
-    this.isNoisy = false;
     return res;
   }
   private static List<Integer> path(World w){
@@ -634,15 +662,12 @@ public final class Runs{
     var a= segment(first);
     var b= segment(second);
     if (a.isEmpty() || b.isEmpty() || !hasNames(a.get().action, b.get().action) || !kind(a.get().action).equals(kind(b.get().action))){ return; }
-    var old= laws;
     laws = List.of(a.get());
     opaque = Optional.of(b.get().action);
     var w= world(second.steps().stream().map(Step::tokens).toList());
     var now= all(w, b.get().facts, 0, false);
     now = now.stream().flatMap(x -> action(x, b.get().action, 0, false).stream()).toList();
     now.forEach(x -> b.get().afters.forEach(l -> oblige(Level.Against, second, x, l)));
-    laws = old;
-    opaque = Optional.empty();
     checks.stream().filter(c -> c.level == Level.Against && !other.containsKey(c)).forEach(c -> other.put(c, first));
   }
   ///The line as the Story writes it.
@@ -665,11 +690,11 @@ public final class Runs{
     var start= System.nanoTime();
     var all= Stream.of(Kind.Story, Kind.AimStory, Kind.AcceptStory).flatMap(k -> stories(k).stream()).filter(s -> s.steps().stream().anyMatch(p -> isState(p.tokens()))).toList();
     var composed= all.stream().filter(s -> law(s).isEmpty()).toList();
-    composed.forEach(this::check);
+    composed.forEach(s -> limited(s, () -> check(s)));
     var isLaw= invariants.stream().filter(l -> l.facts.stream().anyMatch(f -> isState(f.text()))).toList();
-    isLaw.forEach(l -> defines.stream().filter(d -> !isGenerated(d)).forEach(d -> keep(l, d)));
+    isLaw.forEach(l -> defines.stream().filter(d -> !isGenerated(d)).forEach(d -> limited(l.origin, () -> keep(l, d))));
     var plain= all.stream().filter(s -> s.block().kind() == Kind.Story).toList();
-    IntStream.range(0, plain.size()).forEach(i -> plain.subList(i, plain.size()).forEach(s -> compare(plain.get(i), s)));
+    IntStream.range(0, plain.size()).forEach(i -> plain.subList(i, plain.size()).forEach(s -> limited(s, () -> compare(plain.get(i), s))));
     var symbolic= System.nanoTime();
     var ready= checks.stream().flatMap(c -> assumed(c.world.copy()).stream().map(w -> {
       var res= new Check(c.level, c.story, w, c.condition, c.line);
@@ -703,6 +728,7 @@ public final class Runs{
     findings(searches, ready);
     impossible(searches, ends);
     coverage(ends);
+    if (!tooLong.isEmpty()){ report.add("Not all checked, too many runs: "+String.join(", ", tooLong)); }
     if (!undecided.isEmpty()){ report.add("Not decided, nothing is known about some results ("+undecided.size()+"):\n"+undecided.stream().map(u -> "  "+u).collect(Collectors.joining("\n"))); }
     var laws= Stream.concat(this.laws.stream(), invariants.stream()).count();
     report.add(composed.size()+" Stories are checked, "+laws+" Stories say what the Todos do, "+bySearch.size()+" searches, "+tests.size()+" new Terminology, "+(symbolic - start) / 1_000_000+" ms to write the runs, "+(end - symbolic) / 1_000_000+" ms to search ("+growing / 1_000_000+" ms to grow the samples)."+(isCut ? " Some Stories have too many runs: only "+most+" are checked." : ""));
@@ -754,11 +780,11 @@ public final class Runs{
       case Against -> "ERROR AgainstStory. This "+kind+" and the one at "+where(other.get(c))+" can not both hold:";
       case Unsure -> throw new AssertionError();
     };
-    var lines= c.world.trail.stream().filter(m -> m.section() == null || !isGenerated(m.section())).map(m -> "  "+"  ".repeat(m.depth())+(m.keyword().equals("law") ? "(" : m.keyword()+" ")+concrete(c.world.on(m.text()), env)+(m.section() == null ? "" : m.keyword().equals("law") ? ", by the Story at "+where(m.section())+")" : "   //"+m.section().block().kind().keyword+" at "+where(m.section()))).distinct().toList();
+    var lines= c.world.trail.stream().filter(m -> m.section() == null || !isGenerated(m.section())).map(m -> "  "+"  ".repeat(m.depth())+(m.keyword().equals("law") ? "(" : m.keyword()+" ")+concrete(c.world.on(m.text()), env)+(m.section() == null ? "" : m.keyword().equals("law") ? ", by the Story at "+where(m.section())+")" : "   //"+m.section().block().kind().keyword+" at "+where(m.section()))).toList();
     var mine= Stream.concat(c.story.steps().stream().flatMap(p -> p.tokens().stream()).filter(t -> t instanceof Token.Meta).map(t -> World.base((Token.Meta)t)), Stream.of("n", "m")).toList();
     var values= env.values().entrySet().stream().filter(e -> mine.contains(e.getKey().replaceAll("#.*", ""))).map(e -> e.getKey().replace("#", "")+" = "+text(e.getValue())).sorted().toList();
     var isLoose= c.world.unread.isEmpty() ? "" : "\nNot read: "+c.world.unread.stream().sorted().collect(Collectors.joining("; "));
-    return where(c.story)+": "+what+"\n"+String.join("\n", lines)+"\nbut this line does not hold: "+text(written.getOrDefault(c, c.line))+"\nwhich is here: "+concrete(c.line, env)+(values.isEmpty() || written.containsKey(c) ? "" : "\nwith "+String.join(", ", values))+isLoose+(size > 1 ? "\n("+(size - 1)+" more runs)" : "");
+    return where(c.story)+": "+what+"\n"+IntStream.range(0, lines.size()).filter(i -> lines.get(i).strip().startsWith("action ") || lines.indexOf(lines.get(i)) == i).mapToObj(lines::get).collect(Collectors.joining("\n"))+"\nbut this line does not hold: "+text(written.getOrDefault(c, c.line))+"\nwhich is here: "+concrete(c.line, env)+(values.isEmpty() || written.containsKey(c) ? "" : "\nwith "+String.join(", ", values))+isLoose+(size > 1 ? "\n("+(size - 1)+" more runs)" : "");
   }
   ///The actions that no Story talks about are the most likely reason.
   private String silent(Check c){
