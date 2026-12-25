@@ -596,13 +596,17 @@ public final class Runs{
   private record Stage(Story story, List<World> quiet, List<World> noisy, List<Token> action){}
   private record End(Stage stage, int quiet, List<Check> checks){}
   private final List<Stage> stages= new ArrayList<>();
-  private final Set<String> tooLong= new LinkedHashSet<>();
+  private final Set<String> tooLong= new HashSet<>();
+  ///Some runs of these Stories are not checked.
+  private final Set<String> partial= new LinkedHashSet<>();
   private void limited(Story s, Runnable r){
     if (tooLong.contains(where(s))){ return; }
     var old= laws;
     steps = 0;
+    isCut = false;
     try{ r.run(); }
-    catch (TooLong t){ tooLong.add(where(s)); }
+    catch (TooLong t){ tooLong.add(where(s)); isCut = true; }
+    if (isCut){ partial.add(where(s)); }
     checks.removeIf(c -> c.level == Level.Against && !other.containsKey(c));
     laws = old;
     opaque = Optional.empty();
@@ -641,13 +645,20 @@ public final class Runs{
     for (int i= w.at; w.states.get(i).parent() != -1; i = w.states.get(i).parent()){ res.add(i); }
     return res;
   }
+  private List<World> assumed(World w, int s, Law law){
+    var old= steps;
+    steps = longest - longest / 10;
+    try{ return conclude(w, s, law, Optional.empty()); }
+    catch (TooLong t){ w.unread.add("the Story at "+where(law.origin)); return List.of(w); }
+    finally{ steps = old; }
+  }
   ///What the Stories about each state say holds in the states that come from nothing known.
   private List<World> assumed(World w){
     var now= List.of(w);
     for (int i= 0; i < w.states.size(); i += 1){
       var s= i;
       if (w.states.get(i).parent() != -1){ continue; }
-      for (var law : invariants){ now = now.stream().flatMap(x -> conclude(x, s, law, Optional.empty()).stream()).toList(); }
+      for (var law : invariants){ now = now.stream().flatMap(x -> assumed(x, s, law).stream()).toList(); }
     }
     return now;
   }
@@ -752,11 +763,11 @@ public final class Runs{
     missing().forEach((setter, getter) -> report.add("WARNING NoStoryAfter. No Story says that \""+text(getter)+"\" gives what \""+text(setter)+"\" stores, so nothing is known about \""+text(call(getter))+"\" after this action. For example:\n  Story:\n  A action "+text(setter)+"\n  B after "+text(getter)));
     findings(searches, ready);
     impossible(searches, ends);
-    coverage(ends);
-    if (!tooLong.isEmpty()){ report.add("Not all checked, too many runs: "+String.join(", ", tooLong)); }
+    if (partial.isEmpty()){ coverage(ends); }
+    if (!partial.isEmpty()){ report.add("Not all checked, too many runs: "+String.join(", ", partial)); }
     if (!undecided.isEmpty()){ report.add("Not decided, nothing is known about some results ("+undecided.size()+"):\n"+undecided.stream().map(u -> "  "+u).collect(Collectors.joining("\n"))); }
     var laws= Stream.concat(this.laws.stream(), invariants.stream()).count();
-    report.add(composed.size()+" Stories are checked, "+laws+" Stories say what the Todos do, "+bySearch.size()+" searches, "+file.sections().size()+" new Terminology, "+(symbolic - start) / 1_000_000+" ms to write the runs, "+(end - symbolic) / 1_000_000+" ms to search ("+growing / 1_000_000+" ms to grow the samples)."+(isCut ? " Some Stories have too many runs: only "+most+" are checked." : ""));
+    report.add(composed.size()+" Stories are checked, "+laws+" Stories say what the Todos do, "+bySearch.size()+" searches, "+file.sections().size()+" new Terminology, "+(symbolic - start) / 1_000_000+" ms to write the runs, "+(end - symbolic) / 1_000_000+" ms to search ("+growing / 1_000_000+" ms to grow the samples).");
     return String.join("\n\n", report);
   }
   ///The Terminology that the checks need, directly or not.
@@ -844,8 +855,9 @@ public final class Runs{
       var cs= e.checks;
       if (isNone(s.action) || cs.stream().anyMatch(c -> !searches.get(c).examples.isEmpty()) || done.contains(where(s.story)) || !law(s.story).isEmpty()){ return; }
       done.add(where(s.story));
-      var isSure= cs.isEmpty() || cs.stream().allMatch(c -> searches.get(c).why.isEmpty() && c.world.unread.isEmpty());
-      report.add(where(s.story)+": "+(isSure ? "ERROR NeverHappens. " : "not decided. ")+"No Define lets "+text(s.action)+" go as this "+origin.get(s.story).block().kind().keyword+" says"+(cs.isEmpty() ? "." : ": no example of the facts of its "+cs.size()+" runs was found."));
+      var isSure= !partial.contains(where(s.story)) && (cs.isEmpty() || cs.stream().allMatch(c -> searches.get(c).why.isEmpty() && c.world.unread.isEmpty()));
+      var kind= origin.get(s.story).block().kind().keyword;
+      report.add(where(s.story)+": "+(isSure ? "ERROR NeverHappens. No Define lets "+text(s.action)+" go as this "+kind+" says." : "not decided. No example was found where "+text(s.action)+" goes as this "+kind+" says."));
     });
     ends.forEach(e -> {
       var s= e.stage;
