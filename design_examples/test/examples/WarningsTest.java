@@ -102,7 +102,7 @@ Notation: pick(Item,Item') ≝ Item
 Notation: pick(Item,Item') ≝ Item'
 """); }
   @Test void aSignatureWithNoNotationIsNotARuleWithNoExample(){ ok("""
-1 Story is not checked: only the Stories about Notations are.
+1 Story is not checked here: examples.Runs checks the Stories with actions.
 """, """
 Characters: isBlank, isWord
 

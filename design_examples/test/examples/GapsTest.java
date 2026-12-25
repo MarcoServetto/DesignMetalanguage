@@ -43,7 +43,7 @@ Define $save(Path,Str) returns done:
 A action propagate fs$write(Path,Str) returns done
 """); }
   @Test void errorOnPurpose(){ ok("""
-1 Story is not checked: only the Stories about Notations are.
+1 Story is not checked here: examples.Runs checks the Stories with actions.
 """, """
 Modules: fs
 
@@ -200,7 +200,7 @@ A fact Str ≠ "a"
   @Test void moreSpecificHead(){ ok("""
 a.design line 16: not decided.
   The search could not decide if `hasOutcome(os$put(a,""))`.
-1 Story is not checked: only the Stories about Notations are.
+1 Story is not checked here: examples.Runs checks the Stories with actions.
 
 In file: a.design
 
@@ -365,7 +365,7 @@ A fact Id owes ℕ
 B action propagate os$charge(ℕ + 2400) returns done
 """); }
   @Test void aStoryAboutTwoGetters(){ ok("""
-1 Story is not checked: only the Stories about Notations are.
+1 Story is not checked here: examples.Runs checks the Stories with actions.
 """, """
 Modules: os
 
@@ -419,7 +419,7 @@ A fact os.now returns ℕ'
 A fact ℕ < ℕ' holds
 """); }
   @Test void aStoryRequiresTheOppositeOfACondition(){ ok("""
-1 Story is not checked: only the Stories about Notations are.
+1 Story is not checked here: examples.Runs checks the Stories with actions.
 """, """
 Modules: os
 
@@ -585,7 +585,7 @@ Define os$x(Name) returns 2:
 A fact not(os.has(Name))
 """); }
   @Test void aStoryAboutTheLengthOfAGetter(){ ok("""
-1 Story is not checked: only the Stories about Notations are.
+1 Story is not checked here: examples.Runs checks the Stories with actions.
 """, """
 Modules: os
 

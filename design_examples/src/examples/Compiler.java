@@ -48,11 +48,16 @@ final class Compiler{
       if (s instanceof Signature g){ last = g; }
       if (s instanceof Grammar g){ g.rules().forEach(r -> rule(g, r)); }
       if (s instanceof Notation n){ notation(last, n); }
-      if (s instanceof Story t && isDefinition(t)){ rule(t, relation(t, t.head()), t.head(), t.steps().stream().filter(p -> t.block().kind() == Kind.Terminology || !p.keyword().equals("after")).map(p -> p.tokens()).toList()); }
+      if (s instanceof Story t && isDefinition(t)){ definition(t); }
     }
     var symbols= nonTerminals.get("Symbol").rules;
     Stream.concat(nonTerminals.keySet().stream(), named.keySet().stream()).distinct().sorted().forEach(n -> symbols.add(new Relation.Rule(null, List.of(List.of(new Pat.Var(n, 0, ""))), List.of(), Indexes.none)));
   }
+  void add(List<Story> definitions){
+    definitions.forEach(s -> relation(s, s.head()));
+    definitions.forEach(this::definition);
+  }
+  private void definition(Story t){ rule(t, relation(t, t.head()), t.head(), t.steps().stream().filter(p -> t.block().kind() == Kind.Terminology || !p.keyword().equals("after")).map(p -> p.tokens()).toList()); }
   private static Stream<List<Token>> texts(Section s){
     return switch(s){
       case Notation n -> Stream.concat(Stream.of(n.conclusion()), n.premises().stream().map(p -> p.tokens()));
@@ -208,7 +213,7 @@ final class Compiler{
     return p instanceof Pat.Lit l && (deeper > 0 || deeper == 0 && (t instanceof Token.Seq || around(l.text()).anyMatch(a -> canBe(t, a))));
   }
   ///The parts that have this character outside of brackets. An open bracket is together with its closed one, and no part starts inside of a bracket.
-  private static Stream<List<Token>> around(String character){
+  static Stream<List<Token>> around(String character){
     var c= new Token.Char(character, null);
     if (Builtin.depth(character) == 0){ return around(List.of(c)); }
     if (Builtin.depth(character) < 0){ return Stream.of(); }
@@ -219,7 +224,7 @@ final class Compiler{
   private boolean canBe(Token t, List<Token> part){ return (t instanceof Token.Meta || t instanceof Token.Wild) && language.canBe(part, nonTerminal(t)); }
   private static int depth(List<Pat> pattern, int end){ return pattern.stream().limit(end).mapToInt(p -> p instanceof Pat.Lit l ? Builtin.depth(l.text()) : 0).sum(); }
   private static boolean isHole(Pat p){ return !(p instanceof Pat.Lit); }
-  private static String nonTerminal(Token t){ return t instanceof Token.Meta m ? m.nonTerminal() : ((Token.Wild)t).nonTerminal(); }
+  static String nonTerminal(Token t){ return t instanceof Token.Meta m ? m.nonTerminal() : ((Token.Wild)t).nonTerminal(); }
   private static boolean isPart(List<Token> ts, int from, int to){
     var isBalanced= IntStream.rangeClosed(from, to).allMatch(i -> depth(ts, from, i) >= 0) && depth(ts, from, to) == 0;
     return isBalanced && IntStream.range(0, ts.size()).filter(i -> ts.get(i) instanceof Token.Seq).allMatch(i -> {

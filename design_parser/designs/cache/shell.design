@@ -66,6 +66,7 @@ A fact n ≤ ℕ holds
 
 Story: //the cache never holds more entries than its capacity
 A fact cache.capacity returns ℕ
+A fact cache fitsIn ℕ
 B action cache$get(_Key) returns _Str
 C after cache fitsIn ℕ
 
