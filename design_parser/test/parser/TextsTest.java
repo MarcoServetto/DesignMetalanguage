@@ -190,6 +190,7 @@ In file: a.design
 While inspecting the Signature section
 "fs" is a Module.
 Grammar, Well formedness, Signature and Notation sections cannot mention Modules, because the state of a Module changes over time.
+To name an operation in a Grammar, write it without its Module.
 Error ImperativeInFormal
 The same error occurs also in "a.design" line 10.
 """, """

@@ -242,4 +242,43 @@ Story:
 A action os$b
 B after 0 = 0
 """); }
+  @Test void aStoryAboutEveryOperation(){ ok("""
+1 Story, 0 Signatures, 0 Notations, 0 Terminologies, 5 Todos, 0 Defines.
+
+No Story uses these, directly or through other sections:
+- "os$delete", at "a.design" line 21
+Write a Story showing what each of them is for, or remove it.
+Warning NoStory
+
+No Story shows these outcomes:
+- "os$pause(Path) throws Symbol", at "a.design" line 17
+Write a Story where the operation ends in that way.
+Warning UntoldOutcome
+""", """
+Modules: os
+
+NonTerminals: Path, Step, Command, Steps
+
+Characters: $pause, $resume, $delete, $all, .isOk, all
+
+Grammar:
+Path ::= Str
+Command ::= $pause(Path) | $resume(Path)
+Step ::= Command | all(Steps)
+Steps ::= Command1 .. Commandn
+
+Todo: os.isOk
+
+Todo: os$pause(Path) returns done
+
+Todo: os$pause(Path) throws Symbol
+
+Todo: os$resume(Path) returns done
+
+Todo: os$delete(Path) returns done
+
+Story:
+A invariant fact os.isOk
+B action os Step returns done
+"""); }
 }

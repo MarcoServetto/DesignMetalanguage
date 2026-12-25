@@ -38,9 +38,9 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- `get({"" ↦ "b","" ↦ ""},"") ≝ ""`, of "a.design" line 10
-- `get({"" ↦ "b","" ↦ ""},"") ≝ "b"`, of "a.design" line 10
-`interchangeable("","b") holds` does not hold.
+- `get({"b" ↦ "","b" ↦ "a"},"b") ≝ ""`, of "a.design" line 10
+- `get({"b" ↦ "","b" ↦ "a"},"b") ≝ "a"`, of "a.design" line 10
+`interchangeable("","a") holds` does not hold.
 Error BrokenStory
 """, """
 Characters: ↦, get

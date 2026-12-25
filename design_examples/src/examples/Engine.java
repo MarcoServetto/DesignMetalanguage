@@ -417,7 +417,13 @@ final class Engine implements Guide{
     return res.stream().findFirst();
   }
   Optional<Boolean> decide(Premise p, Env env){ return decide(50_000, () -> finds(out -> premises(List.of(p), env, this, out))); }
-  boolean isDecided(Goal g){ return decide(1_000_000, () -> !solve(g).answers.isEmpty()).isPresent(); }
+  ///An operation is decided when all its results are known.
+  boolean isDecided(Goal g){
+    return decide(1_000_000, () -> {
+      var e= solve(g);
+      return !e.answers.isEmpty() && (e.doubt == 0 || !g.arguments.contains(Txt.unknown));
+    }).isPresent();
+  }
   private Map<Goal,Set<List<Txt>>> answers(int level){ return levels.get(level).entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().answers)); }
   ///The goal has no answer, because it depends on its own negation.
   boolean isParadox(Goal g){

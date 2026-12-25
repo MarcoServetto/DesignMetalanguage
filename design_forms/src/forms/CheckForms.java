@@ -44,7 +44,7 @@ public final class CheckForms{
   public static List<Token> name(List<Token> head){
     return IntStream.range(0, Brackets.outcome(head)).filter(i -> head.get(i) instanceof Token.Char c && !Table.brackets.containsKey(c.text()) && Brackets.unmatched(head.subList(0, i)).isEmpty()).mapToObj(head::get).toList();
   }
-  ///The heads whose form some instance of the text has, with their names written in the text. An equality has the heads of its two sides.
+  ///The heads whose form some instance of the text has, with their names written in the text or in the grammar of its metavariables. An equality has the heads of its two sides.
   public List<Block> heads(List<Token> text, String keyword){
     var at= at(text);
     var sides= at.isEmpty() ? Stream.<List<Token>>of() : Stream.of(text.subList(0, at.getAsInt()), text.subList(at.getAsInt() + 1, text.size()));
@@ -52,7 +52,14 @@ public final class CheckForms{
   }
   ///A Signature gives a result to every instance of the text.
   public boolean hasResult(List<Token> text){ return lefts().stream().anyMatch(s -> isNamed(s, text) && Text.of(language, text, false).sure().has(s.form())); }
-  private static boolean isNamed(Shape s, List<Token> text){ return name(s.tokens()).stream().allMatch(t -> t.is("≝") || isAtom(t.text()) || text.stream().anyMatch(o -> o.is(t.text()))); }
+  private boolean isNamed(Shape s, List<Token> text){ return name(s.tokens()).stream().allMatch(t -> t.is("≝") || isAtom(t.text()) || text.stream().anyMatch(o -> canName(o, t.text()))); }
+  private boolean canName(Token t, String character){
+    return switch(t){
+      case Token.Meta m -> language.written(m.nonTerminal()).contains(character);
+      case Token.Wild w -> language.written(w.nonTerminal()).contains(character);
+      case Token.Char _, Token.Seq _, Token.Reserved _ -> t.is(character);
+    };
+  }
   private Stream<Block> fitting(List<Token> text, List<Shape> shapes){
     var res= fitting(text, shapes, false);
     return (res.isEmpty() ? fitting(text, shapes, true) : res).stream();

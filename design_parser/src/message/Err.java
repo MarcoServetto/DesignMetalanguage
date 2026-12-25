@@ -321,7 +321,7 @@ public final class Err{
   //whole design
   private static final String formalRule= "Grammar, Well formedness, Signature and Notation sections cannot ";
   public static DesignError moduleInFormal(Token t){
-    return of(Code.ImperativeInFormal, t.at(), "%s is a Module.\n".formatted(disp(t.text()))+formalRule+"mention Modules, because the state of a Module changes over time.");
+    return of(Code.ImperativeInFormal, t.at(), "%s is a Module.\n".formatted(disp(t.text()))+formalRule+"mention Modules, because the state of a Module changes over time.\nTo name an operation in a Grammar, write it without its Module.");
   }
   public static DesignError imperativeInFormal(Token t, Block definition){
     var at= definition.head().code();

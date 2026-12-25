@@ -34,6 +34,7 @@ public final class Language{
   private static final List<Item> symbol= List.of(new Item.Form("Symbol"));
   private final Map<String,List<List<Item>>> productions= new HashMap<>();
   private final Map<String,Set<String>> named= new HashMap<>();
+  private final Map<String,Set<String>> written= new HashMap<>();
   private final List<Equality> equalities= new ArrayList<>();
   private final Map<List<Item>,List<Equality>> replacing= new HashMap<>();
   private final Fixpoint<Goal,Boolean> all= new Fixpoint<>(true, this::all);
@@ -79,6 +80,20 @@ public final class Language{
     var all= Stream.concat(texts, named.getOrDefault(nonTerminal, Set.of()).stream().sorted()).toList();
     if (all.isEmpty()){ return "\nNo \"Grammar:\" line defines "+disp(nonTerminal)+", so only its metavariables have that form."; }
     return "\nThe alternatives of "+disp(nonTerminal)+" are:"+all.stream().limit(6).map(a -> "\n- "+a).collect(Collectors.joining())+(all.size() > 6 ? "\n- .." : "");
+  }
+  ///The characters written in the grammar of a nonterminal, and in the grammar of the nonterminals that it uses.
+  Set<String> written(String nonTerminal){ return written.computeIfAbsent(nonTerminal, this::allWritten); }
+  private Set<String> allWritten(String nonTerminal){
+    var res= new HashSet<String>();
+    var next= new ArrayList<>(List.of(nonTerminal));
+    for (int i= 0; i < next.size(); i += 1){
+      res.addAll(named.getOrDefault(next.get(i), Set.of()));
+      productions.getOrDefault(next.get(i), List.of()).stream().flatMap(List::stream).flatMap(p -> p instanceof Item.Repeat r ? r.element().stream() : Stream.of(p)).forEach(p -> {
+        if (p instanceof Item.Lit l){ res.add(l.text()); }
+        if (p instanceof Item.Form f && !next.contains(f.nonTerminal())){ next.add(f.nonTerminal()); }
+      });
+    }
+    return res;
   }
   ///A line "in X ::= Y : Y ≠ c" excludes one character.
   private void constraint(Constraint c){
