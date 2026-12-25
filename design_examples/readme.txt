@@ -135,6 +135,10 @@ The runs are read in this way:
 - The same operation has the same result in the same state. A state is everything between two actions.
 - When no Story says what an operation returns after an action, the tool reads that operation as unchanged.
   That reading never gives an error: a line that is false only with that reading is not decided.
+  When a Story about that action says it only for some states or some arguments, the tool also searches an example of the others.
+- An operation of a Todo without a dot, as "st$pop returns ℕ", can change the state also when it returns a result.
+- A Story about each state holds in all the states of a run: a run with another state is not possible.
+- When a Todo can return and throw, and nothing says which one, a line that is false only when it throws is not decided.
 - Between two actions of a Story, the world can change: a fact after an action can be about a new state.
 - "action require f(X)" also asks that some Define of "f(X)" applies.
 - An Aim followed by an Accept is not checked.
