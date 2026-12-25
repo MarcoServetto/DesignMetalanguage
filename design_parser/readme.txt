@@ -34,6 +34,7 @@ so a round with errors reports all of its errors, and the rounds after it do not
 4  Every line of every section is read. Well formedness lines repeat a production, so this round
    needs round 3.
    Notations follow their Signature, Accept Stories follow their Aim Story.
+   The text of a "during:" line is English: "//" and quotes in it are only text.
 5  Checks: lines made only of "..", the stages of the Stories, nonterminals with more than one kind
    of definition, imperative terms used in the functional core, and brackets.
    A wildcard, or a new metavariable as an outcome, can not be in an "after" or "require" line of a Story:

@@ -965,4 +965,14 @@ B after box.size returns 4
 Story:
 A action require box$keep returns done
 """); }
+  @Test void duringIsNotChecked(){ runs("""
+a.design line 30: holds in 1 run.
+a.design line 30: holds in 1 run.
+""", """
+Story:
+A fact box.size returns 1
+B action require box$add(2) returns done
+B during: The user sees that box.size returns 7.
+C after box.size returns 3
+"""); }
 }

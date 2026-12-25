@@ -169,7 +169,7 @@ public final class Runs{
   private static Section replaced(Section s, String name, List<Token> with){
     return switch(s){
       case Todo t -> new Todo(t.block(), replaced(t.text(), name, with));
-      case Story t -> new Story(t.block(), replaced(t.head(), name, with), t.rejected(), t.steps().stream().map(p -> new Step(p.line(), p.stage(), p.keyword(), p.undefinedError(), replaced(p.tokens(), name, with), p.condition())).toList());
+      case Story t -> new Story(t.block(), replaced(t.head(), name, with), t.rejected(), t.steps().stream().map(p -> new Step(p.line(), p.stage(), p.keyword(), p.undefinedError(), replaced(p.tokens(), name, with), p.condition(), p.during())).toList());
       default -> throw new AssertionError();
     };
   }
@@ -516,7 +516,7 @@ public final class Runs{
     afters.forEach(ts -> steps.add(step(line, "after", ts)));
     return new Story(new Block(k, line, line.code(), line.code(), List.of(), List.of()), head, List.of(), List.copyOf(steps));
   }
-  private static Step step(model.Line line, String keyword, List<Token> ts){ return new Step(line, 'A', ts.isEmpty() ? ".." : keyword, Optional.empty(), ts, ts.isEmpty() ? new model.Cond.Dots() : Conditions.premise(ts)); }
+  private static Step step(model.Line line, String keyword, List<Token> ts){ return new Step(line, 'A', ts.isEmpty() ? ".." : keyword, Optional.empty(), ts, ts.isEmpty() ? new model.Cond.Dots() : Conditions.premise(ts), List.of()); }
   ///The text of the "not(..)" is false.
   private List<RunWorld> coded(RunWorld w, List<Token> ts, int depth){
     var c= code(w, body(ts), depth).filter(x -> x.unread.isEmpty());
