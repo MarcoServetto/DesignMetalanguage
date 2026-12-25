@@ -42,8 +42,7 @@ public final class CheckForms{
   public static CheckForms reading(Design design){ return new CheckForms(design, Stream.concat(Stream.of(design.preface()), design.files().stream()).flatMap(f -> f.sections().stream()).toList(), new Collector()); }
   ///The characters outside of the brackets, before the outcome.
   public static List<Token> name(List<Token> head){
-    var end= Stream.of("returns", "throws").mapToInt(o -> Brackets.outside(head, o).orElse(head.size())).min().getAsInt();
-    return IntStream.range(0, end).filter(i -> head.get(i) instanceof Token.Char c && !Table.brackets.containsKey(c.text()) && Brackets.unmatched(head.subList(0, i)).isEmpty()).mapToObj(head::get).toList();
+    return IntStream.range(0, Brackets.outcome(head)).filter(i -> head.get(i) instanceof Token.Char c && !Table.brackets.containsKey(c.text()) && Brackets.unmatched(head.subList(0, i)).isEmpty()).mapToObj(head::get).toList();
   }
   ///The heads whose form some instance of the text has, with their names written in the text. An equality has the heads of its two sides.
   public List<Block> heads(List<Token> text, String keyword){
@@ -51,14 +50,16 @@ public final class CheckForms{
     var sides= at.isEmpty() ? Stream.<List<Token>>of() : Stream.of(text.subList(0, at.getAsInt()), text.subList(at.getAsInt() + 1, text.size()));
     return Stream.concat(fitting(text, shapes(keyword)), sides.flatMap(s -> fitting(s, lefts()))).toList();
   }
+  ///A Signature gives a result to every instance of the text.
+  public boolean hasResult(List<Token> text){ return lefts().stream().anyMatch(s -> isNamed(s, text) && Text.of(language, text, false).sure().has(s.form())); }
+  private static boolean isNamed(Shape s, List<Token> text){ return name(s.tokens()).stream().allMatch(t -> t.is("≝") || isAtom(t.text()) || text.stream().anyMatch(o -> o.is(t.text()))); }
   private Stream<Block> fitting(List<Token> text, List<Shape> shapes){
     var res= fitting(text, shapes, false);
     return (res.isEmpty() ? fitting(text, shapes, true) : res).stream();
   }
   private List<Block> fitting(List<Token> text, List<Shape> shapes, boolean replace){
     var fit= Text.of(language, text, replace).maybe();
-    var written= text.stream().map(Token::text).toList();
-    return shapes.stream().filter(s -> !isAnyEquality(s) && name(s.tokens()).stream().allMatch(t -> t.is("≝") || isAtom(t.text()) || written.contains(t.text())) && fit.has(s.form())).map(Shape::block).toList();
+    return shapes.stream().filter(s -> !isAnyEquality(s) && isNamed(s, text) && fit.has(s.form())).map(Shape::block).toList();
   }
   private static final List<Item> set= List.of(new Item.Form("Set"));
   private static final List<List<Item>> anyEquality= Stream.of("≡", "≝").map(c -> List.<Item>of(new Item.Form("Symbol"), new Item.Lit(c), new Item.Form("Symbol"))).toList();

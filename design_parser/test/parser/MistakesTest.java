@@ -127,7 +127,8 @@ In file: a.design
 
 While inspecting the Story section
 The line before is an action of the same stage.
-A stage can contain only one action.
+A stage can contain only one action, so ".." can not repeat an action.
+If the action is about many elements, use one operation that takes all of them.
 Error BadStage
 """, """
 Characters: f
@@ -335,7 +336,7 @@ In file: a.design
 
 While inspecting the Signature section
 This apostrophe is not part of a metavariable.
-"_X" is a wildcard, and only a metavariable can have apostrophes.
+"_X" is a wildcard, and only a metavariable can have apostrophes, as in "X'".
 Error Undeclared
 
 In file: a.design

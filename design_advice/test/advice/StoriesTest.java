@@ -142,7 +142,7 @@ These Stories require nothing:
 - "Story", at "a.design" line 9
 - "Aim Story", at "a.design" line 13
 The lines "fact" and "action" only say when a Story applies.
-Add a line "after", "require" or "action require".
+Add a line "after", "require" or "action require", about something that the design defines.
 Warning NoRequirement
 """, """
 Modules: os
@@ -208,5 +208,38 @@ A fact os.color returns Color
 B action require os$save("a") throws Symbol
 C after Symbol = full
 C after os.color returns Color
+"""); }
+  @Test void aStoryThatSaysNothingDoesNotStartTheCount(){ ok("""
+2 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 2 Todos, 2 Defines.
+Defines of level 1: os$a
+Defines of level 2: os$b
+
+These Stories require nothing:
+- "Story", at "a.design" line 19
+The lines "fact" and "action" only say when a Story applies.
+Add a line "after", "require" or "action require", about something that the design defines.
+Warning NoRequirement
+""", """
+Modules: os
+
+Characters: .x, $x, $a, $b, ←
+
+Todo: os.x returns ℕ
+
+Todo: os$x ← ℕ
+
+Define os$a:
+A action os$b
+
+Define os$b:
+A action os$x ← 1
+
+Story:
+A action os$a
+B after os.x returns 1
+
+Story:
+A action os$b
+B after 0 = 0
 """); }
 }

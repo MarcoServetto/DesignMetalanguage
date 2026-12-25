@@ -16,6 +16,7 @@ import model.Block;
 import model.Kind;
 import model.Section;
 import model.Section.*;
+import model.Table;
 import model.Token;
 import printer.Printer;
 
@@ -26,13 +27,16 @@ final class Uses{
   final List<Section> untold;
   private final Map<String,Set<String>> used= new HashMap<>();
   private final Set<String> byStories= new LinkedHashSet<>();
+  private final Set<String> bySaying= new LinkedHashSet<>();
   private final Map<Block,String> owners= new HashMap<>();
   ///The characters that the design declares, in the name of each Signature.
   private final Map<String,List<String>> words= new HashMap<>();
-  private final CheckForms forms;
+  final CheckForms forms;
   private final Printer printer;
+  private final Table table;
   Uses(Desugared plain, Printer printer){
     this.printer = printer;
+    table = plain.design().table();
     forms = CheckForms.reading(plain.design());
     var last= "";
     for (var e : plain.origin().entrySet()){
@@ -45,15 +49,19 @@ final class Uses{
       if (name.isEmpty()){ continue; }
       names.computeIfAbsent(name, _ -> new LinkedHashSet<>()).add(e.getValue());
       owners.put(e.getKey().block(), name);
-      if (e.getKey() instanceof Signature g){ words.put(name, CheckForms.name(g.text()).stream().map(Token::text).filter(t -> !plain.design().table().names().get(t).at().predefined()).toList()); }
+      if (e.getKey() instanceof Signature g){ words.put(name, CheckForms.name(g.text()).stream().map(Token::text).filter(table::isOwn).toList()); }
     }
     plain.origin().keySet().forEach(s -> user(s).addAll(uses(s).filter(n -> !n.equals(owners.get(s.block()))).toList()));
+    plain.origin().keySet().stream().filter(s -> s instanceof Story t && t.head().isEmpty() && !requirements(t).isEmpty()).forEach(s -> bySaying.addAll(uses(s).toList()));
     var heads= plain.origin().keySet().stream().filter(s -> !owners.containsKey(s.block()) || is(owners.get(s.block()), Kind.Terminology)).flatMap(this::heads).collect(Collectors.toSet());
     untold = plain.origin().entrySet().stream().filter(e -> isOperation(e.getValue()) && told().contains(name(e.getValue())) && !heads.contains(e.getKey().block()) && head(e.getKey()).equals(head(e.getValue()))).map(Map.Entry::getValue).toList();
   }
   private Set<String> user(Section s){ return owners.containsKey(s.block()) ? used.computeIfAbsent(owners.get(s.block()), _ -> new LinkedHashSet<>()) : byStories; }
   private static boolean isOperation(Section s){ return s instanceof Todo || s.block().kind() == Kind.Define; }
-  private static List<Token> tokens(Section s){ return s instanceof Todo t ? t.text() : s instanceof Story t ? t.head() : List.of(); }
+  static List<Token> tokens(Section s){ return s instanceof Todo t ? t.text() : s instanceof Story t ? t.head() : List.of(); }
+  ///The requirements that say something: "0 = 0" says nothing.
+  List<Step> requirements(Story s){ return s.steps().stream().filter(p -> !p.keyword().equals("fact") && !p.keyword().equals("action") && p.tokens().stream().anyMatch(this::isSaying)).toList(); }
+  private boolean isSaying(Token t){ return t instanceof Token.Meta || table.isOwn(t.text()); }
   String head(Section s){ return printer.text(tokens(s)); }
   private String name(Section s){ return printer.text(CheckForms.name(tokens(s))); }
   boolean is(String name, Kind kind){ return names.containsKey(name) && names.get(name).stream().anyMatch(s -> s.block().kind() == kind); }
@@ -94,9 +102,9 @@ final class Uses{
     return res;
   }
   Set<String> reachedByStories(){ return reached(byStories.stream()); }
-  ///What the Stories use directly, or through a Terminology.
+  ///What the Stories with a requirement use directly, or through a Terminology.
   Set<String> told(){
-    var terms= reachedByStories().stream().filter(n -> is(n, Kind.Terminology)).flatMap(n -> of(n).stream());
-    return Stream.concat(byStories.stream(), terms).collect(Collectors.toCollection(LinkedHashSet::new));
+    var terms= reached(bySaying.stream()).stream().filter(n -> is(n, Kind.Terminology)).flatMap(n -> of(n).stream());
+    return Stream.concat(bySaying.stream(), terms).collect(Collectors.toCollection(LinkedHashSet::new));
   }
 }

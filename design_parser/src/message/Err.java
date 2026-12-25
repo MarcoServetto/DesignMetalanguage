@@ -108,7 +108,8 @@ public final class Err{
     var previous= before.map(p -> "This section follows the "+disp(p.kind().form())+" section at line "+(p.head().code().line() + 1)+".").orElse("This is the first section of the file.");
     var rule= b.kind().leader() == Kind.Signature ? "A \"Notation:\" must directly follow its \"Signature:\", or another \"Notation:\" of the same Signature."
       : "An \"Accept Story:\" must directly follow its \"Aim Story:\", or another \"Accept Story:\" of the same Aim Story.";
-    return of(Code.MisplacedSection, b.head().code(), previous+"\n"+rule);
+    var move= before.filter(p -> p.kind().content == Kind.Content.List).map(p -> "\nMove the "+disp(p.kind().form())+" section above the "+disp(b.kind().leader().form())+".").orElse("");
+    return of(Code.MisplacedSection, b.head().code(), previous+"\n"+rule+move);
   }
   //names
   public static DesignError badName(Slice at, String problem){
@@ -149,7 +150,7 @@ public final class Err{
   public static DesignError apostrophe(Slice at, Token before){
     var why= switch(before){
       case Token.Meta m -> "In a metavariable the apostrophes come before the index, as in "+disp(new Token.Meta(m.nonTerminal(), m.primes() + 1, m.index(), at).text())+".";
-      case Token.Wild w -> disp(w.text())+" is a wildcard, and only a metavariable can have apostrophes.";
+      case Token.Wild w -> disp(w.text())+" is a wildcard, and only a metavariable can have apostrophes, as in "+disp(w.nonTerminal()+"'")+".";
       default -> disp(before.text())+" is a character, and only a metavariable can have apostrophes.";
     };
     return of(Code.Undeclared, at, "This apostrophe is not part of a metavariable.\n"+why);
@@ -307,7 +308,7 @@ public final class Err{
   public static DesignError badStage(Slice line, char last){
     return of(Code.BadStage, line.sub(0, 1), "Stage \"%s\" follows stage \"%s\".\nThe next line must have the same letter or the next letter of the alphabet.".formatted(line.text().charAt(0), last));
   }
-  public static DesignError twoActions(Slice line){ return of(Code.BadStage, line.sub(0, 1), "The line before is an action of the same stage.\nA stage can contain only one action."); }
+  public static DesignError twoActions(Slice line){ return of(Code.BadStage, line.sub(0, 1), "The line before is an action of the same stage.\nA stage can contain only one action, so \"..\" can not repeat an action.\nIf the action is about many elements, use one operation that takes all of them."); }
   public static DesignError mixedStage(Slice line, Step last, Step step){
     return of(Code.BadStage, line.sub(0, 1), "Stage \"%s\" contains both %s and %s.\nThe lines sharing a letter are about the same state, so they must all have the same kind.".formatted(step.stage(), disp(last.keyword()), disp(step.keyword())));
   }

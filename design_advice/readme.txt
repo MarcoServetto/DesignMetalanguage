@@ -28,6 +28,7 @@ The level of any other operation is one more than the largest level of the Defin
 So an operation used by a Story and also by a Define of level 2 is at level 1.
 - The longest way counts how many Defines a reader has to open to know what the first operation does.
 - The count starts again from an operation with a Story, because the Story already says what that operation does.
+  A Story that requires nothing does not count.
 A good design is flat: a third level is rare.
 
 Warnings
@@ -35,8 +36,9 @@ Warnings
 NoStory            No Story uses a section, directly or through other sections.
                    When an untold section is used only by other untold sections, only those are reported.
 UntoldOutcome      A Story uses the operation, but no Story shows it ending in that way.
-NoRequirement      A Story with only "fact" and "action" lines: every design satisfies it.
+NoRequirement      A Story that requires nothing about the design: every design satisfies it.
 UntoldAlternative  An alternative of a grammar that nothing else mentions, when other alternatives of the same nonterminal are used.
+TextOutcome        The outcome of a Define or of a Todo contains a text with a result, as in "returns ℕ + 1". It stays as it is written.
 DeepDefines        A chain of Defines with four levels or more.
 OnlyComputes       A Define that does not use the state, directly or through other Defines. It can be a Notation.
                    A Define with an error is not reported.

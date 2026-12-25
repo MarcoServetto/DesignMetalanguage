@@ -5,7 +5,6 @@ import static message.Message.disp;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -16,6 +15,7 @@ import model.Kind;
 import model.Section;
 import model.Section.*;
 import model.Token;
+import parser.Brackets;
 import parser.Lexer;
 import printer.Printer;
 
@@ -64,15 +64,23 @@ public final class Advise{
   }
   private static String at(Section s){ return ", at "+disp(s.block().head().code().source().name())+" line "+(s.block().head().code().line() + 1); }
   private String named(String name){ return disp(name)+at(uses.names.get(name).getFirst()); }
+  ///The parts of an outcome that a Signature would compute.
+  private Stream<String> computed(Section s){
+    var ts= Uses.tokens(s);
+    var at= Brackets.outcome(ts) + 1;
+    var spans= IntStream.range(at, ts.size()).boxed().flatMap(i -> IntStream.iterate(ts.size(), j -> j > i, j -> j - 1).mapToObj(j -> ts.subList(i, j))).filter(p -> Brackets.unmatched(p).isEmpty());
+    return spans.filter(uses.forms::hasResult).findFirst().map(p -> disp(printer.text(p))+" in "+disp(uses.head(s))+at(s)).stream();
+  }
   private void stories(){
+    warn("TextOutcome", "These outcomes contain a text that is not computed:", sections.stream().filter(s -> s instanceof Todo || s.block().kind() == Kind.Define).flatMap(this::computed).toList(), "To compute it, write a new metavariable in the outcome, and a line \"fact\" with \"≡\".");
     var reached= uses.reachedByStories();
     var untold= uses.names.keySet().stream().filter(n -> !reached.contains(n)).toList();
     var tops= new ArrayList<>(untold.stream().filter(n -> untold.stream().noneMatch(m -> uses.of(m).contains(n))).toList());
     untold.stream().filter(n -> !uses.reached(tops.stream()).contains(n)).forEach(tops::add);
     warn("NoStory", "No Story uses these, directly or through other sections:", tops.stream().map(this::named).toList(), "Write a Story showing what each of them is for, or remove it.");
     warn("UntoldOutcome", "No Story shows these outcomes:", uses.untold.stream().map(s -> disp(uses.head(s))+at(s)).toList(), "Write a Story where the operation ends in that way.");
-    var empty= sections.stream().filter(s -> isStory(s) && ((Story)s).steps().stream().noneMatch(p -> Set.of("after", "require", "action require", "invariant fact").contains(p.keyword())));
-    warn("NoRequirement", "These Stories require nothing:", empty.map(s -> disp(s.block().kind().keyword)+at(s)).toList(), "The lines \"fact\" and \"action\" only say when a Story applies.\nAdd a line \"after\", \"require\" or \"action require\".");
+    var empty= sections.stream().filter(s -> isStory(s) && uses.requirements((Story)s).isEmpty());
+    warn("NoRequirement", "These Stories require nothing:", empty.map(s -> disp(s.block().kind().keyword)+at(s)).toList(), "The lines \"fact\" and \"action\" only say when a Story applies.\nAdd a line \"after\", \"require\" or \"action require\", about something that the design defines.");
     warn("UntoldAlternative", "Only the grammar mentions these alternatives, but other alternatives of the same nonterminal are used:", sections.stream().flatMap(s -> s instanceof Grammar g ? alternatives(g) : Stream.of()).toList(), "Write a Story about each of them, or remove it.");
   }
   private Stream<String> alternatives(Grammar g){
@@ -83,7 +91,7 @@ public final class Advise{
       return alone.size() == named.size() ? Stream.of() : alone.stream().map(a -> disp(printer.text(a))+" of "+disp(p.nonTerminal())+at(g));
     });
   }
-  private List<String> own(List<Token> ts){ return ts.stream().filter(t -> t instanceof Token.Char && design.table().names().containsKey(t.text()) && !design.table().names().get(t.text()).at().predefined()).map(Token::text).toList(); }
+  private List<String> own(List<Token> ts){ return ts.stream().filter(t -> t instanceof Token.Char && design.table().isOwn(t.text())).map(Token::text).toList(); }
   private static Stream<List<Token>> texts(Section s){
     return switch(s){
       case Signature g -> Stream.of(g.text());

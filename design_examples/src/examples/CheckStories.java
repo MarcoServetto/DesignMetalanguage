@@ -168,8 +168,8 @@ public final class CheckStories{
   private static Stream<String> names(Token t){ return Stream.concat(Stream.of(t.text()), t instanceof Token.Meta m ? Stream.of(m.index().split("[+-]")) : Stream.of()); }
   private static Stream<String> name(Token t){ return t instanceof Token.Meta m ? Stream.of(m.nonTerminal()+"'".repeat(m.primes())) : Stream.of(); }
   private void paradox(Relation r, Block b){
-    var smallest= List.copyOf(engine.paradoxes).stream().filter(g -> g.relation() == r).filter(engine::isParadox).map(g -> r.with(g.arguments())).min(Comparator.comparing(Txt::size));
-    smallest.ifPresent(t -> errors.attempt(b, () -> { throw new DesignError(Code.Paradox, b.head().code(), (r.isNonTerminal() ? "That "+disp(text(t))+" is of form "+disp(r.name) : disp(text(t)))+" depends on its own negation, so it is neither true nor false."); }));
+    var smallest= List.copyOf(engine.paradoxes).stream().filter(g -> g.relation() == r).sorted(Comparator.comparing(g -> r.with(g.arguments()).size())).limit(200);
+    smallest.filter(engine::isParadox).map(g -> r.with(g.arguments())).findFirst().ifPresent(t -> errors.attempt(b, () -> { throw new DesignError(Code.Paradox, b.head().code(), (r.isNonTerminal() ? "That "+disp(text(t))+" is of form "+disp(r.name) : disp(text(t)))+" depends on its own negation, so it is neither true nor false."); }));
   }
   private void noExample(Block b){ warnings.attempt(b, () -> { throw new DesignError(Code.NoExample, b.head().code(), "No example of this "+disp(b.kind().keyword)+" was found."); }); }
   ///One mistake breaks the Stories of the common preface in many ways: only the example that explains it best is reported. A mistake is often between two Notations.

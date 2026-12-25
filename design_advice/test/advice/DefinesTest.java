@@ -168,4 +168,50 @@ B require os.double(2) returns 4
 B require os.safe(0) throws zero
 C action os$show(ℕ)
 """); }
+  @Test void anOutcomeThatIsNotComputed(){ ok("""
+1 Story, 1 Signature, 2 Notations, 0 Terminologies, 2 Todos, 3 Defines.
+Defines of level 1: os.used, os.size
+
+These outcomes contain a text that is not computed:
+- "ℕ + 1" in "os.state returns busy(ℕ + 1)", at "a.design" line 18
+- "ℕ + 1" in "os.used returns ℕ + 1", at "a.design" line 20
+- "size(Str)" in "os.size(Str) returns [size(Str)]", at "a.design" line 23
+To compute it, write a new metavariable in the outcome, and a line "fact" with "≡".
+Warning TextOutcome
+""", """
+Modules: os
+
+NonTerminals: State
+
+Characters: .all, .used, .state, .size, busy, size
+
+Grammar:
+State ::= busy(ℕ) | [ℕ]
+
+Signature: size(Str) ≝ ℕ
+
+Notation: size("") ≝ 0
+
+Notation: size("a") ≝ 1
+
+Todo: os.all returns ℕ
+
+Todo: os.state returns busy(ℕ + 1)
+
+Define os.used returns ℕ + 1:
+A fact os.all returns ℕ
+
+Define os.size(Str) returns [size(Str)]:
+A fact os.all returns 1
+
+Define os.size(Str) returns ℕ:
+A fact os.all returns 2
+A fact size(Str) ≡ ℕ
+
+Story:
+A fact os.used returns Symbol
+A fact os.size(Str) returns Symbol'
+A fact os.state returns Symbol
+B require Symbol ≠ Symbol'
+"""); }
 }
