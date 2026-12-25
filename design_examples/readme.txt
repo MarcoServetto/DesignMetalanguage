@@ -86,6 +86,7 @@ How a design is read
   ones that it declares: "Todo: f(X) returns ℕ" can return any number, also when a Story excludes it.
   So a Gap can need a state that the design never reaches: the design does not say what keeps it away.
   The outcomes of a Define are the ones of its cases, but only one Define inside of another one is read.
+  A call of a form that no Define has is reported only when a Define or a Story does that call with new metavariables.
   An operation called with a text more specific than its Todo or its Define can have all the outcomes.
   A Signature with no Notation can give any answer, and always gives one: the Gap shows the chosen answer.
   Nothing is reported when the tool can not decide what a line says, or can not write that the line does not hold:
