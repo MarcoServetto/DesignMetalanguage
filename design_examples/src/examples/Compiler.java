@@ -140,7 +140,7 @@ final class Compiler{
   }
   private Premise.Text side(List<Token> ts){
     var calls= relations.stream().filter(r -> r.isEquality).flatMap(r -> align(r, ts).stream()).toList();
-    var isOperation= Stream.concat(Stream.of(Pat.of(ts)), calls.stream().map(c -> c.relation().holes.getLast())).anyMatch(this::canBeOperation);
+    var isOperation= calls.stream().map(c -> c.relation().holes.getLast()).anyMatch(this::canBeOperation);
     return new Premise.Text(Pat.of(ts), calls, isOperation || relations.stream().anyMatch(r -> r.isEquality && isCut(r, ts)));
   }
   ///Each way to split the text so that every character of the pattern is in its place, and the holes are balanced.
@@ -166,16 +166,43 @@ final class Compiler{
   private boolean canBeOperation(List<Pat> text){ return text.size() == 1 && text.getFirst() instanceof Pat.Var v && relations.stream().anyMatch(r -> r.isEquality && language.canBe(left(((Signature)r.section).text()), v.nonTerminal())); }
   private static final Token any= new Token.Meta("Symbols", 0, "", null);
   ///Maybe a metavariable has a part in two holes, or a character of the relation: align does not find these ways to read the text.
-  private boolean isCut(Relation r, List<Token> ts){ return IntStream.range(0, ts.size()).filter(i -> !(ts.get(i) instanceof Token.Char)).anyMatch(i -> IntStream.range(0, r.left.size()).anyMatch(k -> isCut(r.left, k, ts, i))); }
-  private boolean isCut(List<Pat> pattern, int k, List<Token> ts, int i){
-    var isHole= isHole(pattern.get(k));
-    var isPossible= isHole ? k > 0 && isHole(pattern.get(k - 1)) && (ts.get(i) instanceof Token.Seq || canBe(ts.get(i), List.of(any, any))) : canMeet(pattern, k, ts, i);
-    return isPossible && depth(ts, 0, i) <= depth(pattern, k) && canMeet(pattern, 0, k, ts, 0, i + 1) && canMeet(pattern, isHole ? k : k + 1, pattern.size(), ts, i, ts.size());
+  private boolean isCut(Relation r, List<Token> ts){
+    var size= r.left.size();
+    return canMeet(r.left, 0, size, ts, 0, ts.size()) && IntStream.range(0, ts.size()).filter(i -> !(ts.get(i) instanceof Token.Char)).anyMatch(i -> IntStream.range(0, size).anyMatch(from -> IntStream.rangeClosed(from + 1, size).anyMatch(to -> isCut(r.left, from, to, ts, i))));
   }
-  ///Each character of the text has a place in the pattern, and each character of the pattern has a place in the text.
+  ///The metavariable is all this part of the pattern, that is not only a hole. A hole at an end can have more text than the metavariable.
+  private boolean isCut(List<Pat> pattern, int from, int to, List<Token> ts, int i){
+    var depth= depth(pattern, from);
+    if (to == from + 1 && isHole(pattern.get(from)) || depth(pattern, to) != depth || depth(ts, 0, i) > depth){ return false; }
+    return Stream.of(from, from + 1).filter(s -> s == from || isLong(pattern.get(from))).anyMatch(s -> Stream.of(to, to - 1).filter(e -> e == to || isLong(pattern.get(to - 1))).anyMatch(e -> {
+      var part= Stream.of(Stream.of(any).limit(s - from), pattern.subList(s, e).stream().map(Compiler::token), Stream.of(any).limit(to - e)).flatMap(x -> x).toList();
+      return (Stream.concat(part.stream(), Stream.of(ts.get(i))).anyMatch(t -> t instanceof Token.Seq) || canBe(ts.get(i), part)) && canMeet(pattern, 0, s, ts, 0, i) && canMeet(pattern, e, pattern.size(), ts, i + 1, ts.size());
+    }));
+  }
+  ///The hole can have two parts.
+  private boolean isLong(Pat p){ return isHole(p) && canBe(List.of(any, any), p); }
+  private static Token token(Pat p){
+    return switch(p){
+      case Pat.Lit l -> new Token.Char(l.text(), null);
+      case Pat.Var v -> new Token.Meta(v.nonTerminal(), 0, "", null);
+      case Pat.Wild w -> new Token.Wild(w.nonTerminal(), null);
+      case Pat.Seq s -> new Token.Seq(s.separator(), null);
+    };
+  }
+  ///Each character of the text has a place in the pattern, and each character of the pattern has a place in the text, in the same order.
   private boolean canMeet(List<Pat> pattern, int from, int to, List<Token> ts, int start, int end){
-    var isText= IntStream.range(start, end).filter(i -> ts.get(i) instanceof Token.Char).allMatch(i -> IntStream.range(from, to).anyMatch(k -> canMeet(pattern, k, ts, i)));
-    return isText && IntStream.range(from, to).filter(k -> !isHole(pattern.get(k))).allMatch(k -> IntStream.range(start, end).anyMatch(i -> canMeet(pattern, k, ts, i)));
+    var res= new boolean[to - from + 1][end - start + 1];
+    for (int k= 0; k < res.length; k += 1){
+      for (int i= 0; i < res[k].length; i += 1){
+        var isOpen= k > 0 && isHole(pattern.get(from + k - 1));
+        var isMeta= i > 0 && !(ts.get(start + i - 1) instanceof Token.Char);
+        var isMet= k > 0 && i > 0 && canMeet(pattern, from + k - 1, ts, start + i - 1);
+        var before= isMeta ? i : i - 1;
+        var isSkipped= isMeta && res[k][i - 1] || isOpen && res[k - 1][i] && (isMeta || canBe(List.of(), pattern.get(from + k - 1)));
+        res[k][i] = k + i == 0 || isSkipped || isMet && (res[k - 1][before] || isOpen && res[k][before]);
+      }
+    }
+    return res[to - from][end - start];
   }
   ///The character on one side can be the same character, or inside of a hole or of a metavariable, on the other side.
   private boolean canMeet(List<Pat> pattern, int k, List<Token> ts, int i){

@@ -18,8 +18,8 @@ import model.Token;
 record Afters(List<Story> terminologies){
   void check(Story s){
     if (s.block().kind().content == Kind.Content.Head){ return; }
-    var known= s.steps().stream().filter(p -> !isAfter(p)).flatMap(p -> metas(p.tokens())).flatMap(m -> Stream.of(m.text(), m.index())).toList();
     for (var p : s.steps().stream().filter(Afters::isAfter).toList()){
+      var known= s.steps().stream().filter(q -> !isAfter(q) && q.stage() < p.stage()).flatMap(q -> metas(q.tokens())).flatMap(m -> Stream.of(m.text(), m.index())).toList();
       wildcards(p.condition()).findFirst().ifPresent(w -> { throw Err.everyInAfter(w, w.nonTerminal(), p.keyword()); });
       if (!(p.condition() instanceof Cond.Text)){ continue; }
       var outcome= outcome(p.tokens());

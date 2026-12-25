@@ -10,8 +10,7 @@ In file: a.design
    | ^^^^^^^^^^^^
 
 While inspecting the Define section
-No "fact" shows that this "Define" and the one at "a.design" line 7 exclude each other.
-They have different actions or outcomes.
+This "Define" and the one at "a.design" line 7 can both apply, with different actions or outcomes, to "$foo".
 Warning Overlap
 """, """
 Modules: os
@@ -29,12 +28,24 @@ A action os$put("b","Hi") returns done
   @Test void differentErrorsForTheSameCall(){ ok("""
 In file: a.design
 
+011| Define os$add(Name) throws tooBig:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$add(Name)" does when
+- `os.big(Name) returns "a"`
+- `os.known(Name) returns "yes"`
+Warning Gap
+
+In file: a.design
+
 014| Define os$add(Name) throws unknown:
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "fact" shows that this "Define" and the one at "a.design" line 11 exclude each other.
-They have different actions or outcomes.
+This "Define" and the one at "a.design" line 11 can both apply, with different actions or outcomes, to "os$add(Name)" when
+- `os.big(Name) returns "yes"`
+- `os.known(Name) returns "no"`
 Warning Overlap
 """, """
 Modules: os
@@ -64,9 +75,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "fact" shows that this "Define" and the one at "a.design" line 7 exclude each other.
-They have different actions or outcomes, for example with these values:
-- ℕ = 4
+This "Define" and the one at "a.design" line 7 can both apply, with different actions or outcomes, to "os$add" when "os.size returns 4".
 Warning Overlap
 """, """
 Modules: os
@@ -107,11 +116,17 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "fact" shows that this "Define" can apply in only one way to a call.
-Two ways have different actions or outcomes, for example with these values:
-- Item = b, or Item = a
-- Items = a, or Items is empty
-- Items' is empty, or Items' = b
+No "Define" says what "os$first" does when "os.items returns []".
+Warning Gap
+
+In file: a.design
+
+013| Define os$first returns Item:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+This "Define" can apply in two ways, with different actions or outcomes, to "os$first" when "os.items returns [b a]".
+If the state never allows two ways, write a Story with the "fact" twice, that requires the same values.
 Warning Overlap
 """, """
 Modules: os
@@ -136,9 +151,8 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "fact" shows that this "Define" can apply in only one way to a call.
-Two ways have different actions or outcomes.
-Warning Overlap
+No "Define" says what "os$first" does when "os.items returns []".
+Warning Gap
 """, """
 Modules: os
 
@@ -153,7 +167,7 @@ Items ::= Item1 .. Itemn
 Well formedness:
 in Items ::= Item1 .. Itemn : not(many(Item1 .. Itemn) holds)
 
-Signature: many(Items) holds
+Signature: many(Item1 .. Itemn) holds
 
 Notation: many(Item Item' Items) holds
 
@@ -163,7 +177,16 @@ Define os$first returns Item:
 A fact os.items returns [Items Item Items']
 """); }
   @Test void aFactAndItsNegation(){ ok("""
+In file: a.design
 
+009| Define os$add(Name) throws exists:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$add(Name)" does when
+- `not(os.has(Name,"x"))`
+- "os.has(Name,Str)"
+Warning Gap
 """, """
 Modules: os
 
@@ -204,12 +227,22 @@ B action os$log("failed")
   @Test void theStateChangesBetweenTwoFacts(){ ok("""
 In file: a.design
 
+009| Define os$twice returns "x":
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$twice" does when `os.on returns ""`.
+Warning Gap
+
+In file: a.design
+
 013| Define os$twice returns "y":
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "fact" shows that this "Define" and the one at "a.design" line 9 exclude each other.
-They have different actions or outcomes.
+This "Define" and the one at "a.design" line 9 can both apply, with different actions or outcomes, to "os$twice" when
+- `os.on returns "a"`
+- `os.on returns "b"`
 Warning Overlap
 """, """
 Modules: os
@@ -235,9 +268,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "fact" shows that this "Define" and the one at "a.design" line 12 exclude each other.
-They have different actions or outcomes, for example with these values:
-- Color = red
+This "Define" and the one at "a.design" line 12 can both apply, with different actions or outcomes, to "os$paint(red)".
 Warning Overlap
 """, """
 Modules: os
@@ -264,8 +295,9 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "fact" shows that this "Define" and the one at "a.design" line 11 exclude each other.
-They have different actions or outcomes.
+This "Define" and the one at "a.design" line 11 can both apply, with different actions or outcomes, to "os$add" when
+- "os.name returns Name"
+- "not(isFree(Name) holds)"
 Warning Overlap
 """, """
 Modules: os
@@ -286,7 +318,16 @@ Define os$add returns done:
 A fact os.name returns Name
 """); }
   @Test void theSameCallWithOtherNames(){ ok("""
+In file: a.design
 
+009| Define os$add(Name) throws exists:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$add(Name)" does when
+- `not(os.has(Name,"x"))`
+- "os.has(Name,Str)"
+Warning Gap
 """, """
 Modules: os
 
@@ -305,14 +346,24 @@ A fact not(os.has(Name',_Str))
   @Test void twoSequences(){ ok("""
 In file: a.design
 
+019| Define os$check returns allA:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$check" does when
+- "os.left returns [c]"
+- "os.right returns []"
+Warning Gap
+
+In file: a.design
+
 032| Define os$check throws c:
    | ^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "fact" shows that this "Define" and the one at "a.design" line 29 exclude each other.
-They have different actions or outcomes, for example with these values:
-- Items is empty
-- Items' is empty
+This "Define" and the one at "a.design" line 29 can both apply, with different actions or outcomes, to "os$check" when
+- "os.left returns [b]"
+- "os.right returns [c]"
 Warning Overlap
 """, """
 Modules: os
@@ -378,10 +429,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "fact" shows that this "Define" can apply in only one way to a call.
-Two ways have different actions or outcomes, for example with these values:
-- Str = "b"
-- Str' = "a", or Str' = ""
+This "Define" can apply in two ways, with different actions or outcomes, to "os$undo".
 Warning Overlap
 """, """
 Modules: os
@@ -408,10 +456,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "fact" shows that this "Define" and the one at "a.design" line 14 exclude each other.
-They have different actions or outcomes, for example with these values:
-- Path = path("a")
-- Str = ""
+This "Define" and the one at "a.design" line 14 can both apply, with different actions or outcomes, to `os$put(path("a"),"a")`.
 Warning Overlap
 """, """
 Modules: os
@@ -486,17 +531,7 @@ A fact os.items returns [Items]
 A fact twice([Items]) ≡ [Items']
 B action os$put([Items'])
 """); }
-  @Test void anExampleThatTheSearchDoesNotFind(){ ok("""
-In file: a.design
-
-010| Define os$x(ℕ) throws other:
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-While inspecting the Define section
-No "fact" shows that this "Define" and the one at "a.design" line 7 exclude each other.
-They have different actions or outcomes.
-Warning Overlap
-
+  @Test void anOverlapThatTheSearchDoesNotFind(){ ok("""
 In file: a.design
 
 007| Define os$x(ℕ) throws rare:
@@ -505,6 +540,15 @@ In file: a.design
 While inspecting the Define section
 No example of this "Define" was found.
 Warning NoExample
+
+In file: a.design
+
+007| Define os$x(ℕ) throws rare:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$x(1522756)" does when "not(os.other(1522756))".
+Warning Gap
 """, """
 Modules: os
 
@@ -517,5 +561,308 @@ A fact ℕ * ℕ ≡ 1522756
 
 Define os$x(ℕ) throws other:
 A fact os.other(ℕ)
+"""); }
+  @Test void aTerminologyExcludesAnotherOne(){ ok("""
+In file: a.design
+
+025| Define os$pause(Path) returns done:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$pause(Path3)" does when "os.names returns {(Path3,off)}".
+Warning Gap
+""", """
+Modules: os
+
+NonTerminals: Path, Status
+
+Characters: .status, .names, isKnown, hasStatus, $pause, $stop, noJob, on, off
+
+Grammar:
+Status ::= on | off
+
+Todo: os.status(Path) returns Status
+
+Todo: os.status(Path) throws noJob
+
+Todo: os$stop(Path) returns done
+
+Todo: os.names returns Set
+
+Terminology Path hasStatus Status:
+A fact os.names returns Set
+A fact (Path,Status) ∈ Set holds
+
+Terminology Path isKnown:
+A fact Path hasStatus _Status
+
+Define os$pause(Path) returns done:
+A fact Path hasStatus on
+B action os$stop(Path) returns done
+
+Define os$pause(Path) throws noJob:
+A fact not(Path isKnown)
+"""); }
+  @Test void aStoryExcludesTwoValues(){ ok("""
+1 Story is not checked: only the Stories about Notations are.
+
+In file: a.design
+
+025| Define os$pause(Path) returns Status:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$pause(Path3)" does when "os.names returns {}".
+Warning Gap
+""", """
+Modules: os
+
+NonTerminals: Path, Status
+
+Characters: .status, .names, isKnown, hasStatus, $pause, $stop, noJob, on, off
+
+Grammar:
+Status ::= on | off
+
+Todo: os.status(Path) returns Status
+
+Todo: os.status(Path) throws noJob
+
+Todo: os$stop(Path) returns done
+
+Todo: os.names returns Set
+
+Terminology Path hasStatus Status:
+A fact os.names returns Set
+A fact (Path,Status) ∈ Set holds
+
+Terminology Path isKnown:
+A fact Path hasStatus _Status
+
+Define os$pause(Path) returns Status:
+A fact Path hasStatus Status
+B action os$stop(Path) returns done
+
+Story: //a path has one status
+A fact Path hasStatus Status
+A fact Path hasStatus Status'
+B require Status = Status'
+"""); }
+  @Test void noStoryExcludesTwoValues(){ ok("""
+In file: a.design
+
+025| Define os$pause(Path) returns Status:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$pause(Path1)" does when "os.names returns {}".
+Warning Gap
+
+In file: a.design
+
+025| Define os$pause(Path) returns Status:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+This "Define" can apply in two ways, with different actions or outcomes, to "os$pause(Path4)" when "os.names returns {(Path4,on),(Path4,off)}".
+If the state never allows two ways, write a Story with the "fact" twice, that requires the same values.
+Warning Overlap
+""", """
+Modules: os
+
+NonTerminals: Path, Status
+
+Characters: .status, .names, isKnown, hasStatus, $pause, $stop, noJob, on, off
+
+Grammar:
+Status ::= on | off
+
+Todo: os.status(Path) returns Status
+
+Todo: os.status(Path) throws noJob
+
+Todo: os$stop(Path) returns done
+
+Todo: os.names returns Set
+
+Terminology Path hasStatus Status:
+A fact os.names returns Set
+A fact (Path,Status) ∈ Set holds
+
+Terminology Path isKnown:
+A fact Path hasStatus _Status
+
+Define os$pause(Path) returns Status:
+A fact Path hasStatus Status
+B action os$stop(Path) returns done
+"""); }
+  @Test void theOutcomesOfATodoAreInTheGrammar(){ ok("""
+
+""", """
+Modules: os
+
+NonTerminals: Path, Byte, Bytes, Content
+
+Characters: $read, $send, $sent, noFile, hasBytes
+
+Grammar:
+Bytes ::= Byte1 .. Byten
+Content ::= returns [Bytes] | throws noFile
+
+Todo: os$read(Path) Content
+
+Todo: os$send([Bytes]) returns done
+
+Terminology Path hasBytes [Bytes]:
+A fact os$read(Path) returns [Bytes]
+
+Terminology Path hasBytes []:
+A fact os$read(Path) throws noFile
+
+Define os$sent(Path) returns done:
+A fact Path hasBytes [Bytes]
+B action os$send([Bytes]) returns done
+"""); }
+  @Test void twoErrorsAndASequence(){ ok("""
+1 Story is not checked: only the Stories about Notations are.
+
+In file: a.design
+
+023| Define app$load throws Error:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+This "Define" can apply in two ways, with different actions or outcomes, to "app$load" when
+- `app.names returns {"b",""}`
+- `disk$read("b") throws Error`
+- `disk$read("") throws Error'`
+If the state never allows two ways, write a Story with the "fact" twice, that requires the same values.
+Warning Overlap
+""", """
+Modules: app, disk
+
+Characters: $load, .names, $read
+
+NonTerminals: Names, Error
+
+Grammar:
+Names ::= {Str1 ,.., Strn}
+Error ::= Str
+
+Todo: app.names returns Names
+
+Todo: disk$read(Str) returns Str'
+
+Todo: disk$read(Str) throws Error
+
+Define app$load returns done:
+A fact app.names returns {Str1 ,.., Strn}
+A fact disk$read(Str1) returns _Str
+A ..
+A fact disk$read(Strn) returns _Str
+
+Define app$load throws Error:
+A fact app.names returns Names
+A fact Str ∈ Names holds
+A fact disk$read(Str) throws Error
+
+Story:
+A fact app.names returns {}
+B action require app$load returns done
+"""); }
+  @Test void aMessageWithTwoTargets(){ ok("""
+1 Story is not checked: only the Stories about Notations are.
+
+In file: a.design
+
+044| Define app$delegate(Msg) returns Msg':
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what `app$delegate(compile(name("")))` does when "app.names returns {}".
+Warning Gap
+
+In file: a.design
+
+044| Define app$delegate(Msg) returns Msg':
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+This "Define" can apply in two ways, with different actions or outcomes, to `app$delegate(mount(name("a"),name("b")))` when `app.names returns {("b",3),("a",3)}`.
+If the state never allows two ways, write a Story with the "fact" twice, that requires the same values.
+Warning Overlap
+""", """
+Modules: app
+
+Characters: ←, $delegate, name, full, twice, mount, compile, .names
+
+NonTerminals: Target, Msg, Names
+
+Grammar:
+Target ::= name(Str) | full(Str,ℕ)
+Msg ::= mount(Target,Target') | compile(Target)
+Names ::= {(Str1,ℕ1) ,.., (Strn,ℕn)}
+
+Signature: twice(Set) holds
+
+Notation: twice(Set) holds where:
+- (Str,ℕ) ∈ Set holds
+- (Str,ℕ') ∈ Set holds
+- ℕ ≠ ℕ'
+
+Well formedness:
+in Names ::= {(Str1,ℕ1) ,.., (Strn,ℕn)} : not(twice({(Str1,ℕ1) ,.., (Strn,ℕn)}) holds)
+
+Todo: app.names returns Names
+
+Signature: Target ∈ Msg holds
+
+Notation: Target ∈ mount(Target,Target') holds
+
+Notation: Target' ∈ mount(Target,Target') holds
+
+Notation: Target ∈ compile(Target) holds
+
+Signature: Msg[Target←Target'] ≝ Msg'
+
+Notation: mount(Target,Target')[Target←Target''] ≝ mount(Target'',Target') where:
+- Target ≠ Target'
+
+Notation: mount(Target',Target)[Target←Target''] ≝ mount(Target',Target'') where:
+- Target ≠ Target'
+
+Notation: mount(Target,Target)[Target←Target'] ≝ mount(Target',Target')
+
+Notation: compile(Target)[Target←Target'] ≝ compile(Target')
+
+Define app$delegate(Msg) returns Msg':
+A fact name(Str) ∈ Msg holds
+A fact app.names returns Names
+A fact (Str,ℕ) ∈ Names holds
+A fact Msg[name(Str)←full(Str,ℕ)] ≡ Msg'
+
+Story:
+A fact app.names returns {("a",1)}
+B action require app$delegate(compile(name("a"))) returns compile(full("a",1))
+"""); }
+  @Test void aLiteralIsExcluded(){ ok("""
+
+""", """
+Modules: app
+
+NonTerminals: Name
+
+Characters: $info, .base, .file
+
+Todo: app.base returns Str
+
+Todo: app.file(Name,Str) returns Str'
+
+Define app$info(Name,"base") returns Str:
+A fact app.base returns Str
+
+Define app$info(Name,Str) returns Str':
+A fact Str ≠ "base"
+A fact app.file(Name,Str) returns Str'
 """); }
 }

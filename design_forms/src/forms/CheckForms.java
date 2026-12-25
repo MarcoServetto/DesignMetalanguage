@@ -1,6 +1,7 @@
 package forms;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -48,7 +49,17 @@ public final class CheckForms{
   public List<Block> heads(List<Token> text, String keyword){
     var at= at(text);
     var sides= at.isEmpty() ? Stream.<List<Token>>of() : Stream.of(text.subList(0, at.getAsInt()), text.subList(at.getAsInt() + 1, text.size()));
-    return Stream.concat(fitting(text, shapes(keyword)), sides.flatMap(s -> fitting(s, lefts()))).toList();
+    return Stream.concat(fitting(text, shapes(keyword)), sides.flatMap(s -> fitting(s, lefts()))).map(Shape::block).toList();
+  }
+  ///The heads of the operations that the action can be, also with the errors that an "action propagate" gives to a Define.
+  public Stream<List<Token>> operations(List<Token> action){ return fitting(action, operations).map(Shape::tokens); }
+  ///All the instances of the text have the form of the other text.
+  public boolean isAlways(List<Token> text, List<Token> form){ return instances(Item.of(text)).allMatch(t -> new Fit(language, t, false, false).has(Item.of(form))); }
+  ///The text with and without the items that can be empty.
+  private Stream<List<Item>> instances(List<Item> text){
+    if (text.isEmpty()){ return Stream.of(text); }
+    var first= List.of(text.getFirst());
+    return instances(text.subList(1, text.size())).flatMap(r -> Stream.concat(Stream.of(Stream.concat(first.stream(), r.stream()).toList()), language.canBe(first, List.of()) ? Stream.of(r) : Stream.of()));
   }
   ///A Signature gives a result to every instance of the text.
   public boolean hasResult(List<Token> text){ return lefts().stream().anyMatch(s -> isNamed(s, text) && Text.of(language, text, false).sure().has(s.form())); }
@@ -61,23 +72,31 @@ public final class CheckForms{
       case Token.Char _, Token.Seq _, Token.Reserved _ -> t.is(character);
     };
   }
-  private Stream<Block> fitting(List<Token> text, List<Shape> shapes){
+  private Stream<Shape> fitting(List<Token> text, List<Shape> shapes){
     var res= fitting(text, shapes, false);
     return (res.isEmpty() ? fitting(text, shapes, true) : res).stream();
   }
-  private List<Block> fitting(List<Token> text, List<Shape> shapes, boolean replace){
+  private List<Shape> fitting(List<Token> text, List<Shape> shapes, boolean replace){
     var fit= Text.of(language, text, replace).maybe();
-    return shapes.stream().filter(s -> !isAnyEquality(s) && isNamed(s, text) && fit.has(s.form())).map(Shape::block).toList();
+    return shapes.stream().filter(s -> !isAnyEquality(s) && isNamed(s, text) && fit.has(s.form())).toList();
   }
+  ///Some instances of the two texts are the same text.
+  public boolean canBeEqual(List<Token> left, List<Token> right){ return canBeEqual(left, right, false); }
+  ///Some instances are the same text, maybe after replacing an operation with its result.
+  public boolean canBeReplaced(List<Token> left, List<Token> right){ return canBeEqual(left, right, true); }
   private static final List<Item> set= List.of(new Item.Form("Set"));
   private static final List<List<Item>> anyEquality= Stream.of("≡", "≝").map(c -> List.<Item>of(new Item.Form("Symbol"), new Item.Lit(c), new Item.Form("Symbol"))).toList();
+  private final Table table;
+  private final List<Section> all;
   private final Language language;
   private final Collector errors;
   private final List<Shape> signatures= new ArrayList<>();
   private final List<Shape> operations= new ArrayList<>();
   private final List<Shape> terms= new ArrayList<>();
   CheckForms(Design design, List<Section> all, Collector errors){
-    language = Language.of(design.table(), all);
+    table = design.table();
+    this.all = all;
+    language = Language.of(table, all);
     this.errors = errors;
     for (var s : all){
       if (s instanceof Signature g){ signatures.add(new Shape(g.block(), g.text())); }
@@ -115,10 +134,35 @@ public final class CheckForms{
         notation(own.orElse(last.getFirst()), n);
         if (own.isEmpty()){ defined(signatures, n).ifPresent(last::add); }
       }
-      if (s instanceof WellFormedness w){ w.constraints().forEach(c -> errors.attempt(w.block(), () -> condition(c.condition(), signatures, true))); }
+      if (s instanceof WellFormedness w){ w.constraints().forEach(c -> errors.attempt(w.block(), () -> { condition(c.condition(), signatures, true); circular(c, c.condition()); })); }
       if (s instanceof Story t){ t.steps().forEach(p -> errors.attempt(t.block(), () -> step(p))); }
     }
   }
+  ///Every form of the text needs the production to be a text of its nonterminal.
+  private void circular(Constraint c, Cond condition){
+    switch(condition){
+      case Cond.Not n -> circular(c, n.body());
+      case Cond.Or o -> o.alternatives().forEach(a -> circular(c, a));
+      case Cond.Forall f -> circular(c, f.body());
+      case Cond.Text t -> {
+        var character= new Token.Char(" ", t.tokens().getFirst().at());
+        var closed= closed(t.tokens(), c.production(), character);
+        if (closed.equals(t.tokens())){ return; }
+        var closing= Language.of(table, all).closing(c, character);
+        var open= Text.of(closing, t.tokens(), true).maybe();
+        var needed= Text.of(closing, closed, true).maybe();
+        var forms= signatures.stream().filter(s -> Text.of(language, t.tokens(), true).maybe().has(s.form())).toList();
+        if (!forms.isEmpty() && forms.stream().allMatch(s -> !open.has(s.form()) && needed.has(s.form()))){ throw FormErr.circular(t.tokens(), forms.getFirst(), c); }
+      }
+      case Cond.Same _, Cond.Different _, Cond.Dots _ -> {}
+    }
+  }
+  ///The text with the character in the place of the production.
+  private static List<Token> closed(List<Token> ts, List<Token> production, Token character){
+    var at= Collections.indexOfSubList(texts(ts), texts(production));
+    return at == -1 ? ts : Stream.of(ts.subList(0, at), List.of(character), closed(ts.subList(at + production.size(), ts.size()), production, character)).flatMap(List::stream).toList();
+  }
+  private static List<String> texts(List<Token> ts){ return ts.stream().map(Token::text).toList(); }
   ///The last Signature. After an error, also the Signatures of the wrong Notations.
   private Optional<Shape> defined(List<Shape> shapes, Notation n){
     var text= Text.of(language, n.conclusion(), true).sure();

@@ -27,7 +27,7 @@ In file: a.design
    | ^^^^^^^^
 
 While inspecting the Grammar section
-That "{Item2,Item2}" is of form "Items" depends on its own negation, so it is neither true nor false.
+That "{Item1,Item1}" is of form "Items" depends on its own negation, so it is neither true nor false.
 Error Paradox
 """, """
 Characters: twice
@@ -41,9 +41,10 @@ Items ::= {Item1 ,.., Itemn}
 Well formedness:
 in Items ::= {Item1 ,.., Itemn} : not(twice({Item1 ,.., Itemn}) holds)
 
-Signature: twice(Items) holds
+Signature: twice(Symbol) holds
 
-Notation: twice({Item,Item}) holds
+Notation: twice(Items) holds where:
+- Items = {Item,Item}
 """); }
   @Test void aPremiseThatNoNotationConcludes(){ ok("""
 In file: a.design
@@ -82,8 +83,8 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "pick(pen,cup) ≝ pen", of "a.design" line 10
-- "pick(pen,cup) ≝ cup", of "a.design" line 12
+- "pick(cup,pen) ≝ pen", of "a.design" line 12
+- "pick(cup,pen) ≝ cup", of "a.design" line 10
 "interchangeable(pen,cup) holds" does not hold.
 Error BrokenStory
 """, """
@@ -224,10 +225,10 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "sub(α1,α1,α1) ≝ α3", of "a.design" line 10
-- "sub(α1,α1,α1) ≝ α4", of "a.design" line 10
-"interchangeable(α3,α4) holds" does not hold.
-"α1", "α3", "α4" are characters with no name in the design: any other one of the same nonterminal gives the same result.
+- "sub(α4,α4,α4) ≝ α3", of "a.design" line 10
+- "sub(α4,α4,α4) ≝ α2", of "a.design" line 10
+"interchangeable(α3,α2) holds" does not hold.
+"α2", "α3", "α4" are characters with no name in the design: any other one of the same nonterminal gives the same result.
 Error BrokenStory
 """, """
 Characters: ⇒, sub
@@ -267,5 +268,37 @@ A fact ℕ > 3 holds
 
 Define os.newer(ℕ,_ℕ) returns no:
 A fact ℕ ≤ 3 holds
+"""); }
+  @Test void anExampleOnlyInAStory(){ ok("""
+a.design line 27: holds.
+""", """
+Characters: value, isBig
+
+NonTerminals: X, Xs
+
+Grammar:
+a, b in X
+Xs ::= X1 .. Xn
+
+Signature: value([Xs]) ≝ ℕ
+
+Notation: value([]) ≝ 0
+
+Notation: value([a Xs]) ≝ ℕ' where:
+- value([Xs]) ≝ ℕ
+- ℕ' ≡ ℕ + ℕ
+
+Notation: value([b Xs]) ≝ ℕ' where:
+- value([Xs]) ≝ ℕ
+- ℕ'' ≡ ℕ + ℕ
+- ℕ' ≡ ℕ'' + 1
+
+Signature: isBig([Xs]) holds
+
+Notation: isBig([Xs]) holds where:
+- value([Xs]) ≝ 700001
+
+Story:
+A require isBig([b a a a a b b a a b b b a b a b a b a b]) holds
 """); }
 }

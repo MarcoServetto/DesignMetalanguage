@@ -585,7 +585,7 @@ public final class Runs{
   private record Case(Check check, RunWorld world, Search search){
     boolean isRead(){ return world.unread.isEmpty(); }
     boolean isEmpty(){ return isRead() && search.examples.isEmpty(); }
-    boolean isDecided(){ return isRead() && !search.examples.isEmpty() && search.unknown == 0 && search.broken().isEmpty(); }
+    boolean isDecided(){ return isRead() && !search.examples.isEmpty() && search.unknown() == 0 && search.broken().isEmpty(); }
   }
   private String answer(Story s){
     isCut = false;
@@ -646,9 +646,10 @@ public final class Runs{
     engine.design.add(used);
     return new Search(engine, story, s);
   }
+  ///A known text with a new metavariable that has no value says nothing.
   private DesignError broken(Story s, Case k){
     var env= k.search.broken().get().env();
-    var known= k.world.states.getFirst().known().stream().filter(x -> !x.kind().equals("none")).map(x -> new Move(0, "fact", x.kind().equals("holds") ? x.call() : RunWorld.join(x.call(), x.kind(), x.value()), null)).filter(m -> k.world.trail.stream().noneMatch(o -> RunWorld.same(k.world.on(o.text()), k.world.on(m.text()))));
+    var known= k.world.states.getFirst().known().stream().filter(x -> !x.kind().equals("none")).map(x -> new Move(0, "fact", x.kind().equals("holds") ? x.call() : RunWorld.join(x.call(), x.kind(), x.value()), null)).filter(m -> k.world.trail.stream().noneMatch(o -> RunWorld.same(k.world.on(o.text()), k.world.on(m.text())))).filter(m -> !concrete(k.world.on(m.text()), env).contains("''"));
     var lines= new LinkedHashMap<String,String>();
     Stream.concat(k.world.trail.stream(), known).filter(m -> m.section() == null || !isGenerated(m.section())).forEach(m -> {
       var text= m.keyword()+" "+concrete(k.world.on(m.text()), env);

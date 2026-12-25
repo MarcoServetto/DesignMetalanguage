@@ -26,6 +26,12 @@ No Story uses these, directly or through other sections:
 - "os$clearAll", at "a.design" line 23
 Write a Story saying what must be true when each of them is used, or remove it.
 Warning NoStory
+
+The Defines use these operations, but no Story says what is true after them:
+- "os$clear", at "a.design" line 21
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
 """, """
 Modules: os
 
@@ -111,6 +117,18 @@ The Stories use these operations, but no Story shows these cases of them:
 - "os$save(Str) returns changed", at "a.design" line 16
 Write a Story where the operation goes in that way, saying what must be true after it.
 Warning UntoldOutcome
+
+The Defines use these operations, but no Story says what is true after them:
+- "os$write", at "a.design" line 5
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
+
+These lines "action require" accept also other outcomes:
+- "os$save(Str) returns done", at "a.design" line 25
+They only exclude the outcomes of the other kind: "throws" for "returns", and "returns" for "throws".
+Write a new metavariable as the outcome, and say its value in a line "after".
+Warning LooseRequire
 """, """
 Modules: os
 
@@ -223,6 +241,12 @@ C after os.color returns Color
 2 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 2 Todos, 2 Defines.
 Defines of level 1: os$a
 Defines of level 2: os$b
+
+The Defines use these operations, but no Story says what is true after them:
+- "os$x ←", at "a.design" line 7
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
 
 These Stories require nothing:
 - "Story", at "a.design" line 19
@@ -418,6 +442,12 @@ The Stories use these operations, but no Story shows these cases of them:
 - "os$down(_ℕ) throws bad", at "a.design" line 12
 Write a Story where the operation goes in that way, saying what must be true after it.
 Warning UntoldOutcome
+
+The Defines use these operations, but no Story says what is true after them:
+- "os$x ←", at "a.design" line 7
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
 """, """
 Modules: os
 
@@ -447,6 +477,14 @@ The Stories use these operations, but no Story shows these cases of them:
 - "os$copy(Str) throws full", at "a.design" line 21
 Write a Story where the operation goes in that way, saying what must be true after it.
 Warning UntoldOutcome
+
+These lines "action require" accept also other outcomes:
+- `os$saveAll("a") throws slow`, at "a.design" line 27
+- `os$write("a") throws full`, at "a.design" line 33
+- `os$write("a") throws slow`, at "a.design" line 36
+They only exclude the outcomes of the other kind: "throws" for "returns", and "returns" for "throws".
+Write a new metavariable as the outcome, and say its value in a line "after".
+Warning LooseRequire
 """, """
 Modules: os
 
@@ -556,5 +594,276 @@ Notation: mix(gray) ≝ grey
 
 Story:
 A require mix(gray) ≡ grey
+"""); }
+  @Test void untoldEffect(){ ok("""
+2 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 6 Todos, 1 Define.
+Defines of level 1: clock$tick
+
+The Defines use these operations, but no Story says what is true after them:
+- "clock$last ←", at "a.design" line 5
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
+""", """
+Modules: clock, mail, store
+
+Characters: $tick, .now, .last, ←, $last, $send, $read, $drop, .all
+
+Todo: clock$last ← ℕ
+
+Todo: clock.last returns ℕ
+
+Todo: mail$send(ℕ)
+
+Todo: store$read returns ℕ
+
+Todo: store$drop(ℕ) returns done
+
+Todo: store.all returns [ℕ1 .. ℕn]
+
+Define clock$tick(ℕ) returns done:
+A action clock$last ← ℕ
+B action mail$send(ℕ)
+C action store$read returns ℕ'
+D action store$drop(ℕ') returns done
+
+Story:
+A action store$drop(ℕ) returns done
+B action clock$tick(ℕ) returns done
+C after clock.last returns ℕ
+
+Story:
+A action store$drop(ℕ) returns done
+B after store.all returns []
+"""); }
+  @Test void anotherErrorIsAccepted(){ ok("""
+2 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 3 Todos, 0 Defines.
+
+These lines "action require" accept also other outcomes:
+- "fs$read(Str) throws missing", at "a.design" line 16
+They only exclude the outcomes of the other kind: "throws" for "returns", and "returns" for "throws".
+Write a new metavariable as the outcome, and say its value in a line "after".
+Warning LooseRequire
+
+Only the grammar mentions these alternatives, but other alternatives of the same nonterminal are used:
+- "broken" of "Error", at "a.design" line 7
+Write a Story about the ones that need a behaviour of their own, and remove the ones that nothing can give.
+Warning UntoldAlternative
+""", """
+Modules: fs
+
+Characters: $read, missing, broken, .exists
+
+NonTerminals: Error
+
+Grammar:
+Error ::= missing | broken
+
+Todo: fs.exists(Str)
+
+Todo: fs$read(Str) returns Str'
+
+Todo: fs$read(Str) throws Error
+
+Story:
+A fact not(fs.exists(Str))
+B action require fs$read(Str) throws missing
+
+Story:
+A fact fs.exists(Str)
+B action require fs$read(Str) returns Str'
+C after fs$read(Str) returns Str'
+"""); }
+  @Test void undefinedErrorOfAPropagate(){ ok("""
+1 Story, 0 Signatures, 0 Notations, 0 Terminologies, 2 Todos, 1 Define.
+Defines of level 1: fs$load
+
+The Stories use these operations, but no Story shows these cases of them:
+- "fs$read(Str) returns Str'", at "a.design" line 10
+- "fs$load(Str) returns Str'", at "a.design" line 14
+Write a Story where the operation goes in that way, saying what must be true after it.
+Warning UntoldOutcome
+
+These lines "action require" accept also other outcomes:
+- "fs$load(Str) throws broken", at "a.design" line 17
+They only exclude the outcomes of the other kind: "throws" for "returns", and "returns" for "throws".
+Write a new metavariable as the outcome, and say its value in a line "after".
+Warning LooseRequire
+""", """
+Modules: fs
+
+Characters: $read, $load, missing, broken
+
+NonTerminals: Error
+
+Grammar:
+Error ::= missing | broken
+
+Todo: fs$read(Str) returns Str'
+
+Todo: fs$read(Str) throws broken
+
+Define fs$load(Str) returns Str':
+A action propagate[missing] fs$read(Str) returns Str'
+
+Story:
+A fact fs$read(Str) throws broken
+B action require fs$load(Str) throws broken
+"""); }
+  @Test void operationThatUsesItself(){ ok("""
+1 Story, 0 Signatures, 0 Notations, 0 Terminologies, 3 Todos, 2 Defines.
+Defines of level 1: app$stopAll
+
+The Stories use these operations, but no Story shows these cases of them:
+- "app$stopAll([P P1 .. Pn]) throws Symbol", at "a.design" line 16
+Write a Story where the operation goes in that way, saying what must be true after it.
+Warning UntoldOutcome
+
+The Defines use these operations, but no Story says what is true after them:
+- "app$stop", at "a.design" line 9
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
+""", """
+Modules: app
+
+Characters: $stop, $stopAll, .runs
+
+NonTerminals: P
+
+Todo: app.runs(P)
+
+Todo: app$stop(P) returns done
+
+Todo: app$stop(P) throws Str
+
+Define app$stopAll([]) returns done:
+A fact 0 = 0
+
+Define app$stopAll([P P1 .. Pn]) returns done:
+A action propagate app$stop(P) returns done
+B action propagate app$stopAll([P1 .. Pn]) returns done
+
+Story:
+A action app$stopAll([P1 .. Pn]) returns done
+B after not(app.runs(P1))
+B ..
+B after not(app.runs(Pn))
+"""); }
+  @Test void knownResultOfAnActionRequire(){ ok("""
+2 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 2 Todos, 0 Defines.
+
+These lines "action require" accept also other outcomes:
+- "fs$read(Path) returns Str", at "a.design" line 11
+They only exclude the outcomes of the other kind: "throws" for "returns", and "returns" for "throws".
+Write a new metavariable as the outcome, and say its value in a line "after".
+Warning LooseRequire
+""", """
+Modules: fs
+
+NonTerminals: Path
+
+Characters: $read, .text
+
+Todo: fs.text(Path) returns Str
+
+Todo: fs$read(Path) returns Str
+
+Story: //it can return another text
+A fact fs.text(Path) returns Str
+B action require fs$read(Path) returns Str
+
+Story:
+A fact fs.text(Path) returns Str
+B action require fs$read(Path) returns Str'
+C after Str' = Str
+"""); }
+  @Test void effectToldByADefineOrARequire(){ ok("""
+2 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 4 Todos, 1 Define.
+Defines of level 1: os$save
+""", """
+Modules: os
+
+Characters: $write, $sync, .text, .isSaved, $save
+
+Todo: os$write(Str,Str') returns done
+
+Todo: os$sync returns done
+
+Todo: os.text(Str) returns Str'
+
+Todo: os.isSaved
+
+Define os$save(Str) returns done:
+A action os$write("a",Str) returns done
+B after os.text("a") returns Str
+C action os$sync returns done
+
+Story:
+A action os$sync returns done
+B require os.isSaved
+
+Story:
+A action os$save(Str) returns done
+B after os.text("a") returns Str
+"""); }
+  @Test void onlyOneOutcomeIsPossible(){ ok("""
+3 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 4 Todos, 1 Define.
+Defines of level 1: fs$load
+""", """
+Modules: fs
+
+Characters: $read, $load, $echo, .last, missing
+
+Todo: fs$read(Str) returns Str'
+
+Todo: fs$read(Str) throws missing
+
+Todo: fs$echo(Str) returns Str
+
+Todo: fs.last returns Str
+
+Define fs$load(Str) returns Str':
+A action propagate fs$read(Str) returns Str'
+
+Story:
+A fact fs$read(Str) throws missing
+B action require fs$load(Str) throws missing
+
+Story:
+A fact fs$read(Str) returns Str'
+B action require fs$load(Str) returns Str''
+C after Str'' = Str'
+
+Story:
+A action require fs$echo(Str) returns Str
+B after fs.last returns Str
+"""); }
+  @Test void knownIndexAsAResult(){ ok("""
+2 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 3 Todos, 0 Defines.
+
+These lines "action require" accept also other outcomes:
+- "fs$count returns n", at "a.design" line 11
+They only exclude the outcomes of the other kind: "throws" for "returns", and "returns" for "throws".
+Write a new metavariable as the outcome, and say its value in a line "after".
+Warning LooseRequire
+""", """
+Modules: fs
+
+Characters: $count, $drop, .files
+
+Todo: fs.files returns [Str1 .. Strn]
+
+Todo: fs$count returns ℕ
+
+Todo: fs$drop([Str1 .. Strn]) returns 1
+
+Story:
+A fact fs.files returns [Str1 .. Strn]
+B action require fs$count returns n
+
+Story:
+A action require fs$drop([Str1 .. Strn]) returns 1
+B after fs.files returns []
 """); }
 }

@@ -26,7 +26,7 @@ Notation: Id Title room Room Slot starting Day1 Series clashes Id' Title' room R
 - Series hits Day from Day1 holds
 - Series' hits Day from Day2 holds
 
-Characters: .events, $events, ←, .now, $book, $cancelOne, $remind, $send
+Characters: .events, $events, ←, .now, $book, $cancelOne, $minute, $send
 
 Todo: calendar.events returns Events
 
@@ -34,7 +34,13 @@ Todo: calendar$events ← Events
 
 Todo: clock.now returns When
 
+Todo: clock$minute //a new minute starts
+
 Todo: mail$send(Str)
+
+Story:
+A action calendar$events ← Events
+B after calendar.events returns Events
 
 Grammar:
 When ::= Day at ℕ
@@ -71,13 +77,13 @@ A fact calendar.events returns Events
 A fact Id _Title room _Room _Slot starting Day' Series ∈ Events holds
 A fact not(Series hits Day from Day' holds)
 
-//A reminder leaves ten minutes before the start.
-Define calendar$remind(Id):
-A fact clock.now returns Day at ℕ
-A fact calendar.events returns Events
-A fact Id Title room _Room [ℕ + 10,_ℕ] starting Day' Series ∈ Events holds
-A fact Series hits Day from Day' holds
-B action mail$send(Title)
+Story: //a reminder leaves ten minutes before the start
+A action clock$minute
+B fact clock.now returns Day at ℕ
+B fact calendar.events returns Events
+B fact _Id Title room _Room [ℕ + 10,_ℕ] starting Day' Series ∈ Events holds
+B fact Series hits Day from Day' holds
+C action mail$send(Title)
 
 Story: //a room is never used twice at the same time
 A fact calendar.events returns Events
@@ -94,7 +100,29 @@ A fact calendar.events returns Events
 A fact Id _Title room _Room _Slot starting Day' Series ∈ Events holds
 A fact not(Series hits Day from Day' holds)
 
-Characters: isFree
+Terminology isBooked(Event):
+A fact calendar.events returns Events
+A fact Event ∈ Events holds
+
+Terminology isKnown(Id):
+A fact calendar.events returns Events
+A fact Id _Title room _Room _Slot starting _Day _Series ∈ Events holds
+
+Characters: isFree, isBooked, isKnown
+
+Story:
+A action calendar$book(Event) returns done
+B after isBooked(Event)
+
+Story:
+A fact not(isKnown(Id))
+B action require calendar$cancelOne(Id,_Day) throws Error
+C after Error = unknownEvent
+
+Story:
+A fact isFree(Day,Id)
+B action require calendar$cancelOne(Id,Day) throws Error
+C after Error = notAnOccurrence
 
 Story:
 A action calendar$cancelOne(Id,Day) returns done

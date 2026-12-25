@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -184,6 +185,8 @@ final class Engine implements Guide{
   private boolean isSpelled(Relation r, Txt character){ return r.rules.stream().anyMatch(rule -> !matching(rule, List.of(character, Txt.unknown)).isEmpty()); }
   private static boolean isAnswer(List<Txt> given, List<Txt> answer){ return IntStream.range(0, given.size()).allMatch(i -> given.get(i) == Txt.unknown || given.get(i).equals(answer.get(i))); }
   private boolean isAnswered(Entry e){ return !e.answers.isEmpty() && !e.goal.arguments.contains(Txt.unknown); }
+  ///The rules that gave an answer.
+  final Set<Relation.Rule> used= Collections.newSetFromMap(new IdentityHashMap<>());
   private void conclude(Entry e, Relation.Rule r, Env env){
     if (!r.indexes().arePositions(env)){ return; }
     var arguments= new ArrayList<Txt>();
@@ -196,6 +199,7 @@ final class Engine implements Guide{
       if (built.get().characters.stream().anyMatch(c -> values.isUnnamed(c) && !characters(e.goal).contains(c))){ doubt(blind); }
       arguments.add(built.get());
     }
+    if (level == 0){ used.add(r); }
     e.answers.add(List.copyOf(arguments));
   }
   private boolean isHole(List<Pat> hole, Txt t){
@@ -319,21 +323,21 @@ final class Engine implements Guide{
     if (p.unknown(env).isEmpty()){ return 0; }
     return switch(p){
       case Each e -> env.index(e.from()).isPresent() && env.index(e.to()).isPresent() ? 0 : notReady;
-      case Same s -> isKnown(s.left(), env) || isKnown(s.right(), env) ? 0 : notReady;
+      case Same s -> Pat.isKnown(s.left(), env) || Pat.isKnown(s.right(), env) ? 0 : notReady;
       case Unread _, Not _ -> notReady;
       case Or _ -> 20;
       case Text t -> rank(t.calls().stream(), env);
-      case Equal e -> Math.min(Math.min(rankSide(e.left(), env), rankSide(e.right(), env)), isKnown(e.left().text(), env) || isKnown(e.right().text(), env) ? 40 : notReady);
+      case Equal e -> Math.min(Math.min(rankSide(e.left(), env), rankSide(e.right(), env)), Pat.isKnown(e.left().text(), env) || Pat.isKnown(e.right().text(), env) ? 40 : notReady);
     };
   }
-  private static boolean isKnown(List<Pat> ps, Env env){ return Pat.build(ps, env).isPresent(); }
   private static int rankSide(Text t, Env env){ return rank(t.calls().stream().map(c -> c.with(List.of(new Pat.Wild("")))), env); }
   ///The number of unknown arguments of the best call.
   private static int rank(Stream<Call> calls, Env env){
-    return calls.filter(c -> {
+    return calls.mapToInt(c -> {
       var arguments= arguments(c.arguments(), env);
-      return Builtin.isReady(c.relation(), arguments) && arguments.stream().anyMatch(a -> a != Txt.unknown);
-    }).mapToInt(c -> (int)arguments(c.arguments(), env).stream().filter(a -> a == Txt.unknown).count()).min().orElse(notReady);
+      var unknown= (int)arguments.stream().filter(a -> a == Txt.unknown).count();
+      return Builtin.isReady(c.relation(), arguments) && unknown < arguments.size() ? unknown : notReady;
+    }).min().orElse(notReady);
   }
   private static List<Txt> arguments(List<List<Pat>> ps, Env env){ return ps.stream().map(p -> Pat.build(p, env).orElse(Txt.unknown)).toList(); }
   private void solve(Premise p, Env env, Consumer<Env> out){
@@ -347,12 +351,12 @@ final class Engine implements Guide{
       case Unread _ -> doubt(blind);
       case Not(Not(Same s)) when !wilds(s).isEmpty() -> { if (wilds(s).stream().noneMatch(this::hasTwoTexts)){ doubt(blind); } }
       case Not n -> { if (isFalse(n.body(), env)){ out.accept(env); } }
-      case Text t when isKnown(t.text(), env) -> design.relations.stream().filter(r -> !r.isEquality).forEach(r -> read(r, 0, Pat.build(t.text(), env).get(), _ -> out.accept(env)));
+      case Text t when Pat.isKnown(t.text(), env) -> design.relations.stream().filter(r -> !r.isEquality).forEach(r -> read(r, 0, Pat.build(t.text(), env).get(), _ -> out.accept(env)));
       case Text t -> { if (t.isCut()){ doubt(blind); } t.calls().forEach(c -> answers(c, arguments(c.arguments(), env), env, (_, e) -> out.accept(e))); }
       case Equal e when e.isDirect() -> direct(e, env, out);
       case Equal e -> {
-        var sides= Stream.of(e.left(), e.right()).sorted(Comparator.comparing(t -> isKnown(t.text(), env) ? t.calls().size() : notReady + rankSide(t, env))).toList();
-        if (!isKnown(sides.getFirst().text(), env) && (sides.getLast().isCut() || !sides.getLast().calls().isEmpty())){ doubt(blind); }
+        var sides= Stream.of(e.left(), e.right()).sorted(Comparator.comparing(t -> Pat.isKnown(t.text(), env) ? t.calls().size() : notReady + rankSide(t, env))).toList();
+        if (!Pat.isKnown(sides.getFirst().text(), env) && (sides.getLast().isCut() || !sides.getLast().calls().isEmpty())){ doubt(blind); }
         forms(sides.getFirst(), Txt.unknown, env, (t, x) -> forms(sides.getLast(), t, x, (_, y) -> out.accept(y)));
         var left= Pat.build(e.left().text(), env);
         var right= Pat.build(e.right().text(), env);
@@ -373,11 +377,13 @@ final class Engine implements Guide{
   ///Two different numbers, or two different strings, are never equal.
   private boolean isAtom(Optional<Txt> t){ return t.stream().flatMap(this::reached).anyMatch(x -> Builtin.isInteger(x) || Builtin.isString(x)); }
   ///The texts that the side of an equality is equal to. The expected text is Txt.unknown when any text is good.
+  ///The results of an expected operation are other expected texts.
   private void forms(Text side, Txt expected, Env env, BiConsumer<Txt,Env> out){
-    if (!isKnown(side.text(), env) && (side.isCut() || Builtin.isSet(expected) && side.text().size() > 1)){ doubt(blind); }
+    if (!Pat.isKnown(side.text(), env) && (side.isCut() || Builtin.isSet(expected) && side.text().size() > 1)){ doubt(blind); }
     if (expected != Txt.unknown){ match(side.text(), expected, env, e -> out.accept(expected, e)); }
     Pat.build(side.text(), env).ifPresent(t -> reached(t).filter(x -> expected == Txt.unknown || x.equals(expected)).forEach(x -> out.accept(x, env)));
-    side.calls().forEach(c -> answers(c, Stream.concat(arguments(c.arguments(), env).stream(), Stream.of(expected)).toList(), env, (a, e) -> reached(a.getLast()).forEach(x -> out.accept(x, e))));
+    var calls= side.calls().stream().filter(c -> expected == Txt.unknown || !isOperation(expected) || isHole(c.relation().holes.getLast(), expected));
+    calls.forEach(c -> answers(c, Stream.concat(arguments(c.arguments(), env).stream(), Stream.of(expected)).toList(), env, (a, e) -> reached(a.getLast()).forEach(x -> out.accept(x, e))));
   }
   private Set<Txt> groups(Txt t){ return reached(t).map(this::group).collect(Collectors.toSet()); }
   ///The text, its results, and their results.
@@ -416,7 +422,7 @@ final class Engine implements Guide{
     });
     return res.stream().findFirst();
   }
-  Optional<Boolean> decide(Premise p, Env env){ return decide(50_000, () -> finds(out -> premises(List.of(p), env, this, out))); }
+  Optional<Boolean> decide(long steps, Premise p, Env env){ return decide(steps, () -> finds(out -> premises(List.of(p), env, this, out))); }
   ///An operation is decided when all its results are known.
   boolean isDecided(Goal g){
     return decide(1_000_000, () -> {
@@ -461,7 +467,7 @@ final class Engine implements Guide{
   }
   private void answers(Relation r, List<Txt> given, Consumer<List<Txt>> out){
     if (areHoles(r, given)){ List.copyOf(solve(new Goal(r, given)).answers).forEach(out); return; }
-    if (given.stream().anyMatch(t -> t != Txt.unknown && isLeft(t))){ doubt(blind); }
+    if (given.stream().anyMatch(t -> t != Txt.unknown && hasOperation(t))){ doubt(blind); }
   }
   ///The results of a text, for an error message.
   Optional<List<Txt>> allResults(Txt t){
@@ -496,7 +502,15 @@ final class Engine implements Guide{
   }
   ///The answers of the relation when a part of its text is known.
   void others(Relation r, int from, int to, Txt part, Consumer<List<Txt>> out){ match(r.open.subList(from, to), part, Env.empty, env -> answers(r, arguments(r.openHoles, env), out)); }
+  private boolean isOperation(Txt t){ return operations(t).stream().anyMatch(r -> finds(out -> match(r.open, t, Env.empty, out))); }
   boolean isLeft(Txt t){ return !operations(t).isEmpty(); }
+  ///A part of the text has the form of an operation.
+  private boolean hasOperation(Txt t){ return operations(t).stream().anyMatch(r -> IntStream.range(0, t.size()).anyMatch(i -> finds(out -> starts(r, t, i, out)))); }
+  private void starts(Relation r, Txt t, int from, Consumer<Env> out){
+    var end= IntStream.rangeClosed(from, t.size()).filter(i -> Builtin.isBalanced(t, from, i)).max().getAsInt();
+    var part= Stream.concat(r.open.stream(), Stream.of(new Pat.Wild(""))).toList();
+    match(part, t.sub(from, end), Env.empty, env -> { if (areHoles(r, arguments(r.openHoles, env))){ out.accept(env); } });
+  }
   private final Map<Txt,List<Relation>> operations= new HashMap<>();
   ///The equalities that can have the text as left side: all the characters of the left side are in the text.
   private List<Relation> operations(Txt t){ return operations.computeIfAbsent(t, _ -> design.relations.stream().filter(r -> r.isEquality && t.characters.containsAll(r.characters)).toList()); }

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 ///The texts of the metavariables found so far. The metavariable X'2 has the name "X'#2".
@@ -20,7 +21,8 @@ record Env(Map<String,Txt> values){
   }
   int size(){ return values.values().stream().mapToInt(Txt::size).sum(); }
   Txt get(String name){ return values.get(name); }
-  List<Txt> with(String nonTerminal){ return values.entrySet().stream().filter(e -> e.getKey().replaceAll("['#].*", "").equals(nonTerminal)).map(Map.Entry::getValue).toList(); }
+  List<Txt> with(String nonTerminal){ return values.entrySet().stream().filter(e -> isNamed(e.getKey(), nonTerminal)).map(Map.Entry::getValue).toList(); }
+  private static boolean isNamed(String name, String nonTerminal){ return name.startsWith(nonTerminal) && (name.length() == nonTerminal.length() || "'#".indexOf(name.charAt(nonTerminal.length())) != -1); }
   ///The name is unknown when the index is.
   Optional<String> name(Pat.Var v){
     var base= v.nonTerminal()+"'".repeat(v.primes());
@@ -30,20 +32,22 @@ record Env(Map<String,Txt> values){
   }
   OptionalInt index(String text){
     var res= 0;
-    for (var m : term.matcher(text).results().toList()){
-      var value= value(m.group(2));
-      if (value.isEmpty()){ return value; }
-      res += m.group(1).equals("-") ? -value.getAsInt() : value.getAsInt();
+    for (var t : terms(text)){
+      var value= value(t);
+      if (value.isEmpty()){ return OptionalInt.empty(); }
+      res += t.sign * value.get();
     }
     if (res > longest){ throw new Engine.Tired(); }
     return OptionalInt.of(res);
   }
-  private OptionalInt value(String term){
-    if (Character.isDigit(term.charAt(0))){ return OptionalInt.of(Math.toIntExact(Txt.of(term).number())); }
-    return name(metavariable(term)).map(this::get).map(t -> OptionalInt.of(Math.toIntExact(t.number()))).orElse(OptionalInt.empty());
-  }
+  private Optional<Integer> value(Term t){ return t.number.or(() -> name(t.name).map(this::get).map(v -> Math.toIntExact(v.number()))); }
   ///The metavariables of an index with no value.
-  List<Pat.Var> unknown(String text){ return term.matcher(text).results().map(m -> m.group(2)).filter(t -> value(t).isEmpty()).flatMap(t -> Pat.unknown(List.of(metavariable(t)), this)).distinct().toList(); }
+  List<Pat.Var> unknown(String text){ return text.isEmpty() ? List.of() : terms(text).stream().filter(t -> value(t).isEmpty()).flatMap(t -> Pat.unknown(List.of(t.name), this)).distinct().toList(); }
+  ///A part of an index: a number, or a metavariable.
+  private record Term(int sign, Optional<Integer> number, Pat.Var name){}
+  private static final Map<String,List<Term>> terms= new ConcurrentHashMap<>();
+  private static List<Term> terms(String text){ return terms.computeIfAbsent(text, _ -> term.matcher(text).results().map(m -> term(m.group(1).equals("-") ? -1 : 1, m.group(2))).toList()); }
+  private static Term term(int sign, String text){ return Character.isDigit(text.charAt(0)) ? new Term(sign, Optional.of(Math.toIntExact(Txt.of(text).number())), null) : new Term(sign, Optional.empty(), metavariable(text)); }
   private static Pat.Var metavariable(String term){
     var m= metavariable.matcher(term);
     if (!m.matches()){ throw new AssertionError(); }
