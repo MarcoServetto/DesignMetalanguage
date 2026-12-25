@@ -583,6 +583,7 @@ public final class Runs{
   private final List<Stage> stages= new ArrayList<>();
   private final Set<String> tooLong= new LinkedHashSet<>();
   private void limited(Story s, Runnable r){
+    if (tooLong.contains(where(s))){ return; }
     var old= laws;
     steps = 0;
     try{ r.run(); }
@@ -591,6 +592,11 @@ public final class Runs{
     laws = old;
     opaque = Optional.empty();
     isNoisy = false;
+  }
+  private List<World> possible(Check c){
+    var res= new ArrayList<World>();
+    limited(c.story, () -> res.addAll(assumed(c.world.copy())));
+    return res;
   }
   private void check(Story s){
     var quiet= run(s, false, Level.Broken);
@@ -630,14 +636,17 @@ public final class Runs{
     }
     return now;
   }
-  ///Every operation keeps what a Story says about each state.
-  private void keep(Law law, Story define){
+  private final Map<Story,List<World>> ran= new LinkedHashMap<>();
+  private List<World> ran(Story define){
     var w= world(List.of());
-    var names= new HashMap<String,Integer>();
-    var head= again(w, define.head(), names);
-    var observed= law.afters.stream().filter(l -> !isState(l.text()) || matching(w, defines, l.text()).findAny().isPresent() || isReading(isNot(l.text()) ? body(l.text()) : l.text())).toList();
+    return action(w, again(w, define.head(), new HashMap<>()), 0, true).stream().filter(x -> x.trail.getFirst().section() == define).toList();
+  }
+  ///Every operation keeps what a Story says about each state.
+  private void keep(Law law, List<World> ran){
+    var observed= law.afters.stream().filter(l -> !isState(l.text()) || matching(ran.getFirst(), defines, l.text()).findAny().isPresent() || isReading(isNot(l.text()) ? body(l.text()) : l.text())).toList();
     if (observed.isEmpty()){ return; }
-    for (var x : action(w, head, 0, true).stream().filter(x -> x.trail.getFirst().section() == define).toList()){
+    for (var old : ran){
+      var x= old.copy();
       if (x.states.get(x.at).parent() == -1){ continue; }
       var mine= new HashMap<String,Integer>();
       var facts= renamed(x, law.facts, mine);
@@ -692,11 +701,12 @@ public final class Runs{
     var composed= all.stream().filter(s -> law(s).isEmpty()).toList();
     composed.forEach(s -> limited(s, () -> check(s)));
     var isLaw= invariants.stream().filter(l -> l.facts.stream().anyMatch(f -> isState(f.text()))).toList();
-    isLaw.forEach(l -> defines.stream().filter(d -> !isGenerated(d)).forEach(d -> limited(l.origin, () -> keep(l, d))));
+    defines.stream().filter(d -> !isGenerated(d) && !isLaw.isEmpty()).forEach(d -> limited(d, () -> ran.put(d, ran(d))));
+    isLaw.forEach(l -> ran.values().stream().filter(ws -> !ws.isEmpty()).forEach(ws -> limited(l.origin, () -> keep(l, ws))));
     var plain= all.stream().filter(s -> s.block().kind() == Kind.Story).toList();
     IntStream.range(0, plain.size()).forEach(i -> plain.subList(i, plain.size()).forEach(s -> limited(s, () -> compare(plain.get(i), s))));
     var symbolic= System.nanoTime();
-    var ready= checks.stream().flatMap(c -> assumed(c.world.copy()).stream().map(w -> {
+    var ready= checks.stream().flatMap(c -> possible(c).stream().map(w -> {
       var res= new Check(c.level, c.story, w, c.condition, c.line);
       if (other.containsKey(c)){ other.put(res, other.get(c)); }
       if (written.containsKey(c)){ written.put(res, written.get(c)); }
