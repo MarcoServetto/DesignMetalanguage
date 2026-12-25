@@ -39,7 +39,7 @@ final class Gaps{
   private static final int deepest= Integer.getInteger("deepest", 1);
   private int fuel= 0;
   private static final Pattern variable= Pattern.compile("(\\??)([^+\\-0-9']+)('*)([0-9]*)");
-  ///All the metavariables of a sequence are one, with index "#".
+  ///All the metavariables "X1 .. Xn" of a sequence are one, with index "#": "X" is another one.
   private record Var(String nonTerminal, int primes, String index){
     String base(){ return nonTerminal+"'".repeat(primes); }
     boolean isFamily(){ return index.equals("#"); }
@@ -106,7 +106,12 @@ final class Gaps{
     terms = user.stream().filter(s -> s.block().kind() == Kind.Terminology).map(s -> of((Story)s, ((Story)s).head())).toList();
     var calls= cases.stream().filter(c -> isDefine((Story)c.section) && Overlaps.characters(c.call).allMatch(known::contains)).toList();
     var done= new HashSet<List<String>>();
-    calls.forEach(c -> { if (done.add(Overlaps.kinds(c.call))){ search(c); } });
+    calls.forEach(c -> { if (done.add(Overlaps.kinds(c.call))){ search(c.section, c.call.stream().map(Gaps::closed).toList(), cases); } });
+    var forms= cases.stream().map(c -> new Case(c.section, c.call, List.of(), List.of(), c.families)).toList();
+    user.stream().flatMap(s -> s instanceof Story t ? t.steps().stream() : Stream.of()).map(p -> Overlaps.call(p.tokens())).filter(this::isWide).forEach(c -> {
+      var first= calls.stream().filter(k -> canBeEqual(k.call, c)).findFirst();
+      if (first.isPresent() && done.add(Overlaps.kinds(c))){ search(first.get().section, c, forms); }
+    });
     var stories= gaps.stream().map(Gap::story).filter(t -> !t.isEmpty()).distinct().toList();
     joined = with(plain, Stream.concat(terminologies.entrySet().stream().map(e -> "Characters: "+e.getValue()+"\n\nTerminology "+e.getValue()+e.getKey()), stories.stream()).toList());
     var sections= joined.files().getLast().sections();
@@ -202,17 +207,18 @@ final class Gaps{
   private static Token closed(Token t){ return t instanceof Token.Meta m ? new Token.Meta(m.nonTerminal(), m.primes() - unbound, m.index().replace("?", ""), null) : t; }
   private static Var var(Token.Meta m, Set<String> families){
     var v= new Var(m.nonTerminal(), m.primes(), m.index());
-    return families.contains(v.base()) ? new Var(v.nonTerminal, v.primes, "#") : v;
+    return !v.index.isEmpty() && families.contains(v.base()) ? new Var(v.nonTerminal, v.primes, "#") : v;
   }
   private static Stream<Var> indexes(Token.Meta m){ return variable.matcher(m.index()).results().map(r -> new Var(r.group(2), r.group(3).length() + (r.group(1).isEmpty() ? 0 : unbound), r.group(4))); }
   private static Stream<Var> vars(Stream<Token> ts, Set<String> families){ return ts.flatMap(t -> t instanceof Token.Meta m ? Stream.concat(Stream.of(var(m, families)), var(m, families).isFamily() ? indexes(m) : Stream.of()) : Stream.of()).distinct(); }
   private String text(List<Token> ts){ return printer.text(ts); }
   private static String key(List<Token> ts){ return ts.stream().map(Token::text).collect(Collectors.joining(" ")); }
-  private void search(Case first){
-    var call= first.call.stream().map(Gaps::closed).toList();
+  ///A call that a Define or a Story does can have a form that no Define has.
+  private boolean isWide(List<Token> call){ return !isNot(call) && Overlaps.characters(call).anyMatch(imperative::contains) && call.stream().noneMatch(t -> t instanceof Token.Wild) && todos.stream().noneMatch(t -> canBeEqual(Overlaps.call(t), call)) && cases.stream().noneMatch(c -> canBeEqual(c.call, call) && forms.isAlways(call, c.call)); }
+  private void search(Section section, List<Token> call, List<Case> cases){
     var goal= new Goal(call, List.of(), "", cases.stream().filter(c -> canBeEqual(c.call, call)).toList(), false, 0);
     fuel = 3000;
-    explore(first.section, call, List.of(goal), new World(List.of(), vars(call.stream(), families(call.stream())).map(Var::base).collect(Collectors.toSet())), gaps.size() + most);
+    explore(section, call, List.of(goal), new World(List.of(), vars(call.stream(), families(call.stream())).map(Var::base).collect(Collectors.toSet())), gaps.size() + most);
   }
   ///What a world says stays true in the worlds that say more, so a case that stops is not read again.
   private void explore(Section section, List<Token> call, List<Goal> goals, World w, int most){
@@ -315,7 +321,7 @@ final class Gaps{
     ///Any text of the left side has the form of the right side, and nothing else is known about the right side.
     private boolean isCertain(List<Token> line){
       var k= at(line, "=");
-      if (k.isEmpty()){ return false; }
+      if (k.isEmpty() || hasUnknown(line.subList(0, k.get()))){ return false; }
       var right= line.subList(k.get() + 1, line.size());
       var all= right.stream().filter(t -> t instanceof Token.Meta).toList();
       var isNew= all.stream().map(Token::text).distinct().count() == all.size() && all.stream().allMatch(t -> hasUnknown(List.of(t)) && !var((Token.Meta)t, c.families).isFamily());
