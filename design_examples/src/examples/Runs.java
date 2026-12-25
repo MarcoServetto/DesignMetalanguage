@@ -528,7 +528,6 @@ public final class Runs{
       if (w.choice.isEmpty()){ return; }
       var other= old.copy();
       other.outcome = "throws";
-      other.isOther = true;
       tryOblige(run, other, l);
     }
     catch (Engine.Tired t){ unsure(run, old.copy(), l.text()); }
@@ -559,7 +558,7 @@ public final class Runs{
     }
     if (run.states.get(w.at).parent() == -1){ return; }
     steps = 0;
-    otherwise(w, w.at, a.call).filter(y -> y.isOther).ifPresent(y -> {
+    otherwise(w, w.at, a.call).ifPresent(y -> {
       for (var f : isKept(y, y.at, a.call) ? look(y, y.states.get(y.at).parent(), a.call) : List.of(new Found(y, Optional.empty()))){
         guess(f.world, y.at, ts);
         checks(run).add(new Check(f.world, List.of(f.known.map(k -> condition(k, a)).orElse(no)), ts, ""));
@@ -575,10 +574,9 @@ public final class Runs{
       var x= w.frozen();
       x.unread = "";
       var all= laws.stream().filter(l -> hasNames(l.action, state.action())).map(l -> code(w, given(x, s, l, w.on(call)).stream().map(Found::world).toList())).filter(c -> !RunWorld.same(c.line, no)).toList();
-      w.isOther = !all.isEmpty() && all.stream().noneMatch(c -> RunWorld.same(c.line, yes) || !c.unread.isEmpty());
       all.forEach(c -> w.fact(not(c.line)));
-      return w;
-    });
+      return !all.isEmpty() && all.stream().noneMatch(c -> RunWorld.same(c.line, yes) || !c.unread.isEmpty());
+    }).filter(isOther -> isOther).map(_ -> w);
   }
   private static boolean isWild(About a){ return value(a.body).size() == 1 && value(a.body).getFirst() instanceof Token.Wild; }
   private static List<Token> condition(Known k, About a){
@@ -667,8 +665,10 @@ public final class Runs{
         if (c.line.isEmpty() && ks.stream().allMatch(k -> k.search.examples.isEmpty())){ break; }
       } }
     }
-    return result(first.stream().filter(r -> !cases.get(checks.get(r).getFirst()).isEmpty()).map(r -> checks.get(r).stream().flatMap(c -> cases.getOrDefault(c, List.of()).stream()).filter(k -> !k.world.isOther || !k.isEmpty()).toList()).toList());
+    return result(first.stream().filter(r -> !cases.get(checks.get(r).getFirst()).isEmpty()).map(r -> cases(checks.get(r).stream().flatMap(c -> cases.getOrDefault(c, List.of()).stream()).toList())).toList());
   }
+  ///A line can be about many states, and not all of them exist.
+  private static List<Case> cases(List<Case> ks){ return ks.stream().filter(k -> !k.isEmpty() || ks.stream().noneMatch(o -> RunWorld.same(o.check.line, k.check.line) && !o.search.examples.isEmpty())).toList(); }
   private boolean isBroken(Case k, int round){
     var isLost= k.isEmpty() && (round == rounds || lost > mostLost);
     if (!k.isRead() || isLost || k.search.examples.size() >= enough){ return false; }

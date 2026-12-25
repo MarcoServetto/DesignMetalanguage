@@ -378,6 +378,36 @@ A fact box.get(Str') returns ℕ'
 B action box$set(Str,3)
 C after box.get(Str') returns 3
 """); }
+  @Test void twoStoriesForTwoRanges(){ runs("""
+a.design line 47: holds in 1 run.
+a.design line 51: not decided.
+  No Story says what "box.size" is after "box$clamp(ℕ)".
+""", """
+Characters: $clamp, $go
+
+Todo: box$clamp(ℕ)
+
+Story:
+A fact ℕ < 9 holds
+B action box$clamp(ℕ)
+C after box.size returns ℕ
+
+Story:
+A fact ℕ > 9 holds
+B action box$clamp(ℕ)
+C after box.size returns 9
+
+Define box$go(ℕ):
+A action box$clamp(ℕ)
+
+Story:
+A action box$go(8)
+B after box.size returns 8
+
+Story:
+A action box$go(ℕ)
+B after not(box.size returns 10)
+"""); }
   @Test void aStoryThatSaysNotIsRead(){ runs("""
 a.design line 39: not decided.
   No Story says what "box.size" is after "box$reset".
