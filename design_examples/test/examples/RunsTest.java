@@ -458,6 +458,38 @@ A fact box$add(3) returns done
 B action box$add(2) returns done
 C after box.size returns 6
 """)); }
+  @Test void aLineWithNoExampleDoesNotHold(){ runs("""
+a.design line 53: not decided.
+  No example of a run was found.
+""", """
+Characters: .get, $del, $drop, missing
+
+Todo: box.get(Str) returns ℕ
+
+Todo: box.get(Str) throws missing
+
+Todo: box$del(Str)
+
+Story:
+A action box$del(Str)
+B after box.get(Str) throws missing
+
+Story:
+A fact Str ≠ Str'
+A fact box.get(Str') returns ℕ
+B action box$del(Str)
+C after box.get(Str') returns ℕ
+
+Define box$drop(Str,Str'):
+A action box$del(Str')
+B action box$del(Str)
+C action box$del(Str)
+
+Story:
+A fact Str ≠ Str'
+B action box$drop(Str,Str')
+C after box.get(Str') returns 1
+"""); }
   @Test void aStoryThatSaysNotIsRead(){ runs("""
 a.design line 39: not decided.
   No Story says what "box.size" is after "box$reset".

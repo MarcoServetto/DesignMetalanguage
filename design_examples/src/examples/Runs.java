@@ -636,7 +636,11 @@ public final class Runs{
         now = now.stream().flatMap(x -> conclude(x, s, law, Optional.of(k.kind().equals("holds") ? k.call() : RunWorld.join(k.call(), k.kind(), k.value()))).stream()).toList();
       } }
     }
-    return now.stream().filter(RunWorld::isPossible).toList();
+    var res= now.stream().filter(RunWorld::isPossible).toList();
+    if (!res.isEmpty()){ return res; }
+    var zero= List.of(RunWorld.character("0"));
+    w.fact(RunWorld.join(zero, "≠", zero));
+    return List.of(w);
   }
   private String where(Section s){ var head= origin.getOrDefault(s, s).block().head().code(); return head.source().name()+" line "+(head.line() + 1); }
   ///Then the Stories that follow say what is accepted when the aim is not possible.
@@ -678,13 +682,13 @@ public final class Runs{
         if (c.line.isEmpty() && ks.stream().allMatch(k -> k.search.examples.isEmpty())){ break; }
       } }
     }
-    return result(first.stream().filter(r -> !cases.get(checks.get(r).getFirst()).isEmpty()).map(r -> cases(checks.get(r).stream().flatMap(c -> cases.getOrDefault(c, List.of()).stream()).toList())).toList());
+    return result(first.stream().map(r -> cases(checks.get(r).stream().flatMap(c -> cases.getOrDefault(c, List.of()).stream()).toList())).toList());
   }
   ///A line can be about many states, and not all of them exist.
   private static List<Case> cases(List<Case> ks){ return ks.stream().filter(k -> !k.isEmpty() || ks.stream().noneMatch(o -> RunWorld.same(o.check.line, k.check.line) && !o.search.examples.isEmpty())).toList(); }
   private boolean isBroken(Case k, int round){
     var isLost= k.isEmpty() && (round == rounds || lost > mostLost);
-    if (!k.isRead() || isLost || k.search.examples.size() >= enough){ return false; }
+    if (!k.isRead() || isLost || !k.world.isPossible() || k.search.examples.size() >= enough){ return false; }
     k.search.run(sampler, 30_000 * round);
     if (k.isEmpty()){ lost += round; }
     if (k.search.broken().isEmpty()){ return false; }
