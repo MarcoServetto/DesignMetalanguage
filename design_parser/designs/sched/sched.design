@@ -144,6 +144,10 @@ Todo: kernel.state returns S
 
 Todo: kernel$state ← S
 
+Story:
+A action kernel$state ← S
+B after kernel.state returns S
+
 Define kernel$event(Event) returns done:
 A fact kernel.state returns S
 A fact S → S' during Event holds
