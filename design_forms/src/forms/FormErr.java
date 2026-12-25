@@ -62,7 +62,7 @@ final class FormErr{
   }
   static DesignError circular(List<Token> ts, Shape shape, Constraint c){
     var production= disp(whole(c.production()).text());
-    return new DesignError(Code.Circular, whole(ts), "This condition is circular.\nIt has the form of the "+shape.where()+" only when "+production+" has the form "+disp(c.nonTerminal())+", but this line decides when that text has the form "+disp(c.nonTerminal())+".\nWrite a \"Signature\" about the parts of "+production+", or about any \"Symbol\".");
+    return new DesignError(Code.Circular, whole(ts), "This condition is circular.\nIt has the form of the "+shape.where()+" only when "+production+" has the form "+disp(c.nonTerminal())+", but this line decides when that text has the form "+disp(c.nonTerminal())+".\nWrite a \"Signature\" about the parts of "+production+".");
   }
   ///The conclusion of a Notation has the form of the only Signature that it can define.
   private static boolean isOwn(List<Shape> shapes){ return shapes.size() == 1 && shapes.getFirst().block().kind() == Kind.Signature; }

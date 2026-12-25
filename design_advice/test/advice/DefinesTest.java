@@ -279,7 +279,6 @@ Defines of level 2: os.safe
 
 These lines "action require" accept also other outcomes:
 - "os.div(2) returns 1", at "a.design" line 14
-- "os.div(0) throws zero", at "a.design" line 17
 They only exclude the outcomes of the other kind: "throws" for "returns", and "returns" for "throws".
 Write a new metavariable as the outcome, and say its value in a line "after".
 Warning LooseRequire
