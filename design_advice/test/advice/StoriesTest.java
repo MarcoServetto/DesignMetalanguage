@@ -534,4 +534,27 @@ Todo: os$drop returns done
 Story:
 A require hasOutcome(os Step)
 """); }
+  @Test void moreTextsAreInterchangeable(){ ok("""
+1 Story, 2 Signatures, 3 Notations, 0 Terminologies, 0 Todos, 0 Defines.
+""", """
+NonTerminals: Color
+
+Characters: gray, grey, mix
+
+Grammar:
+Color ::= gray | grey
+
+Signature: interchangeable(Color,Color') holds
+
+Notation: interchangeable(gray,grey) holds
+
+Signature: mix(Color) ≝ Color'
+
+Notation: mix(Color) ≝ gray
+
+Notation: mix(gray) ≝ grey
+
+Story:
+A require mix(gray) ≡ grey
+"""); }
 }
