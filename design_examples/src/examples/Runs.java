@@ -500,8 +500,7 @@ public final class Runs{
   private List<RunWorld> opposite(RunWorld w, int s, List<Token> after){
     var a= About.of(after);
     if (!isState(after)){ var x= w.copy(); x.fact(a.isNot ? a.body : not(after)); return List.of(x); }
-    var isAny= !a.isNot && value(a.body).size() == 1 && value(a.body).getFirst() instanceof Token.Wild;
-    return w.states.get(s).known().stream().filter(k -> hasNames(k.call(), a.call) && !(isAny && k.kind().equals(kind(a.body)))).flatMap(k -> {
+    return w.states.get(s).known().stream().filter(k -> hasNames(k.call(), a.call)).flatMap(k -> {
       var x= w.copy();
       var isAbout= x.equal(k.call(), a.call);
       var c= condition(k, a);
@@ -580,10 +579,11 @@ public final class Runs{
       return w;
     });
   }
+  private static boolean isWild(About a){ return value(a.body).size() == 1 && value(a.body).getFirst() instanceof Token.Wild; }
   private static List<Token> condition(Known k, About a){
     if (a.isOutcome){ return k.kind().equals("none") == a.isNot ? yes : no; }
     if (!k.kind().equals(kind(a.body))){ return a.isNot ? yes : no; }
-    if (RunWorld.same(k.value(), value(a.body))){ return a.isNot ? no : yes; }
+    if (RunWorld.same(k.value(), value(a.body)) || isWild(a)){ return a.isNot ? no : yes; }
     if (a.isNot){ return not(RunWorld.join(k.value(), "=", value(a.body))); }
     return Stream.of(Stream.of("interchangeable", "(").map(RunWorld::character), k.value().stream(), Stream.of(RunWorld.character(",")), value(a.body).stream(), Stream.of(")", "holds").map(RunWorld::character)).flatMap(s -> s).toList();
   }
@@ -702,12 +702,15 @@ public final class Runs{
     var env= k.search.broken().get().env();
     var known= k.world.states.getFirst().known().stream().filter(x -> !x.kind().equals("none")).map(x -> new Move(0, "fact", x.kind().equals("holds") ? x.call() : RunWorld.join(x.call(), x.kind(), x.value()), null)).filter(m -> k.world.trail.stream().noneMatch(o -> RunWorld.same(k.world.on(o.text()), k.world.on(m.text())))).filter(m -> !concrete(k.world.on(m.text()), env).contains("''"));
     var lines= new LinkedHashMap<String,String>();
-    Stream.concat(k.world.trail.stream(), known).filter(m -> m.section() == null || !isGenerated(m.section())).forEach(m -> {
+    var moves= 0;
+    for (var m : Stream.concat(k.world.trail.stream(), known).filter(m -> m.section() == null || !isGenerated(m.section())).toList()){
       var text= m.keyword()+" "+concrete(k.world.on(m.text()), env);
+      var isAction= m.keyword().equals("action");
       var isLaw= m.keyword().equals("law");
       var why= m.section() == null ? "" : isLaw ? ", by the Story at "+where(m.section())+")" : "   //"+m.section().block().kind().keyword+" at "+where(m.section());
-      lines.putIfAbsent(m.keyword().equals("action") ? text+lines.size() : text, "  "+"  ".repeat(m.depth())+(isLaw ? text.replaceFirst("law ", "(") : text)+why);
-    });
+      lines.putIfAbsent(text+(isAction ? lines.size() : moves), "  "+"  ".repeat(m.depth())+(isLaw ? text.replaceFirst("law ", "(") : text)+why);
+      if (isAction && m.section() == null){ moves += 1; }
+    }
     var trail= String.join("\n", lines.values());
     return new DesignError(Code.BrokenRun, origin.get(s).block().head().code(), "This Story does not hold"+(trail.isEmpty() ? ".\n" : " in this run:\n"+trail+"\n")+lastly(k.check.line, env)+".");
   }
