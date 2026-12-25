@@ -13,7 +13,7 @@ In file: a.design
 
 While inspecting the Well formedness section
 This condition is circular.
-It has the form of the "Signature" "twice(Map) holds" at "a.design" line 9 only when "map(Str1 .. Strn)" is a "Map", but this line says when "map(Str1 .. Strn)" is a "Map".
+It has the form of the "Signature" "twice(Map) holds" at "a.design" line 9 only when "map(Str1 .. Strn)" has the form "Map", but this line decides when that text has the form "Map".
 Write a "Signature" about the parts of "map(Str1 .. Strn)", or about any "Symbol".
 Error Circular
 """, """
@@ -41,7 +41,7 @@ In file: a.design
 
 While inspecting the Well formedness section
 This condition is circular.
-It has the form of the "Signature" "fits(Slot) holds" at "a.design" line 8 only when "slot(ℕ,ℕ')" is a "Slot", but this line says when "slot(ℕ,ℕ')" is a "Slot".
+It has the form of the "Signature" "fits(Slot) holds" at "a.design" line 8 only when "slot(ℕ,ℕ')" has the form "Slot", but this line decides when that text has the form "Slot".
 Write a "Signature" about the parts of "slot(ℕ,ℕ')", or about any "Symbol".
 Error Circular
 """, """
@@ -69,7 +69,7 @@ In file: a.design
 
 While inspecting the Well formedness section
 This condition is circular.
-It has the form of the "Signature" "twice([Strs]) holds" at "a.design" line 8 only when "Str1 .. Strn" is a "Strs", but this line says when "Str1 .. Strn" is a "Strs".
+It has the form of the "Signature" "twice([Strs]) holds" at "a.design" line 8 only when "Str1 .. Strn" has the form "Strs", but this line decides when that text has the form "Strs".
 Write a "Signature" about the parts of "Str1 .. Strn", or about any "Symbol".
 Error Circular
 """, """
