@@ -19,9 +19,11 @@ Java 26 is needed. From design_examples/Build/src:
 From design_examples, with /abs/folder the absolute path of a design:
   java -ea --module-path out/jars -m DesignExamples/examples.CheckStories /abs/folder
     prints the errors, or what was checked and the warnings.
+  java -ea --module-path out/jars -m DesignExamples/examples.Runs /abs/folder
+    prints an answer for each Story with actions, see "The runs of a Story".
 The exit code is 0 for a design with no errors, 1 for a design with errors, 2 for a bad argument.
 A design gets the same answer every time: the random choices start from a fixed seed.
-A design with many Stories needs about one minute.
+A design with many Stories needs about one minute, and some minutes for examples.Runs.
 
 What is checked
 ---------------
@@ -42,6 +44,7 @@ Errors
 ------
 BrokenStory  Values for which every "fact" of a Story holds, but a "require" or "after" line does not.
 Paradox      A text that depends on its own negation.
+BrokenRun    A run of a Story where a "require", "after" or "invariant fact" line does not hold. Only examples.Runs gives it.
 
 Warnings
 --------
@@ -54,6 +57,55 @@ AnyText      A metavariable that any text satisfies, while the author can have m
 Overlap      Two Defines of the same operation, or two choices for the metavariables of one Define, when no
              "fact" shows that they exclude each other, and they have different actions or outcomes.
              The Defines can still be right: the reason can be in a text that the tool does not read.
+
+The runs of a Story
+-------------------
+examples.Runs checks the Stories with an action on an operation that has some Defines.
+A "run" of a Story chooses one Define for each action, and one for each action of that Define,
+down to the operations of the Todos. The facts of the chosen Defines are facts of the run.
+The tool writes the runs of each Story, and searches an example of each run where an "after", "require"
+or "invariant fact" line does not hold. The answer for a Story is one of
+- holds in N runs: each one of those runs has examples, and all the lines hold in all of them.
+  The same line counts the runs with no example, and the ones where some line is not decided;
+- not decided: the next line says why. A Story with no run and a Story with no example of a run are not decided;
+- does not hold: the error BrokenRun shows the run. The search of that Story ends there.
+For example, with a Define of "$twice" doing two times "$add":
+  a.design line 30: does not hold.
+
+  In file: a.design
+
+  030| Story:
+     | ^^^^^^
+
+  While inspecting the Story section
+  This Story does not hold in this run:
+    fact box.size returns 1
+    action box$twice(2)   //Define at a.design line 26
+      action box$add(2) returns done   //Define at a.design line 17
+        action box$size ← 3
+      action box$add(2) returns done   //Define at a.design line 17
+        fact box.size returns 3
+        (box.size returns 3, by the Story at a.design line 13)
+        action box$size ← 5
+        (box.size returns 5, by the Story at a.design line 13)
+  "box.size returns 3" does not hold.
+  Error BrokenRun
+"(.., by the Story at ..)" is what a Story about a Todo says of the state after that action.
+The runs are read in this way:
+- About the operations of the Todos, the tool knows only what the Stories about their actions say.
+  Those Stories, and the ones about "$none", are not checked: they are used.
+- The same operation has the same result in the same state. A state is everything between two actions.
+- When no Story says what an operation returns after an action, the tool reads that operation as unchanged.
+  That reading never gives an error: a line that is false only with that reading is not decided.
+- Between two actions of a Story, the world can change: a fact after an action can be about a new state.
+- "action require f(X)" also asks that some Define of "f(X)" applies.
+- An Aim followed by an Accept is not checked.
+This tool does not see
+- a mistake in an operation that no Story uses, or in a Todo;
+- a result that no Story gives: many Stories need one more Story about a Todo, and the answer names it;
+- the lines about the state with a sequence, as "fact f(X1) returns Y1 .. fact f(Xn) returns Yn";
+- the runs after the first 12 of a Story, the shortest ones first: the answer says that there are other runs;
+- an example with rich values, as a list of records that satisfies many facts: that run has no example.
 
 How a design is read
 --------------------
@@ -96,6 +148,8 @@ How the examples are found
 CheckStories  desugars the design, checks each Story and each Signature, and explains what is wrong.
 Overlaps      writes one Story for each two Defines of an operation, with the facts of both:
               an example of that Story is a call where both apply.
+Runs          writes the runs of each Story, and one Story for each line to check, with the facts of the run.
+World         what is known in one run: its states, its facts, and the texts that replace the metavariables.
 Compiler      reads each Signature as a relation, and each Notation as a rule of that relation.
               A text can be read with many Signatures: all of them are kept.
 Engine        finds the texts of a relation from its rules, starting from the known arguments.

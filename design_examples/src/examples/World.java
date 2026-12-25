@@ -75,11 +75,6 @@ final class World{
   }
   int root(int s){ return states.get(s).parent == -1 ? s : root(states.get(s).parent); }
   void unread(String why){ unread = unread.isEmpty() ? why : unread; }
-  ///The other world comes from this one and says nothing new about its metavariables.
-  boolean isSame(World o){
-    var known= all().stream().flatMap(List::stream).flatMap(List::stream).map(Token::text).collect(Collectors.toSet());
-    return facts.size() == o.facts.size() && known.stream().filter(k -> !values.containsKey(k) && o.values.containsKey(k)).map(k -> o.on(o.values.get(k))).allMatch(v -> v.size() == 1 && v.getFirst() instanceof Token.Meta m && !known.contains(m.text()));
-  }
   World frozen(){
     var res= copy();
     res.frozen = Map.copyOf(primes);
@@ -145,22 +140,12 @@ final class World{
   }
   private static boolean hasSequence(List<Token> ts){ return outside(ts).stream().anyMatch(i -> ts.get(i) instanceof Token.Seq); }
   private static boolean isVariable(Token t){ return t instanceof Token.Meta || t instanceof Token.Wild; }
-  private static String nonTerminal(Token t){ return t instanceof Token.Meta m ? m.nonTerminal() : ((Token.Wild)t).nonTerminal(); }
-  private static final List<Token> any= List.of(new Token.Meta("Symbols", 0, "", null));
+  private static final Token any= new Token.Meta("Symbols", 0, "", null);
   ///Some text of the metavariable has the character outside of brackets.
-  private boolean hides(Token t, String character){
-    if (t instanceof Token.Seq){ return true; }
-    var c= character(character);
-    var open= "([{".indexOf(character);
-    var parts= open == -1 ? List.of(List.of(c)) : List.of(List.of(c, character(")]}".substring(open, open + 1))), List.of(c, any.getFirst(), character(")]}".substring(open, open + 1))));
-    return isVariable(t) && parts.stream().anyMatch(p -> hides(t, p));
-  }
-  private boolean hides(Token t, List<Token> c){
-    return Stream.of(List.<Token>of(), any).flatMap(a -> Stream.of(List.<Token>of(), any).map(b -> Stream.of(a, c, b).flatMap(List::stream).toList())).anyMatch(ts -> language.canBe(ts, nonTerminal(t)));
-  }
+  private boolean hides(Token t, String character){ return t instanceof Token.Seq || isVariable(t) && Compiler.around(character).anyMatch(part -> language.canBe(part, Compiler.nonTerminal(t))); }
   private boolean hides(List<Token> ts, String character){ return outside(ts).stream().anyMatch(i -> hides(ts.get(i), character)); }
   ///A character, a text in brackets, or a metavariable for only one of them.
-  private boolean isOne(Token t){ return !isVariable(t) || ones.computeIfAbsent(nonTerminal(t), n -> !language.canBe(List.of(), n) && !language.canBe(List.of(any.getFirst(), any.getFirst()), n)); }
+  private boolean isOne(Token t){ return !isVariable(t) || ones.computeIfAbsent(Compiler.nonTerminal(t), n -> !language.canBe(List.of(), n) && !language.canBe(List.of(any, any), n)); }
   ///Makes the two texts equal: false when no choice of the metavariables can.
   boolean equal(List<Token> x, List<Token> y){
     var a= on(x);
@@ -198,7 +183,7 @@ final class World{
   }
   private boolean bind(Token v, List<Token> t){
     if (t.size() != 1 && Brackets.unmatched(t).isPresent()){ return equation(List.of(v), t); }
-    if (!language.canBe(t, nonTerminal(v))){ return false; }
+    if (!language.canBe(t, Compiler.nonTerminal(v))){ return false; }
     if (v instanceof Token.Wild){ return true; }
     var x= (Token.Meta)v;
     if (canReplace(x, t)){ return replace(x, t); }

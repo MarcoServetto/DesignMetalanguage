@@ -49,14 +49,34 @@ B action box$add(ℕ) returns done
   private static model.Design design(String story){ return Parser.written(List.of(Source.of("a.design", box+story))); }
   private static void broken(String expected, model.Design d){ assertEquals(expected.strip(), assertThrows(DesignErrors.class, () -> Runs.of(d)).getMessage().strip()); }
   @Test void chain(){ runs("""
-a.design line 33: holds in 1 run.
+a.design line 30: holds in 1 run.
 """, """
 Story:
-A fact box.size returns ℕ'
-B action box$twice(ℕ)
-C after box.size returns ℕ' + ℕ + ℕ
+A fact box.size returns 1
+B action box$twice(2)
+C after box.size returns 5
 """); }
   @Test void brokenChain(){ broken("""
+a.design line 30: does not hold.
+
+In file: a.design
+
+030| Story:
+   | ^^^^^^
+
+While inspecting the Story section
+This Story does not hold in this run:
+  fact box.size returns 1
+  action box$twice(2)   //Define at a.design line 26
+    action box$add(2) returns done   //Define at a.design line 17
+      action box$size ← 3
+    action box$add(2) returns done   //Define at a.design line 17
+      fact box.size returns 3
+      (box.size returns 3, by the Story at a.design line 13)
+      action box$size ← 5
+      (box.size returns 5, by the Story at a.design line 13)
+"box.size returns 3" does not hold.
+Error BrokenRun
 """, design("""
 Story:
 A fact box.size returns 1
@@ -64,6 +84,7 @@ B action box$twice(2)
 C after box.size returns 3
 """)); }
   @Test void eachOutcome(){ runs("""
+a.design line 30: holds in 1 run.
 """, """
 Story:
 A fact box.size returns ℕ
@@ -72,6 +93,19 @@ C after Symbol = tooBig
 C after box.size returns ℕ
 """); }
   @Test void noOutcome(){ broken("""
+a.design line 37: holds in 1 run.
+a.design line 37: does not hold.
+
+In file: a.design
+
+037| Story:
+   | ^^^^^^
+
+While inspecting the Story section
+This Story does not hold in this run:
+  fact box.size returns 0
+No Define applies to "box$half".
+Error BrokenRun
 """, design("""
 Characters: $half
 
@@ -85,6 +119,8 @@ A action require box$half returns done
 B after box.size returns 1
 """)); }
   @Test void theStoryNeverHappens(){ runs("""
+a.design line 30: not decided.
+  No example of a run was found.
 """, """
 Story:
 A fact box.size returns ℕ
@@ -93,22 +129,27 @@ B action box$add(1) returns done
 C after box.size returns 0
 """); }
   @Test void unchangedIsNotAnError(){ runs("""
+a.design line 35: holds in 1 run.
+a.design line 40: not decided.
+  No Story says what "box.size" is after "box$reset".
 """, """
-Define box$add(ℕ) returns done:
-A fact ℕ = 0
-B action box$reset
+Characters: $clear
+
+Define box$clear:
+A action box$reset
 
 Story:
 A fact box.limit returns ℕ
-B action box$add(1) returns done
+B action box$clear
 C after box.limit returns ℕ
 
 Story:
 A fact box.size returns 5
-B action box$add(0) returns done
+B action box$clear
 C after box.size returns 0
 """); }
   @Test void theWorldCanChange(){ runs("""
+a.design line 30: holds in 1 run, 1 other run has no example.
 """, """
 Story:
 A fact box.size returns 1
@@ -118,11 +159,16 @@ D fact box.size returns 8
 E action box$add(2) throws tooBig
 """); }
   @Test void onlyTodos(){ runs("""
+a.design line 30: not decided.
+  No Define is used.
 """, """
 Story:
 A action box$size ← 1
 B action box$size ← 2
 C after box.size returns 2
 """); }
-  @Test void bank3(){ }
+  @Test void bank3(){ broken("""
+transfer.design line 4: holds in 1 run, 3 other runs have no example.
+transfer.design line 4: holds in 1 run, 1 other run has no example.
+""", changed("bank", "bank.design", "ℕ',ℕ' - ℕ)", "ℕ',ℕ' + ℕ)")); }
 }
