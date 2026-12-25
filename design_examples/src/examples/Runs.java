@@ -224,7 +224,8 @@ public final class Runs{
     return all(x, renamed(x, lines(c.steps()), names), depth + 1, isReal);
   }
   ///An operation with a dot, or with a result that a fact or an after line observes, does not change the state.
-  private boolean isObserver(List<Token> ts){ return outside(call(ts)).stream().filter(imperative::contains).reduce((_, b) -> b).get().startsWith(".") || !value(ts).isEmpty() && !text(value(ts)).equals("done") && isReading(ts); }
+  private boolean isObserver(List<Token> ts){ return isDotted(ts) || !value(ts).isEmpty() && !text(value(ts)).equals("done") && isReading(ts); }
+  private boolean isDotted(List<Token> ts){ return outside(call(ts)).stream().filter(imperative::contains).reduce((_, b) -> b).get().startsWith("."); }
   private boolean isReading(List<Token> ts){
     var all= Stream.concat(laws.stream(), invariants.stream()).flatMap(l -> Stream.concat(l.facts.stream(), l.afters.stream())).flatMap(l -> l.rows.stream());
     return Stream.concat(all, terms.stream().flatMap(t -> t.steps().stream()).filter(p -> p.keyword().endsWith("fact")).map(Step::tokens)).anyMatch(l -> isObserved(l, ts));
@@ -538,7 +539,7 @@ public final class Runs{
       if (f.known.isEmpty()){
         var root= root(x, x.at);
         if (x.states.get(x.at).parent() == -1 && !kind(body).equals("holds") && extend(x, root, call)){ observe(level, story, x, ts, body, call, isNot, isOutcome, look(x, x.at, call)); continue; }
-        if (x.isInertial && !isOutcome && !kind(body).equals("holds") && extend(x, root, call)){ observe(level, story, x, ts, body, call, isNot, isOutcome, look(x, x.at, call)); continue; }
+        if (x.isInertial && isReading(call) && !isOutcome && !kind(body).equals("holds") && extend(x, root, call)){ observe(level, story, x, ts, body, call, isNot, isOutcome, look(x, x.at, call)); continue; }
         unsure(level, story, w, new Line("after", List.of(ts)), ts);
         continue;
       }
@@ -798,9 +799,9 @@ public final class Runs{
     var ran= new HashSet<>(used.stream().map(d -> shape((Story)d)).toList());
     var operations= new LinkedHashMap<String,List<Story>>();
     defines.stream().filter(d -> !isGenerated(d)).forEach(d -> operations.computeIfAbsent(text(call(d.head())).replaceAll("\\(.*", ""), _ -> new ArrayList<>()).add(d));
-    var never= operations.entrySet().stream().filter(e -> missing.containsAll(e.getValue())).map(Map.Entry::getKey).toList();
+    var never= operations.entrySet().stream().filter(e -> missing.containsAll(e.getValue()) && !isDotted(e.getValue().getFirst().head())).map(Map.Entry::getKey).toList();
     if (!never.isEmpty()){ report.add("No Story runs these operations: "+String.join(", ", never)); }
-    var cases= operations.entrySet().stream().filter(e -> !never.contains(e.getKey())).flatMap(e -> e.getValue().stream()).filter(missing::contains).filter(d -> ran.add(shape(d))).map(d -> "  "+text(d.head())+", "+where(d)+last(d)).toList();
+    var cases= operations.entrySet().stream().filter(e -> !missing.containsAll(e.getValue())).flatMap(e -> e.getValue().stream()).filter(missing::contains).filter(d -> ran.add(shape(d))).map(d -> "  "+text(d.head())+", "+where(d)+last(d)).toList();
     if (!cases.isEmpty()){ report.add("No Story runs these cases ("+cases.size()+" of "+operations.values().stream().mapToInt(List::size).sum()+"):\n"+String.join("\n", cases)); }
   }
   ///Two Defines with the same actions can give the same error.
