@@ -42,6 +42,7 @@ final class Search{
     var starts= IntStream.range(0, all.size()).filter(i -> List.of(keywords).contains(all.get(i).keyword()) && (i == 0 || !all.get(i - 1).keyword().equals("..")));
     return starts.mapToObj(i -> all.subList(i, i + 1 < all.size() && all.get(i + 1).keyword().equals("..") ? i + 3 : i + 1)).toList();
   }
+  boolean isUndecided(){ return examples.size() == unknown; }
   boolean isPredefined(){ return origin.block().head().code().predefined(); }
   ///The facts are only about Notations.
   boolean isRead(){ return !usesState && Sampler.isRead(facts); }

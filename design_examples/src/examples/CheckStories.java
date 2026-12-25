@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.stream.Collectors;
@@ -40,8 +41,9 @@ public final class CheckStories{
   static void main(String[] args){ main.Folder.run(args, CheckStories::of); }
   public static String of(Design d){ return of(d, 18); }
   ///More rounds find more examples. The search is recursive on the size of the texts.
-  public static String of(Design d, int rounds){
-    var res= new FutureTask<String>(() -> check(d, rounds));
+  public static String of(Design d, int rounds){ return deep(() -> check(d, rounds)); }
+  static String deep(Callable<String> check){
+    var res= new FutureTask<String>(check);
     new Thread(null, res, "stories", 1L << 29).start();
     try{ return res.get(); }
     catch (ExecutionException e){ if (e.getCause() instanceof RuntimeException r){ throw r; } throw new Error(e); }
@@ -165,7 +167,7 @@ public final class CheckStories{
     warnings.attempt(s.block(), () -> { throw new DesignError(Code.AnyText, t.at(), disp(t.text())+" "+why.formatted(disp(kind), disp("_"+kind))); });
   }
   ///The metavariables that the token uses, also the ones of its index.
-  private static Stream<String> names(Token t){ return Stream.concat(Stream.of(t.text()), t instanceof Token.Meta m ? Stream.of(m.index().split("[+-]")) : Stream.of()); }
+  static Stream<String> names(Token t){ return Stream.concat(Stream.of(t.text()), t instanceof Token.Meta m ? Stream.of(m.index().split("[+-]")) : Stream.of()); }
   private static Stream<String> name(Token t){ return t instanceof Token.Meta m ? Stream.of(m.nonTerminal()+"'".repeat(m.primes())) : Stream.of(); }
   private void paradox(Relation r, Block b){
     var smallest= List.copyOf(engine.paradoxes).stream().filter(g -> g.relation() == r).sorted(Comparator.comparing(g -> r.with(g.arguments()).size())).limit(200);
