@@ -67,8 +67,9 @@ public record Lexer(Table table){
     return m.lookingAt() ? Stream.of(s.sub(0, m.end())) : Stream.empty();
   }
   ///A name contains no space.
-  private static Stream<Slice> prefixes(Slice s){
-    var size= (s.text()+" ").indexOf(' ');
+  private Stream<Slice> prefixes(Slice s){
+    var longest= table.names().keySet().stream().mapToInt(String::length).max().getAsInt();
+    var size= Math.min((s.text()+" ").indexOf(' '), longest);
     return IntStream.range(0, size).mapToObj(i -> s.sub(0, size - i));
   }
   private static Stream<Token> chars(Stream<Slice> ss){ return ss.map(s -> new Token.Char(s.text(), s)); }

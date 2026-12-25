@@ -194,7 +194,8 @@ public final class PrintDesugared{
   private record Tale(List<Token> head, List<Row> rows){}
   private void stories(List<String> res, Story t){
     var scope= new Scope(lexer, Stream.concat(Stream.of(t.head()), t.steps().stream().map(Step::tokens)).flatMap(List::stream));
-    var first= new Tale(t.head(), t.steps().stream().map(Row::of).map(r -> r.isAction() ? defined(res, t, scope, r) : r).toList());
+    var head= t.head().stream().map(x -> x instanceof Token.Wild w ? scope.tokens(scope.fresh(w.nonTerminal())).getFirst() : x).toList();
+    var first= new Tale(head, t.steps().stream().map(Row::of).map(r -> r.isAction() ? defined(res, t, scope, r) : r).toList());
     var tales= new ArrayList<>(List.of(first.head.isEmpty() ? first : propagated(first)));
     tales.addAll(first.head.isEmpty() ? List.of() : failures(first));
     for (int i= 0; i < tales.size(); i += 1){

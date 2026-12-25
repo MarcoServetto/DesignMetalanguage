@@ -31,6 +31,10 @@ A action wm$tree ← Layout
 B after wm.tree returns Layout
 
 Story:
+A action wm$focus ← Focus
+B after wm.focus returns Focus
+
+Story:
 A action screen$drawAll([_Tiles Window ↦ Rect _Tiles])
 B after screen.place(Window) returns Rect
 
@@ -51,6 +55,12 @@ A fact wm.focus returns Window'
 B action wm$arrange(split(Tree,Window',row,Window))
 C action wm$focus ← Window
 
+Define wm$open(Window):
+A fact wm.tree returns Tree
+A fact wm.focus returns none
+B action wm$arrange(row(50%,Tree,Window))
+C action wm$focus ← Window
+
 Define wm$close(Window) returns done:
 A fact wm.tree returns Tree
 A fact Window isIn Tree holds
@@ -65,8 +75,22 @@ C action screen$drawAll([])
 D action wm$focus ← none
 
 Define wm$close(Window) throws noWindow:
+A fact not(Window isOpen)
+
+Characters: isOpen
+
+Terminology Window isOpen:
 A fact wm.tree returns Tree
-A fact not(Window isIn Tree holds)
+A fact Window isIn Tree holds
+
+Story:
+A fact Window isOpen
+B action require wm$close(Window) returns done
+C after not(Window isOpen)
+
+Story:
+A fact not(Window isOpen)
+B action require wm$close(Window) throws noWindow
 
 Define wm$click(ℤ,ℤ'):
 A fact wm.tree returns Tree
@@ -74,6 +98,13 @@ A fact screen.area returns Rect
 A fact layout(Tree,Rect) ≡ [_Tiles Window ↦ Rect' _Tiles]
 A fact Rect' contains (ℤ,ℤ') holds
 B action wm$focus ← Window
+
+Story: //a click gives the focus to the window under the pointer
+A fact Window isOpen
+A fact screen.place(Window) returns Rect
+A fact Rect contains (ℤ,ℤ') holds
+B action wm$click(ℤ,ℤ')
+C after wm.focus returns Window
 
 Aim Story:
 Rejected because surprising: move the pointer to the new window

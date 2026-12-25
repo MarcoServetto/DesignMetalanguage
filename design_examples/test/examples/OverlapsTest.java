@@ -130,15 +130,6 @@ Define os$first returns Item:
 A fact os.items returns [Items Item Items']
 """); }
   @Test void twoChoicesExcludedByTheFormOfTheResult(){ ok("""
-In file: a.design
-
-020| Define os$first returns Item:
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-While inspecting the Define section
-No "fact" shows that this "Define" can apply in only one way to a call.
-Two ways have different actions or outcomes.
-Warning Overlap
 """, """
 Modules: os
 
@@ -153,7 +144,7 @@ Items ::= Item1 .. Itemn
 Well formedness:
 in Items ::= Item1 .. Itemn : not(many(Item1 .. Itemn) holds)
 
-Signature: many(Items) holds
+Signature: many(Item1 .. Itemn) holds
 
 Notation: many(Item Item' Items) holds
 

@@ -18,8 +18,8 @@ import model.Token;
 record Afters(List<Story> terminologies){
   void check(Story s){
     if (s.block().kind().content == Kind.Content.Head){ return; }
-    var known= s.steps().stream().filter(p -> !isAfter(p)).flatMap(p -> metas(p.tokens())).flatMap(m -> Stream.of(m.text(), m.index())).toList();
     for (var p : s.steps().stream().filter(Afters::isAfter).toList()){
+      var known= s.steps().stream().filter(q -> !isAfter(q) && q.stage() < p.stage()).flatMap(q -> metas(q.tokens())).flatMap(m -> Stream.of(m.text(), m.index())).toList();
       wildcards(p.condition()).findFirst().ifPresent(w -> { throw Err.everyInAfter(w, w.nonTerminal(), p.keyword()); });
       if (!(p.condition() instanceof Cond.Text)){ continue; }
       var outcome= outcome(p.tokens());
@@ -40,7 +40,7 @@ record Afters(List<Story> terminologies){
       case Cond.Not _, Cond.Dots _ -> Stream.of();
     };
   }
-  private static List<Token> written(List<Token> ts){ return ts.stream().skip(Stream.of("returns", "throws").mapToInt(o -> Brackets.outside(ts, o).orElse(ts.size())).min().getAsInt()).toList(); }
+  private static List<Token> written(List<Token> ts){ return ts.subList(Brackets.outcome(ts), ts.size()); }
   ///The outcome of an operation, also when a Terminology hides it.
   private List<Token> outcome(List<Token> ts){
     if (!written(ts).isEmpty()){ return written(ts); }
