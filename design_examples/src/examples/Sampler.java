@@ -32,7 +32,7 @@ final class Sampler implements Guide{
   ///Grows the samples of all the relations, with texts of about this size. A few samples of the preface are enough.
   void grow(int size){
     size(size);
-    engine.design.relations.stream().filter(r -> !Gaps.isOwn(r.section) && !(Builtin.isComputed(r) && r.isPreface()) && !(r.isPreface() && samples.containsKey(r))).forEach(r -> {
+    engine.design.relations.stream().filter(r -> !Cases.isNegated(r.section) && !(Builtin.isComputed(r) && r.isPreface()) && !(r.isPreface() && samples.containsKey(r))).forEach(r -> {
       r.rules.forEach(rule -> repeat(40000, () -> derive(r, rule, 10 + size * 10)));
       if (r.isEquality){ repeat(40000, () -> compute(r)); }
     });
@@ -127,6 +127,8 @@ final class Sampler implements Guide{
     var unknown= todo.stream().filter(p -> !p.unknown(env).isEmpty()).toList();
     isUndecided |= unknown.isEmpty();
     for (var p : random.nextInt(3) == 0 ? List.<Premise>of() : some(unknown, unknown.size())){
+      var set= p instanceof Text t && random.nextBoolean() ? set(t.text(), env) : List.<Env>of();
+      if (!set.isEmpty()){ return set; }
       var isResult= p instanceof Equal e && e.isDirect() && random.nextBoolean();
       var known= some(isResult ? List.<Call>of() : calls(p), 1).stream().flatMap(c -> some(List.copyOf(samples(c.relation())), 200).stream().flatMap(a -> engine.matching(c.arguments(), a, env).stream())).limit(20).toList();
       if (!known.isEmpty()){ return some(known); }
@@ -134,6 +136,13 @@ final class Sampler implements Guide{
       if (!same.isEmpty()){ return same; }
     }
     return some(unknown.stream().flatMap(p -> p.unknown(env).stream()).distinct().toList(), 1).stream().flatMap(v -> values(v, env, width).stream()).toList();
+  }
+  ///A set with elements like the one that must be in it.
+  private List<Env> set(List<Pat> text, Env env){
+    var k= text.indexOf(new Pat.Lit("∈"));
+    if (k < 1 || text.size() != k + 3 || !(text.get(k + 1) instanceof Pat.Var v) || Pat.unknown(List.of(v), env).findAny().isEmpty()){ return List.of(); }
+    var set= Builtin.set(Stream.generate(() -> engine.values.random(text.subList(0, k), env)).limit(1 + random.nextInt(3)));
+    return isTrue(() -> engine.isMember(v.nonTerminal(), set)) ? List.of(env.with(env.name(v).get(), set)) : List.of();
   }
   ///An input and one of its results: often an input with many results.
   private List<Env> result(Equal e, Env env){

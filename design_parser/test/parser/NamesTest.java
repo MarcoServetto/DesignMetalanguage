@@ -115,7 +115,7 @@ Characters: e1, in
   @Test void namesBad(){ fail("""
 In file: a.design
 
-001| Characters: a b, "a", 12, , _a, a..b
+001| Characters: a b, "a", 12, , _a
    |             ^^^
 
 While inspecting the Characters section
@@ -125,7 +125,7 @@ Error BadName
 
 In file: a.design
 
-001| Characters: a b, "a", 12, , _a, a..b
+001| Characters: a b, "a", 12, , _a
    |                  ^^^
 
 While inspecting the Characters section
@@ -135,7 +135,7 @@ Error BadName
 
 In file: a.design
 
-001| Characters: a b, "a", 12, , _a, a..b
+001| Characters: a b, "a", 12, , _a
    |                       ^^
 
 While inspecting the Characters section
@@ -145,7 +145,7 @@ Error BadName
 
 In file: a.design
 
-001| Characters: a b, "a", 12, , _a, a..b
+001| Characters: a b, "a", 12, , _a
    |                          ^
 
 While inspecting the Characters section
@@ -155,18 +155,21 @@ Error BadName
 
 In file: a.design
 
-001| Characters: a b, "a", 12, , _a, a..b
+001| Characters: a b, "a", 12, , _a
    |                             ^^
 
 While inspecting the Characters section
 The name "_a" starts with an underscore.
 A leading underscore is reserved for wildcards, as in "_Symbol".
 Error BadName
-
+""", """
+Characters: a b, "a", 12, , _a
+"""); }
+  @Test void namesWithSymbols(){ fail("""
 In file: a.design
 
-001| Characters: a b, "a", 12, , _a, a..b
-   |                                 ^^^^
+001| Characters: a..b
+   |             ^^^^
 
 While inspecting the Characters section
 The name "a..b" contains "..", the reserved sequence notation.
@@ -192,7 +195,7 @@ The name "a+b" is not made of letters, digits and underscores.
 The name of a nonterminal must be made only of letters, digits and underscores.
 Error BadName
 """, """
-Characters: a b, "a", 12, , _a, a..b
+Characters: a..b
 
 NonTerminals: a1, a+b
 """); }

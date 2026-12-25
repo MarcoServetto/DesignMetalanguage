@@ -52,9 +52,9 @@ AnyText      A metavariable that any text satisfies, while the author can have m
              a condition of a Notation or of a Well formedness line.
              A wildcard in "≠" is reported too: "E ≠ f(_E)" holds as soon as one E is different.
              "not(E = f(_E))" holds only when E is different from every f(E).
-Overlap      Two Defines of the same operation, or two choices for the metavariables of one Define, when no
-             "fact" shows that they exclude each other, and they have different actions or outcomes.
-             The Defines can still be right: the reason can be in a text that the tool does not read.
+Overlap      A call, and the outcomes of the calls inside of the Defines, for which two Defines apply, or one Define
+             in two ways, with different actions or outcomes.
+             The Defines can still be right, when the state is never like that: a Story can say it.
 Gap          A call of an operation, and the outcomes of the calls inside of its Defines, for which no Define
              of that operation applies: often an error that nobody handles, or a case that the author forgot.
              A Story with "after not(hasOutcome(..))" says that the call has no outcome on purpose.
@@ -77,14 +77,14 @@ How a design is read
 - A Notation can write one metavariable, or one sequence, where the Signature has two:
   "head(X1 .. Xn) ≝ X1" for "head(X Xs) ≝ X'". What needs such a Notation is not decided.
 - An "after" line of a Define does not decide if that Define applies.
-- Two Defines are compared on what they write: a "fact" of the state is only a text, the same operation has
-  the same result in the same state, and a result has the form that its Todo declares.
-  "f(Str)" and "f("a")" are different texts, also when a "fact" says that Str = "a".
-  The errors that an "action propagate" gives are not compared.
-  Two Defines that both have a sequence are not compared.
-- A call is reported as a Gap only when each Define has a line that does not hold. The outcomes of a Todo are the
-  ones that it declares: "Todo: f(X) returns ℕ" can return any number, also when a Story excludes it.
-  So a Gap can need a state that the design never reaches: the design does not say what keeps it away.
+- A 'getter' is a Todo with no arguments and only one outcome, as "Todo: os.names returns Set".
+  A Terminology that needs only getters is read as a condition on their results.
+  A Story with no action other than "$none", that needs only getters, holds in every state:
+  a state that breaks it is never the example of a Gap or of an Overlap.
+- A call is reported as a Gap only when each Define has a line that does not hold, and as an Overlap only when
+  every line of both holds. The same operation has the same outcome in the same state. The outcomes of a Todo are the
+  ones that it declares: "Todo: f(X) returns ℕ" can return any number, also when a Story excludes some of them.
+  So a warning can need a state that the design never reaches: no Story about getters keeps it away.
   The outcomes of a Define are the ones of its cases, but only one Define inside of another one is read.
   A call of a form that no Define has is reported only when a Define or a Story does that call with new metavariables.
   An operation called with a text more specific than its Todo or its Define can have all the outcomes.
@@ -107,10 +107,9 @@ What is not found
 How the examples are found
 --------------------------
 CheckStories  desugars the design, checks each Story and each Signature, and explains what is wrong.
-Overlaps      writes one Story for each two Defines of an operation, with the facts of both:
-              an example of that Story is a call where both apply.
-Gaps          chooses the outcomes of the calls inside of the Defines of an operation, one call at a time, and
-              writes one Story for each choice where every Define stops: an example is a call with no case.
+Cases         chooses the outcomes of the calls inside of the Defines of an operation, one call at a time, and
+              writes one Story for each choice where every Define stops, or where two Defines apply:
+              an example is a call with no case, or with two.
 Compiler      reads each Signature as a relation, and each Notation as a rule of that relation.
               A text can be read with many Signatures: all of them are kept.
 Engine        finds the texts of a relation from its rules, starting from the known arguments.

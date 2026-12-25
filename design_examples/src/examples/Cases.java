@@ -10,13 +10,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import forms.CheckForms;
-import forms.CheckForms.Forms;
 import model.Design;
 import model.Kind;
 import model.Section;
@@ -29,11 +29,11 @@ import parser.Lexer;
 import parser.Parser;
 import printer.Printer;
 
-///Searches a call of a Define for which no case applies. It chooses the outcomes of the calls that the cases do, one at a time,
-///and follows only the choices where every case stops. The conditions on the values become a Story, so an example is a call with no case.
-final class Gaps{
+///Searches a call of a Define for which no case applies, or two different ones. It chooses the outcomes of the calls that the cases do, one at a time,
+///and follows only the choices that stop every case, or that let the two cases go on. The conditions on the values become a Story, so an example is such a call.
+final class Cases{
   ///The metavariables of a case, before they get a value, have this many more apostrophes.
-  private static final int unbound= 1000;
+  private static final int unbound= 100;
   private static final int most= 60;
   ///How many Defines are read inside of each other.
   private static final int deepest= 1;
@@ -66,9 +66,17 @@ final class Gaps{
   private record Applies() implements Verdict{}
   private record Asks(List<World> worlds) implements Verdict{}
   ///A call that has this outcome, or a term that holds, because of one of the cases. Or no case applies.
-  private record Goal(List<Token> call, List<Token> outcome, String state, List<Case> cases, boolean holds, int depth){}
-  record Gap(Section section, List<Token> call, List<Atom> atoms, String story){}
-  private final Forms forms;
+  ///Two cases of an overlap have their own name, because each one can choose other values.
+  private record Goal(List<Token> call, List<Token> outcome, String state, List<Case> cases, boolean holds, int depth, String own){
+    Goal with(List<Case> cases){ return new Goal(call, outcome, state, cases, holds, depth, own); }
+  }
+  ///A call with no case. With two sections, a call where both cases apply.
+  record Found(Section section, Optional<Section> other, List<Token> call, List<Atom> atoms, String story){}
+  ///An operation with no arguments and only one result: a condition on it is a condition on its result.
+  private record Getter(List<Token> call, List<Token> result){}
+  ///A Story about the results of the Getters that holds in every state. The lines never hold together.
+  private record Invariant(List<Getter> getters, List<List<Token>> lines){}
+  private final CheckForms forms;
   private final Map<List<List<String>>,Boolean> canBeEqual= new HashMap<>();
   private final Map<List<List<String>>,Boolean> canBeReplaced= new HashMap<>();
   private final Printer printer;
@@ -86,13 +94,17 @@ final class Gaps{
   private final List<List<Token>> heads;
   private final Map<List<String>,List<List<Token>>> headsOf= new HashMap<>();
   private final Map<String,String> terminologies= new LinkedHashMap<>();
-  private final List<Gap> gaps= new ArrayList<>();
+  private final List<Getter> getters;
+  private final List<Story> views;
+  private final List<Invariant> invariants;
+  private final String given;
+  private final List<Found> gaps= new ArrayList<>();
   ///Each gap that can have an example, with its Story. A gap with no Story does not depend on any value.
-  final Map<Gap,Optional<Story>> found= new LinkedHashMap<>();
+  final Map<Found,Optional<Story>> found= new LinkedHashMap<>();
   ///The design with the new Stories.
   final Design joined;
-  Gaps(Design plain, Set<String> known){
-    forms = new Forms(plain);
+  Cases(Design plain, Set<String> known){
+    forms = CheckForms.reading(plain);
     lexer = new Lexer(plain.table());
     printer = new Printer(lexer);
     names = plain.table().names().keySet();
@@ -101,62 +113,159 @@ final class Gaps{
     imperative = imperative(plain);
     var conclusions= user.stream().<List<Token>>mapMulti((s, out) -> { if (s instanceof Notation n){ out.accept(n.conclusion()); } }).toList();
     free = user.stream().<List<Token>>mapMulti((s, out) -> { if (s instanceof Signature g && isRelation(g.text()) && conclusions.stream().noneMatch(c -> canBeEqual(g.text(), c))){ out.accept(left(g.text())); } }).toList();
-    heads = user.stream().<List<Token>>mapMulti((s, out) -> {
-      if (s instanceof Todo t){ out.accept(t.text()); }
-      if (s instanceof Story t && isDefine(t)){ errors(t, new HashSet<>()).forEach(out); }
-    }).toList();
+    var productions= user.stream().flatMap(s -> s instanceof Grammar g ? g.rules().stream() : Stream.of()).<Productions>mapMulti((g, out) -> { if (g instanceof Productions p){ out.accept(p); } }).toList();
+    todos = user.stream().<List<Token>>mapMulti((s, out) -> { if (s instanceof Todo t){ outcomes(t.text(), productions).forEach(out); } }).toList();
+    given = newName("given");
+    getters = getters();
+    views = views();
+    invariants = user.stream().flatMap(s -> s instanceof Story t && t.head().isEmpty() ? invariants(t) : Stream.of()).toList();
+    heads = Stream.concat(todos.stream(), user.stream().flatMap(s -> s instanceof Story t && isDefine(t) ? errors(t, new HashSet<>()).stream() : Stream.of())).toList();
     cases = Stream.concat(user.stream().filter(s -> s instanceof Story t && isDefine(t)).map(s -> of((Story)s, ((Story)s).head())), user.stream().flatMap(s -> s instanceof Story t && t.head().isEmpty() ? undefined(t) : Stream.of())).toList();
-    todos = user.stream().<List<Token>>mapMulti((s, out) -> { if (s instanceof Todo t){ out.accept(t.text()); } }).toList();
     terms = user.stream().filter(s -> s.block().kind() == Kind.Terminology).map(s -> of((Story)s, ((Story)s).head())).toList();
-    var calls= cases.stream().filter(c -> isDefine((Story)c.section) && Overlaps.characters(c.call).allMatch(known::contains)).toList();
+    var calls= cases.stream().filter(c -> isDefine((Story)c.section) && !isAdded(c.call)).toList();
     var done= new HashSet<List<String>>();
-    calls.forEach(c -> { if (done.add(Overlaps.kinds(c.call))){ search(c.section, c.call.stream().map(Gaps::closed).toList(), cases); } });
-    var forms= cases.stream().map(c -> new Case(c.section, c.call, List.of(), List.of(), c.families)).toList();
+    calls.forEach(c -> { if (done.add(kinds(c.call))){ search(c.section, c.call.stream().map(Cases::closed).toList(), cases); } });
+    var wide= cases.stream().map(c -> new Case(c.section, c.call, List.of(), List.of(), c.families)).toList();
     user.stream().flatMap(s -> s instanceof Story t ? anyValues(t) : Stream.of()).filter(this::isWide).forEach(c -> {
       var first= calls.stream().filter(k -> canBeEqual(k.call, c)).findFirst();
-      if (first.isPresent() && done.add(Overlaps.kinds(c))){ search(first.get().section, c, forms); }
+      if (first.isPresent() && done.add(kinds(c))){ search(first.get().section, c, wide); }
     });
-    var stories= gaps.stream().map(Gap::story).filter(t -> !t.isEmpty()).distinct().toList();
-    joined = with(plain, Stream.concat(terminologies.entrySet().stream().map(e -> "Characters: "+e.getValue()+"\n\nTerminology "+e.getValue()+e.getKey()), stories.stream()).toList());
+    IntStream.range(0, calls.size()).forEach(i -> calls.subList(i, calls.size()).stream().filter(c -> canBeEqual(c.call, calls.get(i).call)).forEach(c -> overlap(calls.get(i), c)));
+    var stories= gaps.stream().map(Found::story).filter(t -> !t.isEmpty()).distinct().toList();
+    var viewed= views.stream().map(this::view).distinct().toList();
+    joined = with(plain, Stream.of(viewed.isEmpty() ? Stream.<String>of() : Stream.concat(Stream.of("Characters: "+given), viewed.stream()), terminologies.entrySet().stream().map(e -> "Characters: "+e.getValue()+"\n\nTerminology "+e.getValue()+e.getKey()), stories.stream()).flatMap(x -> x).toList());
     var sections= joined.files().getLast().sections();
     var correct= Set.copyOf(CheckForms.correct(joined, sections));
     var own= sections.subList(sections.size() - stories.size(), sections.size());
     gaps.forEach(g -> { if (g.story.isEmpty()){ found.put(g, Optional.empty()); } });
     gaps.stream().filter(g -> !g.story.isEmpty()).forEach(g -> Optional.of(own.get(stories.indexOf(g.story))).filter(correct::contains).ifPresent(t -> found.put(g, Optional.of((Story)t))));
   }
+  ///The outcomes of a Todo can be the forms of a nonterminal.
+  private static Stream<List<Token>> outcomes(List<Token> todo, List<Productions> forms){
+    var all= todo.getLast() instanceof Token.Meta m && outcome(todo).isEmpty() ? forms.stream().filter(p -> p.nonTerminal().equals(m.nonTerminal())).flatMap(p -> p.alternatives().stream()).filter(a -> outcome(a).size() == a.size()).toList() : List.<List<Token>>of();
+    return all.isEmpty() ? Stream.of(todo) : all.stream().map(a -> Stream.concat(todo.stream().limit(todo.size() - 1), a.stream()).toList());
+  }
   private static Design with(Design d, List<String> sections){ return Parser.of(Stream.concat(d.files().stream().map(Design.File::source), Stream.of(Source.of(name, String.join("\n\n", sections)))).toList()); }
+  static Stream<String> characters(List<Token> ts){ return ts.stream().filter(t -> t instanceof Token.Char).map(Token::text); }
+  private static List<Token> call(List<Token> ts){ return ts.subList(0, Brackets.outcome(ts)); }
+  private static List<Token> outcome(List<Token> ts){ return ts.subList(Brackets.outcome(ts), ts.size()); }
+  private static List<String> kinds(List<Token> ts){ return ts.stream().map(t -> t instanceof Token.Meta m ? m.nonTerminal() : t.text()).toList(); }
+  ///Two calls of the same operation: the first difference is a metavariable.
+  private static boolean canBeSame(List<Token> a, List<Token> b){
+    var x= kinds(call(a));
+    var y= kinds(call(b));
+    var at= IntStream.range(0, Math.min(x.size(), y.size())).filter(i -> !x.get(i).equals(y.get(i))).findFirst();
+    return at.isEmpty() ? x.size() == y.size() : !(a.get(at.getAsInt()) instanceof Token.Char && b.get(at.getAsInt()) instanceof Token.Char);
+  }
+  private static List<Token> join(List<Token> left, Token center, List<Token> right){ return Stream.of(left, List.of(center), right).<Token>flatMap(List::stream).toList(); }
   private static boolean isDefine(Story t){ return t.block().kind() == Kind.Define; }
   private Set<String> imperative(Design plain){
     var res= new HashSet<>(plain.table().with(Role.Module));
     res.addAll(List.of("returns", "throws", "hasOutcome"));
-    user.stream().flatMap(s -> s instanceof Todo t ? Overlaps.characters(Overlaps.call(t.text())) : s instanceof Story t && isDefine(t) ? Overlaps.characters(Overlaps.call(t.head())) : Stream.of()).forEach(res::add);
-    var formal= Stream.concat(plain.preface().sections().stream(), user.stream()).flatMap(s -> s instanceof Signature g ? Overlaps.characters(g.text()) : s instanceof Notation n ? Overlaps.characters(n.conclusion()) : Stream.of()).collect(Collectors.toSet());
+    user.stream().flatMap(s -> s instanceof Todo t ? characters(call(t.text())) : s instanceof Story t && isDefine(t) ? characters(call(t.head())) : Stream.of()).forEach(res::add);
+    var formal= Stream.concat(plain.preface().sections().stream(), user.stream()).flatMap(s -> s instanceof Signature g ? characters(g.text()) : s instanceof Notation n ? characters(n.conclusion()) : Stream.of()).collect(Collectors.toSet());
     res.removeAll(formal);
-    user.stream().flatMap(s -> s instanceof Todo t ? Overlaps.characters(Overlaps.outcome(t.text())) : s instanceof Story t && isDefine(t) ? Overlaps.characters(Overlaps.outcome(t.head())) : Stream.of()).filter(c -> !c.equals("returns") && !c.equals("throws")).forEach(res::remove);
+    user.stream().flatMap(s -> s instanceof Todo t ? characters(outcome(t.text())) : s instanceof Story t && isDefine(t) ? characters(outcome(t.head())) : Stream.of()).filter(c -> !c.equals("returns") && !c.equals("throws")).forEach(res::remove);
     res.removeAll(Set.of("(", ")", "[", "]", "{", "}", ",", ";"));
     res.removeIf(c -> Builtin.isString(Txt.of(c)) || Builtin.isInteger(Txt.of(c)));
-    Predicate<Story> isOpen= t -> t.steps().stream().anyMatch(p -> p.keyword().startsWith("action") || Overlaps.characters(p.tokens()).anyMatch(res::contains));
-    while (user.stream().anyMatch(s -> s instanceof Story t && t.block().kind() == Kind.Terminology && isOpen.test(t) && res.addAll(Overlaps.characters(t.head()).filter(c -> !formal.contains(c)).toList()))){}
+    Predicate<Story> isOpen= t -> t.steps().stream().anyMatch(p -> p.keyword().startsWith("action") || characters(p.tokens()).anyMatch(res::contains));
+    while (user.stream().anyMatch(s -> s instanceof Story t && t.block().kind() == Kind.Terminology && isOpen.test(t) && res.addAll(characters(t.head()).filter(c -> !formal.contains(c)).toList()))){}
     return res;
   }
   ///The heads of a Define: an outcome that comes from another call is one of the outcomes of that call.
   private List<List<Token>> errors(Story t, Set<Story> done){
-    var error= Overlaps.outcome(t.head());
+    var error= outcome(t.head());
     if (!done.add(t)){ return List.of(); }
     if (error.size() != 2 || !(error.getLast() instanceof Token.Meta)){ return List.of(t.head()); }
-    var from= t.steps().stream().map(Step::tokens).filter(ts -> !ts.isEmpty() && text(Overlaps.outcome(ts)).equals(text(error))).findFirst();
+    var from= t.steps().stream().map(Step::tokens).filter(ts -> !ts.isEmpty() && text(outcome(ts)).equals(text(error))).findFirst();
     if (from.isEmpty()){ return List.of(t.head()); }
-    var all= user.stream().flatMap(s -> s instanceof Todo o ? Stream.of(o.text()) : s instanceof Story o && isDefine(o) ? Stream.of(o.head()).filter(h -> canBeEqual(Overlaps.call(h), Overlaps.call(from.get()))).flatMap(_ -> errors(o, done).stream()) : Stream.of());
-    return all.filter(h -> canBeEqual(Overlaps.call(h), Overlaps.call(from.get())) && Overlaps.outcome(h).stream().findFirst().filter(o -> o.is(error.getFirst().text())).isPresent()).map(h -> Stream.concat(Overlaps.call(t.head()).stream(), Overlaps.outcome(h).stream().map(o -> o instanceof Token.Meta m ? new Token.Meta(m.nonTerminal(), m.primes() + unbound, m.index(), null) : o)).toList()).toList();
+    var all= user.stream().flatMap(s -> s instanceof Todo o ? Stream.of(o.text()) : s instanceof Story o && isDefine(o) ? Stream.of(o.head()).filter(h -> canBeEqual(call(h), call(from.get()))).flatMap(_ -> errors(o, done).stream()) : Stream.of());
+    return all.filter(h -> canBeEqual(call(h), call(from.get())) && outcome(h).stream().findFirst().filter(o -> o.is(error.getFirst().text())).isPresent()).map(h -> Stream.concat(call(t.head()).stream(), outcome(h).stream().map(o -> o instanceof Token.Meta m ? new Token.Meta(m.nonTerminal(), m.primes() + unbound, m.index(), null) : o)).toList()).toList();
   }
   private boolean canBeEqual(List<Token> a, List<Token> b){
-    if (a.isEmpty() || b.isEmpty() || !Overlaps.canBeSame(a, b)){ return a.isEmpty() && b.isEmpty(); }
-    return Overlaps.kinds(a).equals(Overlaps.kinds(b)) || canBeEqual.computeIfAbsent(List.of(Overlaps.kinds(a), Overlaps.kinds(b)), _ -> forms.canBeEqual(a, b));
+    if (a.isEmpty() || b.isEmpty() || !canBeSame(a, b)){ return a.isEmpty() && b.isEmpty(); }
+    return kinds(a).equals(kinds(b)) || canBeEqual.computeIfAbsent(List.of(kinds(a), kinds(b)), _ -> forms.canBeEqual(a, b));
+  }
+  private static List<Token> equality(List<Token> a, String equal, List<Token> b){
+    var from= !a.isEmpty() && (a.getFirst().is("returns") || a.getFirst().is("throws")) ? 1 : 0;
+    return join(a.subList(from, a.size()), equal.equals("≡") ? new Token.Char(equal, null) : new Token.Reserved(equal, null), b.subList(from, b.size()));
   }
   ///Two outcomes that can be the same: maybe one of them is an operation, and the other one its result.
   private boolean canMeet(List<Token> a, List<Token> b){
     if (a.isEmpty() || b.isEmpty() || !a.getFirst().is(b.getFirst().text())){ return a.isEmpty() && b.isEmpty(); }
-    return canBeEqual(a, b) || canBeReplaced.computeIfAbsent(List.of(Overlaps.kinds(a), Overlaps.kinds(b)), _ -> forms.canBeReplaced(a.subList(1, a.size()), b.subList(1, b.size())));
+    return canBeEqual(a, b) || canBeReplaced.computeIfAbsent(List.of(kinds(a), kinds(b)), _ -> forms.canBeReplaced(a.subList(1, a.size()), b.subList(1, b.size())));
+  }
+  private String newName(String start){ return Stream.concat(Stream.of(start), IntStream.iterate(1, i -> i + 1).mapToObj(i -> start+i)).filter(n -> !names.contains(n)).findFirst().get(); }
+  private List<Getter> getters(){
+    var all= todos.stream().filter(t -> outcome(t).size() > 1 && outcome(t).getFirst().is("returns") && call(t).stream().allMatch(x -> x instanceof Token.Char) && t.stream().noneMatch(x -> x instanceof Token.Seq)).toList();
+    var one= all.stream().filter(t -> todos.stream().filter(o -> key(call(o)).equals(key(call(t)))).count() == 1).toList();
+    return IntStream.range(0, one.size()).mapToObj(i -> new Getter(call(one.get(i)), outcome(one.get(i)).stream().skip(1).map(t -> t instanceof Token.Meta m ? new Token.Meta(m.nonTerminal(), m.primes() + unbound, ""+(i + 1), null) : t).toList())).toList();
+  }
+  ///The Terminologies that are only conditions on the results of the Getters.
+  private List<Story> views(){
+    var res= terminologies().toList();
+    while (true){
+      var old= res;
+      res = old.stream().filter(t -> isView(t, old)).toList();
+      if (res.equals(old)){ return res; }
+    }
+  }
+  private Stream<Story> terminologies(){ return user.stream().flatMap(s -> s instanceof Story t && t.block().kind() == Kind.Terminology ? Stream.of(t) : Stream.of()); }
+  private boolean isView(Story t, List<Story> views){
+    return t.steps().stream().noneMatch(Cases::isAction) && t.steps().stream().map(Step::tokens).allMatch(ts -> isFormal(ts) || getter(ts).isPresent() || !terms(ts).isEmpty() && views.containsAll(terms(ts)));
+  }
+  private static boolean isAction(Step p){ return p.keyword().startsWith("action") && !p.tokens().getFirst().is("$none"); }
+  private boolean isFormal(List<Token> ts){ return characters(ts).noneMatch(imperative::contains); }
+  ///The line with no negation.
+  private static List<Token> inside(List<Token> line){ return isNot(line) ? body(line) : line; }
+  private List<Story> terms(List<Token> line){
+    var ts= inside(line);
+    if (isFormal(ts) || ts.stream().anyMatch(t -> t instanceof Token.Reserved)){ return List.of(); }
+    return terminologies().filter(t -> canBeEqual(t.head(), ts)).toList();
+  }
+  private Optional<Getter> getter(List<Token> line){
+    var ts= inside(line);
+    return getters.stream().filter(g -> key(g.call).equals(key(call(ts))) && outcome(ts).size() > 1).findFirst();
+  }
+  ///The Getters that these lines read, also inside of the Terminologies.
+  private List<Getter> getters(List<List<Token>> lines){
+    var all= new LinkedHashSet<>(lines);
+    while (all.addAll(all.stream().flatMap(l -> terms(l).stream()).flatMap(t -> t.steps().stream()).map(Step::tokens).toList())){}
+    return getters.stream().filter(g -> all.stream().anyMatch(l -> getter(l).filter(g::equals).isPresent())).toList();
+  }
+  ///A line about the state becomes a line about the results of the Getters.
+  private List<Token> viewed(List<Token> line){
+    if (isFormal(line)){ return line; }
+    if (isNot(line)){ return not(viewed(body(line))); }
+    var one= getter(line);
+    return one.isPresent() ? join(one.get().result, new Token.Reserved("=", null), outcome(line).subList(1, outcome(line).size())) : given(line, line);
+  }
+  private List<Token> given(List<Token> head, List<Token> line){
+    return around(given, Stream.concat(head.stream(), getters(List.of(line)).stream().flatMap(g -> Stream.concat(Stream.of(new Token.Char(",", null)), g.result.stream()))).toList());
+  }
+  private String view(Story t){ return "Terminology "+text(given(t.head(), t.head()))+":\n"+t.steps().stream().map(p -> p.tokens().isEmpty() ? "A .." : "A fact "+text(viewed(p.tokens()))).collect(Collectors.joining("\n")); }
+  ///A Story with no action holds in every state. Each requirement gives an Invariant.
+  private Stream<Invariant> invariants(Story t){
+    var isRead= isView(t, views) && t.steps().stream().allMatch(p -> !p.tokens().isEmpty());
+    var getters= isRead ? getters(t.steps().stream().map(Step::tokens).toList()) : List.<Getter>of();
+    if (getters.isEmpty()){ return Stream.of(); }
+    var lines= t.steps().stream().filter(p -> !p.tokens().getFirst().is("$none")).collect(Collectors.partitioningBy(p -> p.keyword().equals("fact"), Collectors.mapping(p -> viewed(p.tokens()), Collectors.toList())));
+    return lines.get(false).stream().map(r -> new Invariant(getters, Stream.concat(lines.get(true).stream(), Stream.of(not(r))).toList()));
+  }
+  ///The Invariants about the results that these atoms choose.
+  private Stream<String> invariants(List<Atom> atoms){
+    return atoms.stream().flatMap(a -> a instanceof Outcome o ? Stream.of(o.state) : Stream.of()).distinct().flatMap(state -> invariants.stream().flatMap(i -> {
+      var values= new HashMap<String,Token>();
+      for (var g : i.getters){
+        var one= atoms.stream().flatMap(a -> a instanceof Outcome o && o.state.equals(state) && key(o.call).equals(key(g.call)) ? Stream.of(o.outcome.subList(1, o.outcome.size())) : Stream.of()).findFirst();
+        if (one.isEmpty() || !kinds(one.get()).equals(kinds(g.result))){ return Stream.of(); }
+        IntStream.range(0, g.result.size()).forEach(k -> values.put(g.result.get(k).text(), one.get().get(k)));
+      }
+      var shift= 1 + values.values().stream().mapToInt(t -> t instanceof Token.Meta m ? m.primes() : 0).max().orElse(0);
+      var lines= i.lines.stream().map(l -> l.stream().map(t -> values.containsKey(t.text()) ? values.get(t.text()) : t instanceof Token.Meta m ? new Token.Meta(m.nonTerminal(), m.primes() + shift, m.index(), null) : t).toList()).toList();
+      var witness= vars(lines.stream().flatMap(List::stream), Set.of()).filter(v -> !values.values().stream().anyMatch(t -> t.text().equals(v.token().text()))).toList();
+      return not(lines, witness).stream();
+    }));
   }
   ///A Story can require that a call has no outcome: this is a case too.
   private Stream<Case> undefined(Story t){
@@ -171,14 +280,15 @@ final class Gaps{
   private static boolean isNot(List<Token> ts){ return ts.size() > 3 && ts.getFirst().is("not"); }
   private static boolean isUndefined(List<Token> ts){ return isNot(ts) && ts.get(2).is("hasOutcome"); }
   private static List<Token> body(List<Token> ts){ return ts.subList(2, ts.size() - 1); }
+  private boolean isAdded(List<Token> ts){ return characters(ts).anyMatch(c -> imperative.contains(c) && !known.contains(c)); }
   ///The operation that the desugaring adds for an action with replacements has the metavariables of that action.
   private Stream<Step> inlined(Step p){
-    if (!p.keyword().startsWith("action") || Overlaps.characters(p.tokens()).allMatch(known::contains)){ return Stream.of(p); }
-    var call= text(Overlaps.call(p.tokens()));
-    var added= user.stream().filter(s -> s instanceof Story t && isDefine(t) && text(Overlaps.call(t.head())).equals(call)).map(s -> ((Story)s).steps()).findFirst();
+    if (!p.keyword().startsWith("action") || !isAdded(p.tokens())){ return Stream.of(p); }
+    var call= text(call(p.tokens()));
+    var added= user.stream().filter(s -> s instanceof Story t && isDefine(t) && text(call(t.head())).equals(call)).map(s -> ((Story)s).steps()).findFirst();
     if (added.isEmpty()){ return Stream.of(p); }
     var last= added.get().getLast();
-    return Stream.concat(added.get().stream().limit(added.get().size() - 1), Stream.of(new Step(p.line(), p.stage(), p.keyword(), p.undefinedError(), Stream.concat(Overlaps.call(last.tokens()).stream(), Overlaps.outcome(p.tokens()).stream()).toList(), last.condition())));
+    return Stream.concat(added.get().stream().limit(added.get().size() - 1), Stream.of(new Step(p.line(), p.stage(), p.keyword(), p.undefinedError(), Stream.concat(call(last.tokens()).stream(), outcome(p.tokens()).stream()).toList(), last.condition())));
   }
   private Case of(Story t, List<Token> head){
     var rows= new ArrayList<Row>();
@@ -186,14 +296,19 @@ final class Gaps{
     for (int i= 0; i < steps.size(); i += 1){
       var p= steps.get(i);
       var isSequence= i + 1 < steps.size() && steps.get(i + 1).keyword().equals("..");
-      var lines= steps.subList(i, isSequence ? i + 3 : i + 1).stream().map(s -> s.tokens().stream().map(Gaps::open).toList()).toList();
+      var lines= steps.subList(i, isSequence ? i + 3 : i + 1).stream().map(s -> s.tokens().stream().map(Cases::open).toList()).toList();
       if (isSequence){ i += 2; }
       if (p.keyword().equals("after") || p.tokens().getFirst().is("$none")){ continue; }
-      rows.add(new Row(p.keyword().startsWith("action"), Overlaps.characters(p.tokens()).noneMatch(imperative::contains), lines));
+      var terms= isAction(p) || isSequence ? List.<Story>of() : terms(p.tokens());
+      if (terms.isEmpty() || !views.containsAll(terms)){ rows.add(new Row(p.keyword().startsWith("action"), isFormal(p.tokens()), lines)); continue; }
+      var state= rows.stream().filter(Row::isAction).count();
+      UnaryOperator<List<Token>> now= ts -> ts.stream().map(k -> getters.stream().anyMatch(g -> g.result.stream().anyMatch(q -> q instanceof Token.Meta && q.text().equals(k.text()))) ? later((Token.Meta)k, state) : open(k)).toList();
+      getters(List.of(p.tokens())).forEach(g -> rows.add(new Row(false, false, List.of(join(g.call, new Token.Char("returns", null), now.apply(g.result))))));
+      rows.add(new Row(false, true, List.of(now.apply(viewed(p.tokens())))));
     }
-    var call= Overlaps.call(head).stream().map(Gaps::open).toList();
+    var call= call(head).stream().map(Cases::open).toList();
     var all= Stream.concat(call.stream(), rows.stream().flatMap(r -> r.lines.stream()).flatMap(List::stream));
-    return new Case(t, call, Overlaps.outcome(head).stream().map(Gaps::open).toList(), sorted(call, rows), families(Stream.concat(all, Overlaps.outcome(head).stream().map(Gaps::open))));
+    return new Case(t, call, outcome(head).stream().map(Cases::open).toList(), sorted(call, rows), families(Stream.concat(all, outcome(head).stream().map(Cases::open))));
   }
   ///The facts of one state have no order: the condition that gives a value to an argument of a call goes before that call.
   private static List<Row> sorted(List<Token> call, List<Row> rows){
@@ -208,7 +323,7 @@ final class Gaps{
   ///The condition computes, from what is known before the call, a metavariable of the call.
   private static boolean isFirst(List<Token> call, List<Row> before, Row r, Row condition){
     var known= Stream.concat(names(call.stream()), before.stream().flatMap(b -> names(b.lines.stream().flatMap(List::stream)))).toList();
-    var needed= names(Overlaps.call(r.lines.getFirst()).stream()).filter(v -> !known.contains(v)).toList();
+    var needed= names(call(r.lines.getFirst()).stream()).filter(v -> !known.contains(v)).toList();
     var line= condition.lines.getFirst();
     var k= Brackets.outside(line, "≡");
     if (condition.lines.size() > 1 || k.isEmpty()){ return false; }
@@ -218,6 +333,8 @@ final class Gaps{
   private static Stream<String> names(Stream<Token> ts){ return ts.filter(t -> t instanceof Token.Meta).map(Token::text); }
   private static Set<String> families(Stream<Token> ts){ return ts.filter(t -> t instanceof Token.Meta m && !m.index().matches("[0-9]*")).map(t -> new Var(((Token.Meta)t).nonTerminal(), ((Token.Meta)t).primes(), "").base()).collect(Collectors.toSet()); }
   private static Token open(Token t){ return t instanceof Token.Meta m ? new Token.Meta(m.nonTerminal(), m.primes() + unbound, variable.matcher(m.index()).replaceAll("?$0"), null) : t; }
+  ///The result of a Getter after some actions.
+  private static Token later(Token.Meta m, long state){ return new Token.Meta(m.nonTerminal(), m.primes() + unbound, state+"0"+m.index(), null); }
   private static Token closed(Token t){ return t instanceof Token.Meta m ? new Token.Meta(m.nonTerminal(), m.primes() - unbound, m.index().replace("?", ""), null) : t; }
   private static Var var(Token.Meta m, Set<String> families){
     var v= new Var(m.nonTerminal(), m.primes(), m.index());
@@ -230,17 +347,24 @@ final class Gaps{
   ///The calls with new metavariables: no other line says something about the arguments.
   private static Stream<List<Token>> anyValues(Story t){
     var all= t.steps().stream().map(Step::tokens).toList();
-    return IntStream.range(0, all.size()).filter(i -> names(Overlaps.call(all.get(i)).stream()).noneMatch(names(all.subList(0, i).stream().flatMap(List::stream)).toList()::contains)).mapToObj(i -> Overlaps.call(all.get(i)));
+    return IntStream.range(0, all.size()).filter(i -> names(call(all.get(i)).stream()).noneMatch(names(all.subList(0, i).stream().flatMap(List::stream)).toList()::contains)).mapToObj(i -> call(all.get(i)));
   }
   ///A call that a Define or a Story does can have a form that no Define has.
-  private boolean isWide(List<Token> call){ return !isNot(call) && Overlaps.characters(call).anyMatch(imperative::contains) && call.stream().noneMatch(t -> t instanceof Token.Wild || t instanceof Token.Reserved) && todos.stream().noneMatch(t -> canBeEqual(Overlaps.call(t), call)) && cases.stream().noneMatch(c -> canBeEqual(c.call, call) && forms.isAlways(call, c.call)); }
+  private boolean isWide(List<Token> call){ return !isNot(call) && characters(call).anyMatch(imperative::contains) && call.stream().noneMatch(t -> t instanceof Token.Wild || t instanceof Token.Reserved) && todos.stream().noneMatch(t -> canBeEqual(call(t), call)) && cases.stream().noneMatch(c -> canBeEqual(c.call, call) && forms.isAlways(call, c.call)); }
   private void search(Section section, List<Token> call, List<Case> cases){
-    var goal= new Goal(call, List.of(), "", cases.stream().filter(c -> canBeEqual(c.call, call)).toList(), false, 0);
+    var goal= new Goal(call, List.of(), "", cases.stream().filter(c -> canBeEqual(c.call, call)).toList(), false, 0, "");
     fuel = 3000;
-    explore(section, call, List.of(goal), new World(List.of(), vars(call.stream(), families(call.stream())).map(Var::base).collect(Collectors.toSet())), gaps.size() + most);
+    explore(section, List.of(), call, List.of(goal), start(call), gaps.size() + most);
+  }
+  private static World start(List<Token> call){ return new World(List.of(), vars(call.stream(), families(call.stream())).map(Var::base).collect(Collectors.toSet())); }
+  private void overlap(Case a, Case b){
+    var call= a.call.stream().map(Cases::closed).toList();
+    var both= List.of(new Goal(call, List.of(), "", List.of(a), true, 0, "1"), new Goal(call, List.of(), "", List.of(b), true, 0, "2"));
+    fuel = 3000;
+    explore(b.section, both, call, both, start(call), gaps.size() + most);
   }
   ///What a world says stays true in the worlds that say more, so a case that stops is not read again.
-  private void explore(Section section, List<Token> call, List<Goal> goals, World w, int most){
+  private void explore(Section section, List<Goal> both, List<Token> call, List<Goal> goals, World w, int most){
     fuel -= 1;
     if (gaps.size() >= most || fuel < 0){ return; }
     var open= new ArrayList<Goal>();
@@ -252,18 +376,32 @@ final class Gaps{
       var left= IntStream.range(0, all.size()).filter(i -> all.get(i) instanceof Asks).boxed().toList();
       if (isApplied || g.holds && left.isEmpty()){ return; }
       if (left.isEmpty()){ continue; }
-      open.add(new Goal(g.call, g.outcome, g.state, left.stream().map(g.cases::get).toList(), g.holds, g.depth));
+      open.add(g.with(left.stream().map(g.cases::get).toList()));
       asks.add((Asks)all.get(left.getFirst()));
     }
-    if (asks.isEmpty()){ story(w.atoms).ifPresent(s -> gaps.add(new Gap(section, call, w.atoms, s))); return; }
-    asks.getFirst().worlds.forEach(x -> explore(section, call, Stream.concat(open.stream(), goal(x.atoms.getLast()).filter(_ -> x.atoms.getLast().depth() < deepest).stream()).toList(), x, most));
+    if (asks.isEmpty()){
+      var other= both.stream().map(g -> g.cases.getFirst().section).findFirst();
+      (both.isEmpty() ? Stream.of(Optional.<String>empty()) : differences(both, w)).forEach(d -> story(w.atoms, d).ifPresent(s -> gaps.add(new Found(section, other, call, w.atoms, s))));
+      return;
+    }
+    asks.getFirst().worlds.forEach(x -> explore(section, both, call, Stream.concat(open.stream(), goal(x.atoms.getLast()).filter(_ -> x.atoms.getLast().depth() < deepest).stream()).toList(), x, most));
   }
+  ///How the actions or the outcomes of the two cases can be different. Nothing has to be searched when they always are.
+  private Stream<Optional<String>> differences(List<Goal> both, World w){
+    var all= both.stream().map(g -> new Run(g, g.cases.getFirst(), w).result()).toList();
+    var a= all.getFirst();
+    var b= all.getLast();
+    if (a.size() != b.size() || IntStream.range(0, a.size()).anyMatch(i -> isAny(a.get(i)) || isAny(b.get(i)) || !canMeet(a.get(i), b.get(i)))){ return Stream.of(Optional.empty()); }
+    return IntStream.range(0, a.size()).filter(i -> !key(a.get(i)).equals(key(b.get(i)))).mapToObj(i -> Optional.of("A fact "+text(equality(a.get(i), "≠", b.get(i)))));
+  }
+  ///No line of the case gives a value to one of the metavariables.
+  private static boolean isAny(List<Token> ts){ return ts.stream().anyMatch(t -> t instanceof Token.Meta m && m.primes() >= unbound); }
   ///What the design says about one text: nothing is known about a Todo.
   private Optional<Goal> goal(Atom a){
     var goal= switch(a){
-      case Outcome o -> new Goal(o.call, o.outcome, o.state, todos.stream().anyMatch(t -> canBeEqual(Overlaps.call(t), o.call)) ? List.of() : cases.stream().filter(c -> canBeEqual(c.call, o.call)).toList(), !o.outcome.isEmpty(), o.depth + 1);
-      case Condition q when q.state.isPresent() -> new Goal(q.lines.getFirst(), List.of(), q.state.get(), terms.stream().filter(c -> canBeEqual(c.call, q.lines.getFirst())).toList(), q.holds, q.depth + 1);
-      case Condition q -> new Goal(List.of(), List.of(), "", List.of(), false, 0);
+      case Outcome o -> new Goal(o.call, o.outcome, o.state, todos.stream().anyMatch(t -> canBeEqual(call(t), o.call)) ? List.of() : cases.stream().filter(c -> canBeEqual(c.call, o.call)).toList(), !o.outcome.isEmpty(), o.depth + 1, "");
+      case Condition q when q.state.isPresent() -> new Goal(q.lines.getFirst(), List.of(), q.state.get(), terms.stream().filter(c -> canBeEqual(c.call, q.lines.getFirst())).toList(), q.holds, q.depth + 1, "");
+      case Condition q -> new Goal(List.of(), List.of(), "", List.of(), false, 0, "");
     };
     return goal.cases.isEmpty() ? Optional.empty() : Optional.of(goal);
   }
@@ -274,6 +412,7 @@ final class Gaps{
     private final World w;
     private final Map<Var,List<Token>> map= new HashMap<>();
     private final List<List<Token>> pending= new ArrayList<>();
+    private final List<List<Token>> actions= new ArrayList<>();
     private String state;
     Run(Goal goal, Case c, World w){
       this.goal = goal;
@@ -281,6 +420,13 @@ final class Gaps{
       this.w = w;
       state = goal.state;
     }
+    ///The actions and the outcome of a case that applies.
+    List<List<Token>> result(){
+      verdict();
+      return Stream.concat(actions.stream(), Stream.of(renamed(c.outcome))).toList();
+    }
+    ///The reading is not complete: the case must not be reported.
+    private Verdict guess(){ return goal.own.isEmpty() ? new Applies() : new Stops(); }
     Verdict verdict(){
       var isOther= !goal.outcome.isEmpty() && !canMeet(c.outcome, goal.outcome);
       if (isOther || !bind(c.call, goal.call)){ return new Stops(); }
@@ -293,12 +439,12 @@ final class Gaps{
     }
     private Optional<Verdict> row(Row r){
       if (r.isFormal){ pending.addAll(r.lines); return Optional.empty(); }
-      if (r.lines.size() > 1){ return Optional.of(new Applies()); }
+      if (r.lines.size() > 1){ return Optional.of(guess()); }
       var line= r.lines.getFirst();
       var isNot= isNot(line);
       var isAny= isNot && line.get(2).is("hasOutcome") || line.getFirst().is("hasOutcome");
       var body= isAny ? body(isNot ? body(line) : line) : isNot ? body(line) : line;
-      var call= renamed(Overlaps.call(body));
+      var call= renamed(call(body));
       var known= isOpen(call) ? Optional.<List<Token>>empty() : w.atoms.stream().flatMap(a -> a instanceof Outcome o && o.state.equals(state) && key(o.call).equals(key(call)) ? Stream.of(o.outcome) : Stream.of()).findFirst();
       if (known.isEmpty()){
         var outcomes= outcomes(call);
@@ -306,14 +452,18 @@ final class Gaps{
           var v= resolved();
           return v.isPresent() ? v : row(r);
         }
-        if (!outcomes.isEmpty() && !isOpen(call)){ return Optional.of(outcomes.size() > 1 && isGuessed(call) ? new Applies() : asks(call, outcomes)); }
+        if (!outcomes.isEmpty() && !isOpen(call)){ return Optional.of(goal.own.isEmpty() && outcomes.size() > 1 && isGuessed(call) ? new Applies() : asks(call, outcomes)); }
         var v= r.isAction && outcomes.isEmpty() ? Optional.<Verdict>empty() : condition(Optional.of(state), List.of(named(body)), isNot);
-        if (r.isAction){ state += key(call)+"\n"; }
+        if (r.isAction){ act(call); }
         return v;
       }
-      if (r.isAction){ state += key(call)+"\n"; }
-      var isStopped= isAny ? known.get().isEmpty() != isNot : isNot ? !excludes(Overlaps.outcome(body), known.get()) : known.get().isEmpty() || !isOutcome(Overlaps.outcome(body), known.get());
+      if (r.isAction){ act(call); }
+      var isStopped= isAny ? known.get().isEmpty() != isNot : isNot ? !excludes(outcome(body), known.get()) : known.get().isEmpty() || !isOutcome(outcome(body), known.get());
       return isStopped ? Optional.of(new Stops()) : Optional.empty();
+    }
+    private void act(List<Token> call){
+      actions.add(call);
+      state += key(call)+"\n";
     }
     ///The state gave this value, maybe between many ones: another one can have another outcome.
     private boolean isGuessed(List<Token> call){
@@ -365,29 +515,25 @@ final class Gaps{
     ///The outcome is not of this form, maybe only for some values.
     private boolean excludes(List<Token> pattern, List<Token> outcome){
       if (outcome.isEmpty() || !canMeet(pattern, outcome)){ return true; }
-      if (Overlaps.kinds(pattern).equals(Overlaps.kinds(outcome)) && pattern.stream().allMatch(t -> t instanceof Token.Char)){ return false; }
-      pending.add(Gaps.not(equality(outcome, pattern)));
+      if (kinds(pattern).equals(kinds(outcome)) && pattern.stream().allMatch(t -> t instanceof Token.Char)){ return false; }
+      pending.add(Cases.not(equality(outcome, "=", pattern)));
       return true;
-    }
-    private List<Token> equality(List<Token> a, List<Token> b){
-      var from= a.getFirst().is("returns") || a.getFirst().is("throws") ? 1 : 0;
-      return Stream.of(a.subList(from, a.size()), List.of(new Token.Reserved("=", null)), b.subList(from, b.size())).<Token>flatMap(List::stream).toList();
     }
     private boolean isOutcome(List<Token> pattern, List<Token> outcome){
       if (canBeEqual(renamed(pattern), outcome)){ return bind(pattern, outcome); }
       if (!canMeet(renamed(pattern), outcome)){ return false; }
-      pending.add(equality(outcome, pattern).stream().map(t -> t instanceof Token.Reserved ? new Token.Char("≡", null) : t).toList());
+      pending.add(equality(outcome, "≡", pattern));
       return true;
     }
     ///The metavariables of the pattern are the ones of the text, or an equality has to hold.
     private boolean bind(List<Token> pattern, List<Token> ts){
       if (!canBeEqual(pattern, ts)){ return false; }
-      if (Overlaps.kinds(pattern).equals(Overlaps.kinds(ts)) && IntStream.range(0, ts.size()).allMatch(i -> bind(pattern.get(i), ts.get(i)))){ return true; }
+      if (kinds(pattern).equals(kinds(ts)) && IntStream.range(0, ts.size()).allMatch(i -> bind(pattern.get(i), ts.get(i)))){ return true; }
       var isOne= pattern.size() == 2 && pattern.getLast() instanceof Token.Meta m && isOpen(pattern) && forms.isAlways(ts.subList(1, ts.size()), List.of(m));
       if (isOne){ map.put(var((Token.Meta)pattern.getLast(), c.families), ts.subList(1, ts.size())); return true; }
       var value= renamed(pattern);
       if (!canBeEqual(value, ts)){ return false; }
-      if (!key(value).equals(key(ts))){ pending.add(equality(ts, pattern)); }
+      if (!key(value).equals(key(ts))){ pending.add(equality(ts, "=", pattern)); }
       return true;
     }
     private boolean bind(Token pattern, Token t){
@@ -417,9 +563,10 @@ final class Gaps{
       var open= vars(lines.stream().flatMap(List::stream), c.families).filter(v -> v.primes >= unbound && !map.containsKey(v)).toList();
       var fresh= fresh(open, w.used);
       var isCertain= lines.size() == 1 && isCertain(lines.getFirst());
+      var own= open.isEmpty() || isCertain && at(lines.getFirst(), "≡").isPresent() || isResult(lines) ? "" : goal.own;
       var old= Map.copyOf(map);
       IntStream.range(0, open.size()).forEach(i -> map.put(open.get(i), List.of(new Var("?"+i, 0, fresh.get(i).index).token())));
-      var key= lines.stream().map(l -> renamed(l).stream().map(t -> t instanceof Token.Wild q ? "?"+q.nonTerminal() : t.text()).collect(Collectors.joining(" "))).collect(Collectors.joining("\n"));
+      var key= own+lines.stream().map(l -> renamed(l).stream().map(t -> t instanceof Token.Wild q ? "?"+q.nonTerminal() : t.text()).collect(Collectors.joining(" "))).collect(Collectors.joining("\n"));
       map.clear();
       map.putAll(old);
       IntStream.range(0, open.size()).forEach(i -> map.put(open.get(i), List.of(fresh.get(i).token())));
@@ -431,6 +578,11 @@ final class Gaps{
       if (known.get().holds == isNot){ return Optional.of(new Stops()); }
       IntStream.range(0, open.size()).forEach(i -> map.put(open.get(i), List.of(known.get().witness.get(i).token())));
       return Optional.empty();
+    }
+    ///Any reading of the line gives the same value.
+    private boolean isResult(List<List<Token>> lines){
+      var k= lines.size() > 1 ? Optional.<Integer>empty() : at(lines.getFirst(), "≡");
+      return k.isPresent() && k.get() == lines.getFirst().size() - 2 && !hasUnknown(lines.getFirst().subList(0, k.get()));
     }
     private Verdict asks(List<Token> call, List<List<Token>> outcomes){
       return new Asks(outcomes.stream().map(o -> {
@@ -446,11 +598,11 @@ final class Gaps{
     ///The outcomes that the Todos and the Defines of the call declare.
     private List<List<Token>> outcomes(List<Token> call){
       var res= new LinkedHashMap<String,List<Token>>();
-      for (var h : headsOf.computeIfAbsent(Overlaps.kinds(call), _ -> heads.stream().filter(h -> canBeEqual(Overlaps.call(h), call) && !Overlaps.outcome(h).isEmpty()).toList())){
-        var ts= h.stream().map(Gaps::open).toList();
+      for (var h : headsOf.computeIfAbsent(kinds(call), _ -> heads.stream().filter(h -> canBeEqual(call(h), call) && !outcome(h).isEmpty()).toList())){
+        var ts= h.stream().map(Cases::open).toList();
         var run= new Run(goal, new Case(c.section, List.of(), List.of(), List.of(), families(ts.stream())), w);
-        var isBound= Overlaps.kinds(Overlaps.call(h)).equals(Overlaps.kinds(call)) && run.bind(Overlaps.call(ts), call);
-        var o= isBound ? run.renamed(Overlaps.outcome(ts)) : Overlaps.outcome(ts);
+        var isBound= kinds(call(h)).equals(kinds(call)) && run.bind(call(ts), call);
+        var o= isBound ? run.renamed(outcome(ts)) : outcome(ts);
         res.putIfAbsent(o.stream().map(t -> t instanceof Token.Meta m && m.primes() >= unbound ? m.nonTerminal() : t.text()).collect(Collectors.joining(" ")), o);
       }
       var all= List.copyOf(res.values());
@@ -474,12 +626,13 @@ final class Gaps{
     var names= new HashMap<String,Integer>();
     var all= new HashSet<>(used);
     return open.stream().map(v -> {
-      var primes= names.computeIfAbsent(v.base(), _ -> IntStream.iterate(v.primes % unbound, i -> i + 1).filter(i -> all.add(new Var(v.nonTerminal, i, "").base())).findFirst().getAsInt());
-      return new Var(v.nonTerminal, primes, v.index);
+      var isResult= v.index.length() > 2;
+      var primes= names.computeIfAbsent(isResult ? v.name() : v.base(), _ -> IntStream.iterate(v.primes % unbound, i -> i + 1).filter(i -> all.add(new Var(v.nonTerminal, i, "").base())).findFirst().getAsInt());
+      return new Var(v.nonTerminal, primes, isResult ? "" : v.index);
     }).toList();
   }
   ///An empty text when nothing has to be searched. No text when a condition can not be written.
-  private Optional<String> story(List<Atom> atoms){
+  private Optional<String> story(List<Atom> atoms, Optional<String> difference){
     var facts= new LinkedHashSet<String>();
     for (int i= 0; i < atoms.size(); i += 1){
       if (atoms.get(i) instanceof Condition q && q.state.isEmpty() && !isFree(q)){
@@ -493,15 +646,20 @@ final class Gaps{
         facts.addAll(f.get().isEmpty() ? List.of() : List.of(f.get()));
       }
     }
+    difference.ifPresent(facts::add);
+    if (!facts.isEmpty()){ invariants(atoms).forEach(facts::add); }
     return Optional.of(facts.isEmpty() ? "" : "Story:\n"+String.join("\n", facts)+"\nB action $none\nC after 1 < 0 holds");
   }
-  ///Two texts about the same state that say different things are different.
+  ///Two texts about the same state that say different things are different. The same call has only one outcome.
   private Optional<String> different(Atom a, Atom b){
     if (a instanceof Outcome o && b instanceof Outcome p && o.state.equals(p.state) && canBeEqual(o.call, p.call)){ return Optional.of("A fact "+text(o.call)+" ≠ "+text(p.call)); }
     if (a instanceof Condition o && b instanceof Condition p && o.state.isPresent() && o.state.equals(p.state) && o.holds != p.holds && canBeEqual(o.lines.getFirst(), p.lines.getFirst())){
       var no= o.holds ? p : o;
       var yes= o.holds ? o : p;
       return not(List.of(Stream.of(no.lines.getFirst(), List.of(new Token.Reserved("=", null)), yes.lines.getFirst()).<Token>flatMap(List::stream).toList()), no.witness);
+    }
+    if (a instanceof Condition o && b instanceof Condition p && o.state.isPresent() && o.state.equals(p.state) && o.holds && p.holds && !outcome(o.lines.getFirst()).isEmpty() && key(call(o.lines.getFirst())).equals(key(call(p.lines.getFirst())))){
+      return Optional.of(canMeet(outcome(o.lines.getFirst()), outcome(p.lines.getFirst()))).filter(x -> x).map(_ -> "A fact "+text(equality(outcome(o.lines.getFirst()), "=", outcome(p.lines.getFirst()))));
     }
     return Optional.of("");
   }
@@ -515,13 +673,14 @@ final class Gaps{
     return Optional.of("A fact not("+name+list+")");
   }
   private static final String name= "gaps";
-  ///The new sections are only inside of "not(..)", so no example of them is needed.
   static boolean isOwn(Section s){ return s.block().head().code().source().name().equals(name); }
+  ///These sections are only inside of "not(..)", so no example of them is needed.
+  static boolean isNegated(Section s){ return isOwn(s) && ((Story)s).head().getFirst().text().startsWith("gap"); }
   ///The metavariables in the conditions on the values: the other ones can have any value.
-  private static Set<Var> chosen(Gap g){ return g.atoms.stream().filter(a -> a.depth() == 0).flatMap(a -> a instanceof Condition q && q.state.isEmpty() ? vars(q.lines.stream().flatMap(List::stream), Set.of()) : Stream.of()).collect(Collectors.toSet()); }
-  String call(Gap g, Env env){ return text(value(g.call, chosen(g), env)); }
+  private static Set<Var> chosen(Found g){ return g.atoms.stream().filter(a -> a.depth() == 0).flatMap(a -> a instanceof Condition q && q.state.isEmpty() ? vars(q.lines.stream().flatMap(List::stream), Set.of()) : Stream.of()).collect(Collectors.toSet()); }
+  String call(Found g, Env env){ return text(value(g.call, chosen(g), env)); }
   ///The lines that a person needs to see the gap.
-  List<String> lines(Gap g, Env env){
+  List<String> lines(Found g, Env env){
     var chosen= chosen(g);
     return g.atoms.stream().filter(a -> a.depth() == 0).<List<Token>>mapMulti((a, out) -> {
       switch(a){
