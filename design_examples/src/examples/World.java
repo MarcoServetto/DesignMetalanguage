@@ -95,7 +95,14 @@ final class World{
   List<List<List<Token>>> all(){
     var done= new HashSet<String>();
     var forms= kept.keySet().stream().filter(m -> done.add(m.nonTerminal()+" "+on(kept.get(m)).stream().map(Token::text).toList())).map(m -> List.of(join(List.of(m), "=", on(kept.get(m)))));
-    return Stream.concat(forms, facts.stream().map(this::rows)).distinct().toList();
+    return Stream.concat(forms, facts.stream().map(this::rows)).map(rows -> rows.stream().map(World::closed).toList()).distinct().toList();
+  }
+  ///No line has an empty side: "[] = [X]" instead.
+  private static List<Token> closed(List<Token> ts){
+    var sign= Stream.of("=", "≠").filter(c -> !ts.isEmpty() && (ts.getFirst().is(c) || ts.getLast().is(c))).findFirst();
+    if (sign.isEmpty()){ return ts; }
+    var sides= split(ts, sign.get()).stream().map(s -> Stream.of(List.of(character("[")), s, List.of(character("]"))).flatMap(List::stream).toList()).toList();
+    return join(sides.getFirst(), sign.get(), sides.getLast());
   }
   ///No fact says that a text is different from itself.
   boolean isPossible(){ return all().stream().map(rows -> split(rows.getFirst(), "≠")).noneMatch(s -> s.size() == 2 && same(s.getFirst(), s.getLast())); }

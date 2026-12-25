@@ -175,6 +175,43 @@ A action box$size ← 1
 B action box$size ← 2
 C after box.size returns 2
 """); }
+  @Test void theRestOfAList(){ assertEquals("""
+a.design line 30: holds in 1 run, 1 other run has no example.
+a.design line 30: holds in 1 run.""", Runs.of(Parser.written(List.of(Source.of("a.design", """
+Modules: shop
+
+NonTerminals: Item, Items
+
+Characters: costs, .items, $items, $pay, $drop, ←, paid, free
+
+Grammar:
+Item ::= Str costs(ℕ)
+Items ::= Item1 .. Itemn
+
+Todo: shop.items returns [Items]
+
+Todo: shop$items ← [Items]
+
+Story:
+A action shop$items ← [Items]
+B after shop.items returns [Items]
+
+Define shop$drop(Str) returns Symbol:
+A fact shop.items returns [Items Str costs(ℕ) Items']
+B action shop$items ← [Items Items']
+C action shop$pay returns Symbol
+
+Define shop$pay returns paid:
+A fact shop.items returns [_Items _Str costs(_ℕ) _Items]
+
+Define shop$pay returns free:
+A fact shop.items returns []
+
+Story:
+A fact shop.items returns ["a" costs(1) "b" costs(2)]
+B action require shop$drop("a") returns _Symbol
+C after shop.items returns ["b" costs(2)]
+"""))))); }
   @Test void bank3(){ broken("""
 transfer.design line 4: does not hold.
 transfer.design line 4: does not hold.
