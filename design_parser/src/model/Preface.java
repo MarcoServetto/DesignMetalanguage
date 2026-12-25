@@ -290,27 +290,15 @@ Terminology oneOf Set:
 A fact Symbol ∈ Set holds
 A fact Symbol
 
-Story:
-A fact typed(Symbols) ≡ [TypedStr]
-A fact typed(Symbols) ≡ [TypedStr']
-B require TypedStr = TypedStr'
+Story: //the same input never has different results
+A fact Character1 .. Charactern ≝ Symbol
+A fact Character1 .. Charactern ≝ Symbol'
+B require interchangeable(Symbol,Symbol') holds
 
-Story:
-A fact Character.chars ≝ [TypedStr]
-A fact Character.chars ≝ [TypedStr']
-B require TypedStr = TypedStr'
-
-Story:
-A fact ℤ ≡ ℤ'
-B require ℤ = ℤ'
-
-Story:
-A fact Str ≡ Str'
-B require Str = Str'
-
-Story:
-A fact Symbol ≝ Symbol'
-A fact Symbol ≝ Symbol''
-B require interchangeable(Symbol',Symbol'') holds
+Story: //equivalent results must be interchangeable
+A fact Character1 .. Charactern ≝ Symbol
+A fact Character'1 .. Character'm ≝ Symbol'
+A fact Symbol ≡ Symbol'
+B require interchangeable(Symbol,Symbol') holds
 """);
 }
