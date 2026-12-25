@@ -17,10 +17,11 @@ final class Search{
   private static final long steps= 50_000;
   private static final int few= 10;
   private final Engine engine;
+  Engine engine(){ return engine; }
   final Story origin;
   final boolean usesState;
-  private final List<Premise> facts;
-  private final List<Premise> afters;
+  final List<Premise> facts;
+  final List<Premise> afters;
   final Indexes indexes;
   final Set<Env> examples= new HashSet<>();
   ///The lines with no answer.
@@ -47,6 +48,7 @@ final class Search{
     var starts= IntStream.range(0, all.size()).filter(i -> List.of(keywords).contains(all.get(i).keyword()) && (i == 0 || !all.get(i - 1).keyword().equals("..")));
     return starts.mapToObj(i -> all.subList(i, i + 1 < all.size() && all.get(i + 1).keyword().equals("..") ? i + 3 : i + 1)).toList();
   }
+  boolean isUndecided(){ return examples.size() == unknown(); }
   boolean isPredefined(){ return origin.block().head().code().predefined(); }
   ///The facts are only about Notations.
   boolean isRead(){ return !usesState && Sampler.isRead(facts); }
@@ -58,6 +60,10 @@ final class Search{
       if (known >= 100){ return; }
       sampler.solution(facts, afters).filter(indexes::hold).ifPresentOrElse(e -> example(e), () -> engine.why.ifPresent(why::add));
     });
+  }
+  ///Tries the examples with these values.
+  void run(Sampler sampler, Env known){
+    engine.within(100_000, () -> sampler.solution(known, facts, afters).filter(indexes::hold).ifPresent(this::example));
   }
   ///Decides the broken examples again, and takes more time for the smallest lines with no answer.
   void again(){
