@@ -79,7 +79,7 @@ public final class CheckStories{
     self.checkPreface(preface);
     self.errors.endRound();
     self.check(cases, rounds);
-    if (!self.unread.isEmpty()){ self.report.add((self.unread.size() == 1 ? "1 Story is" : self.unread.size()+" Stories are")+" not checked: only the Stories about Notations are."); }
+    if (!self.unread.isEmpty()){ self.report.add((self.unread.size() == 1 ? "1 Story is" : self.unread.size()+" Stories are")+" not checked here: examples.Runs checks the Stories with actions."); }
     return (String.join("\n", self.report)+"\n\n"+self.warnings.text()).strip();
   }
   ///The steps of one round to search the examples of all the Stories.

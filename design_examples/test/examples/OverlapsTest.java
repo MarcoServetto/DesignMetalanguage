@@ -604,7 +604,7 @@ Define os$pause(Path) throws noJob:
 A fact not(Path isKnown)
 """); }
   @Test void aStoryExcludesTwoValues(){ ok("""
-1 Story is not checked: only the Stories about Notations are.
+1 Story is not checked here: examples.Runs checks the Stories with actions.
 
 In file: a.design
 
@@ -724,7 +724,7 @@ A fact Path hasBytes [Bytes]
 B action os$send([Bytes]) returns done
 """); }
   @Test void twoErrorsAndASequence(){ ok("""
-1 Story is not checked: only the Stories about Notations are.
+1 Story is not checked here: examples.Runs checks the Stories with actions.
 
 In file: a.design
 
@@ -771,7 +771,7 @@ A fact app.names returns {}
 B action require app$load returns done
 """); }
   @Test void aMessageWithTwoTargets(){ ok("""
-1 Story is not checked: only the Stories about Notations are.
+1 Story is not checked here: examples.Runs checks the Stories with actions.
 
 In file: a.design
 
