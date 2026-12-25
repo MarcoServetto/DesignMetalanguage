@@ -44,6 +44,12 @@ final class RunWorld{
   String unread= "";
   ///What is read as unchanged after an action, when no Story says it.
   String guess= "";
+  ///The Stories about the last action say nothing in this world: maybe no state is like that.
+  boolean isOther= false;
+  ///The outcome of the operations that can return and throw, when nothing is known.
+  String outcome= "returns";
+  ///The operation that has the chosen outcome.
+  String choice= "";
   ///The next line says what holds now.
   boolean isNew= false;
   private final Map<String,Boolean> ones;
@@ -64,6 +70,9 @@ final class RunWorld{
     res.isUsed = isUsed;
     res.unread = unread;
     res.guess = guess;
+    res.isOther = isOther;
+    res.outcome = outcome;
+    res.choice = choice;
     res.isNew = isNew;
     return res;
   }
@@ -73,6 +82,8 @@ final class RunWorld{
   }
   int root(int s){ return states.get(s).parent == -1 ? s : root(states.get(s).parent); }
   void unread(String why){ unread = unread.isEmpty() ? why : unread; }
+  ///Why a line that is false here is not an error.
+  String doubt(){ return guess.isEmpty() && outcome.equals("throws") ? choice : guess; }
   RunWorld frozen(){
     var res= copy();
     res.frozen = Map.copyOf(primes);

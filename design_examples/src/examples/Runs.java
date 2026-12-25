@@ -105,6 +105,7 @@ public final class Runs{
     names = d.table().names().keySet();
     var grammar= d.files().stream().flatMap(f -> f.sections().stream()).<Productions>mapMulti((s, out) -> { if (s instanceof Grammar g){ g.rules().forEach(r -> { if (r instanceof Productions p){ out.accept(p); } }); } }).toList();
     ofOutcomes = grammar.stream().filter(p -> p.alternatives().stream().allMatch(a -> outcomes.contains(a.getFirst().text()))).collect(Collectors.toMap(Productions::nonTerminal, Productions::alternatives, (a, b) -> Stream.concat(a.stream(), b.stream()).toList()));
+    var named= d.files().stream().flatMap(f -> f.sections().stream()).<String>mapMulti((s, out) -> { if (s instanceof Grammar g){ g.rules().forEach(r -> { if (r instanceof Naming n){ n.names().forEach(x -> out.accept(x.text())); } }); } });
     var plain= Desugared.of(d);
     var design= plain.design();
     lexer = new Lexer(design.table());
@@ -117,7 +118,7 @@ public final class Runs{
     Stream.concat(todos.stream(), defines.stream().map(Story::head)).forEach(ts -> characters(call(ts)).forEach(imperative::add));
     imperative.addAll(design.table().with(Role.Module));
     var signatures= Stream.concat(Stream.of(design.preface()), design.files().stream()).flatMap(f -> f.sections().stream()).flatMap(s -> s instanceof Signature g ? characters(g.text()) : Stream.of());
-    var formal= Stream.concat(signatures, grammar.stream().flatMap(p -> characters(p.tokens()))).collect(Collectors.toSet());
+    var formal= Stream.of(named, signatures, grammar.stream().flatMap(p -> characters(p.tokens()))).flatMap(x -> x).collect(Collectors.toSet());
     imperative.removeAll(formal);
     var terminology= stories(Kind.Terminology);
     for (int size= -1; size < imperative.size();){
@@ -334,7 +335,8 @@ public final class Runs{
       var from= isInherited(x, s, ts) ? x.root(s) : s;
       if (!x.isFixed()){ return add(x, from, new Known(call(ts), kind(ts), value(ts))) ? Stream.of(x) : Stream.of(); }
       if (isAny){ return known(x, s, ts); }
-      var isWorld= from < x.frozenStates && x.states.get(from).parent() == -1 && x.on(call(ts)).stream().allMatch(t -> !(t instanceof Token.Meta m) || x.isFrozen(m) && x.isPlain(m));
+      var isUnknown= x.states.get(from).known().stream().noneMatch(k -> RunWorld.same(x.on(k.call()), x.on(call(ts))));
+      var isWorld= isUnknown && from < x.frozenStates && x.states.get(from).parent() == -1 && x.on(call(ts)).stream().allMatch(t -> !(t instanceof Token.Meta m) || x.isFrozen(m) && x.isPlain(m));
       if (isWorld && !kind(ts).equals("holds")){ throw new Needs(from, x.on(call(ts))); }
       return unread(x, x.on(ts)).stream();
     }).toList();
@@ -401,8 +403,9 @@ public final class Runs{
   ///A result of the operation exists: any text of the form that the Todo declares.
   private boolean extend(RunWorld w, int s, List<Token> call){
     var isThrown= w.states.get(s).negations().stream().anyMatch(n -> kind(n).equals("returns") && RunWorld.same(w.on(call(n)), w.on(call)));
-    var all= todos.stream().filter(t -> kind(t).equals("throws") || kind(t).equals("returns") && !isThrown).filter(t -> hasNames(t, call)).sorted(Comparator.comparing(Runs::kind));
-    var found= all.filter(t -> as(w, call(t), call).findAny().isPresent()).findFirst();
+    var all= todos.stream().filter(t -> kind(t).equals("throws") || kind(t).equals("returns") && !isThrown).filter(t -> hasNames(t, call) && as(w, call(t), call).findAny().isPresent()).toList();
+    if (all.stream().map(Runs::kind).distinct().count() > 1){ w.choice = "No Story says if "+shown(w.on(call))+" returns or throws"; }
+    var found= all.stream().min(Comparator.comparing(t -> !kind(t).equals(w.outcome)));
     return found.isPresent() && add(w, s, new Known(call, kind(found.get()), value(again(w, found.get(), new HashMap<>()))));
   }
   ///Tries again after choosing the results that the answer needs. There is no answer when it is too long.
@@ -520,6 +523,17 @@ public final class Runs{
   }
   private void oblige(RunWorld run, RunWorld old, Line l){
     var w= old.copy();
+    w.choice = "";
+    try{
+      tryOblige(run, w, l);
+      if (w.choice.isEmpty()){ return; }
+      var other= old.copy();
+      other.outcome = "throws";
+      tryOblige(run, other, l);
+    }
+    catch (Engine.Tired t){ unsure(run, old.copy(), l.text()); }
+  }
+  private void tryOblige(RunWorld run, RunWorld w, Line l){
     var ts= w.on(l.text());
     if (l.rows.stream().noneMatch(this::isState)){ if (w.isUsed){ checks(run).add(new Check(w, w.rows(l.rows), ts, "")); } return; }
     var a= About.of(ts);
@@ -543,6 +557,28 @@ public final class Runs{
       if (isInherited(x, x.at, a.call) && !kind(a.body).equals("holds") && extend(x, x.root(x.at), a.call)){ observe(run, x, ts, a); continue; }
       unsure(run, x, ts);
     }
+    if (run.states.get(w.at).parent() == -1){ return; }
+    steps = 0;
+    otherwise(w, w.at, a.call).filter(y -> y.isOther).ifPresent(y -> {
+      for (var f : isKept(y, y.at, a.call) ? look(y, y.states.get(y.at).parent(), a.call) : List.of(new Found(y, Optional.empty()))){
+        guess(f.world, y.at, ts);
+        checks(run).add(new Check(f.world, List.of(f.known.map(k -> condition(k, a)).orElse(no)), ts, ""));
+      }
+    });
+  }
+  ///The world where no Story about the last action says the result of the call.
+  private Optional<RunWorld> otherwise(RunWorld old, int s, List<Token> call){
+    var state= old.states.get(s);
+    var w= old.copy();
+    if (state.known().stream().anyMatch(k -> RunWorld.same(w.on(k.call()), w.on(call)))){ return Optional.empty(); }
+    return served(w, () -> {
+      var x= w.frozen();
+      x.unread = "";
+      var all= laws.stream().filter(l -> hasNames(l.action, state.action())).map(l -> code(w, given(x, s, l, w.on(call)).stream().map(Found::world).toList())).filter(c -> !RunWorld.same(c.line, no)).toList();
+      w.isOther = !all.isEmpty() && all.stream().noneMatch(c -> RunWorld.same(c.line, yes) || !c.unread.isEmpty());
+      all.forEach(c -> w.fact(not(c.line)));
+      return w;
+    });
   }
   private static List<Token> condition(Known k, About a){
     if (a.isOutcome){ return k.kind().equals("none") == a.isNot ? yes : no; }
@@ -591,7 +627,7 @@ public final class Runs{
   ///Only the desugared design has it.
   private boolean isGenerated(Section s){ return origin.get(s).block().kind() != s.block().kind() || s instanceof Story t && characters(t.head()).anyMatch(c -> !names.contains(c) && c.matches("\\$?[a-z][a-zA-Z0-9]*")); }
   private String report(){
-    var all= Stream.of(Kind.Story, Kind.AimStory, Kind.AcceptStory).flatMap(k -> stories(k).stream()).filter(s -> s.steps().stream().anyMatch(p -> isState(p.tokens())) && law(s).isEmpty() && !isRefused(s)).toList();
+    var all= Stream.of(Kind.Story, Kind.AimStory, Kind.AcceptStory).flatMap(k -> stories(k).stream()).filter(s -> s.steps().stream().anyMatch(p -> isState(p.tokens())) && (law(s).isEmpty() || lines(s).stream().anyMatch(l -> l.keyword.equals("action") && !isNone(l.text()) && isDefined(l.text()))) && !isRefused(s)).toList();
     var res= all.stream().map(s -> where(s)+": "+answer(s)).collect(Collectors.joining("\n"));
     errors.endRound(res);
     return res;
@@ -625,7 +661,7 @@ public final class Runs{
         if (c.line.isEmpty() && ks.stream().allMatch(k -> k.search.examples.isEmpty())){ break; }
       } }
     }
-    return result(first.stream().map(r -> checks.get(r).stream().flatMap(c -> cases.getOrDefault(c, List.of()).stream()).toList()).toList());
+    return result(first.stream().map(r -> checks.get(r).stream().flatMap(c -> cases.getOrDefault(c, List.of()).stream()).filter(k -> !k.world.isOther || !k.isEmpty()).toList()).toList());
   }
   private boolean isBroken(Case k, int round){
     var isLost= k.isEmpty() && (round == rounds || lost > mostLost);
@@ -635,7 +671,7 @@ public final class Runs{
     if (k.search.broken().isEmpty()){ return false; }
     engine.forget();
     k.search.again();
-    return k.search.broken().isPresent() && k.world.guess.isEmpty();
+    return k.search.broken().isPresent() && k.world.doubt().isEmpty();
   }
   private String result(List<List<Case>> runs){
     var possible= runs.stream().filter(ks -> !ks.isEmpty()).toList();
@@ -649,7 +685,7 @@ public final class Runs{
   private String why(Case k){
     if (!k.isRead()){ return k.world.unread; }
     if (k.isEmpty()){ return "No example of a run was found"; }
-    if (k.search.broken().isPresent()){ return k.world.guess; }
+    if (k.search.broken().isPresent()){ return k.world.doubt(); }
     return k.check.unread.isEmpty() ? "The search could not decide "+shown(k.check.line) : k.check.unread;
   }
   ///Only the Terminology that these lines need, directly or not: each one comes after the ones that it uses.
@@ -673,7 +709,7 @@ public final class Runs{
       lines.putIfAbsent(m.keyword().equals("action") ? text+lines.size() : text, "  "+"  ".repeat(m.depth())+(isLaw ? text.replaceFirst("law ", "(") : text)+why);
     });
     var trail= String.join("\n", lines.values());
-    return new DesignError(Code.BrokenRun, origin.get(s).block().head().code(), "This Story does not hold in this run:\n"+trail+"\n"+lastly(k.check.line, env)+".");
+    return new DesignError(Code.BrokenRun, origin.get(s).block().head().code(), "This Story does not hold"+(trail.isEmpty() ? ".\n" : " in this run:\n"+trail+"\n")+lastly(k.check.line, env)+".");
   }
   private String lastly(List<Token> line, Env env){ return line.getFirst().is("hasOutcome") ? "No Define applies to "+disp(concrete(body(line), env)) : disp(concrete(line, env))+" does not hold"; }
   private String text(Txt t){ return t.size() == 0 ? "(empty)" : text(lexer.of(Source.of("", t.toString()).line(0))); }
