@@ -7,26 +7,32 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import model.Section.*;
 
 ///Tries the examples of one Story.
 final class Search{
   record Broken(Search search, int line, Premise after, Env env){}
+  private static final long steps= 50_000;
+  private static final int few= 10;
   private final Engine engine;
   final Story origin;
-  private final boolean usesState;
+  final boolean usesState;
   private final List<Premise> facts;
   private final List<Premise> afters;
   final Indexes indexes;
   final Set<Env> examples= new HashSet<>();
-  int unknown= 0;
+  ///The lines with no answer.
+  private final List<Broken> undecided= new ArrayList<>();
   ///The texts that the search could not decide.
   final Set<Engine.Goal> why= new HashSet<>();
   private int known= 0;
   private final List<Broken> all= new ArrayList<>();
+  int unknown(){ return (int)undecided.stream().map(Broken::env).distinct().count(); }
   List<Broken> all(){ return List.copyOf(all); }
-  Optional<Broken> broken(){ return all.stream().min(Comparator.<Broken,Integer>comparing(x -> x.env.size()).thenComparing(x -> unnamed(x.env))); }
+  Optional<Broken> broken(){ return smallest(all).findFirst(); }
+  private Stream<Broken> smallest(List<Broken> all){ return all.stream().sorted(Comparator.<Broken,Integer>comparing(x -> x.env.size()).thenComparing(x -> unnamed(x.env))); }
   Search(Engine engine, Story plain, Story origin){
     this.engine = engine;
     this.origin = origin;
@@ -53,25 +59,28 @@ final class Search{
       sampler.solution(facts, afters).filter(indexes::hold).ifPresentOrElse(e -> example(e), () -> engine.why.ifPresent(why::add));
     });
   }
-  ///Decides the broken examples again.
+  ///Decides the broken examples again, and takes more time for the smallest lines with no answer.
   void again(){
     var old= List.copyOf(all);
+    var hard= smallest(undecided).limit(few).toList();
     all.clear();
-    unknown += (int)old.stream().filter(b -> !isDecided(b.line, b.env)).map(Broken::env).distinct().count();
+    undecided.removeAll(hard);
+    old.forEach(b -> decide(b.line, b.env, steps));
+    hard.forEach(b -> decide(b.line, b.env, 20 * steps));
   }
   private void example(Env env){
     known += 1;
     if (!examples.add(env)){ return; }
     known = 0;
-    if (IntStream.range(0, afters.size()).filter(i -> !isDecided(i, env)).count() > 0){ unknown += 1; }
+    IntStream.range(0, afters.size()).forEach(i -> decide(i, env, steps));
   }
   ///The facts that hold only because of other broken examples.
-  long unexplained(Broken b, Engine plain){ return facts.stream().filter(p -> !plain.decide(p, b.env).orElse(false)).count(); }
+  long unexplained(Broken b, Engine plain){ return facts.stream().filter(p -> !plain.decide(steps, p, b.env).orElse(false)).count(); }
   private long unnamed(Env env){ return env.values().values().stream().flatMap(t -> t.characters.stream()).filter(engine.values::isUnnamed).count(); }
-  private boolean isDecided(int i, Env env){
-    var holds= engine.decide(afters.get(i), env);
-    if (holds.equals(Optional.of(false))){ all.add(new Broken(this, i, afters.get(i), env)); }
+  private void decide(int i, Env env, long steps){
+    var holds= engine.decide(steps, afters.get(i), env);
+    if (holds.equals(Optional.of(true))){ return; }
+    (holds.isEmpty() ? undecided : all).add(new Broken(this, i, afters.get(i), env));
     if (holds.isEmpty()){ engine.why.ifPresent(why::add); }
-    return holds.isPresent();
   }
 }

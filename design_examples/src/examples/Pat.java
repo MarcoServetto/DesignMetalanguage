@@ -62,6 +62,7 @@ sealed interface Pat{
     var res= new ArrayList<String>();
     return build(ps, env, res) ? Optional.of(new Txt(List.copyOf(res))) : Optional.empty();
   }
+  static boolean isKnown(List<Pat> ps, Env env){ return build(ps, env, new ArrayList<>()); }
   private static boolean build(List<Pat> ps, Env env, List<String> res){ return ps.stream().allMatch(p -> build(p, env, res)); }
   private static boolean build(Pat p, Env env, List<String> res){
     return switch(p){

@@ -33,8 +33,8 @@ In file: a.design
 
 While inspecting the Define section
 No "Define" says what "os$add(Name)" does when
-- `os.big(Name) returns "b"`
-- `os.known(Name) returns "a"`
+- `os.big(Name) returns "a"`
+- `os.known(Name) returns "yes"`
 Warning Gap
 
 In file: a.design
@@ -231,9 +231,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "Define" says what "os$twice" does when
-- `os.on returns "b"`
-- `os.on returns ""`
+No "Define" says what "os$twice" does when `os.on returns ""`.
 Warning Gap
 
 In file: a.design
@@ -353,8 +351,8 @@ In file: a.design
 
 While inspecting the Define section
 No "Define" says what "os$check" does when
-- "os.left returns []"
-- "os.right returns [b]"
+- "os.left returns [c]"
+- "os.right returns []"
 Warning Gap
 
 In file: a.design
@@ -458,7 +456,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-This "Define" and the one at "a.design" line 14 can both apply, with different actions or outcomes, to `os$put(path("a"),"b")`.
+This "Define" and the one at "a.design" line 14 can both apply, with different actions or outcomes, to `os$put(path("a"),"a")`.
 Warning Overlap
 """, """
 Modules: os
@@ -571,7 +569,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "Define" says what "os$pause(Path1)" does when "os.names returns {(Path1,off)}".
+No "Define" says what "os$pause(Path3)" does when "os.names returns {(Path3,off)}".
 Warning Gap
 """, """
 Modules: os
@@ -666,7 +664,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-This "Define" can apply in two ways, with different actions or outcomes, to "os$pause(Path1)" when "os.names returns {(Path1,on),(Path1,off)}".
+This "Define" can apply in two ways, with different actions or outcomes, to "os$pause(Path4)" when "os.names returns {(Path4,on),(Path4,off)}".
 If the state never allows two ways, write a Story with the "fact" twice, that requires the same values.
 Warning Overlap
 """, """
@@ -735,9 +733,9 @@ In file: a.design
 
 While inspecting the Define section
 This "Define" can apply in two ways, with different actions or outcomes, to "app$load" when
-- `app.names returns {"a","b"}`
+- `app.names returns {"b",""}`
 - `disk$read("b") throws Error`
-- `disk$read("a") throws Error'`
+- `disk$read("") throws Error'`
 If the state never allows two ways, write a Story with the "fact" twice, that requires the same values.
 Warning Overlap
 """, """
@@ -790,7 +788,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-This "Define" can apply in two ways, with different actions or outcomes, to `app$delegate(mount(name("a"),name("")))` when `app.names returns {("b",2),("",0),("a",2)}`.
+This "Define" can apply in two ways, with different actions or outcomes, to `app$delegate(mount(name("a"),name("b")))` when `app.names returns {("b",3),("a",3)}`.
 If the state never allows two ways, write a Story with the "fact" twice, that requires the same values.
 Warning Overlap
 """, """

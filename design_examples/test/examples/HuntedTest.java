@@ -339,7 +339,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "Define" says what "$foo(10)" does.
+No "Define" says what "$foo(6)" does.
 Warning Gap
 """, """
 Characters: $foo

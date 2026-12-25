@@ -160,4 +160,21 @@ Story:
 A require spells("a1") holds
 A require not(spells("c1") holds)
 """); }
+  @Test void aLongComputation(){ ok("""
+a.design line 11: holds.
+""", """
+Characters: isEven
+
+Signature: isEven(ℕ) holds
+
+Notation: isEven(0) holds
+
+Notation: isEven(ℕ) holds where:
+- ℕ - 2 ≡ ℕ'
+- isEven(ℕ') holds
+
+Story:
+A require isEven(6000) holds
+A require not(isEven(6001) holds)
+"""); }
 }

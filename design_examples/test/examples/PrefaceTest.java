@@ -254,8 +254,8 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "foo(1) ≝ 1", of "a.design" line 5
-- "1 - 0 ≝ 2"
+- "1 - 1 ≝ 1"
+- "foo(1) ≝ 2", of "a.design" line 5
 - "1 ≡ 2", of "a.design" line 9
 "interchangeable(1,2) holds" does not hold.
 Error BrokenStory
