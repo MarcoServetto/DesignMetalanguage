@@ -49,8 +49,10 @@ public final class CheckForms{
   public List<Block> heads(List<Token> text, String keyword){
     var at= at(text);
     var sides= at.isEmpty() ? Stream.<List<Token>>of() : Stream.of(text.subList(0, at.getAsInt()), text.subList(at.getAsInt() + 1, text.size()));
-    return Stream.concat(fitting(text, shapes(keyword)), sides.flatMap(s -> fitting(s, lefts()))).toList();
+    return Stream.concat(fitting(text, shapes(keyword)), sides.flatMap(s -> fitting(s, lefts()))).map(Shape::block).toList();
   }
+  ///The heads of the operations that the action can be, also with the errors that an "action propagate" gives to a Define.
+  public Stream<List<Token>> operations(List<Token> action){ return fitting(action, operations).map(Shape::tokens); }
   ///All the instances of the text have the form of the other text.
   public boolean isAlways(List<Token> text, List<Token> form){ return instances(Item.of(text)).allMatch(t -> new Fit(language, t, false, false).has(Item.of(form))); }
   ///The text with and without the items that can be empty.
@@ -70,13 +72,13 @@ public final class CheckForms{
       case Token.Char _, Token.Seq _, Token.Reserved _ -> t.is(character);
     };
   }
-  private Stream<Block> fitting(List<Token> text, List<Shape> shapes){
+  private Stream<Shape> fitting(List<Token> text, List<Shape> shapes){
     var res= fitting(text, shapes, false);
     return (res.isEmpty() ? fitting(text, shapes, true) : res).stream();
   }
-  private List<Block> fitting(List<Token> text, List<Shape> shapes, boolean replace){
+  private List<Shape> fitting(List<Token> text, List<Shape> shapes, boolean replace){
     var fit= Text.of(language, text, replace).maybe();
-    return shapes.stream().filter(s -> !isAnyEquality(s) && isNamed(s, text) && fit.has(s.form())).map(Shape::block).toList();
+    return shapes.stream().filter(s -> !isAnyEquality(s) && isNamed(s, text) && fit.has(s.form())).toList();
   }
   private static final List<Item> set= List.of(new Item.Form("Set"));
   private static final List<List<Item>> anyEquality= Stream.of("≡", "≝").map(c -> List.<Item>of(new Item.Form("Symbol"), new Item.Lit(c), new Item.Form("Symbol"))).toList();
@@ -132,20 +134,29 @@ public final class CheckForms{
       if (s instanceof Story t){ t.steps().forEach(p -> errors.attempt(t.block(), () -> step(p))); }
     }
   }
-  ///The text of a Signature that is only about the nonterminal of the condition.
+  ///Every form of the text needs the production to be a text of its nonterminal.
   private void circular(Constraint c, Cond condition){
     switch(condition){
       case Cond.Not n -> circular(c, n.body());
       case Cond.Or o -> o.alternatives().forEach(a -> circular(c, a));
       case Cond.Forall f -> circular(c, f.body());
       case Cond.Text t -> {
-        if (Collections.indexOfSubList(texts(t.tokens()), texts(c.production())) == -1){ return; }
-        var without= Text.of(Language.of(table, all).without(c), t.tokens(), true).maybe();
+        var character= new Token.Char(" ", t.tokens().getFirst().at());
+        var closed= closed(t.tokens(), c.production(), character);
+        if (closed.equals(t.tokens())){ return; }
+        var closing= Language.of(table, all).closing(c, character);
+        var open= Text.of(closing, t.tokens(), true).maybe();
+        var needed= Text.of(closing, closed, true).maybe();
         var forms= signatures.stream().filter(s -> Text.of(language, t.tokens(), true).maybe().has(s.form())).toList();
-        if (!forms.isEmpty() && forms.stream().noneMatch(s -> without.has(s.form()))){ throw FormErr.circular(t.tokens(), forms.getFirst(), c); }
+        if (!forms.isEmpty() && forms.stream().allMatch(s -> !open.has(s.form()) && needed.has(s.form()))){ throw FormErr.circular(t.tokens(), forms.getFirst(), c); }
       }
       case Cond.Same _, Cond.Different _, Cond.Dots _ -> {}
     }
+  }
+  ///The text with the character in the place of the production.
+  private static List<Token> closed(List<Token> ts, List<Token> production, Token character){
+    var at= Collections.indexOfSubList(texts(ts), texts(production));
+    return at == -1 ? ts : Stream.of(ts.subList(0, at), List.of(character), closed(ts.subList(at + production.size(), ts.size()), production, character)).flatMap(List::stream).toList();
   }
   private static List<String> texts(List<Token> ts){ return ts.stream().map(Token::text).toList(); }
   ///The last Signature. After an error, also the Signatures of the wrong Notations.

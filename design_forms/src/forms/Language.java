@@ -51,8 +51,9 @@ public final class Language{
     var written= new Language(table, sections, (_, _) -> true);
     return new Language(table, sections, (g, n) -> Text.of(written, n.conclusion(), false).maybe().has(Item.of(g.text())));
   }
-  Language without(Constraint c){
-    productions.get(c.nonTerminal()).remove(Item.of(c.production()));
+  ///The production is a new character, that no text of the design has.
+  Language closing(Constraint c, Token character){
+    productions.get(c.nonTerminal()).replaceAll(p -> Item.show(p).equals(Item.show(Item.of(c.production()))) ? Item.of(List.of(character)) : p);
     return this;
   }
   ///The conclusions that need a replacement can be any text of their Signature.
