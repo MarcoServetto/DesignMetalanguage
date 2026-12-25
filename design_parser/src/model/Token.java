@@ -1,5 +1,6 @@
 package model;
 
+import java.util.regex.Pattern;
 
 public sealed interface Token{
   String text();
@@ -7,9 +8,9 @@ public sealed interface Token{
   default boolean is(String text){ return text().equals(text); }
   record Char(String text, Slice at) implements Token{}
   record Meta(String nonTerminal, int primes, String index, Slice at) implements Token{
+    private static final Pattern simple= Pattern.compile("[0-9]*|[nmkij]");
     @Override public String text(){
-      var simple= index.matches("[0-9]*|[nmkij]");
-      return nonTerminal+"'".repeat(primes)+(simple ? index : "("+index+")");
+      return nonTerminal+"'".repeat(primes)+(simple.matcher(index).matches() ? index : "("+index+")");
     }
   }
   record Wild(String nonTerminal, Slice at) implements Token{

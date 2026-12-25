@@ -52,11 +52,11 @@ public final class CheckForms{
   }
   ///A Signature gives a result to every instance of the text.
   public boolean hasResult(List<Token> text){ return lefts().stream().anyMatch(s -> isNamed(s, text) && Text.of(language, text, false).sure().has(s.form())); }
-  private boolean isNamed(Shape s, List<Token> text){ return name(s.tokens()).stream().allMatch(t -> isAtom(t.text()) || text.stream().anyMatch(o -> canName(o, t.text()))); }
+  private boolean isNamed(Shape s, List<Token> text){ return s.name().stream().allMatch(t -> isAtom(t.text()) || text.stream().anyMatch(o -> canName(o, t.text()))); }
   private boolean canName(Token t, String character){
     return switch(t){
-      case Token.Meta m -> language.written(m.nonTerminal()).contains(character);
-      case Token.Wild w -> language.written(w.nonTerminal()).contains(character);
+      case Token.Meta m -> language.isWritten(m.nonTerminal(), character);
+      case Token.Wild w -> language.isWritten(w.nonTerminal(), character);
       case Token.Char _, Token.Seq _, Token.Reserved _ -> t.is(character);
     };
   }
@@ -156,7 +156,7 @@ public final class CheckForms{
     if (r.form().size() > 1 || !(r.form().getFirst() instanceof Item.Form f)){ return r.result(); }
     var tokens= Stream.of(text.tokens().subList(0, r.from()), r.result(), text.tokens().subList(r.to(), text.tokens().size())).flatMap(List::stream).toList();
     var isGood= Text.of(language, tokens, true).sure().ways(shape.form()).cost() < cost;
-    var isPrecise= r.result().stream().noneMatch(t -> t instanceof Token.Seq) && language.equalities(r.form()).stream().filter(q -> !text.maybe().ways(q.left().form(), r.from(), r.to()).isNone()).map(Language.Equality::right).distinct().count() == 1;
+    var isPrecise= r.result().stream().noneMatch(t -> t instanceof Token.Seq) && language.equalities(language.chunk(r.form())).stream().filter(q -> !text.maybe().ways(q.left().form(), r.from(), r.to()).isNone()).map(Language.Equality::right).distinct().count() == 1;
     return isGood && isPrecise ? r.result() : List.of(new Token.Meta(f.nonTerminal(), 0, "", r.result().getFirst().at()));
   }
   private void condition(Cond c, List<Shape> shapes, boolean replace){
