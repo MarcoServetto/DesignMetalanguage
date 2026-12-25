@@ -161,9 +161,9 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "same(plus(999,1000),2) ≝ plus(999,1000)", of "a.design" line 12
-- "same(plus(999,1000),2) ≝ plus(1000,999)", of "a.design" line 10
-"interchangeable(plus(999,1000),plus(1000,999)) holds" does not hold.
+- "same(plus(1001,10),2) ≝ plus(10,1001)", of "a.design" line 10
+- "same(plus(1001,10),2) ≝ plus(1001,10)", of "a.design" line 12
+"interchangeable(plus(10,1001),plus(1001,10)) holds" does not hold.
 Error BrokenStory
 """, """
 Characters: same, plus
@@ -339,7 +339,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "Define" says what "$foo(5)" does.
+No "Define" says what "$foo(10)" does.
 Warning Gap
 """, """
 Characters: $foo
@@ -498,9 +498,9 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "f(101) ≝ c", of "a.design" line 8
 - "f(101) ≝ b", of "a.design" line 5
-"interchangeable(c,b) holds" does not hold.
+- "f(101) ≝ c", of "a.design" line 8
+"interchangeable(b,c) holds" does not hold.
 Error BrokenStory
 """, """
 Characters: b, c, f

@@ -27,7 +27,7 @@ In file: a.design
    | ^^^^^^^^
 
 While inspecting the Grammar section
-That "{Item2,Item2}" is of form "Items" depends on its own negation, so it is neither true nor false.
+That "{pen,pen}" is of form "Items" depends on its own negation, so it is neither true nor false.
 Error Paradox
 """, """
 Characters: twice
@@ -82,8 +82,8 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "pick(pen,cup) ≝ pen", of "a.design" line 10
-- "pick(pen,cup) ≝ cup", of "a.design" line 12
+- "pick(cup,pen) ≝ pen", of "a.design" line 12
+- "pick(cup,pen) ≝ cup", of "a.design" line 10
 "interchangeable(pen,cup) holds" does not hold.
 Error BrokenStory
 """, """
@@ -224,10 +224,10 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "sub(α1,α1,α1) ≝ α3", of "a.design" line 10
-- "sub(α1,α1,α1) ≝ α4", of "a.design" line 10
-"interchangeable(α3,α4) holds" does not hold.
-"α1", "α3", "α4" are characters with no name in the design: any other one of the same nonterminal gives the same result.
+- "sub(α4,α4,α4) ≝ α3", of "a.design" line 10
+- "sub(α4,α4,α4) ≝ α2", of "a.design" line 10
+"interchangeable(α3,α2) holds" does not hold.
+"α2", "α3", "α4" are characters with no name in the design: any other one of the same nonterminal gives the same result.
 Error BrokenStory
 """, """
 Characters: ⇒, sub

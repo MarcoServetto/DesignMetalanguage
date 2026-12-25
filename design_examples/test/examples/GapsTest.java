@@ -146,7 +146,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "Define" says what "os$add(2)" does when "os.size returns 2".
+No "Define" says what "os$add(3)" does when "os.size returns 3".
 Warning Gap
 """, """
 Modules: os
@@ -236,7 +236,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "Define" says what "db$add(Name)" does when "not(db isKnown Name)".
+No "Define" says what "db$add(Name4)" does when "db.names returns []".
 Warning Gap
 """, """
 Modules: db
@@ -331,10 +331,8 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "fact" shows that this "Define" can apply in only one way to a call.
-Two ways have different actions or outcomes, for example with these values:
-- ℕ = 3, or ℕ = 1
-Warning Overlap
+No "Define" says what "os$pay(Id)" does when "not(Id owes _ℕ)".
+Warning Gap
 
 In file: a.design
 
@@ -342,8 +340,13 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "Define" says what "os$pay(Id)" does when "not(Id owes _ℕ)".
-Warning Gap
+This "Define" can apply in two ways, with different actions or outcomes, to "os$pay(Id)" when
+- "Id owes 1"
+- "os$charge(2401) returns done"
+- "Id owes 2401"
+- "os$charge(4801) returns done"
+If the state never allows two ways, write a Story with the "fact" twice, that requires the same values.
+Warning Overlap
 """, """
 Modules: os
 
@@ -360,5 +363,59 @@ Todo: os$charge(ℕ) throws refused
 Define os$pay(Id) returns done:
 A fact Id owes ℕ
 B action propagate os$charge(ℕ + 2400) returns done
+"""); }
+  @Test void aStoryAboutTwoGetters(){ ok("""
+1 Story is not checked: only the Stories about Notations are.
+""", """
+Modules: os
+
+Characters: .start, .now, $wait, tooLate
+
+Todo: os.start returns ℕ
+
+Todo: os.now returns ℕ
+
+Story:
+A fact os.start returns ℕ
+A fact os.now returns ℕ'
+B require ℕ ≤ ℕ' holds
+
+Define os$wait returns done:
+A fact os.start returns ℕ
+A fact os.now returns ℕ
+
+Define os$wait throws tooLate:
+A fact os.start returns ℕ
+A fact os.now returns ℕ'
+A fact ℕ < ℕ' holds
+"""); }
+  @Test void withNoStoryAboutTwoGetters(){ ok("""
+In file: a.design
+
+009| Define os$wait returns done:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$wait" does when
+- "os.start returns 10"
+- "os.now returns 1"
+Warning Gap
+""", """
+Modules: os
+
+Characters: .start, .now, $wait, tooLate
+
+Todo: os.start returns ℕ
+
+Todo: os.now returns ℕ
+
+Define os$wait returns done:
+A fact os.start returns ℕ
+A fact os.now returns ℕ
+
+Define os$wait throws tooLate:
+A fact os.start returns ℕ
+A fact os.now returns ℕ'
+A fact ℕ < ℕ' holds
 """); }
 }
