@@ -327,11 +327,20 @@ public final class Runs{
         x.isGuess |= x.states.get(s).parent() != -1 && !isOld;
         return add(x, isOld ? root(x, s) : s, new Known(call(ts), kind(ts), value(ts))) ? Stream.of(x) : Stream.of();
       }
+      if (isAny && x.on(call(ts)).stream().anyMatch(t -> t instanceof Token.Meta m && !x.isFrozen(m))){ return known(x, s, ts); }
       var isWorld= s < x.frozenStates && x.states.get(s).parent() == -1 && x.on(call(ts)).stream().allMatch(t -> !(t instanceof Token.Meta m) || x.isFrozen(m) && x.isPlain(m));
       if (isWorld && !kind(ts).equals("holds")){ throw new Needs(s, x.on(call(ts))); }
       x.unread.add(text(x.on(ts)));
       return Stream.of(x);
     }).toList();
+  }
+  ///A Story about each state is about all the calls that the state knows.
+  private boolean isAny= false;
+  private Stream<World> known(World w, int s, List<Token> ts){
+    return w.states.get(s).known().stream().filter(k -> k.kind().equals(kind(ts)) && hasNames(k.call(), ts)).flatMap(k -> {
+      var x= w.copy();
+      return x.equal(k.call(), call(ts)) && x.equal(k.value(), value(ts)) && x.facts.size() == w.facts.size() ? Stream.of(x) : Stream.of();
+    });
   }
   ///Two calls with the same text have the same result.
   private boolean add(World w, int s, Known k){
@@ -476,16 +485,22 @@ public final class Runs{
     if (action.isPresent() && !equal(x, again(x, law.action, names), action.get())){ return List.of(w); }
     x.at = s;
     x.isMoved = false;
-    var ways= all(x, renamed(x, law.facts, names), deepest - 1, false).stream().filter(y -> y.unread.isEmpty()).toList();
+    isAny = action.isEmpty();
+    var all= renamed(x, law.facts, names);
+    var ways= List.<World>of();
+    try{ ways = all(x, all, deepest - 1, false).stream().filter(y -> y.unread.isEmpty()).toList(); }
+    finally{ isAny = false; }
     for (var y : ways){
       for (var l : renamed(y, law.afters, names)){
         if (l.rows.size() > 1){ continue; }
         var after= y.on(l.text());
         if (isState(after)){
-          if (action.isPresent() || !contradicts(y, s, after)){ continue; }
-          var c= code(List.of(new Way(y, size, w.formNames())));
-          if (World.same(c.line, yes)){ return List.of(); }
-          w.fact(not(c.line));
+          if (action.isPresent()){ continue; }
+          for (var o : contradicting(y, s, after)){
+            var c= code(List.of(new Way(o, size, w.formNames())));
+            if (World.same(c.line, yes)){ return List.of(); }
+            if (c.isRead){ w.fact(not(c.line)); }
+          }
           continue;
         }
         var z= y.copy();
@@ -497,17 +512,17 @@ public final class Runs{
     }
     return List.of(w);
   }
-  ///The state knows the opposite.
-  private boolean contradicts(World w, int s, List<Token> after){
+  ///The state knows the opposite, for a call that the line can be about.
+  private List<World> contradicting(World w, int s, List<Token> after){
     var isNot= isNot(after);
     var body= isNot ? body(after) : after;
     var isOutcome= body.getFirst().is("hasOutcome");
     var call= isOutcome ? body(body) : call(body);
-    var known= w.states.get(s).known().stream().filter(k -> hasNames(k.call(), call)).filter(k -> { var x= w.copy(); var size= x.facts.size(); return x.equal(k.call(), call) && x.facts.size() == size; }).findFirst();
-    if (known.isEmpty()){ return false; }
-    if (isOutcome){ return known.get().kind().equals("none") != isNot; }
-    var isAny= value(body).size() == 1 && value(body).getFirst() instanceof Token.Wild;
-    return isNot ? isAny && known.get().kind().equals(kind(body)) : !known.get().kind().equals(kind(body)) && isAny;
+    var isAny= !isOutcome && value(body).size() == 1 && value(body).getFirst() instanceof Token.Wild;
+    return w.states.get(s).known().stream().filter(k -> hasNames(k.call(), call) && (isOutcome ? k.kind().equals("none") != isNot : isAny && k.kind().equals(kind(body)) == isNot)).flatMap(k -> {
+      var x= w.copy();
+      return x.equal(k.call(), call) && x.facts.size() == w.facts.size() ? Stream.of(x) : Stream.of();
+    }).toList();
   }
 
   private void oblige(Level level, Story story, World w, Line l){
@@ -713,7 +728,7 @@ public final class Runs{
       return res;
     })).toList();
     var ends= stages.stream().map(s -> new End(s, s.quiet.size(), Stream.concat(s.quiet.stream(), s.noisy.stream()).map(w -> new Check(Level.Broken, s.story, w, List.of(yes), s.action)).toList())).toList();
-    var file= new Design.File(Source.of("run", ""), List.copyOf(tests));
+    var file= new Design.File(Source.of("run", ""), used(Stream.concat(ready.stream(), ends.stream().flatMap(e -> e.checks.stream()))));
     var compiled= new Compiler(new Design(design.table(), design.preface(), Stream.concat(design.files().stream(), Stream.of(file)).toList()));
     var random= new Random(0);
     var engine= new Engine(compiled, random, false);
@@ -741,9 +756,19 @@ public final class Runs{
     if (!tooLong.isEmpty()){ report.add("Not all checked, too many runs: "+String.join(", ", tooLong)); }
     if (!undecided.isEmpty()){ report.add("Not decided, nothing is known about some results ("+undecided.size()+"):\n"+undecided.stream().map(u -> "  "+u).collect(Collectors.joining("\n"))); }
     var laws= Stream.concat(this.laws.stream(), invariants.stream()).count();
-    report.add(composed.size()+" Stories are checked, "+laws+" Stories say what the Todos do, "+bySearch.size()+" searches, "+tests.size()+" new Terminology, "+(symbolic - start) / 1_000_000+" ms to write the runs, "+(end - symbolic) / 1_000_000+" ms to search ("+growing / 1_000_000+" ms to grow the samples)."+(isCut ? " Some Stories have too many runs: only "+most+" are checked." : ""));
+    report.add(composed.size()+" Stories are checked, "+laws+" Stories say what the Todos do, "+bySearch.size()+" searches, "+file.sections().size()+" new Terminology, "+(symbolic - start) / 1_000_000+" ms to write the runs, "+(end - symbolic) / 1_000_000+" ms to search ("+growing / 1_000_000+" ms to grow the samples)."+(isCut ? " Some Stories have too many runs: only "+most+" are checked." : ""));
     return String.join("\n\n", report);
   }
+  ///The Terminology that the checks need, directly or not.
+  private List<Section> used(Stream<Check> all){
+    var names= all.flatMap(c -> Stream.concat(c.world.all().stream(), Stream.of(c.condition))).flatMap(List::stream).flatMap(List::stream).map(Token::text).collect(Collectors.toCollection(HashSet::new));
+    for (int size= -1; size < names.size();){
+      size = names.size();
+      tests.stream().filter(t -> isUsed(t, names)).forEach(t -> ((Story)t).steps().forEach(p -> p.tokens().forEach(o -> names.add(o.text()))));
+    }
+    return tests.stream().filter(t -> isUsed(t, names)).toList();
+  }
+  private static boolean isUsed(Section t, Set<String> names){ return names.contains(((Story)t).head().getFirst().text()); }
   private String result(Story s, Map<Check,Search> searches, List<Check> ready, List<End> ends){
     var runs= ends.stream().filter(e -> e.stage.story == s).toList();
     var inertial= decided(s, Level.NoCause, searches, ready);
@@ -756,10 +781,10 @@ public final class Runs{
   }
   private void findings(Map<Check,Search> searches, List<Check> ready){
     var broken= new LinkedHashMap<String,List<Check>>();
-    ready.stream().filter(c -> c.level == Level.Unsure && searches.get(c).broken().isPresent()).forEach(c -> notDecided(c.level, c.story, c.line));
-    ready.stream().filter(c -> c.level != Level.Unsure && !(isAim(c.story) && hasAccept(c.story)) && searches.get(c).broken().isPresent()).forEach(c -> broken.computeIfAbsent(c.level.ordinal()+where(c.story)+(c.line.isEmpty() ? "" : original(c.line)), _ -> new ArrayList<>()).add(c));
+    ready.stream().filter(c -> isUnsure(c) && searches.get(c).broken().isPresent()).forEach(c -> notDecided(c.level, c.story, c.line));
+    ready.stream().filter(c -> !isUnsure(c) && !(isAim(c.story) && hasAccept(c.story)) && searches.get(c).broken().isPresent()).forEach(c -> broken.computeIfAbsent(c.level.ordinal()+where(c.story)+(c.line.isEmpty() ? "" : original(c.line)), _ -> new ArrayList<>()).add(c));
     broken.values().stream().sorted(Comparator.comparing(cs -> cs.getFirst().level)).forEach(cs -> {
-      var best= cs.stream().min(Comparator.<Check,Integer>comparing(c -> c.world.unread.size()).thenComparing(c -> c.world.trail.size()).thenComparing(c -> searches.get(c).broken().get().env().size())).get();
+      var best= cs.stream().min(Comparator.<Check,Integer>comparing(c -> c.world.trail.size()).thenComparing(c -> searches.get(c).broken().get().env().size())).get();
       var isError= broken.values().stream().anyMatch(o -> o.getFirst().level.compareTo(Level.Against) <= 0 && where(o.getFirst().story).equals(where(best.story)));
       var isOld= best.level == Level.OtherWorld && isAlone(best.story) || best.level.compareTo(Level.Against) > 0 && isError || best.level == Level.NoCause && silent(best).startsWith("No Story says what") && missing().keySet().stream().anyMatch(t -> silent(best).contains("\""+text(t)+"\""));
       if (!isOld){ report.add(message(best, searches.get(best).broken().get().env(), cs.size())); }
@@ -774,6 +799,8 @@ public final class Runs{
     });
     return res;
   }
+  ///A fact that is not read could make the run impossible.
+  private static boolean isUnsure(Check c){ return c.level == Level.Unsure || !c.world.unread.isEmpty(); }
   private String original(List<Token> ts){ return text(ts).replaceAll("''+", "'"); }
   ///An Axiom is about a Module of the Story: it can say that nothing else changes the state.
   private boolean isAlone(Story s){
@@ -793,8 +820,7 @@ public final class Runs{
     var lines= c.world.trail.stream().filter(m -> m.section() == null || !isGenerated(m.section())).map(m -> "  "+"  ".repeat(m.depth())+(m.keyword().equals("law") ? "(" : m.keyword()+" ")+concrete(c.world.on(m.text()), env)+(m.section() == null ? "" : m.keyword().equals("law") ? ", by the Story at "+where(m.section())+")" : "   //"+m.section().block().kind().keyword+" at "+where(m.section()))).toList();
     var mine= Stream.concat(c.story.steps().stream().flatMap(p -> p.tokens().stream()).filter(t -> t instanceof Token.Meta).map(t -> World.base((Token.Meta)t)), Stream.of("n", "m")).toList();
     var values= env.values().entrySet().stream().filter(e -> mine.contains(e.getKey().replaceAll("#.*", ""))).map(e -> e.getKey().replace("#", "")+" = "+text(e.getValue())).sorted().toList();
-    var isLoose= c.world.unread.isEmpty() ? "" : "\nNot read: "+c.world.unread.stream().sorted().collect(Collectors.joining("; "));
-    return where(c.story)+": "+what+"\n"+IntStream.range(0, lines.size()).filter(i -> lines.get(i).strip().startsWith("action ") || lines.indexOf(lines.get(i)) == i).mapToObj(lines::get).collect(Collectors.joining("\n"))+"\nbut this line does not hold: "+text(written.getOrDefault(c, c.line))+"\nwhich is here: "+concrete(c.line, env)+(values.isEmpty() || written.containsKey(c) ? "" : "\nwith "+String.join(", ", values))+isLoose+(size > 1 ? "\n("+(size - 1)+" more runs)" : "");
+    return where(c.story)+": "+what+"\n"+IntStream.range(0, lines.size()).filter(i -> lines.get(i).strip().startsWith("action ") || lines.indexOf(lines.get(i)) == i).mapToObj(lines::get).collect(Collectors.joining("\n"))+"\nbut this line does not hold: "+text(written.getOrDefault(c, c.line))+"\nwhich is here: "+concrete(c.line, env)+(values.isEmpty() || written.containsKey(c) ? "" : "\nwith "+String.join(", ", values))+(size > 1 ? "\n("+(size - 1)+" more runs)" : "");
   }
   ///The actions that no Story talks about are the most likely reason.
   private String silent(Check c){
