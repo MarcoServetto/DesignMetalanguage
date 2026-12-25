@@ -46,7 +46,7 @@ Characters: //also includes all numbers: 0,1,-1,2,-2,3,-3, ...
 
 Characters: //also includes all unicode strings as literals: "", "a", "b", ...
 
-Characters: .chars, typed, .str, .ℤ
+Characters: .chars, typed, .str, .ℤ, interchangeable
 
 NonTerminals: Character, UnicodeC, TypedStr, Symbol, Symbols, Set, ℕ, ℤ, Str
 
@@ -311,7 +311,7 @@ Notation: @Symbol ≝ {Symbol1 ,.., Symboln} where:
 \end{nolinenumbers}
 \Q|@Symbol| collects the members of \Q@Symbol@.
 The premises still look for membership in \Q@Symbol@, but the conclusion equates \Q|@Symbol| with the braced set, not \Q@Symbol@ itself.
-Thus \Q|@3 ≝ {}| and \Q|@4 ≝ {}| do not imply \Q@3 ≝ 4@.
+Thus \Q|@3 ≝ {}| and \Q|@4 ≝ {}| do not imply \Q@3 ≡ 4@.
 
 Here we do two very interesting things:
 -We add to the inductively defined set something with the character \Q@≝@.
@@ -475,21 +475,21 @@ We can now add the predefined notations for \Q@≝@ and \Q@≡@.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 
+Signature: Symbol ≝ Symbol'
+
 Signature: Symbol ≡ Symbol'
 
 Notation: Symbol ≡ Symbol' where:
 - Symbol ≝ Symbol'
 
-Signature: Symbol ≝ Symbol'
+Notation: Symbol ≡ Symbol //reflexivity
 
-Notation: Symbol ≝ Symbol //reflexivity
+Notation: Symbol ≡ Symbol' where: //symmetry
+- Symbol' ≡ Symbol
 
-Notation: Symbol ≝ Symbol' where: //symmetry
-- Symbol' ≝ Symbol
-
-Notation: Symbol ≝ Symbol'' where: //transitivity
-- Symbol ≝ Symbol'
-- Symbol' ≝ Symbol''
+Notation: Symbol ≡ Symbol'' where: //transitivity
+- Symbol ≡ Symbol'
+- Symbol' ≡ Symbol''
 \end{lstlisting}
 \end{nolinenumbers}
 As you can see, we have transitivity, symmetry and reflexivity; thus the user only need to add direct equalities and all the relevant consequences are added.
@@ -497,7 +497,9 @@ As you can see, we have transitivity, symmetry and reflexivity; thus the user on
 Note how we separate \Q@≡@ and \Q@≝@.
 We add definitional equalities by using \Q@≝@ in conclusions, and usually read them by using \Q@≡@ in premises.
 The predefined notation lets us read a \Q@≝@ fact as a \Q@≡@ fact when both texts are of form \Q@Symbol@, but not the other way around.
-Symmetry and transitivity use \Q@≝@ in their premises, so adding a \Q@≡@ fact directly does not trigger either rule.
+Reflexivity, symmetry and transitivity only add \Q@≡@ facts.
+Thus \Q@≝@ keeps a direction: a \Q@≝@ fact is in the inductively defined set only if a notation concludes that exact fact.
+We call the text on the left of \Q@≝@ the 'input', and the text on the right a 'result' of that input.
 
 \Q@=@ and \Q@≠@ instead are syntactical side conditions.
 Thus we can have \Q@a ≠ b@ and \Q@a ≡ b@ both hold, but \Q@a ≠ b@ and \Q@a=b@ can never both hold.
@@ -614,7 +616,37 @@ We could naivelly think that division not defined for 0 derives from how multipl
 If we remove the side condition \Q@ℤ2 ≠ 0@
 We get \Q@0 / 0 ≝ ℤ@ for every integer \Q@ℤ@, because \Q@ℤ * 0 ≡ 0@.
 
-In particular, \Q@0 / 0 ≝ 1@ and \Q@0 / 0 ≝ 2@. By symmetry and transitivity we then get \Q@1 ≝ 2@. So removing that one side condition collapses all integers into the same equivalence class.
+In particular, \Q@0 / 0 ≝ 1@ and \Q@0 / 0 ≝ 2@. By symmetry and transitivity we then get \Q@1 ≡ 2@. So removing that one side condition collapses all integers into the same equivalence class.
+
+To avoid this kind of mistake, the same input should never have different results.
+However, we can not simply compare the results with \Q@=@: the input \Q@{1,2} ∖ {3}@ has both the result \Q@{1,2}@ and the result \Q@{2,1}@.
+Thus we define when two results can be considered the same.
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature: interchangeable(Symbol,Symbol') holds
+
+Notation: interchangeable(Symbol,Symbol) holds //reflexivity
+
+Notation: interchangeable(Symbol,Symbol') holds where: //symmetry
+- interchangeable(Symbol',Symbol) holds
+
+Notation: interchangeable(Symbol,Symbol'') holds where: //transitivity
+- interchangeable(Symbol,Symbol') holds
+- interchangeable(Symbol',Symbol'') holds
+
+Notation: interchangeable(Symbol,Symbol') holds where: //parts
+- Symbol = Character1 .. Charactern Symbol1 Character'1 .. Character'm
+- Symbol' = Character1 .. Charactern Symbol2 Character'1 .. Character'm
+- interchangeable(Symbol1,Symbol2) holds
+
+Notation: interchangeable(Set,Set') holds where:
+- Set ⊆ Set' holds
+- Set' ⊆ Set holds
+\end{lstlisting}
+\end{nolinenumbers}
+For example, \Q@[{1,2}]@ and \Q@[{2,1}]@ are interchangeable, while \Q@1@ and \Q@2@ are not.
+A design can add notations for \Q@interchangeable@ when more results can be considered the same.
+In Section~\ref{sec:stories} we add a Story requiring that all the results of the same input are interchangeable.
 
 We already have a character for each Unicode string.
 We can use a sequence of characters representing single Unicode code points to model the contents of a string.
@@ -761,7 +793,7 @@ Notation: typed(g(X)) ≝ ["?"]
 An unnamed character of form \Q@X@ has no representation on its own.
 However, \Q@typed(f(g(X))) ≝ ["f" "(" "?" ")"]@, while \Q@typed(f(X))@ still has no representation.
 If different decompositions of a text give it different representations, both definitional equalities are added to the inductively defined set.
-By symmetry and transitivity of \Q@≝@, the two representations are then also definitionally equal.
+By symmetry and transitivity of \Q@≡@, the two representations are then also related by \Q@≡@.
 
 \textbf{Why do we care about actual Unicode text?}
 We considered if ADTs were better then grammars as a starting point for our design metalanguage; 
@@ -863,7 +895,7 @@ In this very syntactical model we are proposing
 \Q@Signature: e[x←v] ≝ e'@ means:
 We are adding elements of this syntactical form; where
 \Q@[,←,],≝@ are actual characters.
-There are predefined notations making \Q@_ ≝ _@
+There are predefined notations making \Q@_ ≡ _@
 reflexive, transitive and symmetric.
 \Q@λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v].@
 as written is not of shape \Q@e[x←v] ≝ e'@.

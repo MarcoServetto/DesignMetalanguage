@@ -356,12 +356,19 @@ B require ℤ = ℤ'
 Story:
 A fact Str ≡ Str'
 B require Str = Str'
+
+Story:
+A fact Symbol ≝ Symbol'
+A fact Symbol ≝ Symbol''
+B require interchangeable(Symbol',Symbol'') holds
 \end{lstlisting}
 \end{nolinenumbers}
 
 The first Story imposes functionality of \Q@.chars@ (we use \Q@≝@ since, for example, \Q@).chars@ is not a \Q@Symbol@).
-The other two Stories prevent definitional equality from identifying different integer atoms or different string atoms.
+The next two Stories prevent definitional equality from identifying different integer atoms or different string atoms.
 For example, the accidental definition of division by zero discussed earlier would violate the Story for integers.
+The last Story requires that the same input never has different results.
+It uses \Q@≝@ to only compare results of the same input: \Q@0 / 4@ and \Q@0 / 5@ are different inputs, so they can both have result \Q@0@.
 
 \subsection{Replacement and Existential Metavariables in Stories}
 
