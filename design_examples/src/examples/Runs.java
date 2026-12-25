@@ -247,7 +247,7 @@ public final class Runs{
   private List<RunWorld> action(RunWorld w, List<Token> line, int depth, boolean isReal){
     var ts= w.on(line);
     if (isNone(ts)){ return List.of(w); }
-    if (depth > deepest){ return unread(w, ts); }
+    if (depth > deepest){ throw new Engine.Tired(); }
     var cases= matching(w, defines, ts).toList();
     if (!cases.isEmpty()){ return first(cases.stream().flatMap(c -> apply(w.copy(), c, ts, depth, isReal).stream()), isReal); }
     return todos.stream().flatMap(t -> as(w, t, ts)).flatMap(x -> perform(x, x.on(ts), depth).stream()).toList();
@@ -259,8 +259,6 @@ public final class Runs{
     x.isUsed |= isReal;
     return all(x, renamed(x, lines(c), names), isGenerated(c) ? depth : depth + 1, isReal);
   }
-  ///An operation with a dot, or with a result that a fact or an after line observes, does not change the state.
-  private boolean isObserver(List<Token> ts){ return isDotted(ts) || !value(ts).isEmpty() && !isDone(ts) && isReading(ts); }
   private static boolean isDone(List<Token> ts){ return value(ts).size() == 1 && value(ts).getFirst().is("done"); }
   private boolean isDotted(List<Token> ts){ return outside(call(ts)).stream().filter(imperative::contains).reduce((_, b) -> b).get().startsWith("."); }
   private boolean isReading(List<Token> ts){
@@ -272,7 +270,7 @@ public final class Runs{
     w.trail.add(new Move(depth, "action", ts, null));
     var now= kind(ts).equals("holds") ? List.of(w) : know(w, w.at, ts);
     for (var l : laws){ if (hasNames(l.action, ts)){ now = now.stream().flatMap(x -> conclude(x, x.at, l, Optional.of(ts)).stream()).toList(); } }
-    if (!isObserver(ts)){ now.forEach(x -> x.move(ts)); }
+    if (!isDotted(ts)){ now.forEach(x -> x.move(ts)); }
     return now;
   }
   private List<RunWorld> fact(RunWorld w, List<Token> line, int depth){
@@ -300,7 +298,7 @@ public final class Runs{
     var state= x.states.get(x.at);
     var isKnown= state.known().stream().anyMatch(k -> RunWorld.same(x.on(k.call()), x.on(a.call))) || state.negations().stream().anyMatch(n -> RunWorld.same(x.on(n), x.on(a.body)));
     if (!isKnown && x.isFixed()){ return unread(x, ts); }
-    var isOld= !isKnown && isInherited(x, a.call);
+    var isOld= !isKnown && isInherited(x, x.at, a.call);
     if (isOld && state.parent() != -1){ guess(x, x.at, ts); }
     x.trail.add(new Move(depth, "fact", ts, null));
     x.states.get(isOld ? x.root(x.at) : x.at).negations().add(a.body);
@@ -333,7 +331,7 @@ public final class Runs{
     return look(w, s, call(ts)).stream().flatMap(f -> {
       var x= f.world;
       if (f.known.isPresent()){ return f.known.get().kind().equals(kind(ts)) && x.equal(f.known.get().value(), value(ts)) ? Stream.of(x) : Stream.of(); }
-      var from= isInherited(x, ts) ? x.root(s) : s;
+      var from= isInherited(x, s, ts) ? x.root(s) : s;
       if (!x.isFixed()){ return add(x, from, new Known(call(ts), kind(ts), value(ts))) ? Stream.of(x) : Stream.of(); }
       if (isAny){ return known(x, s, ts); }
       var isWorld= from < x.frozenStates && x.states.get(from).parent() == -1 && x.on(call(ts)).stream().allMatch(t -> !(t instanceof Token.Meta m) || x.isFrozen(m) && x.isPlain(m));
@@ -369,12 +367,21 @@ public final class Runs{
     if (state.parent() == -1){ return List.of(new Found(w, Optional.empty())); }
     var res= first(laws.stream().filter(l -> hasNames(l.action, state.action())).flatMap(l -> given(w, s, l, call).stream()), false);
     if (w.isFixed() && res.stream().anyMatch(f -> f.world.facts.size() > w.facts.size() || !f.world.unread.equals(w.unread))){ return List.of(new Found(w, Optional.empty())); }
-    var all= !res.isEmpty() || !isInherited(w, call) ? res : look(w, state.parent(), call).stream().peek(f -> guess(f.world, s, call)).toList();
+    var all= !res.isEmpty() || !isKept(w, s, call) ? res : look(w, state.parent(), call).stream().peek(f -> guess(f.world, s, call)).toList();
     all.forEach(f -> f.known.ifPresent(k -> f.world.states.get(s).known().add(k)));
     return all.isEmpty() ? List.of(new Found(w, Optional.empty())) : all;
   }
   ///What no Story says to change stays the same, but an error never uses it.
-  private boolean isInherited(RunWorld w, List<Token> call){ return !w.isNew && (isDotted(call) || isReading(call)); }
+  private boolean isKept(RunWorld w, int s, List<Token> call){ return !w.isNew && (isDotted(call) || isReading(call)) && !isUnread(w.states.get(s).action(), call); }
+  private boolean isInherited(RunWorld w, int s, List<Token> call){
+    var parent= w.states.get(s).parent();
+    return parent == -1 || isKept(w, s, call) && isInherited(w, parent, call);
+  }
+  ///A Story about the action says something of the call that is not its result.
+  private boolean isUnread(List<Token> action, List<Token> call){
+    var abouts= laws.stream().filter(l -> hasNames(l.action, action)).flatMap(l -> l.afters.stream()).filter(l -> isState(l.text())).map(l -> About.of(l.text()));
+    return abouts.anyMatch(a -> a.all().noneMatch(this::isPrimitive) || (a.isNot || a.isOutcome) && hasNames(a.call, call));
+  }
   private List<Found> given(RunWorld w, int s, Law law, List<Token> call){
     var names= new HashMap<String,Integer>();
     var x= w.copy();
@@ -472,6 +479,7 @@ public final class Runs{
     finally{ isAny = false; }
     var w= old.copy();
     for (var y : ways){
+      if (action.isEmpty() && !y.guess.isEmpty()){ continue; }
       for (var l : renamed(y, law.afters, names)){
         var after= y.on(l.text());
         if (l.rows.size() > 1 || isState(after) && action.isPresent()){ continue; }
@@ -499,6 +507,12 @@ public final class Runs{
     }).toList();
   }
   private List<Check> checks(RunWorld run){ return checks.computeIfAbsent(run, _ -> new ArrayList<>()); }
+  ///A run with no way to do the line stops there: what it had to check is still to check.
+  private List<RunWorld> next(List<RunWorld> now, Line l, List<RunWorld> stopped){
+    var res= first(now.stream().flatMap(x -> next(x, l)), true);
+    now.stream().filter(x -> !checks(x).isEmpty() && res.stream().noneMatch(y -> checks(y).containsAll(checks(x)))).forEach(stopped::add);
+    return res;
+  }
   private Stream<RunWorld> next(RunWorld run, Line l){
     var res= one(run.copy(), l, 0, true);
     res.forEach(x -> checks(x).addAll(checks(run)));
@@ -526,7 +540,7 @@ public final class Runs{
     for (var f : look(w, w.at, a.call)){
       var x= f.world;
       if (f.known.isPresent()){ checks(run).add(new Check(x, List.of(x.on(condition(f.known.get(), a))), ts, "")); continue; }
-      if ((x.states.get(x.at).parent() == -1 || isInherited(x, a.call)) && !kind(a.body).equals("holds") && extend(x, x.root(x.at), a.call)){ observe(run, x, ts, a); continue; }
+      if (isInherited(x, x.at, a.call) && !kind(a.body).equals("holds") && extend(x, x.root(x.at), a.call)){ observe(run, x, ts, a); continue; }
       unsure(run, x, ts);
     }
   }
@@ -540,6 +554,7 @@ public final class Runs{
   ///The runs of the Story, up to its last action. After an action the world can change before the next facts.
   private List<RunWorld> run(Story s){
     var now= List.of(world(s.steps().stream().map(Step::tokens).toList()));
+    var stopped= new ArrayList<RunWorld>();
     var isMoved= false;
     ///A later condition can exclude some values of the first lines.
     var sorted= lines(s).stream().sorted(Comparator.comparing(l -> !l.isFact() || l.rows.stream().anyMatch(this::isState))).toList();
@@ -550,23 +565,23 @@ public final class Runs{
         if (isMoved){ now = now.stream().flatMap(x -> { var other= x.copy(); checks(other).addAll(checks(x)); other.move(List.of()); return Stream.of(x, other); }).toList(); }
         isMoved = false;
         now.forEach(x -> x.isNew = true);
-        now = first(now.stream().flatMap(x -> next(x, l)), true);
+        now = next(now, l, stopped);
         now.forEach(x -> x.isNew = false);
         continue;
       }
       isMoved = true;
-      now = first(now.stream().flatMap(x -> next(x, l)), true);
+      now = next(now, l, stopped);
     }
     var invariants= sorted.stream().filter(l -> l.keyword.startsWith("invariant")).toList();
     now.forEach(x -> IntStream.iterate(x.at, i -> x.states.get(i).parent() != -1, i -> x.states.get(i).parent()).forEach(i -> { var y= x.copy(); y.at = i; invariants.forEach(l -> oblige(x, y, l)); }));
-    return now;
+    return Stream.concat(now.stream(), stopped.stream()).toList();
   }
-  ///What the Stories about each state say holds in the states that come from nothing known.
+  ///What the Stories about each state say holds in all the states.
   private List<RunWorld> assumed(RunWorld w){
     var now= List.of(w);
     for (int i= 0; i < w.states.size(); i += 1){
       var s= i;
-      if (w.states.get(i).parent() == -1){ for (var law : invariants){ steps = 0; now = now.stream().flatMap(x -> conclude(x, s, law, Optional.empty()).stream()).toList(); } }
+      for (var law : invariants){ steps = 0; now = now.stream().flatMap(x -> conclude(x, s, law, Optional.empty()).stream()).toList(); }
     }
     return now.stream().filter(RunWorld::isPossible).toList();
   }
