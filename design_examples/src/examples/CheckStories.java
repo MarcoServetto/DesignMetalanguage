@@ -106,7 +106,8 @@ public final class CheckStories{
   private void check(Search s){
     s.broken().ifPresent(b -> errors.attempt(s.origin.block(), () -> { throw broken(s.origin, b); }));
     if (s.isPredefined()){ return; }
-    if (s.examples.isEmpty() && !s.isRead()){ unread.add(s.origin); return; }
+    var isAboutState= s.examples.isEmpty() ? !s.isRead() : s.isUndecided() && Sampler.usesState(s.afters);
+    if (isAboutState){ unread.add(s.origin); return; }
     var head= s.origin.block().head().code();
     report.add(head.source().name()+" line "+(head.line() + 1)+": "+result(s));
   }

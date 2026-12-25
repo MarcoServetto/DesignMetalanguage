@@ -60,8 +60,11 @@ public final class PrintDesugared{
   private List<Piece> file(Design.File f){
     var pieces= new ArrayList<Piece>();
     Signature last= null;
+    var start= 0;
     for (var s : f.sections()){
       if (s instanceof Signature g){ last = g; }
+      var isAccept= s.block().kind() == Kind.AcceptStory;
+      if (!isAccept){ start = pieces.size(); }
       var res= new ArrayList<String>();
       switch(s){
         case Grammar g -> grammar(res, g);
@@ -70,7 +73,11 @@ public final class PrintDesugared{
         case Story t -> stories(res, t);
         case Plain _, Declaration _, Signature _, Todo _ -> res.add(printer.section(s));
       }
-      res.forEach(t -> pieces.add(new Piece(s, t)));
+      for (var t : res){
+        var isBefore= isAccept && t.lines().noneMatch(l -> l.startsWith(s.block().kind().keyword));
+        pieces.add(isBefore ? start : pieces.size(), new Piece(s, t));
+        start += isBefore ? 1 : 0;
+      }
     }
     return pieces;
   }
@@ -199,7 +206,7 @@ public final class PrintDesugared{
     var tales= new ArrayList<>(List.of(first.head.isEmpty() ? first : propagated(first)));
     tales.addAll(first.head.isEmpty() ? List.of() : failures(first));
     for (int i= 0; i < tales.size(); i += 1){
-      while (tales.get(i).rows.stream().anyMatch(r -> r.keyword().equals("action require"))){ required(tales, i); }
+      while (tales.get(i).rows.stream().anyMatch(r -> r.keyword().equals("action require"))){ required(res, tales, i); }
     }
     for (var tale : tales){
       var isFirst= tale == tales.getFirst();
@@ -231,20 +238,43 @@ public final class PrintDesugared{
     }
     return res;
   }
-  ///The first "action require" becomes an "action", and one more Story requires its outcome.
-  private void required(List<Tale> tales, int at){
+  ///The first "action require" becomes an "action", and one more Story requires the same outcome.
+  private void required(List<String> res, List<Tale> tales, int at){
     var t= tales.get(at);
     var i= IntStream.range(0, t.rows.size()).filter(j -> t.rows.get(j).keyword().equals("action require")).findFirst().getAsInt();
     var r= t.rows.get(i);
-    var outcome= Brackets.outside(r.tokens(), "returns").isPresent() ? "returns" : "throws";
-    var call= printer.text(r.tokens().subList(0, Brackets.outside(r.tokens(), outcome).getAsInt()));
-    var scope= new Scope(lexer, Stream.of());
-    var other= outcome.equals("returns") ? "throws" : "returns";
     var before= t.rows.subList(0, i).stream().map(Row::bare).toList();
     tales.set(at, new Tale(t.head, Row.set(t.rows, i, r.as(r.stage(), "action"))));
-    var some= Row.add(before, Row.of(r.stage(), "require", scope.tokens("hasOutcome("+call+")")));
-    var opposite= scope.tokens(call+" "+other+" _Symbol");
-    tales.add(at + 1, new Tale(t.head, !forms.isPossible(opposite, "require") ? some : Row.add(some, Row.of(r.stage(), "require", scope.tokens("not("+printer.text(opposite)+")")))));
+    tales.add(at + 1, new Tale(t.head, Row.add(before, Row.of(r.stage(), "require", outcome(res, t, before, r.tokens())))));
+  }
+  ///A new metavariable of the outcome needs only one value, so a Terminology gives a name to the whole line.
+  private List<Token> outcome(List<String> res, Tale t, List<Row> before, List<Token> written){
+    var scope= new Scope(lexer, t.rows.stream().map(Row::tokens).flatMap(List::stream));
+    var ts= written.stream().map(x -> x instanceof Token.Wild w ? scope.tokens(scope.fresh(w.nonTerminal())).getFirst() : x).toList();
+    var end= Brackets.outcome(ts);
+    var line= Row.of(0, "require", ts);
+    var given= Row.add(before, line.with(ts.subList(0, end)));
+    var used= IntStream.range(0, given.size()).boxed().flatMap(i -> metas(free(given, i))).flatMap(m -> Stream.concat(Stream.of(m.text()), bases(m))).collect(Collectors.toSet());
+    var selected= names(scope, List.of(line));
+    var fresh= metas(ts.stream()).filter(m -> !used.contains(m.text()) && !(selected.containsKey(m.text()) && bases(m).allMatch(used::contains))).toList();
+    if (fresh.isEmpty()){ return ts; }
+    fresh.forEach(m -> selected.remove(m.text()));
+    selected.values().forEach(m -> used.add(m.text()));
+    var row= line.with(renamed(ts, selected));
+    var d= unit(scope, List.of(row), true);
+    var known= d.arguments().stream().flatMap(a -> metas(a.stream()).allMatch(m -> used.contains(m.text())) ? Stream.of(a) : metas(a.stream()).filter(m -> used.contains(m.text())).map(List::<Token>of));
+    var sizes= fresh.stream().flatMap(PrintDesugared::bases).filter(used::contains).map(scope::tokens);
+    var indexed= fresh.stream().filter(m -> !m.index().isEmpty()).map(m -> Scope.name(m.nonTerminal(), m.primes())).toList();
+    var elements= units(given).stream().flatMap(u -> unit(scope, u, false).arguments().stream()).filter(a -> metas(a.stream()).anyMatch(m -> !m.index().isEmpty() && indexed.contains(Scope.name(m.nonTerminal(), m.primes()))));
+    var head= head(res, operation(ts.subList(0, end)), ts.subList(end, ts.size()), Stream.of(known, sizes, elements).flatMap(x -> x).toList());
+    res.add("Terminology "+printer.text(head)+":"+facts(d.equalities)+"\n"+line(row.with(d.result), "A fact"));
+    return selected(scope, head, selected);
+  }
+  private static Stream<Token.Meta> metas(Stream<Token> ts){ return ts.flatMap(t -> t instanceof Token.Meta m ? Stream.of(m) : Stream.of()); }
+  private static Stream<String> bases(Token.Meta m){ return Stream.of(m.index().split("[+-]")).filter(n -> !n.matches("[0-9]*")); }
+  private static String operation(List<Token> call){
+    var words= call.stream().filter(t -> t instanceof Token.Char).map(Token::text).filter(t -> t.matches("[$.]?[a-z][a-zA-Z0-9]*"));
+    return words.sorted(Comparator.comparing(w -> w.matches("[a-z].*"))).findFirst().orElse("outcome").replaceFirst("[$.]", "");
   }
   private Stream<String> lines(List<String> res, Tale t){
     var scope= new Scope(lexer, Stream.concat(Stream.of(t.head), t.rows.stream().map(Row::tokens)).flatMap(List::stream));
@@ -270,7 +300,7 @@ public final class PrintDesugared{
     var names= names(scope, rows);
     var unit= rows.stream().map(r -> r.with(renamed(r.tokens(), names))).toList();
     var d= names.isEmpty() ? old : unit(scope, unit, true);
-    var head= head(res, "exists", d);
+    var head= head(res, "exists", d.equalities.getFirst(), d.arguments());
     res.add("Terminology "+printer.text(head)+":"+facts(d.equalities)+split(unit, d.result).stream().map(r -> "\n"+line(r, r.isDots() ? "A" : "A fact")).collect(Collectors.joining()));
     return selected(scope, head, names);
   }
@@ -278,7 +308,7 @@ public final class PrintDesugared{
   private static Map<String,Token> names(Scope scope, List<Row> rows){
     var changes= Sequences.changes(rows.stream().map(Row::tokens).toList());
     var res= new LinkedHashMap<String,Token>();
-    var selected= rows.stream().flatMap(r -> r.tokens().stream()).filter(t -> t instanceof Token.Meta m && !m.index().matches("[0-9]*") && changes.stream().noneMatch(c -> c.first() == t || c.last() == t));
+    var selected= rows.stream().flatMap(r -> r.tokens().stream()).filter(t -> t instanceof Token.Meta m && !m.index().matches("[0-9]*") && changes.stream().noneMatch(c -> c.first().is(t.text()) || c.last().is(t.text())));
     selected.forEach(t -> res.computeIfAbsent(t.text(), _ -> scope.tokens(scope.fresh(((Token.Meta)t).nonTerminal())).getFirst()));
     return res;
   }
@@ -297,7 +327,7 @@ public final class PrintDesugared{
     var inOutcome= parts.stream().filter(p -> p.from() > end && !p.isWild()).max(Comparator.comparing(p -> p.to() - p.from()));
     var isAll= inOutcome.filter(p -> p.from() > end + 1 || p.to() < ts.size() || p.result().size() > 1).isEmpty();
     if (d.equalities.isEmpty() || !isAll){ return r; }
-    var head= head(res, "$with", d);
+    var head= head(res, "$with", d.equalities.getFirst(), d.arguments());
     var form= inOutcome.map(p -> ((Token.Meta)p.result().getFirst()).nonTerminal()).orElse("Symbol");
     var outcomes= end == ts.size() ? List.of(List.<Token>of()) : Stream.of("returns", "throws").map(o -> scope.tokens(o+" "+scope.fresh(ts.get(end).is(o) ? form : "Symbol"))).filter(o -> forms.isPossible(join(d.result, o), "action")).toList();
     for (var o : outcomes){
@@ -308,14 +338,13 @@ public final class PrintDesugared{
   }
   private String facts(List<List<Token>> equalities){ return equalities.stream().map(e -> "\n"+(e.isEmpty() ? "A .." : "A fact "+printer.text(e))).collect(Collectors.joining()); }
   ///A new character, and its arguments.
-  private List<Token> head(List<String> res, String prefix, Desugar d){
-    var equality= d.equalities.getFirst();
-    var word= equality.stream().filter(t -> t instanceof Token.Char).map(Token::text).filter(t -> t.matches("[a-zA-Z][a-zA-Z0-9]*")).findFirst().orElse("result");
+  private List<Token> head(List<String> res, String prefix, List<Token> named, List<List<Token>> all){
+    var word= named.stream().filter(t -> t instanceof Token.Char).map(Token::text).filter(t -> t.matches("[a-zA-Z][a-zA-Z0-9]*")).findFirst().orElse("result");
     var end= word.substring(0, 1).toUpperCase(Locale.ROOT)+word.substring(1);
     var name= IntStream.iterate(1, i -> i + 1).mapToObj(i -> prefix+(i == 1 ? "" : i)+end).filter(n -> !lexer.table().names().containsKey(n)).findFirst().get();
-    lexer.table().names().put(name, new Table.Declared(Table.Role.Character, equality.getFirst().at()));
+    lexer.table().names().put(name, new Table.Declared(Table.Role.Character, named.getFirst().at()));
     res.add("Characters: "+name);
-    var arguments= d.arguments().stream().map(printer::text).distinct().collect(Collectors.joining(","));
+    var arguments= all.stream().map(printer::text).distinct().collect(Collectors.joining(","));
     return lexer.of(Source.of("", name+(arguments.isEmpty() ? "" : "("+arguments+")")).line(0));
   }
 }

@@ -55,6 +55,7 @@ final class Sampler implements Guide{
     var all= new LinkedHashSet<Relation>();
     return isRead(premises.stream(), all) && all.stream().noneMatch(r -> r.rules.isEmpty());
   }
+  static boolean usesState(List<Premise> premises){ return !isRead(premises.stream(), new LinkedHashSet<>()); }
   private static boolean isRead(Stream<Premise> premises, Set<Relation> done){
     return premises.flatMap(Premise::parts).allMatch(p -> !(p instanceof Unread) && calls(p).stream().map(Call::relation).filter(r -> !Builtin.isComputed(r) && done.add(r)).allMatch(r -> isRead(r.rules.stream().flatMap(x -> x.premises().stream()), done)));
   }

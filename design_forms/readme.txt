@@ -64,6 +64,9 @@ The printed design has no errors, and desugars to itself.
 - an "or" gives one Notation for each alternative, and a "forall" gives the elements of its set;
 - a wildcard outside of "not" is a new metavariable;
 - "require", "action propagate" and "action require" are the Stories and Defines that they stand for.
+  When the outcome of an "action require" has a new metavariable, one value is enough: the second Story requires
+  a new Terminology, with the whole line as its fact. The metavariables of the line that are not new are its arguments.
+  An xk with a new k, or an x2, is one of the x: the argument is their sequence, also when only a line before has it;
 Some sugar has no other notation, and stays as written:
 - a replacement that uses the result of the previous element of a sequence, as in e[x1←v1] .. [xn←vn]:
   it is one premise for the whole sequence;

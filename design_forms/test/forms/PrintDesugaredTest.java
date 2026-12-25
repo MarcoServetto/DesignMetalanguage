@@ -211,8 +211,7 @@ C after fs$readFile("a") returns ""
 Story:
 A fact not(hasOutcome(fs$readFile("a")))
 B action $none
-C after hasOutcome(fs$writeFile("a",""))
-C after not(fs$writeFile("a","") throws _Symbol)
+C after fs$writeFile("a","") returns done
 """, """
 Characters: $readFile,$writeFile,$copy,missing
 
@@ -230,5 +229,343 @@ Story:
 A fact not(hasOutcome(fs$readFile("a")))
 B action require fs$writeFile("a","") returns done
 C after fs$readFile("a") returns ""
+"""); }
+  @Test void actionRequireWithANewMetavariableAsOutcome(){ desugared("""
+Modules: user,fs
+
+Characters: $choose,$pick,$names,$count,$first,$at,$len,size,pair
+
+NonTerminals: xs
+
+Signature xs: Character1 .. Charactern
+
+Notation: [Str1 .. Strn]
+
+Signature: size(xs) ≝ ℕ
+
+Notation: size([Str1 .. Strn]) ≝ n
+
+Todo: user$choose([Str1 .. Strn]) returns Str
+
+Todo: user$pick returns Str
+
+Todo: fs$names returns [Str1 .. Strn]
+
+Todo: fs$count returns n
+
+Todo: fs$first(Str) returns pair(Str',ℕ)
+
+Todo: fs$at(ℕ) returns pair(Str,ℕ')
+
+Todo: fs$len(Str) returns ℕ
+
+Characters: chooseReturns
+
+Terminology chooseReturns([Str1 .. Strn]):
+A fact user$choose([Str1 .. Strn]) returns Strk
+
+Story: //one of the arguments
+A action user$choose([Str1 .. Strn]) returns Strk
+
+Story:
+A action $none
+B after chooseReturns([Str1 .. Strn])
+
+Characters: pickReturns
+
+Terminology pickReturns([Str1 .. Strn]):
+A fact user$pick returns Strk
+
+Story: //one of the names
+A fact fs$names returns [Str1 .. Strn]
+B action user$pick returns Strk
+
+Story:
+A fact fs$names returns [Str1 .. Strn]
+B action $none
+C after pickReturns([Str1 .. Strn])
+
+Characters: pick2Returns
+
+Terminology pick2Returns([Str1 .. Strn]):
+A fact user$pick returns Str2
+
+Story: //the second name
+A fact fs$names returns [Str1 .. Strn]
+B action user$pick returns Str2
+
+Story:
+A fact fs$names returns [Str1 .. Strn]
+B action $none
+C after pick2Returns([Str1 .. Strn])
+
+Characters: namesReturns
+
+Terminology namesReturns(n):
+A fact fs$names returns [Str1 .. Strn]
+
+Story: //the length is known
+A fact fs$count returns n
+B action fs$names returns [Str1 .. Strn]
+
+Story:
+A fact fs$count returns n
+B action $none
+C after namesReturns(n)
+
+Characters: firstReturns
+
+Terminology firstReturns(Str):
+A fact fs$first(Str) returns pair(Str',1)
+
+Story: //the wildcard before the outcome is not new
+A action fs$first(Str) returns pair(Str',1)
+
+Story:
+A action $none
+B after firstReturns(Str)
+
+Characters: first2Returns
+
+Terminology first2Returns(Str):
+A fact fs$first(Str) returns pair(Str,ℕ)
+
+Story: //only the number is new
+A action fs$first(Str) returns pair(Str,ℕ)
+
+Story:
+A action $none
+B after first2Returns(Str)
+
+Story: //nothing is new
+A fact fs$names returns xs
+A fact size(xs) ≡ ℕ
+B action fs$len("a") returns ℕ
+
+Characters: existsSize
+
+Terminology existsSize(xs):
+A fact size(xs) ≡ ℕ
+A fact fs$len("a") returns ℕ
+
+Story:
+A fact fs$names returns xs
+B action $none
+C after existsSize(xs)
+
+Characters: lenReturns
+
+Terminology lenReturns:
+A fact size(xs) ≡ ℕ
+A fact fs$len("a") returns ℕ
+
+Story: //the replaced text is new
+A fact size(xs) ≡ ℕ
+B action fs$len("a") returns ℕ
+
+Story:
+A action $none
+B after lenReturns
+
+Characters: $withSize
+
+Define $withSize(xs) returns Symbol:
+A fact size(xs) ≡ ℕ'
+B action fs$at(ℕ') returns Symbol
+
+Characters: withSizeReturns
+
+Terminology withSizeReturns(xs):
+A fact $withSize(xs) returns pair(Str,ℕ)
+
+Story: //a replacement before the outcome
+A action $withSize(xs) returns pair(Str,ℕ)
+
+Story:
+A action $none
+B after withSizeReturns(xs)
+
+Characters: countReturns
+
+Terminology countReturns:
+A fact fs$count returns n
+
+Characters: names2Returns
+
+Terminology names2Returns(n):
+A fact fs$names returns [Str1 .. Strn]
+
+Story: //two outcomes
+A action fs$count returns n
+B action fs$names returns [Str1 .. Strn]
+C action user$choose([Str1 .. Strn]) returns Strn
+
+Story:
+A action fs$count returns n
+B action fs$names returns [Str1 .. Strn]
+C action $none
+D after user$choose([Str1 .. Strn]) returns Strn
+
+Story:
+A action fs$count returns n
+B action $none
+C after names2Returns(n)
+
+Story:
+A action $none
+B after countReturns
+""", """
+Modules: user,fs
+
+Characters: $choose,$pick,$names,$count,$first,$at,$len,size,pair
+
+NonTerminals: xs
+
+Grammar:
+xs ::= [Str1 .. Strn]
+
+Signature: size(xs) ≝ ℕ
+
+Notation: size([Str1 .. Strn]) ≝ n
+
+Todo: user$choose([Str1 .. Strn]) returns Str
+
+Todo: user$pick returns Str
+
+Todo: fs$names returns [Str1 .. Strn]
+
+Todo: fs$count returns n
+
+Todo: fs$first(Str) returns pair(Str',ℕ)
+
+Todo: fs$at(ℕ) returns pair(Str,ℕ')
+
+Todo: fs$len(Str) returns ℕ
+
+Story: //one of the arguments
+A action require user$choose([Str1 .. Strn]) returns Strk
+
+Story: //one of the names
+A fact fs$names returns [Str1 .. Strn]
+B action require user$pick returns Strk
+
+Story: //the second name
+A fact fs$names returns [Str1 .. Strn]
+B action require user$pick returns Str2
+
+Story: //the length is known
+A fact fs$count returns n
+B action require fs$names returns [Str1 .. Strn]
+
+Story: //the wildcard before the outcome is not new
+A action require fs$first(_Str) returns pair(_Str,1)
+
+Story: //only the number is new
+A action require fs$first(Str) returns pair(Str,ℕ)
+
+Story: //nothing is new
+A fact fs$names returns xs
+B action require fs$len("a") returns size(xs)
+
+Story: //the replaced text is new
+A action require fs$len("a") returns size(xs)
+
+Story: //a replacement before the outcome
+A action require fs$at(size(xs)) returns pair(Str,ℕ)
+
+Story: //two outcomes
+A action require fs$count returns n
+B action require fs$names returns [Str1 .. Strn]
+C action require user$choose([Str1 .. Strn]) returns Strn
+"""); }
+  @Test void actionRequireWithSequencesIndexesAndAcceptStories(){ desugared("""
+Modules: u
+
+Characters: $ask,$move,.list,$count,moved
+
+Todo: u.list returns [Str1 .. Strn]
+
+Todo: u$count returns n
+
+Todo: u$move(Str) returns moved([Str1 .. Strn],ℕ)
+
+Todo: u$ask returns Str
+
+Todo: u$ask throws Symbol
+
+Characters: moveReturns
+
+Terminology moveReturns(Strn,[Str1 .. Strn]):
+A fact u$move(Strn) returns moved([Str1 .. Strn],ℕ)
+
+Story: //the last one, and a new number
+A fact u.list returns [Str1 .. Strn]
+B action u$move(Strn) returns moved([Str1 .. Strn],ℕ)
+
+Story:
+A fact u.list returns [Str1 .. Strn]
+B action $none
+C after moveReturns(Strn,[Str1 .. Strn])
+
+Characters: askReturns
+
+Terminology askReturns(n,[Str1 .. Strn]):
+A fact u$ask returns Str(n-k)
+
+Story: //the new index has a known part
+A fact u.list returns [Str1 .. Strn]
+B action u$ask returns Str(n-k)
+
+Story:
+A fact u.list returns [Str1 .. Strn]
+B action $none
+C after askReturns(n,[Str1 .. Strn])
+
+Characters: askThrows
+
+Terminology askThrows:
+A fact u$ask throws Str
+
+Aim Story:
+A action u$ask returns "a"
+
+Aim Story:
+A action $none
+B after u$ask returns "a"
+
+Accept Story: //any error
+A action u$ask throws Str
+
+Accept Story:
+A action $none
+B after askThrows
+""", """
+Modules: u
+
+Characters: $ask, $move, .list, $count, moved
+
+Todo: u.list returns [Str1 .. Strn]
+
+Todo: u$count returns n
+
+Todo: u$move(Str) returns moved([Str1 .. Strn],ℕ)
+
+Todo: u$ask returns Str
+
+Todo: u$ask throws Symbol
+
+Story: //the last one, and a new number
+A fact u.list returns [Str1 .. Strn]
+B action require u$move(Strn) returns moved([Str1 .. Strn],ℕ)
+
+Story: //the new index has a known part
+A fact u.list returns [Str1 .. Strn]
+B action require u$ask returns Str(n-k)
+
+Aim Story:
+A action require u$ask returns "a"
+
+Accept Story: //any error
+A action require u$ask throws _Str
 """); }
 }

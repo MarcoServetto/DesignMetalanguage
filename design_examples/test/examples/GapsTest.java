@@ -198,8 +198,6 @@ Define os$add(Str) returns done:
 A fact Str ≠ "a"
 """); }
   @Test void moreSpecificHead(){ ok("""
-a.design line 16: not decided.
-  The search could not decide if `hasOutcome(os$put(a,""))`.
 1 Story is not checked here: examples.Runs checks the Stories with actions.
 
 In file: a.design
