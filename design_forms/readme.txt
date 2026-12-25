@@ -41,6 +41,8 @@ AmbiguousReplacement  The smallest replacements giving that form are more than o
 NeverEqual            An equality between texts that can not be the same text, when no chain of Signatures
                       containing "≝" relates them.
                       A comparison "=", "≠", "not(A = B)" or "not(A ≠ B)" between texts that can not be the same text.
+Circular              A line "in Map ::= map(Strs) : .." with a condition having the form of a Signature about a "Map",
+                      as "twice(Map) holds", when only that production makes the text a "Map".
 
 Desugaring
 ----------

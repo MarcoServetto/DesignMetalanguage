@@ -10,6 +10,12 @@ Defines of level 2: os$b
 Defines of level 3: os$c
 Defines of level 4: os$d
 
+The Defines use these operations, but no Story says what is true after them:
+- "os$x ←", at "a.design" line 7
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
+
 These chains of Defines are long, and no Story uses the operations after the first one:
 - 4 levels: "os$a" > "os$b" > "os$c" > "os$d"
 This is how an implementation plan is written. In a design, Stories say what the first operation does, Notations compute the values, and most of the operations in the middle are not needed.
@@ -51,6 +57,12 @@ B after os.x returns 3
 1 Story, 0 Signatures, 0 Notations, 1 Terminology, 2 Todos, 4 Defines.
 Defines of level 1: os$a, os$c
 Defines of level 2: os$b, os$d
+
+The Defines use these operations, but no Story says what is true after them:
+- "os$x ←", at "a.design" line 7
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
 """, """
 Modules: os
 
@@ -88,6 +100,12 @@ Defines of level 1: os$a
 Defines of level 2: os$b
 Defines of level 3: os$c
 Defines of level 4: os$d
+
+The Defines use these operations, but no Story says what is true after them:
+- "os$x ←", at "a.design" line 7
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
 
 These chains of Defines are long, and no Story uses the operations after the first one:
 - 4 levels: "os$a" > "os$b" > "os$c" > "os$d"
@@ -215,6 +233,12 @@ Defines of level 2: os$b
 Defines of level 3: os$c
 Defines of level 4: os$d
 
+The Defines use these operations, but no Story says what is true after them:
+- "os$x ←", at "a.design" line 7
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
+
 These chains of Defines are long, and no Story uses the operations after the first one:
 - 4 levels: "os$a" > "os$b" > "os$c" > "os$d"
 This is how an implementation plan is written. In a design, Stories say what the first operation does, Notations compute the values, and most of the operations in the middle are not needed.
@@ -252,6 +276,13 @@ B after os.x returns 1
 2 Stories, 0 Signatures, 0 Notations, 0 Terminologies, 0 Todos, 3 Defines.
 Defines of level 1: os.div
 Defines of level 2: os.safe
+
+These lines "action require" accept also other outcomes:
+- "os.div(2) returns 1", at "a.design" line 14
+- "os.div(0) throws zero", at "a.design" line 17
+They only exclude the outcomes of the other kind: "throws" for "returns", and "returns" for "throws".
+Write a new metavariable as the outcome, and say its value in a line "after".
+Warning LooseRequire
 """, """
 Modules: os
 
@@ -282,10 +313,11 @@ These heads contain a text that is not computed:
 Write a new metavariable in its place. A Define or a Terminology computes it in a line "fact" with "≡"; for a Todo, a Story says its value.
 Warning TextHead
 
-The Stories use these operations, but no Story shows these cases of them:
-- "os$down(ℕ + 1)", at "a.design" line 12
-Write a Story where the operation goes in that way, saying what must be true after it.
-Warning UntoldOutcome
+The Defines use these operations, but no Story says what is true after them:
+- "os$x ←", at "a.design" line 7
+Without it, nothing is known about the state after a Define using them.
+Write a Story with the operation as its "action", and a line "after".
+Warning UntoldEffect
 """, """
 Modules: os
 
@@ -320,5 +352,57 @@ Notation noReplacement: f(ℕ) ≝ ℕ
 
 Story:
 A require f(1) ≡ 1
+"""); }
+  @Test void moreDefinesThanStories(){ ok("""
+1 Story, 0 Signatures, 0 Notations, 0 Terminologies, 1 Todo, 5 Defines.
+Defines of level 1: app$open, app$read, app$move, app$copy, app$drop
+
+The Stories use these operations, but no Story shows these cases of them:
+- "os$save(Path) returns done", at "a.design" line 7
+Write a Story where the operation goes in that way, saying what must be true after it.
+Warning UntoldOutcome
+
+The Defines have more lines than the Stories and the Terminologies:
+- Defines: 15 lines
+- Stories and Terminologies: 7 lines
+A Define says how an operation works, as an implementation plan does. A Story says what must be true after it.
+Write the Stories first, and keep a Define only when the Stories are not enough.
+Warning MostlyDefines
+""", """
+Modules: os, app
+
+NonTerminals: Path
+
+Characters: $open, $read, $move, $copy, $drop, $save
+
+Todo: os$save(Path) returns done
+
+Define app$open(Path) returns done:
+A action propagate os$save(Path) returns done
+B after hasOutcome(os$save(Path))
+
+Define app$read(Path) returns done:
+A action propagate os$save(Path) returns done
+B after hasOutcome(os$save(Path))
+
+Define app$move(Path) returns done:
+A action propagate os$save(Path) returns done
+B after hasOutcome(os$save(Path))
+
+Define app$copy(Path) returns done:
+A action propagate os$save(Path) returns done
+B after hasOutcome(os$save(Path))
+
+Define app$drop(Path) returns done:
+A action propagate os$save(Path) returns done
+B after hasOutcome(os$save(Path))
+
+Story:
+A action app$open(Path) returns done
+B action app$read(Path) returns done
+C action app$move(Path) returns done
+D action app$copy(Path) returns done
+E action app$drop(Path) returns done
+F after hasOutcome(os$save(Path))
 """); }
 }

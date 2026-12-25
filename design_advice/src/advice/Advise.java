@@ -5,6 +5,7 @@ import static message.Message.disp;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -79,9 +80,28 @@ public final class Advise{
     if (sections.stream().noneMatch(Advise::isStory)){ report.add("\nThis design has no Story.\nWrite Stories saying what must be true when a person uses the program.\nWarning NoStory"); return; }
     warn("NoStory", "No Story uses these, directly or through other sections:", tops.stream().map(this::named).toList(), "Write a Story saying what must be true when each of them is used, or remove it.");
     warn("UntoldOutcome", "The Stories use these operations, but no Story shows these cases of them:", uses.untold.entrySet().stream().map(e -> disp(uses.head(uses.isPropagated(e) ? e.getKey() : e.getValue()))+at(e.getValue())).distinct().toList(), "Write a Story where the operation goes in that way, saying what must be true after it.");
+    var silent= uses.names.keySet().stream().filter(n -> uses.is(n, Kind.Todo) && !uses.observed.contains(n) && canBeSeen(n) && uses.names.keySet().stream().anyMatch(m -> uses.is(m, Kind.Define) && uses.of(m).contains(n)));
+    warn("UntoldEffect", "The Defines use these operations, but no Story says what is true after them:", silent.map(this::named).toList(), "Without it, nothing is known about the state after a Define using them.\nWrite a Story with the operation as its \"action\", and a line \"after\".");
+    var loose= sections.stream().<String>mapMulti((s, out) -> { if (s instanceof Story t && t.head().isEmpty()){ loose(t).map(p -> disp(printer.text(p.tokens()))+at(s)).forEach(out); } });
+    warn("LooseRequire", "These lines \"action require\" accept also other outcomes:", loose.toList(), "They only exclude the outcomes of the other kind: \"throws\" for \"returns\", and \"returns\" for \"throws\".\nWrite a new metavariable as the outcome, and say its value in a line \"after\".");
     var empty= sections.stream().filter(s -> isStory(s) && !uses.isRequiring((Story)s));
     warn("NoRequirement", "These Stories require nothing:", empty.map(s -> disp(s.block().kind().keyword)+at(s)).toList(), "The lines \"fact\" and the first \"action\" only say when a Story applies.\nAdd a line \"after\", \"require\" or \"action require\", about something that the design defines.");
     warn("UntoldAlternative", "Only the grammar mentions these alternatives, but other alternatives of the same nonterminal are used:", sections.stream().flatMap(s -> s instanceof Grammar g ? alternatives(g) : Stream.of()).toList(), "Write a Story about the ones that need a behaviour of their own, and remove the ones that nothing can give.");
+  }
+  ///The outcome has a known part, and the operation can also have another outcome of the same kind.
+  private Stream<Step> loose(Story t){
+    return t.steps().stream().filter(p -> p.keyword().equals("action require")).filter(p -> {
+      var at= Brackets.outcome(p.tokens());
+      var known= Stream.concat(t.steps().stream().takeWhile(q -> q != p).map(Step::tokens), Stream.of(p.tokens().subList(0, at))).flatMap(List::stream).filter(k -> k instanceof Token.Meta).map(Token::text).collect(Collectors.toSet());
+      var outcome= p.tokens().subList(at, p.tokens().size());
+      var any= Stream.concat(p.tokens().subList(0, at + 1).stream(), Stream.of(new Token.Meta("Symbol", 0, "", null))).toList();
+      return outcome.stream().anyMatch(k -> known.contains(k.text())) || uses.heads(any).map(h -> h.subList(Brackets.outcome(h), h.size())).anyMatch(o -> !uses.forms.isAlways(o, outcome));
+    });
+  }
+  ///An operation "os$x" with no value as a result, when some "os.y" tells something about the state.
+  private boolean canBeSeen(String name){
+    var hasValue= uses.names.get(name).stream().map(Uses::tokens).anyMatch(ts -> Brackets.outside(ts, "returns").stream().anyMatch(i -> ts.subList(i, ts.size()).stream().anyMatch(t -> t instanceof Token.Meta)));
+    return name.contains("$") && !hasValue && uses.names.keySet().stream().anyMatch(n -> uses.is(n, Kind.Todo) && n.startsWith(name.substring(0, name.indexOf("$"))+"."));
   }
   private Stream<String> alternatives(Grammar g){
     var used= sections.stream().flatMap(Advise::texts).flatMap(List::stream).map(Token::text).collect(Collectors.toSet());
@@ -97,12 +117,17 @@ public final class Advise{
       case Signature g -> Stream.of(g.text());
       case Notation n -> Stream.concat(Stream.of(n.conclusion()), n.premises().stream().map(Premise::tokens));
       case Todo t -> Stream.of(t.text());
-      case Story t -> Stream.concat(Stream.of(t.head()), t.steps().stream().map(Step::tokens));
+      case Story t -> Stream.concat(Stream.of(t.head()), t.steps().stream().flatMap(p -> Stream.concat(Stream.of(p.tokens()), p.undefinedError().stream())));
       case Plain _, Declaration _, Grammar _, WellFormedness _ -> Stream.of();
     };
   }
   private boolean canFail(Section s){ return uses.isError(s) || s instanceof Story t && t.steps().stream().anyMatch(p -> p.keyword().equals("action propagate")); }
+  private int lines(Predicate<Kind> isCounted){ return sections.stream().filter(s -> s instanceof Story && isCounted.test(s.block().kind())).mapToInt(s -> ((Story)s).steps().size() + 1).sum(); }
   private void defines(){
+    var isLong= operations().count() >= 5;
+    var how= lines(k -> k == Kind.Define);
+    var what= lines(k -> k == Kind.Terminology || k.keyword.endsWith("Story"));
+    warn("MostlyDefines", "The Defines have more lines than the Stories and the Terminologies:", isLong && how > what ? List.of("Defines: "+how+" lines", "Stories and Terminologies: "+what+" lines") : List.of(), "A Define says how an operation works, as an implementation plan does. A Story says what must be true after it.\nWrite the Stories first, and keep a Define only when the Stories are not enough.");
     var chains= operations().map(levels.chains::get).filter(c -> c.size() >= deep).sorted(Comparator.comparing(c -> -c.size())).toList();
     var longest= chains.stream().filter(c -> chains.stream().filter(o -> o.getFirst().equals(c.getFirst())).findFirst().get() == c);
     warn("DeepDefines", "These chains of Defines are long, and no Story uses the operations after the first one:", longest.map(c -> c.size()+" levels: "+c.stream().map(n -> disp(n)).collect(Collectors.joining(" > "))).toList(), "This is how an implementation plan is written. In a design, Stories say what the first operation does, Notations compute the values, and most of the operations in the middle are not needed.");

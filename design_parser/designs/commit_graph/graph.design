@@ -12,10 +12,11 @@ Graph ::= {Commit1 ,.., Commitn}
 
 Well formedness:
 in Commit ::= Hash ◂ [Hashes] : not(Hash repeated Hashes holds)
+in Graph ::= {Commit1 ,.., Commitn} : not(redeclared({Commit1 ,.., Commitn}) holds)
 in Graph ::= {Commit1 ,.., Commitn} : not(dangling({Commit1 ,.., Commitn}) holds)
 in Graph ::= {Commit1 ,.., Commitn} : not(cyclic({Commit1 ,.., Commitn}) holds)
 
-Characters: repeated, dangling, cyclic
+Characters: repeated, redeclared, dangling, cyclic
 
 Signature: Hash repeated Hashes holds
 
@@ -25,6 +26,13 @@ NonTerminals: Commits, Edge, Reach
 
 Grammar:
 Commits ::= {Commit1 ,.., Commitn}
+
+Signature: redeclared(Commits) holds
+
+Notation: redeclared(Commits) holds where:
+- Hash ◂ [Hashes] ∈ Commits holds
+- Hash ◂ [Hashes'] ∈ Commits holds
+- Hashes ≠ Hashes'
 
 Signature: Commits declares Hash holds
 

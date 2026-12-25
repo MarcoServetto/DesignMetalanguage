@@ -160,7 +160,7 @@ Items ::= Item1 .. Itemn
 Well formedness:
 in Items ::= Item1 .. Itemn : not(many(Item1 .. Itemn) holds)
 
-Signature: many(Items) holds
+Signature: many(Item1 .. Itemn) holds
 
 Notation: many(Item Item' Items) holds
 
