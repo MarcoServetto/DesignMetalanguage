@@ -335,20 +335,14 @@ B require TypedStr = TypedStr'
 A sequence of \Q@require@ lines sharing a letter after initial facts expands into a single \Q@action $none@ followed by the corresponding sequence of \Q@after@ lines sharing the next letter.
 Thus we can impose multiple conditions on the same unchanged state.
 
-We include this Story in the common preface.
 Note how we do not change the way the inductively defined set is constructed: if it contains two different representations of the same text, both equalities are still in that set, but the design now violates a Story.
 The Story imposes functionality of \Q@typed@, not totality: there can still be texts with no representation.
 This is a formal property of the design even though verifying it need not be computable in general.
 
-We also add the following Stories to the common preface:
+We add the following Stories to the common preface:
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Story:
-A fact Character.chars ≝ [TypedStr]
-A fact Character.chars ≝ [TypedStr']
-B require TypedStr = TypedStr'
-
 Story:
 A fact ℤ ≡ ℤ'
 B require ℤ = ℤ'
@@ -358,17 +352,19 @@ A fact Str ≡ Str'
 B require Str = Str'
 
 Story:
-A fact Symbol ≝ Symbol'
-A fact Symbol ≝ Symbol''
-B require interchangeable(Symbol',Symbol'') holds
+A fact Character1 .. Charactern ≝ Symbol
+A fact Character1 .. Charactern ≝ Symbol'
+B require interchangeable(Symbol,Symbol') holds
 \end{lstlisting}
 \end{nolinenumbers}
 
-The first Story imposes functionality of \Q@.chars@ (we use \Q@≝@ since, for example, \Q@).chars@ is not a \Q@Symbol@).
-The next two Stories prevent definitional equality from identifying different integer atoms or different string atoms.
+The first two Stories prevent definitional equality from identifying different integer atoms or different string atoms.
 For example, the accidental definition of division by zero discussed earlier would violate the Story for integers.
 The last Story requires that the same input never has different results.
+It includes the Story on \Q@typed@ shown above as a special case.
 It uses \Q@≝@ to only compare results of the same input: \Q@0 / 4@ and \Q@0 / 5@ are different inputs, so they can both have result \Q@0@.
+The input is a sequence of characters and not a \Q@Symbol@ since, for example, \Q@).chars@ is not a \Q@Symbol@.
+We still need the first two Stories: with \Q@Notation: 1 ≝ 2@ the input \Q@1@ has only one result.
 
 \subsection{Replacement and Existential Metavariables in Stories}
 
