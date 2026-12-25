@@ -112,7 +112,8 @@ final class Cases{
     user = plain.files().stream().flatMap(f -> f.sections().stream()).toList();
     imperative = imperative(plain);
     var conclusions= user.stream().<List<Token>>mapMulti((s, out) -> { if (s instanceof Notation n){ out.accept(n.conclusion()); } }).toList();
-    free = user.stream().<List<Token>>mapMulti((s, out) -> { if (s instanceof Signature g && isRelation(g.text()) && conclusions.stream().noneMatch(c -> canBeEqual(g.text(), c))){ out.accept(left(g.text())); } }).toList();
+    var defined= conclusions.stream().flatMap(c -> forms.heads(c, "").stream()).collect(Collectors.toSet());
+    free = user.stream().<List<Token>>mapMulti((s, out) -> { if (s instanceof Signature g && isRelation(g.text()) && !defined.contains(g.block())){ out.accept(left(g.text())); } }).toList();
     todos = user.stream().<List<Token>>mapMulti((s, out) -> { if (s instanceof Todo t){ outcomes(t.text(), conclusions).forEach(out); } }).toList();
     given = newName("given");
     getters = getters();
