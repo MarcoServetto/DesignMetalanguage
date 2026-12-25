@@ -10,7 +10,7 @@ import model.Slice;
 import model.Token;
 
 ///Finds the template that each sequence notation repeats.
-final class Sequences{
+public final class Sequences{
   record Row(Slice at, String stage, String keyword, List<Token> tokens){}
   static void check(List<Token> tokens){
     var at= IntStream.range(0, tokens.size()).filter(i -> isDots(tokens.get(i))).boxed().toList();
@@ -32,7 +32,8 @@ final class Sequences{
     return IntStream.range(0, before.size()).filter(i -> !before.get(i).is(after.get(i).text())).mapToObj(i -> new Change((Token.Meta)before.get(i), (Token.Meta)after.get(i)));
   }
   private static boolean isDots(Token t){ return t instanceof Token.Seq; }
-  private static int size(List<Token> tokens, int at){
+  ///The number of tokens that the sequence notation at repeats.
+  public static int size(List<Token> tokens, int at){
     var sameShape= IntStream.iterate(Math.min(at, tokens.size() - at - 1), i -> i > 0, i -> i - 1).filter(i -> sameShape(tokens, at, i)).boxed().toList();
     if (sameShape.isEmpty()){
       var separator= tokens.subList(Math.max(0, at - 1), Math.min(tokens.size(), at + 2)).stream().anyMatch(t -> t.is(",") || t.is(";"));

@@ -6,5 +6,6 @@ public enum Code{
   BadName, AlreadyDeclared, AmbiguousName, Undeclared, ReservedSyntax,
   BadGrammarLine, UnknownProduction, BadPremise, BadSequence, NothingToSelect,
   BadStoryLine, BadStage,
-  UnbalancedBrackets, ImperativeInFormal
+  UnbalancedBrackets, ImperativeInFormal,
+  NoForm, AmbiguousReplacement, NeverEqual
 }

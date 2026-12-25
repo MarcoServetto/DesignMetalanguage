@@ -18,7 +18,7 @@ import parser.Parser;
 
 public final class Folder{
   private static final String extension= ".design";
-  static void run(String[] args, Function<Design,String> f){
+  public static void run(String[] args, Function<Design,String> f){
     if (args.length != 1){ end(2, wrong(args.length+" arguments")); }
     var folder= Path.of(args[0]);
     if (!folder.isAbsolute()){ end(2, wrong(Message.disp(args[0])+" is not an absolute path")); }
