@@ -80,7 +80,7 @@ When an operation has a result for each of 300 random inputs, the suggested Stor
 There is one message for each Signature. The first messages are about the Signatures that no Story uses.
 When a Story is not decided, one message lists all the Signatures that only that Story uses.
 A design with 3 lines in its Notations needs about one minute, one with 25 to 50 lines from 2 to 5 minutes,
-and one with 70 lines, or with large texts, about 10 minutes.
+and one with 70 lines, or with large texts, 10 minutes or more.
 
 What Unnoticed does not see:
 - the lines of the Grammar, Well formedness and Define sections;
