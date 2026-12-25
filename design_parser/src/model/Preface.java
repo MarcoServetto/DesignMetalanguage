@@ -13,7 +13,7 @@ Characters: //also includes all numbers: 0,1,-1,2,-2,3,-3, ...
 
 Characters: //also includes all unicode strings as literals: "", "a", "b", ...
 
-Characters: .chars, typed, .str, .ℤ
+Characters: .chars, typed, .str, .ℤ, interchangeable
 
 NonTerminals: Character, UnicodeC, TypedStr, Symbol, Symbols, Set, ℕ, ℤ, Str
 
@@ -129,21 +129,21 @@ Notation: Set ∖ Set' ≝ Set'' where:
 - forall Symbol ∈ Set'', Symbol ∉ Set' holds
 - forall Symbol ∈ Set, Symbol ∈ Set' holds or Symbol ∈ Set'' holds
 
+Signature: Symbol ≝ Symbol'
+
 Signature: Symbol ≡ Symbol'
 
 Notation: Symbol ≡ Symbol' where:
 - Symbol ≝ Symbol'
 
-Signature: Symbol ≝ Symbol'
+Notation: Symbol ≡ Symbol //reflexivity
 
-Notation: Symbol ≝ Symbol //reflexivity
+Notation: Symbol ≡ Symbol' where: //symmetry
+- Symbol' ≡ Symbol
 
-Notation: Symbol ≝ Symbol' where: //symmetry
-- Symbol' ≝ Symbol
-
-Notation: Symbol ≝ Symbol'' where: //transitivity
-- Symbol ≝ Symbol'
-- Symbol' ≝ Symbol''
+Notation: Symbol ≡ Symbol'' where: //transitivity
+- Symbol ≡ Symbol'
+- Symbol' ≡ Symbol''
 
 Signature: ℤ1 + ℤ2 ≝ ℤ3
 
@@ -178,6 +178,26 @@ Signature: ℤ1 / ℤ2 ≝ ℤ3
 
 Notation: ℤ1 * ℤ2 / ℤ2 ≝ ℤ1 where:
 - ℤ2 ≠ 0
+
+Signature: interchangeable(Symbol,Symbol') holds
+
+Notation: interchangeable(Symbol,Symbol) holds //reflexivity
+
+Notation: interchangeable(Symbol,Symbol') holds where: //symmetry
+- interchangeable(Symbol',Symbol) holds
+
+Notation: interchangeable(Symbol,Symbol'') holds where: //transitivity
+- interchangeable(Symbol,Symbol') holds
+- interchangeable(Symbol',Symbol'') holds
+
+Notation: interchangeable(Symbol,Symbol') holds where: //parts
+- Symbol = Character1 .. Charactern Symbol1 Character'1 .. Character'm
+- Symbol' = Character1 .. Charactern Symbol2 Character'1 .. Character'm
+- interchangeable(Symbol1,Symbol2) holds
+
+Notation: interchangeable(Set,Set') holds where:
+- Set ⊆ Set' holds
+- Set' ⊆ Set holds
 
 //UnicodeC holds all Str values of exactly one Unicode code point
 
@@ -287,5 +307,10 @@ B require ℤ = ℤ'
 Story:
 A fact Str ≡ Str'
 B require Str = Str'
+
+Story:
+A fact Symbol ≝ Symbol'
+A fact Symbol ≝ Symbol''
+B require interchangeable(Symbol',Symbol'') holds
 """);
 }
