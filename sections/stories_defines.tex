@@ -363,6 +363,100 @@ The first Story imposes functionality of \Q@.chars@ (we use \Q@≝@ since, for e
 The other two Stories prevent definitional equality from identifying different integer atoms or different string atoms.
 For example, the accidental definition of division by zero discussed earlier would violate the Story for integers.
 
+The Stories above only cover representations, integers and strings.
+Consider a design (not part of the common preface) containing:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: pick, red, blue
+
+NonTerminals: Color
+
+Grammar:
+Color ::= red | blue
+
+Signature: pick(ℕ) ≝ Color
+
+Notation: pick(ℕ) ≝ red
+
+Notation: pick(ℕ) ≝ blue
+\end{lstlisting}
+\end{nolinenumbers}
+The input \Q@pick(1)@ has two different results, thus \Q@red ≡ blue@ holds, but no Story above is violated.
+
+We want to require that the same input never has different results.
+However, we can not simply compare the results with \Q@=@:
+the common preface gives both \Q@{1,2} ∖ {3} ≝ {1,2}@ and \Q@{1,2} ∖ {3} ≝ {2,1}@.
+Thus we add to the common preface a relation between the texts that are reasonable results of the same input.
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: interchangeable, hasLike
+
+Signature: interchangeable(Symbol,Symbol') holds
+
+Notation: interchangeable(Symbol,Symbol) holds
+
+Notation: interchangeable(Symbol,Symbol') holds where:
+- interchangeable(Symbol',Symbol) holds
+
+Notation: interchangeable(Symbol1 Symbol2,Symbol3 Symbol4) holds where:
+- interchangeable(Symbol1,Symbol3) holds
+- interchangeable(Symbol2,Symbol4) holds
+
+Notation: interchangeable([Symbol],[Symbol']) holds where:
+- interchangeable(Symbol,Symbol') holds
+
+Notation: interchangeable([Symbol , Symbols],[Symbol' , Symbols']) holds where:
+- interchangeable(Symbol,Symbol') holds
+- interchangeable([Symbols],[Symbols']) holds
+
+Notation: interchangeable([Symbol ; Symbols],[Symbol' ; Symbols']) holds where:
+- interchangeable(Symbol,Symbol') holds
+- interchangeable([Symbols],[Symbols']) holds
+
+Notation: interchangeable((Symbols),(Symbols')) holds where:
+- interchangeable([Symbols],[Symbols']) holds
+
+Notation: interchangeable({Symbols},{Symbols'}) holds where:
+- interchangeable([Symbols],[Symbols']) holds
+
+Notation: interchangeable(Set,Set') holds where:
+- forall Symbol ∈ Set, hasLike(Set',Symbol) holds
+- forall Symbol ∈ Set', hasLike(Set,Symbol) holds
+
+Signature: hasLike(Set,Symbol) holds
+
+Notation: hasLike(Set,Symbol) holds where:
+- Symbol' ∈ Set holds
+- interchangeable(Symbol,Symbol') holds
+
+Story:
+A fact Symbol ≝ Symbol'
+A fact Symbol ≝ Symbol''
+B require interchangeable(Symbol',Symbol'') holds
+\end{lstlisting}
+\end{nolinenumbers}
+Two texts are interchangeable if their parts are interchangeable, one by one.
+Only for the elements of a \Q@Set@ we ignore order and repetitions.
+Thus \Q@[{1,2}]@ and \Q@[{2,1}]@ are interchangeable, while \Q@[1,2]@ and \Q@[2,1]@ are not.
+The design above now violates the Story, since \Q@red@ and \Q@blue@ are not interchangeable.
+
+It is crucial that the Story uses \Q@≝@ and not \Q@≡@.
+The Story only compares results of the same input.
+It does not compare an input with its result: \Q@1 + 2 ≡ 3@ holds, and \Q@1 + 2@ and \Q@3@ are not interchangeable.
+It does not compare the results of different inputs: \Q@0 / 4@ and \Q@0 / 5@ both have result \Q@0@, and \Q@0 / 4 ≡ 0 / 5@ violates no Story.
+For the same reason, a design should add equalities only by using \Q@≝@ in conclusions: the Story ignores a \Q@≡@ fact added directly.
+
+A design can allow more results by extending \Q@interchangeable@.
+For example, a design where \Q@gray@ and \Q@grey@ are of form \Q@Color@ can contain:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature: interchangeable(Color,Color') holds
+
+Notation: interchangeable(gray,grey) holds
+\end{lstlisting}
+\end{nolinenumbers}
+Then also \Q@[gray]@ and \Q@[grey]@ are interchangeable.
+
 \subsection{Replacement and Existential Metavariables in Stories}
 
 Consider the following design.
