@@ -332,6 +332,15 @@ B require not(isEmpty(Xs') holds)
 """); }
   @Test void anAfterDoesNotDecideIfADefineApplies(){ ok("""
 a.design line 8: holds.
+
+In file: a.design
+
+003| Define $foo(ℕ):
+   | ^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "$foo(5)" does.
+Warning Gap
 """, """
 Characters: $foo
 

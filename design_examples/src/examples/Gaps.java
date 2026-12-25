@@ -36,8 +36,8 @@ final class Gaps{
   private static final int unbound= 1000;
   private static final int most= 60;
   ///How many Defines are read inside of each other.
-  private static final int deepest= Integer.getInteger("deepest", 1);
-  private int fuel= 0;
+  private static final int deepest= 1;
+  private int fuel;
   private static final Pattern variable= Pattern.compile("(\\??)([^+\\-0-9']+)('*)([0-9]*)");
   ///All the metavariables "X1 .. Xn" of a sequence are one, with index "#": "X" is another one.
   private record Var(String nonTerminal, int primes, String index){
@@ -130,6 +130,7 @@ final class Gaps{
     res.removeAll(formal);
     user.stream().flatMap(s -> s instanceof Todo t ? Overlaps.characters(Overlaps.outcome(t.text())) : s instanceof Story t && isDefine(t) ? Overlaps.characters(Overlaps.outcome(t.head())) : Stream.of()).filter(c -> !c.equals("returns") && !c.equals("throws")).forEach(res::remove);
     res.removeAll(Set.of("(", ")", "[", "]", "{", "}", ",", ";"));
+    res.removeIf(c -> Builtin.isString(Txt.of(c)) || Builtin.isInteger(Txt.of(c)));
     Predicate<Story> isOpen= t -> t.steps().stream().anyMatch(p -> p.keyword().startsWith("action") || Overlaps.characters(p.tokens()).anyMatch(res::contains));
     while (user.stream().anyMatch(s -> s instanceof Story t && t.block().kind() == Kind.Terminology && isOpen.test(t) && res.addAll(Overlaps.characters(t.head()).filter(c -> !formal.contains(c)).toList()))){}
     return res;
@@ -144,7 +145,7 @@ final class Gaps{
     var all= user.stream().flatMap(s -> s instanceof Todo o ? Stream.of(o.text()) : s instanceof Story o && isDefine(o) ? Stream.of(o.head()).filter(h -> canBeEqual(Overlaps.call(h), Overlaps.call(from.get()))).flatMap(_ -> errors(o, done).stream()) : Stream.of());
     return all.filter(h -> canBeEqual(Overlaps.call(h), Overlaps.call(from.get())) && Overlaps.outcome(h).stream().findFirst().filter(o -> o.is(error.getFirst().text())).isPresent()).map(h -> Stream.concat(Overlaps.call(t.head()).stream(), Overlaps.outcome(h).stream().map(o -> o instanceof Token.Meta m ? new Token.Meta(m.nonTerminal(), m.primes() + unbound, m.index(), null) : o)).toList()).toList();
   }
-  private boolean canBeEqual(List<Token> a, List<Token> b){ 
+  private boolean canBeEqual(List<Token> a, List<Token> b){
     if (a.isEmpty() || b.isEmpty() || !Overlaps.canBeSame(a, b)){ return a.isEmpty() && b.isEmpty(); }
     return Overlaps.kinds(a).equals(Overlaps.kinds(b)) || canBeEqual.computeIfAbsent(List.of(Overlaps.kinds(a), Overlaps.kinds(b)), _ -> forms.canBeEqual(a, b));
   }
@@ -214,7 +215,7 @@ final class Gaps{
   private String text(List<Token> ts){ return printer.text(ts); }
   private static String key(List<Token> ts){ return ts.stream().map(Token::text).collect(Collectors.joining(" ")); }
   ///A call that a Define or a Story does can have a form that no Define has.
-  private boolean isWide(List<Token> call){ return !isNot(call) && Overlaps.characters(call).anyMatch(imperative::contains) && call.stream().noneMatch(t -> t instanceof Token.Wild) && todos.stream().noneMatch(t -> canBeEqual(Overlaps.call(t), call)) && cases.stream().noneMatch(c -> canBeEqual(c.call, call) && forms.isAlways(call, c.call)); }
+  private boolean isWide(List<Token> call){ return !isNot(call) && Overlaps.characters(call).anyMatch(imperative::contains) && call.stream().noneMatch(t -> t instanceof Token.Wild || t instanceof Token.Reserved) && todos.stream().noneMatch(t -> canBeEqual(Overlaps.call(t), call)) && cases.stream().noneMatch(c -> canBeEqual(c.call, call) && forms.isAlways(call, c.call)); }
   private void search(Section section, List<Token> call, List<Case> cases){
     var goal= new Goal(call, List.of(), "", cases.stream().filter(c -> canBeEqual(c.call, call)).toList(), false, 0);
     fuel = 3000;

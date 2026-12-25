@@ -36,6 +36,17 @@ While inspecting the Define section
 No "fact" shows that this "Define" and the one at "a.design" line 11 exclude each other.
 They have different actions or outcomes.
 Warning Overlap
+
+In file: a.design
+
+011| Define os$add(Name) throws tooBig:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$add(Name)" does when
+- `os.big(Name) returns ""`
+- `os.known(Name) returns "yes"`
+Warning Gap
 """, """
 Modules: os
 
@@ -110,9 +121,18 @@ While inspecting the Define section
 No "fact" shows that this "Define" can apply in only one way to a call.
 Two ways have different actions or outcomes, for example with these values:
 - Item = b, or Item = a
-- Items = a, or Items is empty
-- Items' is empty, or Items' = b
+- Items is empty, or Items = b
+- Items' = a, or Items' is empty
 Warning Overlap
+
+In file: a.design
+
+013| Define os$first returns Item:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$first" does when "os.items returns []".
+Warning Gap
 """, """
 Modules: os
 
@@ -163,7 +183,16 @@ Define os$first returns Item:
 A fact os.items returns [Items Item Items']
 """); }
   @Test void aFactAndItsNegation(){ ok("""
+In file: a.design
 
+009| Define os$add(Name) throws exists:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$add(Name)" does when
+- `not(os.has(Name,"x"))`
+- "os.has(Name,Str)"
+Warning Gap
 """, """
 Modules: os
 
@@ -211,6 +240,17 @@ While inspecting the Define section
 No "fact" shows that this "Define" and the one at "a.design" line 9 exclude each other.
 They have different actions or outcomes.
 Warning Overlap
+
+In file: a.design
+
+009| Define os$twice returns "x":
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$twice" does when
+- `os.on returns "b"`
+- `os.on returns "a"`
+Warning Gap
 """, """
 Modules: os
 
@@ -286,7 +326,16 @@ Define os$add returns done:
 A fact os.name returns Name
 """); }
   @Test void theSameCallWithOtherNames(){ ok("""
+In file: a.design
 
+009| Define os$add(Name) throws exists:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$add(Name)" does when
+- `not(os.has(Name,"x"))`
+- "os.has(Name,Str)"
+Warning Gap
 """, """
 Modules: os
 
@@ -314,6 +363,17 @@ They have different actions or outcomes, for example with these values:
 - Items is empty
 - Items' is empty
 Warning Overlap
+
+In file: a.design
+
+019| Define os$check returns allA:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$check" does when
+- "os.left returns []"
+- "os.right returns [b]"
+Warning Gap
 """, """
 Modules: os
 
@@ -505,6 +565,15 @@ In file: a.design
 While inspecting the Define section
 No example of this "Define" was found.
 Warning NoExample
+
+In file: a.design
+
+007| Define os$x(ℕ) throws rare:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$x(0)" does when "not(os.other(0))".
+Warning Gap
 """, """
 Modules: os
 

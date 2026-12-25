@@ -46,7 +46,13 @@ public final class CheckForms{
     ///Some instances are the same text, maybe after replacing an operation with its result.
     public boolean canBeReplaced(List<Token> left, List<Token> right){ return self.canBeEqual(left, right, true); }
     ///All the instances of the text have the form of the other text.
-    public boolean isAlways(List<Token> text, List<Token> form){ return Text.of(self.language, text, false).sure().has(Item.of(form)); }
+    public boolean isAlways(List<Token> text, List<Token> form){ return texts(Item.of(text)).allMatch(t -> new Fit(self.language, t, false, false).has(Item.of(form))); }
+    ///The text with and without the items that can be empty.
+    private Stream<List<Item>> texts(List<Item> text){
+      if (text.isEmpty()){ return Stream.of(text); }
+      var first= List.of(text.getFirst());
+      return texts(text.subList(1, text.size())).flatMap(r -> Stream.concat(Stream.of(Stream.concat(first.stream(), r.stream()).toList()), self.language.canBe(first, List.of()) ? Stream.of(r) : Stream.of()));
+    }
   }
   private static final List<Item> set= List.of(new Item.Form("Set"));
   private static final List<List<Item>> anyEquality= Stream.of("≡", "≝").map(c -> List.<Item>of(new Item.Form("Symbol"), new Item.Lit(c), new Item.Form("Symbol"))).toList();
