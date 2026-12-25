@@ -64,7 +64,7 @@ In file: a.design
 While inspecting the Story section
 This Story does not hold with these values:
 - T = Bool
-- e = isZero((if false then 10 else 2))
+- e = isZero((if false then 2 else 2))
 Every "fact" holds, but "canStep(e) holds" does not.
 Error BrokenStory
 """, """
@@ -132,8 +132,8 @@ In file: a.design
 While inspecting the Story section
 This Story does not hold with these values:
 - T = Bool
-- e = (if false then false else 1)
-- e' = 1
+- e = (if false then true else 0)
+- e' = 0
 Every "fact" holds, but "⊢ e' : T holds" does not.
 Error BrokenStory
 """, """
@@ -177,10 +177,10 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- Person = Person3
-- Pet = Pet4
+- Person = Person2
+- Pet = Pet3
 "Person owns Pet holds" does not hold.
-"Person3", "Pet4" are characters with no name in the design: any other one of the same nonterminal gives the same result.
+"Person2", "Pet3" are characters with no name in the design: any other one of the same nonterminal gives the same result.
 Error BrokenStory
 """, """
 Characters: owns, by
@@ -233,9 +233,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- Item = cup
-- List = cup cup
-- List' = cup
+- Item = pen
+- List = pen pen
+- List' = pen
 Every "fact" holds, but "not(Item isIn List' holds)" does not.
 Error BrokenStory
 """, """
@@ -342,5 +342,34 @@ Notation: removeLast ℕ of [Item0 .. Item(k'+ℕ)] ≝ [Item0 .. Item(k'+0)]
 
 Story:
 A require removeLast 1 of [pen cup] ≡ [pen]
+"""); }
+  @Test void aWrongSum(){ fail("""
+In file: a.design
+
+013| Story:
+014| A require size([a b]) ≡ 1 + 2
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Story section
+This Story does not hold.
+"size([a b]) ≡ 1 + 2" does not hold.
+"size([a b])" is equal to "2".
+"1 + 2" is equal to "3".
+Error BrokenStory
+""", """
+Characters: size
+
+NonTerminals: X, Xs
+
+Grammar:
+a, b in X
+Xs ::= X1 .. Xn
+
+Signature: size([Xs]) ≝ ℕ
+
+Notation: size([X1 .. Xn]) ≝ n
+
+Story:
+A require size([a b]) ≡ 1 + 2
 """); }
 }

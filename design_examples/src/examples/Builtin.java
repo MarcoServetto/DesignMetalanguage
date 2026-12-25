@@ -25,12 +25,14 @@ final class Builtin{
   ///The design can choose the spelling of its characters.
   static final String spelling= "Character .chars ≝ [ TypedStr ]";
   static boolean isComputed(Relation r){ return computed.containsKey(r.name); }
-  static boolean isInteger(Txt t){ return t.size() == 1 && t.get(0).matches("0|-?[1-9][0-9]*"); }
+  private static final Pattern integer= Pattern.compile("0|-?[1-9][0-9]*");
+  static boolean isInteger(Txt t){ return t.size() == 1 && integer.matcher(t.get(0)).matches(); }
   static boolean isString(Txt t){ return t.size() == 1 && t.get(0).startsWith("\""); }
   static int depth(String c){
-    return switch(c){
-      case "(", "[", "{" -> 1;
-      case ")", "]", "}" -> -1;
+    if (c.length() > 1){ return 0; }
+    return switch(c.charAt(0)){
+      case '(', '[', '{' -> 1;
+      case ')', ']', '}' -> -1;
       default -> 0;
     };
   }

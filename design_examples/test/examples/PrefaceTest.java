@@ -229,7 +229,7 @@ In file: common preface
 While inspecting the Story section
 This Story does not hold with these facts:
 - "1 ≝ 2", of "a.design" line 9
-- "foo(1) ≝ 1", of "a.design" line 5
+- "foo(0) ≝ 1", of "a.design" line 5
 - "2 ≡ 1"
 "interchangeable(2,1) holds" does not hold.
 Error BrokenStory
@@ -255,7 +255,7 @@ In file: common preface
 While inspecting the Story section
 This Story does not hold with these facts:
 - "foo(0) ≝ 1", of "a.design" line 5
-- "-1 - -3 ≝ 2"
+- "foo(0) ≝ 2", of "a.design" line 5
 - "1 ≡ 2", of "a.design" line 9
 "interchangeable(1,2) holds" does not hold.
 Error BrokenStory
@@ -440,9 +440,9 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "rgb(1,2,3) ≝ rgb(1,2,3)", of "a.design" line 10
 - "rgb(1,2,3) ≝ rgb(4,5,6)", of "a.design" line 12
-"interchangeable(rgb(1,2,3),rgb(4,5,6)) holds" does not hold.
+- "rgb(1,2,3) ≝ rgb(1,2,3)", of "a.design" line 10
+"interchangeable(rgb(4,5,6),rgb(1,2,3)) holds" does not hold.
 Error BrokenStory
 """, """
 Characters: rgb

@@ -268,4 +268,36 @@ A fact ℕ > 3 holds
 Define os.newer(ℕ,_ℕ) returns no:
 A fact ℕ ≤ 3 holds
 """); }
+  @Test void anExampleOnlyInAStory(){ ok("""
+a.design line 27: holds.
+""", """
+Characters: value, isBig
+
+NonTerminals: X, Xs
+
+Grammar:
+a, b in X
+Xs ::= X1 .. Xn
+
+Signature: value([Xs]) ≝ ℕ
+
+Notation: value([]) ≝ 0
+
+Notation: value([a Xs]) ≝ ℕ' where:
+- value([Xs]) ≝ ℕ
+- ℕ' ≡ ℕ + ℕ
+
+Notation: value([b Xs]) ≝ ℕ' where:
+- value([Xs]) ≝ ℕ
+- ℕ'' ≡ ℕ + ℕ
+- ℕ' ≡ ℕ'' + 1
+
+Signature: isBig([Xs]) holds
+
+Notation: isBig([Xs]) holds where:
+- value([Xs]) ≝ 700001
+
+Story:
+A require isBig([b a a a a b b a a b b b a b a b a b a b]) holds
+"""); }
 }

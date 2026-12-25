@@ -110,8 +110,8 @@ While inspecting the Define section
 No "fact" shows that this "Define" can apply in only one way to a call.
 Two ways have different actions or outcomes, for example with these values:
 - Item = b, or Item = a
-- Items = a, or Items is empty
-- Items' is empty, or Items' = b
+- Items is empty, or Items = b
+- Items' = a, or Items' is empty
 Warning Overlap
 """, """
 Modules: os
@@ -380,8 +380,8 @@ In file: a.design
 While inspecting the Define section
 No "fact" shows that this "Define" can apply in only one way to a call.
 Two ways have different actions or outcomes, for example with these values:
-- Str = "b"
-- Str' = "a", or Str' = ""
+- Str = "a"
+- Str' = "b", or Str' = "a"
 Warning Overlap
 """, """
 Modules: os
@@ -411,7 +411,7 @@ While inspecting the Define section
 No "fact" shows that this "Define" and the one at "a.design" line 14 exclude each other.
 They have different actions or outcomes, for example with these values:
 - Path = path("a")
-- Str = ""
+- Str = "b"
 Warning Overlap
 """, """
 Modules: os
