@@ -5,7 +5,6 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -47,11 +46,11 @@ public final class Unnoticed{
     joined.add(new Design.File(Source.of("lost", ""), lost.stories.values().stream().flatMap(List::stream).distinct().toList()));
     world = new World(new Design(design.table(), design.preface(), joined), changes);
     base = world.new Run(Optional.empty());
-    var own= design.files().stream().flatMap(f -> f.sections().stream()).filter(s -> base.stories.containsKey(s)).map(base.stories::get).filter(Search::isRead).toList();
+    var own= design.files().stream().flatMap(f -> f.sections().stream()).filter(world.stories::containsKey).map(base::search).filter(Search::isRead).toList();
     users = world.design.relations.stream().collect(Collectors.toMap(r -> r, r -> own.stream().filter(s -> world.uses(s).contains(r)).toList()));
   }
   private String check(int rounds){
-    var stories= base.stories.values().stream().filter(Search::isRead).toList();
+    var stories= world.stories.keySet().stream().map(base::search).filter(Search::isRead).toList();
     for (int round= 1; round <= rounds; round += 1){
       base.sampler.grow(1 + (round - 1) * 6 / rounds);
       stories.forEach(s -> s.run(base.sampler, steps / stories.size()));
@@ -83,7 +82,7 @@ public final class Unnoticed{
   ///The smallest texts first.
   private List<List<Txt>> news(Change c, Relation r){
     base.on();
-    var broken= lost.stories.get(c).stream().map(base.stories::get).filter(Search::isRead).flatMap(s -> s.all().stream()).flatMap(b -> arguments(r, b).stream()).distinct();
+    var broken= lost.stories.get(c).stream().map(base::search).filter(Search::isRead).flatMap(s -> s.all().stream()).flatMap(b -> arguments(r, b).stream()).distinct();
     return pick(broken.toList(), 300).stream().filter(a -> isFormed(r, a)).toList();
   }
   private List<List<Txt>> lost(World.Run run, Change c, Relation r){
@@ -104,8 +103,8 @@ public final class Unnoticed{
     if (users.get(r).stream().allMatch(Search::isUndecided)){ return false; }
     run.on();
     if (found.stream().anyMatch(a -> isAmbiguous(run, r, a))){ return true; }
-    var stories= users.get(r).stream().map(s -> run.stories.get(s.origin)).toList();
-    if (stories.stream().anyMatch(s -> isBroken(run, base.stories.get(s.origin), s))){ return true; }
+    var stories= users.get(r).stream().map(s -> run.search(s.origin)).toList();
+    if (stories.stream().anyMatch(s -> isBroken(run, base.search(s.origin), s))){ return true; }
     var all= Stream.concat(run.preface.stream().filter(_ -> r.isEquality), stories.stream()).toList();
     var used= all.stream().flatMap(s -> world.uses(s).stream()).collect(Collectors.toSet());
     var changed= world.design.relations.stream().filter(x -> used.contains(x) && world.uses(x).contains(r)).toList();
@@ -122,7 +121,7 @@ public final class Unnoticed{
       }
       var each= (round == 3 ? 1_000_000 : 300_000) / stories.size();
       all.forEach(s -> s.run(run.sampler, s.isPredefined() ? 100_000 : each));
-      if (all.stream().anyMatch(s -> s.broken().isPresent()) || stories.stream().anyMatch(s -> isEmpty(base.stories.get(s.origin), s))){ return true; }
+      if (all.stream().anyMatch(s -> s.broken().isPresent()) || stories.stream().anyMatch(s -> isEmpty(base.search(s.origin), s))){ return true; }
     }
     return false;
   }

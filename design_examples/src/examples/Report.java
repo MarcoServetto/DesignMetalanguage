@@ -72,6 +72,6 @@ final class Report{
   ///Also by the Stories and the Defines about the state.
   private boolean isUsed(Relation r){
     var defines= world.design.relations.stream().filter(d -> d.section.block().kind() == Kind.Define).map(world::uses);
-    return Stream.concat(base.stories.values().stream().filter(s -> s.usesState).map(world::uses), defines).anyMatch(all -> all.contains(r));
+    return Stream.concat(world.stories.keySet().stream().map(base::search).filter(s -> s.usesState).map(world::uses), defines).anyMatch(all -> all.contains(r));
   }
 }
