@@ -80,6 +80,10 @@ public final class CheckForms{
     var fit= Text.of(language, text, replace).maybe();
     return shapes.stream().filter(s -> !isAnyEquality(s) && isNamed(s, text) && fit.has(s.form())).toList();
   }
+  ///Some instances of the two texts are the same text.
+  public boolean canBeEqual(List<Token> left, List<Token> right){ return canBeEqual(left, right, false); }
+  ///Some instances are the same text, maybe after replacing an operation with its result.
+  public boolean canBeReplaced(List<Token> left, List<Token> right){ return canBeEqual(left, right, true); }
   private static final List<Item> set= List.of(new Item.Form("Set"));
   private static final List<List<Item>> anyEquality= Stream.of("≡", "≝").map(c -> List.<Item>of(new Item.Form("Symbol"), new Item.Lit(c), new Item.Form("Symbol"))).toList();
   private final Table table;

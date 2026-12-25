@@ -26,6 +26,7 @@ A design with many Stories needs about one minute.
 What is checked
 ---------------
 Each two Defines of the same operation are compared, and each Define with itself.
+The tool searches also a call of a Define that no case describes.
 Only the Stories with no action other than "$none" are checked, and only when every Signature that they
 need has a Notation: the other Stories are about the state, or about a relation that the design leaves open.
 The answer for a Story is one of
@@ -51,9 +52,12 @@ AnyText      A metavariable that any text satisfies, while the author can have m
              a condition of a Notation or of a Well formedness line.
              A wildcard in "≠" is reported too: "E ≠ f(_E)" holds as soon as one E is different.
              "not(E = f(_E))" holds only when E is different from every f(E).
-Overlap      Two Defines of the same operation, or two choices for the metavariables of one Define, when no
-             "fact" shows that they exclude each other, and they have different actions or outcomes.
-             The Defines can still be right: the reason can be in a text that the tool does not read.
+Overlap      A call, and the outcomes of the calls inside of the Defines, for which two Defines apply, or one Define
+             in two ways, with different actions or outcomes.
+             The Defines can still be right, when the state is never like that: a Story can say it.
+Gap          A call of an operation, and the outcomes of the calls inside of its Defines, for which no Define
+             of that operation applies: often an error that nobody handles, or a case that the author forgot.
+             A Story with "after not(hasOutcome(..))" says that the call has no outcome on purpose.
 
 How a design is read
 --------------------
@@ -65,6 +69,7 @@ How a design is read
   A condition that needs one of those is not decided, it is never false.
 - An operation inside a text that is not of the form of any Signature is only text:
   with "inc(ℕ) ≝ ℕ'" the tool does not decide if "inc(inc(0)) ≡ 2".
+  With "≝" the right side is only text too: "inc(5) ≝ 4 + 2" is not decided, while "inc(5) ≡ 4 + 2" is.
 - "forall" is read only after desugaring; a "forall" that is still there is not decided.
 - the computed relations, as "ℤ < ℤ" and "Set ⊆ Set", do not see the Notations that a design adds to the
   relations of the common preface, as "b ∈ {a} holds".
@@ -73,16 +78,30 @@ How a design is read
 - A Notation can write one metavariable, or one sequence, where the Signature has two:
   "head(X1 .. Xn) ≝ X1" for "head(X Xs) ≝ X'". What needs such a Notation is not decided.
 - An "after" line of a Define does not decide if that Define applies.
-- Two Defines are compared on what they write: a "fact" of the state is only a text, the same operation has
-  the same result in the same state, and a result has the form that its Todo declares.
-  "f(Str)" and "f("a")" are different texts, also when a "fact" says that Str = "a".
-  The errors that an "action propagate" gives are not compared.
-  Two Defines that both have a sequence are not compared.
+- A 'getter' is a Todo with no arguments and only one outcome, as "Todo: os.names returns Set".
+  "Todo: os.names returns {Str1 ,.., Strn}" is not a getter: the result is not written with a sequence.
+  A Terminology that needs only getters is read as a condition on their results.
+  A Story with no action other than "$none", that needs only getters, holds in every state:
+  a state that breaks it is never the example of a Gap or of an Overlap.
+- A call is reported as a Gap only when each Define has a line that does not hold, and as an Overlap only when
+  every line of both holds. The same operation has the same outcome in the same state. The outcomes of a Todo are the
+  ones that it declares: "Todo: f(X) returns ℕ" can return any number, also when a Story excludes some of them.
+  So a warning can need a state that the design never reaches: no Story about getters keeps it away.
+  The outcomes of a Define are the ones of its cases, but only one Define inside of another one is read.
+  A Terminology is read inside of a Define and inside of another Terminology, but not deeper.
+  When a line can hold for many values, a Gap is reported only when it holds for one, and the other lines do not.
+  A call of a form that no Define has is reported only when a Define or a Story does that call with new metavariables.
+  An operation called with a text more specific than its Todo or its Define can have all the outcomes.
+  A Signature with no Notation can give any answer, and always gives one: the Gap shows the chosen answer.
+  Nothing is reported when the tool can not decide what a line says, or can not write that the line does not hold:
+  sequences of calls, and a sequence used again in a later line.
 - An index is never negative: "X1 .. X(n-1)" has no reading for n = 0.
 - An index selects an element that is there: "f([X1 .. Xn],Xk)" has no reading for n = 0.
 - Two results of the same operation are equal texts.
 - The Notations that a design adds for "+", "-", "*", "/" give more results;
   the ones for ".chars" replace the spelling of that character.
+- An operation in the result of a Define is only text: "Define os$x(ℤ) returns ℤ / ℤ':" is read as a Define that applies
+  also when "ℤ / ℤ'" has no result.
 - Numbers do not need to fit in 64 bits, but an operation on larger numbers is not decided.
 
 What is not found
@@ -94,8 +113,9 @@ What is not found
 How the examples are found
 --------------------------
 CheckStories  desugars the design, checks each Story and each Signature, and explains what is wrong.
-Overlaps      writes one Story for each two Defines of an operation, with the facts of both:
-              an example of that Story is a call where both apply.
+Cases         chooses the outcomes of the calls inside of the Defines of an operation, one call at a time, and
+              writes one Story for each choice where every Define stops, or where two Defines apply:
+              an example is a call with no case, or with two.
 Compiler      reads each Signature as a relation, and each Notation as a rule of that relation.
               A text can be read with many Signatures: all of them are kept.
 Engine        finds the texts of a relation from its rules, starting from the known arguments.

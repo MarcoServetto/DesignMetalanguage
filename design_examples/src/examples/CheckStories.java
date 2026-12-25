@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.stream.Collectors;
@@ -48,22 +49,26 @@ public final class CheckStories{
     catch (InterruptedException e){ throw new Error(e); }
   }
   private static String check(Design d, int rounds){
-    var overlaps= new Overlaps(d);
-    var plain= Desugared.of(overlaps.joined);
-    var origin= plain.origin();
-    var self= new CheckStories(new Compiler(plain.design()), new Lexer(plain.design().table()), origin, overlaps);
-    var stories= Stream.concat(plain.design().preface().sections().stream(), origin.keySet().stream()).filter(s -> s.block().kind() == Kind.Story).map(s -> new Search(self.engine, (Story)s, (Story)origin.getOrDefault(s, s))).toList();
-    var own= stories.stream().filter(s -> !s.isPredefined()).count();
+    var desugared= Desugared.of(d);
+    var cases= new Cases(desugared.design(), d.table().names().keySet());
+    var plain= cases.joined;
+    var sections= plain.files().stream().flatMap(f -> f.sections().stream()).filter(s -> !Cases.isOwn(s)).toList();
+    var origins= List.copyOf(desugared.origin().values());
+    assert origins.size() == sections.size();
+    var origin= new LinkedHashMap<Section,Section>();
+    IntStream.range(0, sections.size()).forEach(i -> origin.put(sections.get(i), origins.get(i)));
+    var self= new CheckStories(new Compiler(plain), new Lexer(plain.table()), origin);
+    var stories= Stream.concat(plain.preface().sections().stream(), sections.stream()).filter(s -> s.block().kind() == Kind.Story).map(s -> new Search(self.engine, (Story)s, (Story)origin.getOrDefault(s, s))).toList();
+    var own= stories.stream().filter(s -> !s.isPredefined() && !s.usesState).count();
     var preface= stories.stream().filter(Search::isPredefined).toList();
     for (int round= 1; round <= rounds && preface.stream().allMatch(s -> s.broken().isEmpty()); round += 1){
       self.sampler.grow(1 + (round - 1) * 6 / rounds);
-      stories.forEach(s -> s.run(self.sampler, s.isPredefined() ? 100_000 : steps / own));
+      stories.forEach(s -> s.run(self.sampler, s.isPredefined() ? 100_000 : steps / Math.max(1, own)));
     }
     var isBroken= preface.stream().anyMatch(s -> s.broken().isPresent());
-    if (isBroken){ preface.forEach(s -> s.run(self.sampler, 1_000_000)); }
+    for (int left= isBroken ? 10 : 0; left > 0; left = preface.stream().allMatch(s -> s.all().stream().allMatch(b -> s.unexplained(b, self.plain) > 0)) ? left - 1 : 0){ preface.forEach(s -> s.run(self.sampler, 1_000_000)); }
     self.engine.forget();
     stories.forEach(Search::again);
-    stories.stream().filter(s -> s.broken().isPresent()).forEach(s -> self.broken.add(s.origin));
     stories.stream().filter(s -> !s.isPredefined()).forEach(self::check);
     self.checkRelations();
     self.errors.endRound();
@@ -71,6 +76,7 @@ public final class CheckStories{
     d.files().stream().flatMap(f -> f.sections().stream()).forEach(self::anyText);
     self.checkPreface(preface);
     self.errors.endRound();
+    self.check(cases, rounds);
     if (!self.unread.isEmpty()){ self.report.add((self.unread.size() == 1 ? "1 Story is" : self.unread.size()+" Stories are")+" not checked: only the Stories about Notations are."); }
     return (String.join("\n", self.report)+"\n\n"+self.warnings.text()).strip();
   }
@@ -86,21 +92,16 @@ public final class CheckStories{
   private final Collector errors= new Collector();
   private Collector warnings= new Collector();
   private final Set<Section> unread= new HashSet<>();
-  private final Set<Section> broken= new HashSet<>();
   private final Set<String> report= new LinkedHashSet<>();
-  private final Overlaps overlaps;
-  private CheckStories(Compiler design, Lexer lexer, Map<Section,Section> origin, Overlaps overlaps){
+  private CheckStories(Compiler design, Lexer lexer, Map<Section,Section> origin){
     var random= new Random(0);
     engine = new Engine(design, random, false);
     plain = new Engine(design, random, true);
     sampler = new Sampler(engine, random);
     this.lexer = lexer;
     this.origin = origin;
-    this.overlaps = overlaps;
   }
   private void check(Search s){
-    var overlap= overlaps.of(s.origin);
-    if (overlap.isPresent()){ check(overlap.get(), s); return; }
     s.broken().ifPresent(b -> errors.attempt(s.origin.block(), () -> { throw broken(s.origin, b); }));
     if (s.isPredefined()){ return; }
     if (s.examples.isEmpty() && !s.isRead()){ unread.add(s.origin); return; }
@@ -109,13 +110,14 @@ public final class CheckStories{
   }
   private String result(Search s){
     if (s.examples.isEmpty()){ return "no example found."+why(s); }
-    var decided= s.examples.size() - s.unknown;
+    var decided= s.examples.size() - s.unknown();
     if (decided == 0){ return "not decided."+why(s); }
-    return "holds in "+decided+(decided == 1 ? " example" : " examples")+(s.unknown == 0 ? "" : ", not decided in "+s.unknown)+".";
+    return "holds in "+decided+(decided == 1 ? " example" : " examples")+(s.unknown() == 0 ? "" : ", not decided in "+s.unknown())+".";
   }
   ///The smallest text that a long search can not decide.
   private String why(Search s){
-    var smallest= s.why.stream().sorted(Comparator.comparing((Engine.Goal g) -> g.arguments().stream().mapToInt(Txt::size).sum()).thenComparing(g -> text(g.relation().with(g.arguments())))).limit(10);
+    var sizes= s.why.stream().collect(Collectors.groupingBy(g -> g.arguments().stream().mapToInt(Txt::size).sum(), TreeMap::new, Collectors.toList()));
+    var smallest= sizes.values().stream().flatMap(l -> l.stream().sorted(Comparator.comparing(g -> text(g.relation().with(g.arguments()))))).limit(10);
     return smallest.filter(g -> !isNew(g.relation()) && !engine.isDecided(g)).findFirst().map(g -> "\n  "+undecided(g)+".").orElse("");
   }
   private String undecided(Engine.Goal g){
@@ -198,20 +200,31 @@ public final class CheckStories{
     var hasFacts= origin.steps().stream().anyMatch(p -> p.keyword().equals("fact"));
     return new DesignError(Code.BrokenStory, code, code, isExample+(hasFacts ? "Every \"fact\" holds, but "+condition+" does not." : condition+" does not hold.")+reasons(b)+unnamed(b.env().values().values().stream()));
   }
-  private void check(Overlaps.Overlap o, Search s){
-    if (o.shift() == 0){ return; }
-    var isExcluded= s.broken().isEmpty() && why(s).isEmpty() && Stream.of(o.first(), o.second()).allMatch(c -> overlaps.alone(c).map(broken::contains).orElse(true));
-    if (isExcluded){ return; }
-    var values= s.broken().map(b -> b.env().values()).orElse(Map.of());
-    var isSelf= o.first() == o.second();
-    var example= Stream.concat(Stream.of(o.first().head()), o.first().steps().stream().map(Step::tokens)).flatMap(List::stream).filter(t -> t instanceof Token.Meta && values.containsKey(t.text())).map(t -> (Token.Meta)t).map(m -> {
-      var one= values.get(m.text());
-      var other= values.getOrDefault(new Token.Meta(m.nonTerminal(), m.primes() + o.shift(), m.index(), m.at()).text(), one);
-      return "\n- "+m.text()+value(one)+(isSelf && !other.equals(one) ? ", or "+m.text()+value(other) : "");
-    }).distinct().sorted().collect(Collectors.joining());
-    var head= o.first().block().head().code();
-    var what= isSelf ? "can apply in only one way to a call.\nTwo ways have different actions or outcomes" : "and the one at "+disp(head.source().name())+" line "+(head.line() + 1)+" exclude each other.\nThey have different actions or outcomes";
-    warnings.attempt(o.second().block(), () -> { throw new DesignError(Code.Overlap, o.second().block().head().code(), "No \"fact\" shows that this \"Define\" "+what+(example.isEmpty() ? "." : ", for example with these values:"+example)); });
+  private void check(Cases cases, int rounds){
+    var searches= new LinkedHashMap<Cases.Found,Optional<Search>>();
+    cases.found.forEach((f, s) -> searches.put(f, s.map(t -> new Search(engine, t, t))));
+    var done= new LinkedHashMap<String,Runnable>();
+    for (int round= 1; round <= rounds; round += 1){
+      sampler.size(1 + (round - 1) * 6 / rounds);
+      searches.forEach((f, s) -> {
+        var name= f.other().map(o -> where(f.section())+where(o)).orElseGet(() -> cases.call(f, Env.empty)+cases.lines(f, Env.empty));
+        if (done.containsKey(name)){ return; }
+        s.ifPresent(q -> q.run(sampler, steps / Math.max(40, searches.size())));
+        var env= s.isEmpty() ? Optional.of(Env.empty) : s.get().broken().map(Search.Broken::env);
+        env.ifPresent(e -> done.put(name, () -> warn(f, cases.call(f, e), cases.lines(f, e))));
+      });
+    }
+    done.values().forEach(Runnable::run);
+  }
+  private void warn(Cases.Found f, String call, List<String> lines){
+    var when= lines.isEmpty() ? "." : lines.size() == 1 ? " when "+disp(lines.getFirst())+"." : " when"+lines.stream().map(l -> "\n- "+disp(l)).collect(Collectors.joining());
+    var head= origin.get(f.section()).block().head().code();
+    var other= f.other().map(o -> origin.get(o).block().head().code());
+    var isSelf= other.equals(Optional.of(head));
+    var message= other.isEmpty() ? "No \"Define\" says what "+disp(call)+" does"+when
+      : isSelf ? "This \"Define\" can apply in two ways, with different actions or outcomes, to "+disp(call)+when+(lines.isEmpty() ? "" : "\nIf the state never allows two ways, write a Story with the \"fact\" twice, that requires the same values.")
+      : "This \"Define\" and the one at "+disp(other.get().source().name())+" line "+(other.get().line() + 1)+" can both apply, with different actions or outcomes, to "+disp(call)+when;
+    warnings.attempt(origin.get(f.section()).block(), () -> { throw new DesignError(other.isEmpty() ? Code.Gap : Code.Overlap, head, message); });
   }
   private String unnamed(Stream<Txt> texts){
     var all= texts.flatMap(t -> t.characters.stream()).filter(engine.values::isUnnamed).distinct().sorted().toList();

@@ -358,26 +358,6 @@ While inspecting the Signature section
 "’" is not declared.
 The apostrophes of a metavariable are the character "'".
 Error Undeclared
-
-In file: a.design
-
-015| Signature: f(“a”)
-   |              ^
-
-While inspecting the Signature section
-"“" is not declared.
-A string literal starts and ends with the character `"`.
-Error Undeclared
-
-In file: a.design
-
-017| Signature: f('a')
-   |              ^
-
-While inspecting the Signature section
-This "'" does not follow a nonterminal.
-A string literal starts and ends with the character `"`.
-Error Undeclared
 """, """
 NonTerminals: X
 
@@ -392,6 +372,29 @@ Signature: f(_X')
 Signature: f'(X)
 
 Signature: f(X’)
+"""); }
+  @Test void quotes(){ fail("""
+In file: a.design
+
+003| Signature: f(“a”)
+   |              ^
+
+While inspecting the Signature section
+"“" is not declared.
+A string literal starts and ends with the character `"`.
+Error Undeclared
+
+In file: a.design
+
+005| Signature: f('a')
+   |              ^
+
+While inspecting the Signature section
+This "'" does not follow a nonterminal.
+A string literal starts and ends with the character `"`.
+Error Undeclared
+""", """
+Characters: f
 
 Signature: f(“a”)
 
@@ -509,35 +512,7 @@ While inspecting the Signature section
 Characters, nonterminals and modules are declared by "Characters:", "NonTerminals:" and "Modules:" sections.
 Error Undeclared
 
-In file: a.design
-
-013| Signature: fλ(ℕ)
-   |            ~^
-
-While inspecting the Signature section
-"fλ" is not declared.
-It is read as "f" followed by "λ", which is not declared.
-Error Undeclared
-
-In file: a.design
-
-015| Signature: ℕ × ℕ'
-   |              ^
-
-While inspecting the Signature section
-"×" is not declared.
-Characters, nonterminals and modules are declared by "Characters:", "NonTerminals:" and "Modules:" sections.
-Error Undeclared
-
-In file: a.design
-
-017| Signature: ℕ => ℕ'
-   |              ^^
-
-While inspecting the Signature section
-"=>" is not declared.
-Characters, nonterminals and modules are declared by "Characters:", "NonTerminals:" and "Modules:" sections.
-Error Undeclared
+2 more errors are not shown.
 """, """
 Characters: f, :
 
@@ -554,7 +529,18 @@ Signature: λz f(ℕ)
 Signature: fλ(ℕ)
 
 Signature: ℕ × ℕ'
+"""); }
+  @Test void undeclaredArrow(){ fail("""
+In file: a.design
 
+001| Signature: ℕ => ℕ'
+   |              ^^
+
+While inspecting the Signature section
+"=>" is not declared.
+Characters, nonterminals and modules are declared by "Characters:", "NonTerminals:" and "Modules:" sections.
+Error Undeclared
+""", """
 Signature: ℕ => ℕ'
 """); }
   @Test void colonNotDeclared(){ fail("""
@@ -627,38 +613,6 @@ While inspecting the file
 This line starts a section, but it is not a header.
 The word "Notation" must be directly followed by the colon.
 Error UnknownHeader
-
-In file: a.design
-
-012| Define f: A fact 0 = 0
-   | ^^^^^^^^^^^^^^^^^^^^^^
-
-While inspecting the file
-This line starts a section, but it is not a header.
-The header "Define ..:" must end with the colon; the stages start on the next line.
-Error UnknownHeader
-
-In file: a.design
-
-014| Signature a b: x
-   | ^^^^^^^^^^^^^^^^
-
-While inspecting the file
-This line starts a section, but it is not a header.
-The header is either "Signature:" or "Signature X:", with "X" a declared nonterminal.
-Error UnknownHeader
-
-In file: a.design
-
-016| a, b in x
-   | ^^^^^^^^^
-
-While inspecting the file
-This line starts a section, but it is not a header.
-It looks like a line of a "Grammar:" or "Well formedness:" section, and these lines must directly follow the header.
-Error UnknownHeader
-
-1 more error is not shown.
 """, """
 Terminals: a, b
 
@@ -670,7 +624,48 @@ A fact 0 = 0
 # My design
 
 Notation E-Var: f(e) holds
+"""); }
+  @Test void headersWithText(){ fail("""
+In file: a.design
 
+001| Define f: A fact 0 = 0
+   | ^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the file
+This line starts a section, but it is not a header.
+The header "Define ..:" must end with the colon; the stages start on the next line.
+Error UnknownHeader
+
+In file: a.design
+
+003| Signature a b: x
+   | ^^^^^^^^^^^^^^^^
+
+While inspecting the file
+This line starts a section, but it is not a header.
+The header is either "Signature:" or "Signature X:", with "X" a declared nonterminal.
+Error UnknownHeader
+
+In file: a.design
+
+005| a, b in x
+   | ^^^^^^^^^
+
+While inspecting the file
+This line starts a section, but it is not a header.
+It looks like a line of a "Grammar:" or "Well formedness:" section, and these lines must directly follow the header.
+Error UnknownHeader
+
+In file: a.design
+
+007| Prose with: colon
+   | ^^^^^^^^^^^^^^^^^
+
+While inspecting the file
+This line starts a section, but it is not a header.
+The headers are "Characters:", "NonTerminals:", "Modules:", "Grammar:", "Well formedness:", "Signature:", "Notation:", "Notation noReplacement:", "Todo:", "Terminology ..:", "Define ..:", "Story:", "Aim Story:", "Accept Story:", "Axiom:", "Implementation notes:".
+Error UnknownHeader
+""", """
 Define f: A fact 0 = 0
 
 Signature a b: x

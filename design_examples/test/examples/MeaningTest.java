@@ -204,10 +204,10 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "f(a) ≝ g(b)", of "a.design" line 10
 - "g(b) ≝ c", of "a.design" line 14
-- "g(b) ≡ c"
-"interchangeable(g(b),c) holds" does not hold.
+- "f(a) ≝ g(b)", of "a.design" line 10
+- "c ≡ g(b)"
+"interchangeable(c,g(b)) holds" does not hold.
 Error BrokenStory
 """, """
 Characters: f, g, a, b, c
@@ -238,9 +238,9 @@ In file: common preface
 
 While inspecting the Story section
 This Story does not hold with these facts:
-- "f(a) ≝ b", of "a.design" line 10
 - "f(a) ≝ c", of "a.design" line 12
-"interchangeable(b,c) holds" does not hold.
+- "f(a) ≝ b", of "a.design" line 10
+"interchangeable(c,b) holds" does not hold.
 Error BrokenStory
 """, """
 Characters: f, a, b, c
@@ -844,7 +844,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-"p(1000) holds" depends on its own negation, so it is neither true nor false.
+"p(10) holds" depends on its own negation, so it is neither true nor false.
 Error Paradox
 
 In file: a.design
@@ -853,7 +853,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-"r(149) holds" depends on its own negation, so it is neither true nor false.
+"r(1001) holds" depends on its own negation, so it is neither true nor false.
 Error Paradox
 """, """
 Characters: p, r, count
@@ -1035,8 +1035,8 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- a = 5
-- a1 = 5
+- a = 8
+- a1 = 8
 - a2 = 4
 - k = 2
 Every "fact" holds, but "a = ak" does not.
@@ -1050,11 +1050,24 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- a1 = 5
-- a2 = 1
+- a1 = 8
+- a2 = 3
 - k = 2
 "get([a1 .. an],1) ≡ ak" does not hold.
-"get([5 1],1)" is equal to "5".
+"get([8 3],1)" is equal to "8".
+Error BrokenStory
+
+In file: a.design
+
+070| Story:
+071| A require f([a1 .. an],next(ak)) holds
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Story section
+This Story does not hold with these values:
+- a1 = 8
+- k = 1
+"f([a1 .. an],next(ak)) holds" does not hold.
 Error BrokenStory
 """, """
 Characters: f, g, get, last, pair, two, next
@@ -1193,8 +1206,8 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- Symbol = red
-- Symbol' = blue
+- Symbol = blue
+- Symbol' = red
 Every "fact" holds, but "not(clash(Symbol,Symbol') holds)" does not.
 Error BrokenStory
 """, """
@@ -1243,5 +1256,97 @@ Signature: pick(ℕ) ≝ Color
 Notation: pick(ℕ) ≝ red
 
 Notation: pick(ℕ) ≝ blue
+"""); }
+  @Test void aSumInACondition(){ ok("""
+a.design line 8: holds.
+""", """
+Characters: isNext
+
+Signature: isNext(ℕ,ℕ') holds
+
+Notation: isNext(ℕ,ℕ') holds where:
+- ℕ' ≡ ℕ + 1
+
+Story:
+A require isNext(1,2) holds
+A require not(isNext(1,3) holds)
+A require not(4 + 1 ≡ 2 + 2)
+"""); }
+  @Test void aSumIsNotTheTextOfAResult(){ ok("""
+a.design line 7: not decided.
+""", """
+Characters: inc
+
+Signature: inc(ℕ) ≝ ℕ'
+
+Notation: inc(ℕ) ≝ ℕ + 1
+
+Story:
+A require inc(5) ≝ 4 + 2
+"""); }
+  @Test void aTextWithTheCharactersOfAnOperation(){ ok("""
+a.design line 23: holds.
+""", """
+Characters: ↦, bothIn
+
+NonTerminals: Cell, Sheet
+
+Grammar:
+a1, b1 in Cell
+Sheet ::= [Cell1 ↦ ℕ1 .. Celln ↦ ℕn]
+
+Signature: Sheet[Cell ↦ ℕ] ≝ Sheet'
+
+Notation: [Cell1 ↦ ℕ1 .. Celln ↦ ℕn][Cell ↦ ℕ] ≝ [Cell1 ↦ ℕ1 .. Celln ↦ ℕn Cell ↦ ℕ]
+
+Signature: Cell ∈ Sheet holds
+
+Notation: Celli ∈ [Cell1 ↦ ℕ1 .. Celln ↦ ℕn] holds
+
+Signature: bothIn(Sheet) holds
+
+Notation: bothIn(Sheet) holds where:
+- a1 ∈ Sheet holds
+- b1 ∈ Sheet holds
+
+Story:
+A require not(bothIn([a1 ↦ 1]) holds)
+A require not(bothIn([a1 ↦ 1][a1 ↦ 2]) holds)
+A require bothIn([a1 ↦ 1][b1 ↦ 2]) holds
+"""); }
+  @Test void aRelationInsideTheTextOfAnother(){ ok("""
+a.design line 28: holds.
+""", """
+Characters: s, $, .up, .all, selects
+
+NonTerminals: X, Path, Step
+
+Grammar:
+X ::= 0 | s(X) | [X X']
+Step ::= .up | .all
+Path ::= $ Step1 .. Stepn
+
+Signature: X Step selects X' holds
+
+Notation: s(X) .up selects X holds
+
+Notation: X .all selects X holds
+
+Notation: [X X'] .all selects X holds
+
+Characters: find
+
+Signature: X ∈ find(X',Path) holds
+
+Notation: X ∈ find(X,$) holds
+
+Notation: X'' ∈ find(X,$ Step Step1 .. Stepn) holds where:
+- X Step selects X' holds
+- X'' ∈ find(X',$ Step1 .. Stepn) holds
+
+Story:
+A require @find(s(s(0)),$ .up .up) ≡ {0}
+A require @find([0 s(0)],$ .all) ≡ {0,[0 s(0)]}
+A require @find(0,$ .up) ≡ {}
 """); }
 }
