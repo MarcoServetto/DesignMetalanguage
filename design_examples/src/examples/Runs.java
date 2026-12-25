@@ -57,7 +57,7 @@ public final class Runs{
   }
   ///What a Story says about one action of a Todo, or about each state when the action is "$none".
   private record Law(Story origin, List<Line> facts, List<Token> action, List<Line> afters){}
-  private enum Level{ Broken, Invariant, Against, NoCause, OtherWorld, Unsure }
+  private enum Level{ Broken, Invariant, Against, NoCause, Unsure }
   ///The world is an example of a mistake when the condition does not hold.
   private record Check(Level level, Story story, World world, List<List<Token>> condition, List<Token> line){}
   private record Found(World world, Optional<Known> known){}
@@ -75,6 +75,7 @@ public final class Runs{
   private int steps= 0;
   ///The steps to write the runs of one Story.
   private static final int longest= 3_000;
+  private static final long longestSearch= 300_000_000_000L;
   private static final int most= 40;
   private static final int deepest= 8;
   ///A Search with more examples has decided.
@@ -290,12 +291,18 @@ public final class Runs{
     var inside= isOutcome ? body(body) : body;
     if (isPrimitive(isOutcome ? inside : body) || isOutcome && isPrimitiveCall(inside)){
       if (isOutcome && isDefined(World.join(inside, "returns", w.opened(List.of(new Token.Wild("Symbol", null)))))){ return coded(w, body, depth, true); }
-      w.trail.add(new Move(depth, "fact", not(body), null));
-      var x= w;
-      x.states.get(x.at).negations().add(body);
-      return x.states.get(x.at).known().stream().allMatch(k -> isAllowed(x, k, body)) ? List.of(x) : List.of();
+      return look(w, w.at, isOutcome ? inside : call(body)).stream().flatMap(f -> absent(f.world, body, depth, isOutcome ? inside : call(body)).stream()).toList();
     }
     return coded(w, body, depth, true);
+  }
+  ///Nothing known about the call is not a reason to say that it does not hold.
+  private List<World> absent(World x, List<Token> body, int depth, List<Token> call){
+    var state= x.states.get(x.at);
+    var isKnown= state.known().stream().anyMatch(k -> World.same(x.on(k.call()), x.on(call))) || state.negations().stream().anyMatch(n -> World.same(x.on(n), x.on(body)));
+    if (x.isFixed && !isKnown){ return unread(x, not(body)); }
+    x.trail.add(new Move(depth, "fact", not(body), null));
+    state.negations().add(body);
+    return state.known().stream().allMatch(k -> isAllowed(x, k, body)) ? List.of(x) : List.of();
   }
   private boolean isPrimitiveCall(List<Token> call){ return outcomes.stream().anyMatch(k -> isPrimitive(World.join(call, k, List.of(new Token.Wild("Symbol", null))))); }
   ///Adds the conditions such that the known text is not the negated one.
@@ -552,12 +559,12 @@ public final class Runs{
     var c= code(x, body, 1);
     if (c.isEmpty()){ unsure(level, story, w, l, ts); return; }
     checks.add(new Check(level, story, x, List.of(c.get().line), ts));
-    if (!c.get().isRead && !w.isInertial && level != Level.OtherWorld){ unsure(level, story, w, l, ts); }
+    if (!c.get().isRead && !w.isInertial){ unsure(level, story, w, l, ts); }
   }
-  private void notDecided(Level level, Story story, List<Token> ts){ if (level != Level.OtherWorld && level != Level.Against){ undecided.add(where(story)+": "+original(ts)); } }
+  private void notDecided(Level level, Story story, List<Token> ts){ if (level != Level.Against){ undecided.add(where(story)+": "+original(ts)); } }
   ///Tries again in a world where nothing changes alone.
   private void unsure(Level level, Story story, World w, Line l, List<Token> ts){
-    if (w.isInertial || level == Level.OtherWorld || level == Level.Against){ notDecided(level, story, ts); return; }
+    if (w.isInertial || level == Level.Against){ notDecided(level, story, ts); return; }
     var x= w.copy();
     x.isInertial = true;
     oblige(Level.NoCause, story, x, l);
@@ -619,7 +626,7 @@ public final class Runs{
   }
   private void check(Story s){
     var quiet= run(s, false, Level.Broken);
-    var noisy= run(s, true, Level.OtherWorld);
+    var noisy= run(s, true, Level.Broken);
     IntStream.range(0, quiet.size()).forEach(i -> stages.add(new Stage(s, quiet.get(i).worlds, noisy.get(i).worlds, quiet.get(i).action)));
   }
   private record Ends(List<World> worlds, List<Token> action){}
@@ -631,11 +638,11 @@ public final class Runs{
     var invariant= new ArrayList<Line>();
     for (var l : lines(s.steps())){
       if (l.keyword.startsWith("invariant")){ invariant.add(l); }
-      if (l.isAfter()){ now.forEach(x -> oblige(level, s, x, l)); continue; }
+      if (l.isAfter()){ if (!isNoisy){ now.forEach(x -> oblige(level, s, x, l)); } continue; }
       var before= now;
       now = each(before.stream().map(World::copy), x -> one(x, l, 0, true)).toList();
       if (l.isFact()){ continue; }
-      now.forEach(x -> path(x).forEach(i -> invariant.forEach(v -> { var y= x.copy(); y.at = i; oblige(level, s, y, new Line("after", v.rows)); })));
+      if (!isNoisy){ now.forEach(x -> path(x).forEach(i -> invariant.forEach(v -> { var y= x.copy(); y.at = i; oblige(level, s, y, new Line("after", v.rows)); }))); }
       res.add(new Ends(now.stream().flatMap(x -> assumed(x.copy()).stream()).toList(), l.text()));
     }
     return res;
@@ -750,7 +757,7 @@ public final class Runs{
     var rounds= 5;
     var needed= ready.stream().map(searches::get).collect(Collectors.toCollection(() -> Collections.newSetFromMap(new IdentityHashMap<>())));
     var growing= 0L;
-    for (int round= 1; round <= rounds; round += 1){
+    for (int round= 1; round <= rounds && System.nanoTime() - symbolic < longestSearch; round += 1){
       var before= System.nanoTime();
       sampler.grow(1 + (round - 1) * 5 / rounds);
       growing += System.nanoTime() - before;
@@ -797,7 +804,7 @@ public final class Runs{
     broken.values().stream().sorted(Comparator.comparing(cs -> cs.getFirst().level)).forEach(cs -> {
       var best= cs.stream().min(Comparator.<Check,Integer>comparing(c -> c.world.trail.size()).thenComparing(c -> searches.get(c).broken().get().env().size())).get();
       var isError= broken.values().stream().anyMatch(o -> o.getFirst().level.compareTo(Level.Against) <= 0 && where(o.getFirst().story).equals(where(best.story)));
-      var isOld= best.level == Level.OtherWorld && isAlone(best.story) || best.level.compareTo(Level.Against) > 0 && isError || best.level == Level.NoCause && silent(best).startsWith("No Story says what") && missing().keySet().stream().anyMatch(t -> silent(best).contains("\""+text(t)+"\""));
+      var isOld= best.level.compareTo(Level.Against) > 0 && isError || best.level == Level.NoCause && silent(best).startsWith("No Story says what") && missing().keySet().stream().anyMatch(t -> silent(best).contains("\""+text(t)+"\""));
       if (!isOld){ report.add(message(best, searches.get(best).broken().get().env(), cs.size())); }
     });
   }
@@ -813,17 +820,11 @@ public final class Runs{
   ///A fact that is not read could make the run impossible.
   private static boolean isUnsure(Check c){ return c.level == Level.Unsure || !c.world.unread.isEmpty(); }
   private String original(List<Token> ts){ return text(ts).replaceAll("''+", "'"); }
-  ///An Axiom is about a Module of the Story: it can say that nothing else changes the state.
-  private boolean isAlone(Story s){
-    var modules= s.steps().stream().flatMap(p -> characters(p.tokens())).filter(design.table().with(Role.Module)::contains).toList();
-    return sections.stream().filter(a -> a.block().kind() == Kind.Axiom).anyMatch(a -> modules.stream().anyMatch(m -> a.block().content().text().matches(".*\\b"+m+"\\b.*")));
-  }
   private String message(Check c, Env env, int size){
     var kind= origin.get(c.story).block().kind().keyword;
     var what= switch(c.level){
       case Broken -> "ERROR BrokenRun. This "+kind+" does not hold in this run:";
       case NoCause -> "WARNING NoCause. "+silent(c)+" If nothing else changes, this "+kind+" does not hold in this run:";
-      case OtherWorld -> "WARNING OtherWorld. This "+kind+" does not hold in this run, where the state also changes between two actions:";
       case Invariant -> "ERROR NotKept. This "+kind+" can become false with this action:";
       case Against -> "ERROR AgainstStory. This "+kind+" and the one at "+where(other.get(c))+" can not both hold:";
       case Unsure -> throw new AssertionError();
@@ -858,13 +859,6 @@ public final class Runs{
       var isSure= !partial.contains(where(s.story)) && (cs.isEmpty() || cs.stream().allMatch(c -> searches.get(c).why.isEmpty() && c.world.unread.isEmpty()));
       var kind= origin.get(s.story).block().kind().keyword;
       report.add(where(s.story)+": "+(isSure ? "ERROR NeverHappens. No Define lets "+text(s.action)+" go as this "+kind+" says." : "not decided. No example was found where "+text(s.action)+" goes as this "+kind+" says."));
-    });
-    ends.forEach(e -> {
-      var s= e.stage;
-      var cs= e.checks;
-      if (isNone(s.action) || cs.isEmpty() || done.contains(where(s.story))){ return; }
-      var isQuiet= cs.subList(0, e.quiet).stream().anyMatch(c -> !searches.get(c).examples.isEmpty());
-      if (!isQuiet && done.add(where(s.story))){ report.add(where(s.story)+": NOTE OnlyIfChanged. "+text(s.action)+" goes as this Story says only if something else changes the state between two actions."); }
     });
   }
   private void coverage(List<End> ends){
