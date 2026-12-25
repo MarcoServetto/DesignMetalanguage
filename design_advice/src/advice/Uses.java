@@ -103,8 +103,8 @@ final class Uses{
   ///"@fv(e)" uses the Signature "x ∈ fv(e) holds", and "hasOutcome(os$save(Str))" uses the operation "os$save".
   private Stream<String> elements(List<Token> ts){
     var isSet= ts.stream().anyMatch(t -> t.is("@"));
-    var written= IntStream.range(0, ts.size()).filter(i -> isSet || Brackets.unmatched(ts.subList(0, i)).isPresent()).mapToObj(i -> ts.get(i).text()).toList();
-    return words.keySet().stream().filter(n -> !words.get(n).isEmpty() && written.containsAll(words.get(n)));
+    var written= IntStream.range(0, ts.size()).filter(i -> isSet || Brackets.unmatched(ts.subList(0, i)).isPresent()).mapToObj(ts::get).toList();
+    return words.keySet().stream().filter(n -> !words.get(n).isEmpty() && words.get(n).stream().allMatch(w -> written.stream().anyMatch(t -> forms.canName(t, w))));
   }
   private static Stream<String> nonTerminals(List<Token> ts){
     return ts.stream().flatMap(t -> switch(t){

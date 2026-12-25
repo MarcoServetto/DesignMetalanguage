@@ -53,7 +53,8 @@ public final class CheckForms{
   ///A Signature gives a result to every instance of the text.
   public boolean hasResult(List<Token> text){ return lefts().stream().anyMatch(s -> isNamed(s, text) && Text.of(language, text, false).sure().has(s.form())); }
   private boolean isNamed(Shape s, List<Token> text){ return s.name().stream().allMatch(t -> isAtom(t.text()) || text.stream().anyMatch(o -> canName(o, t.text()))); }
-  private boolean canName(Token t, String character){
+  ///The character is written in the token, or in the grammar of its nonterminal.
+  public boolean canName(Token t, String character){
     return switch(t){
       case Token.Meta m -> language.isWritten(m.nonTerminal(), character);
       case Token.Wild w -> language.isWritten(w.nonTerminal(), character);
