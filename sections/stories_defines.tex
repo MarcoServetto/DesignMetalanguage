@@ -335,40 +335,41 @@ B require TypedStr = TypedStr'
 A sequence of \Q@require@ lines sharing a letter after initial facts expands into a single \Q@action $none@ followed by the corresponding sequence of \Q@after@ lines sharing the next letter.
 Thus we can impose multiple conditions on the same unchanged state.
 
-We include this Story in the common preface.
 Note how we do not change the way the inductively defined set is constructed: if it contains two different representations of the same text, both equalities are still in that set, but the design now violates a Story.
 The Story imposes functionality of \Q@typed@, not totality: there can still be texts with no representation.
 This is a formal property of the design even though verifying it need not be computable in general.
 
-We also add the following Stories to the common preface:
+We add the following Stories to the common preface:
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Story:
-A fact Character.chars ≝ [TypedStr]
-A fact Character.chars ≝ [TypedStr']
-B require TypedStr = TypedStr'
+Story: //the same input never has different results
+A fact Character1 .. Charactern ≝ Symbol
+A fact Character1 .. Charactern ≝ Symbol'
+B require interchangeable(Symbol,Symbol') holds
 
-Story:
-A fact ℤ ≡ ℤ'
-B require ℤ = ℤ'
-
-Story:
-A fact Str ≡ Str'
-B require Str = Str'
-
-Story:
+Story: //a result has no different result
+A fact Character1 .. Charactern ≝ Symbol
 A fact Symbol ≝ Symbol'
-A fact Symbol ≝ Symbol''
-B require interchangeable(Symbol',Symbol'') holds
+B require interchangeable(Symbol,Symbol') holds
 \end{lstlisting}
 \end{nolinenumbers}
 
-The first Story imposes functionality of \Q@.chars@ (we use \Q@≝@ since, for example, \Q@).chars@ is not a \Q@Symbol@).
-The next two Stories prevent definitional equality from identifying different integer atoms or different string atoms.
-For example, the accidental definition of division by zero discussed earlier would violate the Story for integers.
-The last Story requires that the same input never has different results.
-It uses \Q@≝@ to only compare results of the same input: \Q@0 / 4@ and \Q@0 / 5@ are different inputs, so they can both have result \Q@0@.
+The first Story extends to every input what the Story above requires for \Q@typed@.
+The input is a sequence of characters and not a \Q@Symbol@ since, for example, \Q@).chars@ is not a \Q@Symbol@.
+
+The accidental definition of division by zero discussed earlier violates the first Story: \Q@0 / 0@ would have both the result \Q@1@ and the result \Q@2@.
+Adding \Q@1 ≝ 2@ violates the second Story: \Q@1@ is already a result, since \Q@1 + 0 ≝ 1@.
+
+Together, the two Stories ensure that two results are related by \Q@≡@ only if they are interchangeable.
+Every \Q@≝@ fact goes from an input to a result; by the first Story all the results of that input are interchangeable, and by the second Story we can not reach a different result by continuing from there.
+In particular, all integers and all strings are results of operations in the common preface, thus two different integers or two different strings are never related by \Q@≡@, unless a design declares them interchangeable.
+Two different inputs can still have the same result: \Q@0 / 4 ≡ 0 / 5@ violates no Story.
+
+The same holds for the texts introduced by a design.
+Consider a design where \Q@rgb(1,2,3)@ is a result.
+Adding \Q@rgb(1,2,3) ≝ rgb(4,5,6)@ violates the second Story.
+A text that is never a result is just a name for its result, as in \Q@max ≝ 10@.
 
 \subsection{Replacement and Existential Metavariables in Stories}
 
