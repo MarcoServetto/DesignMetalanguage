@@ -19,7 +19,8 @@ public final class Message{
     var groups= errors.stream().collect(Collectors.groupingBy(Message::key, LinkedHashMap::new, Collectors.toList()));
     var shown= groups.values().stream().limit(maxErrors).map(Message::group).collect(Collectors.joining("\n\n"));
     var more= groups.size() - maxErrors;
-    return more <= 0 ? shown : shown+"\n\n"+(more == 1 ? "1 more error is" : more+" more errors are")+" not shown.";
+    var noun= noun(errors.getFirst()).toLowerCase();
+    return more <= 0 ? shown : shown+"\n\n"+(more == 1 ? "1 more "+noun+" is" : more+" more "+noun+"s are")+" not shown.";
   }
   private static String key(DesignError e){ return e.code+e.at.text()+e.getMessage(); }
   private static String group(List<DesignError> es){
@@ -28,12 +29,13 @@ public final class Message{
     var places= es.stream().skip(1).limit(maxPlaces).collect(Collectors.groupingBy(e -> e.at.source().name(), LinkedHashMap::new,
       Collectors.mapping(e -> ""+(e.at.line() + 1), Collectors.collectingAndThen(Collectors.toCollection(LinkedHashSet::new), ls -> String.join(", ", ls)))));
     var more= es.size() - 1 - maxPlaces;
-    return first+"\nThe same error occurs also in "+places.entrySet().stream().map(e -> disp(e.getKey())+(e.getValue().contains(",") ? " lines " : " line ")+e.getValue()).collect(Collectors.joining("; "))
+    return first+"\nThe same "+noun(es.getFirst()).toLowerCase()+" occurs also in "+places.entrySet().stream().map(e -> disp(e.getKey())+(e.getValue().contains(",") ? " lines " : " line ")+e.getValue()).collect(Collectors.joining("; "))
       +(more > 0 ? " and "+more+" more places." : ".");
   }
   private static String of(DesignError e){
-    return "In file: "+e.at.source().name()+"\n\n"+excerpt(e)+"\n\nWhile inspecting "+e.inspecting+"\n"+e.getMessage()+"\nError "+e.code;
+    return "In file: "+e.at.source().name()+"\n\n"+excerpt(e)+"\n\nWhile inspecting "+e.inspecting+"\n"+e.getMessage()+"\n"+noun(e)+" "+e.code;
   }
+  private static String noun(DesignError e){ return e.code.isWarning() ? "Warning" : "Error"; }
   private static String excerpt(DesignError e){
     var out= new ArrayList<String>();
     var line= e.at.line();

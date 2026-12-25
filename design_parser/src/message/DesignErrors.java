@@ -28,6 +28,7 @@ public final class DesignErrors extends RuntimeException{
       as.forEach(a -> attempt(b, () -> res.add(f.apply(a))));
       return List.copyOf(res);
     }
+    public String text(){ return errors.isEmpty() ? "" : Message.of(errors); }
     public void endRound(){
       if (!errors.isEmpty()){ throw new DesignErrors(errors); }
     }

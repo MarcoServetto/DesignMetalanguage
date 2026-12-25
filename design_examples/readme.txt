@@ -1,0 +1,100 @@
+The examples of the design metalanguage
+=======================================
+
+This tool searches small examples of a design, and reports the examples showing that the design is wrong.
+It uses design_parser and design_forms, so a design with errors of those tools gets those errors first.
+
+This tool is the opposite of a type system: a type system refuses what it can not prove correct,
+while this tool reports an error only when it has found an example that breaks the design.
+A design with no errors can still be wrong.
+
+Running
+-------
+Java 26 is needed. From design_examples/Build/src:
+  java -ea scripts/TestAll.java
+    compiles everything and runs the tests.
+  java -ea scripts/BuildExamples.java
+    creates out/jars/DesignParser.jar, out/jars/DesignForms.jar and out/jars/DesignExamples.jar
+
+From design_examples, with /abs/folder the absolute path of a design:
+  java -ea --module-path out/jars -m DesignExamples/examples.CheckStories /abs/folder
+    prints the errors, or what was checked and the warnings.
+The exit code is 0 for a design with no errors, 1 for a design with errors, 2 for a bad argument.
+A design gets the same answer every time: the random choices start from a fixed seed.
+A design with many Stories needs about one minute.
+
+What is checked
+---------------
+Only the Stories with no action other than "$none" are checked, and only when every Signature that they
+need has a Notation: the other Stories are about the state, or about a relation that the design leaves open.
+The answer for a Story is one of
+- holds in N examples: the facts and the other lines hold for N choices of the metavariables;
+- not decided: the search found examples of the facts, but not if the other lines hold;
+- no example found: the search found no values satisfying all the facts.
+Under the last two answers, the next line shows the smallest text that the tool could not decide.
+The two Stories of the common preface are checked too: the same input never has different results, and
+two results are equal only when they are interchangeable.
+They are reported only when the design has no other error. One mistake breaks them in many ways:
+the report shows only one example, with the lines of the Notations giving its facts.
+
+Errors
+------
+BrokenStory  Values for which every "fact" of a Story holds, but a "require" or "after" line does not.
+Paradox      A text that depends on its own negation.
+
+Warnings
+--------
+NoExample    A Notation that was never used, although every relation it needs has a Notation.
+AnyText      A metavariable that any text satisfies, while the author can have meant a precise one:
+             it occurs only in the result of a Notation, only inside one "not(..)", or only once in
+             a condition of a Notation or of a Well formedness line.
+             A wildcard in "≠" is reported too: "E ≠ f(_E)" holds as soon as one E is different.
+             "not(E = f(_E))" holds only when E is different from every f(E).
+
+How a design is read
+--------------------
+- "≡" is reflexive, symmetric and transitive: "a ≡ b" holds when results of a and results of b meet.
+- "≝" is only what a Notation concludes, from an input to its result: "a ≝ a" and "b ≝ a" do not follow.
+- "interchangeable" ignores the order and the repetitions inside of sets, and uses the Notations that
+  the design adds. When the design adds some, two different texts with sets are not decided.
+- Nothing is known about the text of a Todo, and about a Signature with no Notation.
+  A condition that needs one of those is not decided, it is never false.
+- An operation inside a text that is not of the form of any Signature is only text:
+  with "inc(ℕ) ≝ ℕ'" the tool does not decide if "inc(inc(0)) ≡ 2".
+- "forall" is read only after desugaring; a "forall" that is still there is not decided.
+- the computed relations, as "ℤ < ℤ" and "Set ⊆ Set", do not see the Notations that a design adds to the
+  relations of the common preface, as "b ∈ {a} holds".
+- "a, b in X" names some characters of an infinite set: the characters with no name all behave in the
+  same way, so one new character stands for all of them. Nothing is known about their ".chars".
+- A Notation can write one metavariable, or one sequence, where the Signature has two:
+  "head(X1 .. Xn) ≝ X1" for "head(X Xs) ≝ X'". What needs such a Notation is not decided.
+- An "after" line of a Define does not decide if that Define applies.
+- An index is never negative: "X1 .. X(n-1)" has no reading for n = 0.
+- An index selects an element that is there: "f([X1 .. Xn],Xk)" has no reading for n = 0.
+- Two results of the same operation are equal texts.
+- The Notations that a design adds for "+", "-", "*", "/" give more results;
+  the ones for ".chars" replace the spelling of that character.
+- Numbers do not need to fit in 64 bits, but an operation on larger numbers is not decided.
+
+What is not found
+-----------------
+- A mistake that no Story talks about.
+- An example that needs large texts, many different numbers, or the same name used in a special way:
+  for example a substitution that captures a variable under two binders.
+
+How the examples are found
+--------------------------
+CheckStories  desugars the design, checks each Story and each Signature, and explains what is wrong.
+Compiler      reads each Signature as a relation, and each Notation as a rule of that relation.
+              A text can be read with many Signatures: all of them are kept.
+Engine        finds the texts of a relation from its rules, starting from the known arguments.
+              Each question is remembered with its answers, so a rule can depend on itself.
+              An answer is always right. The engine also says if other answers can exist:
+              only without that doubt a text with no answer does not hold.
+Builtin       computes the relations of the preface about numbers, strings and sets.
+Interchange   decides if two texts are interchangeable.
+Values        makes random texts of a nonterminal from its grammar.
+Guide         the choices of a search: the Engine tries everything, the Sampler tries some values.
+Sampler       collects known texts of each relation, starting from the rules with no premises,
+              and finds random values that satisfy a list of premises.
+Search        tries many values for one Story, and keeps the smallest one that breaks it.
