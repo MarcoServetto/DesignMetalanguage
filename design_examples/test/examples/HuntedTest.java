@@ -151,17 +151,20 @@ Notation: p(E) holds
 Story:
 A require p(a + b) holds
 """); }
-  @Test void twoResultsOfAThirdTextAreEqual(){ ok("""
-a.design line 14: not decided.
+  @Test void twoResultsOfAThirdTextAreEqual(){ fail("""
+In file: common preface
 
-In file: a.design
+288| Story: //the same input never has different results
+   | ... 2 lines ...
+291| B require interchangeable(Symbol,Symbol') holds
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-008| Signature: same(E,ℕ) ≝ E'
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^
-
-While inspecting the Signature section
-"same(plus(0,10),10)" is equal to "plus(10,0)" and to "plus(0,10)".
-Warning ManyResults
+While inspecting the Story section
+This Story does not hold with these facts:
+- "same(plus(999,1000),2) ≝ plus(999,1000)", of "a.design" line 12
+- "same(plus(999,1000),2) ≝ plus(1000,999)", of "a.design" line 10
+"interchangeable(plus(999,1000),plus(1000,999)) holds" does not hold.
+Error BrokenStory
 """, """
 Characters: same, plus
 
@@ -476,17 +479,20 @@ Notation: f(ℕ) ≝ c where:
 Story:
 A require not(b ≡ c)
 """); }
-  @Test void twoResultsFoundOnlyByTheSamplesAreEqual(){ ok("""
-a.design line 11: holds.
+  @Test void twoResultsFoundOnlyByTheSamplesAreEqual(){ fail("""
+In file: common preface
 
-In file: a.design
+288| Story: //the same input never has different results
+   | ... 2 lines ...
+291| B require interchangeable(Symbol,Symbol') holds
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-003| Signature: f(ℕ) ≝ Symbol
-   | ^^^^^^^^^^^^^^^^^^^^^^^^
-
-While inspecting the Signature section
-"f(101)" is equal to "b" and to "c".
-Warning ManyResults
+While inspecting the Story section
+This Story does not hold with these facts:
+- "f(101) ≝ c", of "a.design" line 8
+- "f(101) ≝ b", of "a.design" line 5
+"interchangeable(c,b) holds" does not hold.
+Error BrokenStory
 """, """
 Characters: b, c, f
 

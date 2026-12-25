@@ -48,6 +48,8 @@ sealed interface Pat{
       case Token.Seq _ -> throw new AssertionError();
     };
   }
+  ///Any character, also one bracket.
+  static boolean isCharacter(List<Pat> ps){ return ps.size() == 1 && (ps.getFirst() instanceof Var v && v.nonTerminal.equals("Character") || ps.getFirst() instanceof Wild w && w.nonTerminal.equals("Character")); }
   static List<Pat> at(List<Pat> ps, int position){ return ps.stream().map(p -> p instanceof Var v && v.index.equals("#") ? new Var(v.nonTerminal, v.primes, ""+position) : p).toList(); }
   ///Each sequence has a known length, or a length given by its text. Each metavariable has a known index.
   static boolean hasLength(List<Pat> ps, Env env){ return ps.stream().allMatch(p -> switch(p){

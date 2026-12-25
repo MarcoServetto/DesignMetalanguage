@@ -32,19 +32,18 @@ The answer for a Story is one of
 - not decided: the search found examples of the facts, but not if the other lines hold;
 - no example found: the search found no values satisfying all the facts.
 Under the last two answers, the next line shows the smallest text that the tool could not decide.
-The Stories of the common preface are checked too: a design can break them.
-They are reported only when the design has no other error.
+The two Stories of the common preface are checked too: the same input never has different results, and
+two results are equal only when they are interchangeable.
+They are reported only when the design has no other error. One mistake breaks them in many ways:
+the report shows only one example, with the lines of the Notations giving its facts.
 
 Errors
 ------
 BrokenStory  Values for which every "fact" of a Story holds, but a "require" or "after" line does not.
-TwoResults   An operation equal to two different numbers, or to two different strings.
 Paradox      A text that depends on its own negation.
 
 Warnings
 --------
-ManyResults  An operation equal to two different texts that are not numbers or strings.
-             This can be intended: "≝" does not need to be a function.
 NoExample    A Notation that was never used, although every relation it needs has a Notation.
 AnyText      A metavariable that any text satisfies, while the author can have meant a precise one:
              it occurs only in the result of a Notation, only inside one "not(..)", or only once in
@@ -55,8 +54,11 @@ AnyText      A metavariable that any text satisfies, while the author can have m
 How a design is read
 --------------------
 - "≡" is reflexive, symmetric and transitive: "a ≡ b" holds when results of a and results of b meet.
-- Nothing is known about the text of a Todo, about a Signature with no Notation, and about a Signature
-  with "≡" instead of "≝". A condition that needs one of those is not decided, it is never false.
+- "≝" is only what a Notation concludes, from an input to its result: "a ≝ a" and "b ≝ a" do not follow.
+- "interchangeable" ignores the order and the repetitions inside of sets, and uses the Notations that
+  the design adds. When the design adds some, two different texts with sets are not decided.
+- Nothing is known about the text of a Todo, and about a Signature with no Notation.
+  A condition that needs one of those is not decided, it is never false.
 - An operation inside a text that is not of the form of any Signature is only text:
   with "inc(ℕ) ≝ ℕ'" the tool does not decide if "inc(inc(0)) ≡ 2".
 - "forall" is read only after desugaring; a "forall" that is still there is not decided.
@@ -69,7 +71,7 @@ How a design is read
 - An "after" line of a Define does not decide if that Define applies.
 - An index is never negative: "X1 .. X(n-1)" has no reading for n = 0.
 - An index selects an element that is there: "f([X1 .. Xn],Xk)" has no reading for n = 0.
-- Two results of the same operation are equal texts. Two different numbers never are.
+- Two results of the same operation are equal texts.
 - The Notations that a design adds for "+", "-", "*", "/" give more results;
   the ones for ".chars" replace the spelling of that character.
 - Numbers do not need to fit in 64 bits, but an operation on larger numbers is not decided.
@@ -90,6 +92,7 @@ Engine        finds the texts of a relation from its rules, starting from the kn
               An answer is always right. The engine also says if other answers can exist:
               only without that doubt a text with no answer does not hold.
 Builtin       computes the relations of the preface about numbers, strings and sets.
+Interchange   decides if two texts are interchangeable.
 Values        makes random texts of a nonterminal from its grammar.
 Guide         the choices of a search: the Engine tries everything, the Sampler tries some values.
 Sampler       collects known texts of each relation, starting from the rules with no premises,

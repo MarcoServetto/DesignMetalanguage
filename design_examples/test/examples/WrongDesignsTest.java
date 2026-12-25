@@ -25,11 +25,14 @@ Error BrokenStory
 - not(α occurs τ holds)""", """
 - α = α"""); }
   @Test void aColumnTwice(){ failChanged("query", "query.design", """
-In file: query.design
+In file: common preface
 [###]
-[###]{[###]}([###] is equal to [###] and to [###].
-Two different numbers, or two different strings, are never equal.
-Error TwoResults""", """
+This Story does not hold with these facts:
+- [###]{[###]}([###] ≝ [###], of "query.design" line [###]
+- [###]{[###]}([###] ≝ [###], of "query.design" line [###]
+[###]
+Error BrokenStory
+""", """
 in Row ::= {Col0 ↦ Val0 ,.., Coln ↦ Valn} : not(twice([Col0 .. Coln]) holds)
 """, """
 """); }

@@ -27,7 +27,7 @@ In file: a.design
    | ^^^^^^^^
 
 While inspecting the Grammar section
-That "{pen,pen}" is of form "Items" depends on its own negation, so it is neither true nor false.
+That "{Item2,Item2}" is of form "Items" depends on its own negation, so it is neither true nor false.
 Error Paradox
 """, """
 Characters: twice
@@ -72,16 +72,20 @@ Notation: isGreen(Color) holds where:
 - isRed(Color) holds
 - Color ≠ red
 """); }
-  @Test void twoResults(){ ok("""
-In file: a.design
+  @Test void twoResults(){ fail("""
+In file: common preface
 
-008| Signature: pick(Item,Item') ≝ Item''
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+288| Story: //the same input never has different results
+   | ... 2 lines ...
+291| B require interchangeable(Symbol,Symbol') holds
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-While inspecting the Signature section
-"pick(pen,Item2)" is equal to "pen" and to "Item2".
-"Item2" is a character with no name in the design: any other one of the same nonterminal gives the same result.
-Warning ManyResults
+While inspecting the Story section
+This Story does not hold with these facts:
+- "pick(pen,cup) ≝ pen", of "a.design" line 10
+- "pick(pen,cup) ≝ cup", of "a.design" line 12
+"interchangeable(pen,cup) holds" does not hold.
+Error BrokenStory
 """, """
 Characters: pick
 
@@ -200,17 +204,7 @@ Notation: State ~>> State'' holds where:
 - State ~> State' holds
 - State ~>> State'' holds
 """); }
-  @Test void aMetavariableOnlyInTheResult(){ ok("""
-In file: a.design
-
-008| Signature: sub(α,τ,τ') ≝ τ''
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-While inspecting the Signature section
-"sub(α1,α1,α1)" is equal to "α2" and to "α3" and to "α1".
-"α1", "α2", "α3" are characters with no name in the design: any other one of the same nonterminal gives the same result.
-Warning ManyResults
-
+  @Test void aMetavariableOnlyInTheResult(){ fail("""
 In file: a.design
 
 010| Notation: sub(α,τ,α) ≝ τ'
@@ -220,6 +214,21 @@ While inspecting the Notation section
 "τ'" occurs only in the result, so any "τ" is a result.
 If this is on purpose, write "_τ".
 Warning AnyText
+
+In file: common preface
+
+288| Story: //the same input never has different results
+   | ... 2 lines ...
+291| B require interchangeable(Symbol,Symbol') holds
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Story section
+This Story does not hold with these facts:
+- "sub(α1,α1,α1) ≝ α3", of "a.design" line 10
+- "sub(α1,α1,α1) ≝ α4", of "a.design" line 10
+"interchangeable(α3,α4) holds" does not hold.
+"α1", "α3", "α4" are characters with no name in the design: any other one of the same nonterminal gives the same result.
+Error BrokenStory
 """, """
 Characters: ⇒, sub
 

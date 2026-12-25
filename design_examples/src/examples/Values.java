@@ -1,5 +1,6 @@
 package examples;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -105,7 +106,13 @@ final class Values{
     };
     return some.stream().map(Txt::of).toList();
   }
-  private List<String> literals(String nonTerminal, String... small){ return Stream.concat(Stream.of(small), design.literals.stream().filter(l -> isMember(nonTerminal, Txt.of(l)))).distinct().toList(); }
+  private List<String> literals(String nonTerminal, String... small){ return Stream.concat(Stream.of(small), design.literals.stream().flatMap(Values::near).filter(l -> isMember(nonTerminal, Txt.of(l)))).distinct().toList(); }
+  ///A number of a design is often a limit.
+  private static Stream<String> near(String literal){
+    if (!Builtin.isInteger(Txt.of(literal))){ return Stream.of(literal); }
+    var n= new BigInteger(literal);
+    return Stream.of(n, n.add(BigInteger.ONE), n.subtract(BigInteger.ONE)).map(BigInteger::toString);
+  }
   private List<String> names(String nonTerminal){
     var named= design.named.getOrDefault(nonTerminal, Set.of()).stream().sorted().toList();
     var others= IntStream.rangeClosed(1, Math.max(1, 4 - named.size())).mapToObj(i -> nonTerminal+i).toList();

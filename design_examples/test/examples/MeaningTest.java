@@ -194,8 +194,21 @@ Signature: dup(Symbol) holds
 
 Notation: dup(_U X _U X _U) holds
 """); }
-  @Test void theResultOfAResult(){ ok("""
-a.design line 16: holds.
+  @Test void theResultOfAResult(){ fail("""
+In file: common preface
+
+293| Story: //equivalent results must be interchangeable
+   | ... 3 lines ...
+297| B require interchangeable(Symbol,Symbol') holds
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Story section
+This Story does not hold with these facts:
+- "f(a) ≝ g(b)", of "a.design" line 10
+- "g(b) ≝ c", of "a.design" line 14
+- "g(b) ≡ c"
+"interchangeable(g(b),c) holds" does not hold.
+Error BrokenStory
 """, """
 Characters: f, g, a, b, c
 
@@ -215,17 +228,20 @@ Notation: g(b) ≝ c
 Story:
 A require f(a) ≡ c
 """); }
-  @Test void twoResultsAreEqual(){ ok("""
-a.design line 14: holds.
+  @Test void twoResultsAreEqual(){ fail("""
+In file: common preface
 
-In file: a.design
+288| Story: //the same input never has different results
+   | ... 2 lines ...
+291| B require interchangeable(Symbol,Symbol') holds
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-008| Signature: f(E) ≝ E'
-   | ^^^^^^^^^^^^^^^^^^^^
-
-While inspecting the Signature section
-"f(a)" is equal to "b" and to "c".
-Warning ManyResults
+While inspecting the Story section
+This Story does not hold with these facts:
+- "f(a) ≝ b", of "a.design" line 10
+- "f(a) ≝ c", of "a.design" line 12
+"interchangeable(b,c) holds" does not hold.
+Error BrokenStory
 """, """
 Characters: f, a, b, c
 
@@ -668,11 +684,17 @@ A require not(aa.chars ≝ ["a" "a"])
 Story:
 A require typed(aa) ≡ ["z"]
 """); }
-  @Test void aSignatureWithAnEquivalence(){ ok("""
-a.design line 12: not decided.
-  Nothing is known about "f(a)", of "a.design" line 8.
-a.design line 15: not decided.
-  Nothing is known about "f(a)", of "a.design" line 8.
+  @Test void aSignatureWithAnEquivalence(){ fail("""
+In file: a.design
+
+012| Story:
+013| A require not(b ≡ f(a))
+   | ^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Story section
+This Story does not hold.
+"not(b ≡ f(a))" does not hold.
+Error BrokenStory
 """, """
 Characters: f, a, b
 
@@ -822,7 +844,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-"p(0) holds" depends on its own negation, so it is neither true nor false.
+"p(1000) holds" depends on its own negation, so it is neither true nor false.
 Error Paradox
 
 In file: a.design
@@ -831,7 +853,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Signature section
-"r(0) holds" depends on its own negation, so it is neither true nor false.
+"r(149) holds" depends on its own negation, so it is neither true nor false.
 Error Paradox
 """, """
 Characters: p, r, count
@@ -911,7 +933,7 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- ℕ1 = 10
+- ℕ1 = 1
 Every "fact" holds, but "even(ℕ1) holds .. even(ℕn) holds" does not.
 Error BrokenStory
 """, """
@@ -1013,9 +1035,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- a = 7
-- a1 = 7
-- a2 = 6
+- a = 5
+- a1 = 5
+- a2 = 4
 - k = 2
 Every "fact" holds, but "a = ak" does not.
 Error BrokenStory
@@ -1028,11 +1050,11 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- a1 = 2
+- a1 = 5
 - a2 = 1
 - k = 2
 "get([a1 .. an],1) ≡ ak" does not hold.
-"get([2 1],1)" is equal to "2".
+"get([5 1],1)" is equal to "5".
 Error BrokenStory
 """, """
 Characters: f, g, get, last, pair, two, next
@@ -1110,15 +1132,6 @@ A require f([a1 .. an],next(ak)) holds
   @Test void equalTextsThatDoNotClash(){ ok("""
 a.design line 32: holds.
 a.design line 42: holds.
-
-In file: a.design
-
-036| Signature: pick(ℕ) ≝ Set
-   | ^^^^^^^^^^^^^^^^^^^^^^^^
-
-While inspecting the Signature section
-"pick(1)" is equal to "{1,2}" and to "{2,1}".
-Warning ManyResults
 """, """
 Characters: foo, pick, red, blue
 
@@ -1180,8 +1193,8 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- Symbol = blue
-- Symbol' = red
+- Symbol = red
+- Symbol' = blue
 Every "fact" holds, but "not(clash(Symbol,Symbol') holds)" does not.
 Error BrokenStory
 """, """

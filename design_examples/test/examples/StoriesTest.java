@@ -13,8 +13,8 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- ℤ = -1
-- ℤ' = -2
+- ℤ = 0
+- ℤ' = 0
 Every "fact" holds, but "ℤ' > ℤ holds" does not.
 Error BrokenStory
 """, """
@@ -64,7 +64,7 @@ In file: a.design
 While inspecting the Story section
 This Story does not hold with these values:
 - T = Bool
-- e = isZero((if true then 3 else 10))
+- e = isZero((if false then 10 else 2))
 Every "fact" holds, but "canStep(e) holds" does not.
 Error BrokenStory
 """, """
@@ -131,9 +131,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- T = Num
-- e = (if false then 3 else false)
-- e' = false
+- T = Bool
+- e = (if false then false else 1)
+- e' = 1
 Every "fact" holds, but "⊢ e' : T holds" does not.
 Error BrokenStory
 """, """
@@ -177,10 +177,10 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- Person = Person1
+- Person = Person3
 - Pet = Pet4
 "Person owns Pet holds" does not hold.
-"Person1", "Pet4" are characters with no name in the design: any other one of the same nonterminal gives the same result.
+"Person3", "Pet4" are characters with no name in the design: any other one of the same nonterminal gives the same result.
 Error BrokenStory
 """, """
 Characters: owns, by
@@ -207,9 +207,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- ℕ = 0
+- ℕ = 1
 Every "fact" holds, but "not(small(ℕ + 1) holds)" does not.
-"0 + 1" is equal to "1".
+"1 + 1" is equal to "2".
 Error BrokenStory
 """, """
 Characters: small
@@ -233,9 +233,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- Item = pen
-- List = pen pen
-- List' = pen
+- Item = cup
+- List = cup cup
+- List' = cup
 Every "fact" holds, but "not(Item isIn List' holds)" does not.
 Error BrokenStory
 """, """
@@ -294,9 +294,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- ℕ = 10
+- ℕ = 3
 "next(ℕ) ≡ ℕ" does not hold.
-"next(10)" is equal to "11".
+"next(3)" is equal to "4".
 Error BrokenStory
 
 In file: a.design

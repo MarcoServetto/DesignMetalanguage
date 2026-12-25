@@ -4,15 +4,19 @@ import org.junit.jupiter.api.Test;
 
 public final class ResultsTest extends testUtils.ExamplesTestBase{
   @Test void twoNumbers(){ fail("""
-In file: a.design
+In file: common preface
 
-003| Signature: sign(ℤ) ≝ ℤ'
-   | ^^^^^^^^^^^^^^^^^^^^^^^
+288| Story: //the same input never has different results
+   | ... 2 lines ...
+291| B require interchangeable(Symbol,Symbol') holds
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-While inspecting the Signature section
-"sign(0)" is equal to "1" and to "-1".
-Two different numbers, or two different strings, are never equal.
-Error TwoResults
+While inspecting the Story section
+This Story does not hold with these facts:
+- "sign(0) ≝ 1", of "a.design" line 5
+- "sign(0) ≝ -1", of "a.design" line 8
+"interchangeable(1,-1) holds" does not hold.
+Error BrokenStory
 """, """
 Characters: sign
 
@@ -25,15 +29,19 @@ Notation: sign(ℤ) ≝ -1 where:
 - ℤ ≤ 0 holds
 """); }
   @Test void twoStrings(){ fail("""
-In file: a.design
+In file: common preface
 
-008| Signature: get(Map,Str) ≝ Str'
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+288| Story: //the same input never has different results
+   | ... 2 lines ...
+291| B require interchangeable(Symbol,Symbol') holds
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-While inspecting the Signature section
-`get({"" ↦ "","" ↦ "a"},"")` is equal to `"a"` and to `""`.
-Two different numbers, or two different strings, are never equal.
-Error TwoResults
+While inspecting the Story section
+This Story does not hold with these facts:
+- `get({"" ↦ "b","" ↦ ""},"") ≝ ""`, of "a.design" line 10
+- `get({"" ↦ "b","" ↦ ""},"") ≝ "b"`, of "a.design" line 10
+`interchangeable("","b") holds` does not hold.
+Error BrokenStory
 """, """
 Characters: ↦, get
 
@@ -50,17 +58,16 @@ Notation: get(Map,Str) ≝ Str' where:
   @Test void typedTwice(){ fail("""
 In file: common preface
 
-268| Story:
+288| Story: //the same input never has different results
    | ... 2 lines ...
-271| B require TypedStr = TypedStr'
-   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+291| B require interchangeable(Symbol,Symbol') holds
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Story section
-This Story does not hold with these values:
-- Symbols = bob
-- TypedStr = "b" "o" "b"
-- TypedStr' = "b"
-Every "fact" holds, but "TypedStr = TypedStr'" does not.
+This Story does not hold with these facts:
+- `typed(bob) ≝ ["b" "o" "b"]`
+- `typed(bob) ≝ ["b"]`, of "a.design" line 8
+`interchangeable(["b" "o" "b"],["b"]) holds` does not hold.
 Error BrokenStory
 """, """
 NonTerminals: Name

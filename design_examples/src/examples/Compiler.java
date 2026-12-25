@@ -87,10 +87,9 @@ final class Compiler{
     if (!g.block().name().isEmpty()){ production(n, g.block().name().text(), n.conclusion(), premises); }
     if (isJudgment(g) && !isAny(g)){ rule(n, relation(g, g.text()), n.conclusion(), premises); }
   }
-  ///A Notation with "≡" is not read. The computed relations do not use the Notations of the preface.
+  ///The computed relations do not use the Notations of the preface.
   private void rule(Section section, Relation r, List<Token> conclusion, List<List<Token>> premises){
     if (section.block().head().code().predefined() && Builtin.isComputed(r)){ return; }
-    if (equality(conclusion) != -1 && conclusion.get(equality(conclusion)).is("≡")){ return; }
     var calls= align(r, left(conclusion));
     r.isCut |= !section.block().head().code().predefined() && isCut(r, left(conclusion));
     calls.forEach(c -> r.rules.add(new Relation.Rule(section, Stream.concat(c.arguments().stream(), right(conclusion).stream()).toList(), lines(premises), indexes(conclusion, premises))));
@@ -130,7 +129,7 @@ final class Compiler{
     return IntStream.range(1, ends.length).mapToObj(i -> ts.subList(ends[i - 1] + 1, ends[i])).toList();
   }
   private Premise text(List<Token> ts){
-    if (equality(ts) != -1){ return new Premise.Equal(side(left(ts)), side(ts.subList(equality(ts) + 1, ts.size()))); }
+    if (equality(ts) != -1){ return new Premise.Equal(side(left(ts)), side(ts.subList(equality(ts) + 1, ts.size())), ts.get(equality(ts)).is("≝")); }
     var calls= relations.stream().filter(r -> !r.isEquality).flatMap(r -> align(r, ts).stream()).toList();
     return calls.isEmpty() && ts.size() > 1 ? new Premise.Unread() : new Premise.Text(Pat.of(ts), calls, relations.stream().anyMatch(r -> !r.isEquality && isCut(r, ts)));
   }

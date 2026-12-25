@@ -13,7 +13,8 @@ sealed interface Premise{
   }
   ///A text that holds, or a side of an equality. When it is cut, the calls are not all the ways to read it.
   record Text(List<Pat> text, List<Call> calls, boolean isCut) implements Premise{}
-  record Equal(Text left, Text right) implements Premise{}
+  ///It is direct with "≝": the right side is a result of the left side.
+  record Equal(Text left, Text right, boolean isDirect) implements Premise{}
   record Same(List<Pat> left, List<Pat> right) implements Premise{}
   ///A condition that the search can not decide, such as a text about the state.
   record Unread() implements Premise{}
@@ -29,7 +30,7 @@ sealed interface Premise{
   default Premise at(int i){
     return switch(this){
       case Text t -> at(t, i);
-      case Equal e -> new Equal(at(e.left, i), at(e.right, i));
+      case Equal e -> new Equal(at(e.left, i), at(e.right, i), e.isDirect);
       case Same s -> new Same(Pat.at(s.left, i), Pat.at(s.right, i));
       case Unread u -> u;
       case Not n -> new Not(n.body.at(i));

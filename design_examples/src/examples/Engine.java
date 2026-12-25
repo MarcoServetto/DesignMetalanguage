@@ -18,6 +18,8 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import model.Section;
+
 import examples.Premise.*;
 
 ///Finds the texts of the relations. An answer is always right; when there is no doubt there are no other answers.
@@ -52,6 +54,9 @@ final class Engine implements Guide{
   static final Goal nothing= new Goal(null, List.of());
   final Compiler design;
   final Values values;
+  final Interchange interchange;
+  ///Then two results of the same operation are not equal texts.
+  private final boolean isPlain;
   ///The open goals, and the goals with a final answer.
   private Map<Goal,Entry> table= new HashMap<>();
   ///Used to find the goals that depend on their own negation. At an odd level a negation is true when the level before has no answer, at an even level when the level before also has no doubt.
@@ -62,9 +67,11 @@ final class Engine implements Guide{
   ///The goals that depend on their own negation.
   final Set<Goal> paradoxes= new LinkedHashSet<>();
   long fuel= Long.MAX_VALUE;
-  Engine(Compiler design, Random random){
+  Engine(Compiler design, Random random, boolean isPlain){
     this.design = design;
+    this.isPlain = isPlain;
     values = new Values(design, random);
+    interchange = new Interchange(this);
   }
   private void step(){
     fuel -= 1;
@@ -158,7 +165,7 @@ final class Engine implements Guide{
   }
   ///These answers have the same arguments, so their results are equal texts.
   void equal(Relation r, List<List<Txt>> answers){
-    if (answers.size() < 2){ return; }
+    if (answers.size() < 2 || isPlain){ return; }
     if (many.isEmpty()){ levels.forEach(l -> l.values().removeIf(x -> x.depth == last)); }
     if (many.computeIfAbsent(r, _ -> new LinkedHashSet<>()).addAll(answers)){ learned.clear(); }
     var first= group(answers.getFirst().getLast());
@@ -247,7 +254,7 @@ final class Engine implements Guide{
       var isPossible= next.isEmpty() || j < t.size() && t.get(j).equals(next.get());
       if (!isPossible){ continue; }
       step();
-      if (Builtin.isBalanced(t, i, j) && isMember(nonTerminal, t.sub(i, j))){ out.accept(j); }
+      if ((nonTerminal.equals("Character") || Builtin.isBalanced(t, i, j)) && isMember(nonTerminal, t.sub(i, j))){ out.accept(j); }
     }
   }
   private void elements(Pat.Seq s, int from, int at, List<Pat> ps, int k, Txt t, int i, Env env, Consumer<Env> out){
@@ -257,7 +264,7 @@ final class Engine implements Guide{
     if (canEnd){ env.withIndex(s.to(), at - 1).ifPresent(e -> match(ps, k + 1, t, i, e, out)); }
     if (to.isPresent() && at > to.getAsInt()){ return; }
     var element= Pat.at(at > from ? s.next() : s.element(), at);
-    IntStream.rangeClosed(i, t.size()).filter(j -> Builtin.isBalanced(t, i, j)).forEach(j -> match(element, t.sub(i, j), env, e -> {
+    IntStream.rangeClosed(i, t.size()).filter(j -> Pat.isCharacter(s.element()) || Builtin.isBalanced(t, i, j)).forEach(j -> match(element, t.sub(i, j), env, e -> {
       if (j == i && to.isEmpty()){ doubt(blind); return; }
       elements(s, from, at + 1, ps, k, t, j, e, out);
     }));
@@ -342,6 +349,7 @@ final class Engine implements Guide{
       case Not n -> { if (isFalse(n.body(), env)){ out.accept(env); } }
       case Text t when isKnown(t.text(), env) -> design.relations.stream().filter(r -> !r.isEquality).forEach(r -> read(r, 0, Pat.build(t.text(), env).get(), _ -> out.accept(env)));
       case Text t -> { if (t.isCut()){ doubt(blind); } t.calls().forEach(c -> answers(c, arguments(c.arguments(), env), env, (_, e) -> out.accept(e))); }
+      case Equal e when e.isDirect() -> direct(e, env, out);
       case Equal e -> {
         var sides= Stream.of(e.left(), e.right()).sorted(Comparator.comparing(t -> isKnown(t.text(), env) ? t.calls().size() : notReady + rankSide(t, env))).toList();
         if (!isKnown(sides.getFirst().text(), env) && (sides.getLast().isCut() || !sides.getLast().calls().isEmpty())){ doubt(blind); }
@@ -353,6 +361,14 @@ final class Engine implements Guide{
       }
       case Or _, Each _ -> throw new AssertionError();
     }
+  }
+  ///The result has the form of the right side: no other text is read.
+  private void direct(Equal e, Env env, Consumer<Env> out){
+    var left= Pat.build(e.left().text(), env);
+    var right= Pat.build(e.right().text(), env).orElse(Txt.unknown);
+    if (left.isPresent()){ results(left.get(), right).forEach(t -> match(e.right().text(), t, env, out)); return; }
+    if (e.left().isCut() || e.left().calls().isEmpty()){ doubt(blind); }
+    e.left().calls().stream().filter(c -> c.relation().isDirect).forEach(c -> answers(c, Stream.concat(arguments(c.arguments(), env).stream(), Stream.of(right)).toList(), env, (a, x) -> match(e.right().text(), a.getLast(), x, out)));
   }
   ///Two different numbers, or two different strings, are never equal.
   private boolean isAtom(Optional<Txt> t){ return t.stream().flatMap(this::reached).anyMatch(x -> Builtin.isInteger(x) || Builtin.isString(x)); }
@@ -453,6 +469,27 @@ final class Engine implements Guide{
     operations(t).forEach(r -> read(r, 0, t, a -> res.add(a.getLast())));
     return res;
   }
+  ///The results that the Notations give to this input. The expected result is Txt.unknown when any result is good.
+  private List<Txt> results(Txt input, Txt expected){
+    var res= new ArrayList<Txt>();
+    conclusions(input, expected, true, (r, arguments) -> answers(r, arguments, a -> res.add(a.getLast())));
+    return res;
+  }
+  ///The arguments of the equalities that can conclude this fact: with "≝" when it is direct, with "≡" when it is not.
+  private void conclusions(Txt input, Txt result, boolean isDirect, BiConsumer<Relation,List<Txt>> out){
+    operations(input).stream().filter(r -> r.isDirect == isDirect).forEach(r -> match(r.open, input, Env.empty, env -> out.accept(r, Stream.concat(arguments(r.openHoles.subList(0, r.holes.size() - 1), env).stream(), Stream.of(result)).toList())));
+  }
+  ///The Notation that concludes this fact.
+  Optional<Section> source(Txt input, Txt result, boolean isDirect){
+    var res= new ArrayList<Section>();
+    decide(100_000, () -> { conclusions(input, result, isDirect, (r, arguments) -> source(r, arguments, res::add)); return true; });
+    return res.stream().findFirst();
+  }
+  private void source(Relation r, List<Txt> arguments, Consumer<Section> out){
+    r.rules.forEach(rule -> matching(rule, arguments).stream().filter(env -> finds(x -> premises(rule.premises(), env, this, x))).forEach(_ -> out.accept(rule.section())));
+  }
+  ///The answers of the relation when a part of its text is known.
+  void others(Relation r, int from, int to, Txt part, Consumer<List<Txt>> out){ match(r.open.subList(from, to), part, Env.empty, env -> answers(r, arguments(r.openHoles, env), out)); }
   boolean isLeft(Txt t){ return !operations(t).isEmpty(); }
   private final Map<Txt,List<Relation>> operations= new HashMap<>();
   ///The equalities that can have the text as left side: all the characters of the left side are in the text.

@@ -9,11 +9,11 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -59,35 +59,42 @@ public final class CheckStories{
     var self= new CheckStories(new Compiler(plain), new Lexer(plain.table()), origin);
     var stories= Stream.concat(plain.preface().sections().stream(), sections.stream()).filter(s -> s.block().kind() == Kind.Story).map(s -> new Search(self.engine, (Story)s, (Story)origin.getOrDefault(s, s))).toList();
     var own= stories.stream().filter(s -> !s.isPredefined()).count();
-    for (int round= 1; round <= rounds && !self.isHopeless(); round += 1){
+    var preface= stories.stream().filter(Search::isPredefined).toList();
+    for (int round= 1; round <= rounds && preface.stream().allMatch(s -> s.broken().isEmpty()); round += 1){
       self.sampler.grow(1 + (round - 1) * 6 / rounds);
       stories.forEach(s -> s.run(self.sampler, s.isPredefined() ? 100_000 : steps / own));
     }
+    var isBroken= preface.stream().anyMatch(s -> s.broken().isPresent());
+    if (isBroken){ preface.forEach(s -> s.run(self.sampler, 1_000_000)); }
     self.engine.forget();
     stories.forEach(Search::again);
     stories.stream().filter(s -> !s.isPredefined()).forEach(self::check);
     self.checkRelations();
     self.errors.endRound();
-    stories.stream().filter(s -> s.isPredefined()).forEach(self::check);
-    self.errors.endRound();
+    if (isBroken){ self.warnings = self.errors; }
     d.files().stream().flatMap(f -> f.sections().stream()).forEach(self::anyText);
+    self.checkPreface(preface);
+    self.errors.endRound();
     if (!self.unread.isEmpty()){ self.report.add((self.unread.size() == 1 ? "1 Story is" : self.unread.size()+" Stories are")+" not checked: only the Stories about Notations are."); }
     return (String.join("\n", self.report)+"\n\n"+self.warnings.text()).strip();
   }
   ///The steps of one round to search the examples of all the Stories.
   private static final long steps= 3_000_000;
   private final Engine engine;
+  ///It finds what holds with no broken Story.
+  private final Engine plain;
   private final Sampler sampler;
   private final Lexer lexer;
   ///The section that each section with no sugar comes from.
   private final Map<Section,Section> origin;
   private final Collector errors= new Collector();
-  private final Collector warnings= new Collector();
+  private Collector warnings= new Collector();
   private final Set<Section> unread= new HashSet<>();
   private final Set<String> report= new LinkedHashSet<>();
   private CheckStories(Compiler design, Lexer lexer, Map<Section,Section> origin){
     var random= new Random(0);
-    engine = new Engine(design, random);
+    engine = new Engine(design, random, false);
+    plain = new Engine(design, random, true);
     sampler = new Sampler(engine, random);
     this.lexer = lexer;
     this.origin = origin;
@@ -117,13 +124,13 @@ public final class CheckStories{
     if (r.rules.isEmpty() && !r.isCut && !Builtin.isComputed(r)){ return "Nothing is known about "+text+where(r); }
     return "The search could not decide "+(r.isEquality ? "the result of " : "if ")+text+where(r);
   }
-  private String where(Relation r){
-    var head= origin.getOrDefault(r.section, r.section).block().head().code();
+  private String where(Relation r){ return where(r.section); }
+  private String where(Section s){
+    var head= origin.getOrDefault(s, s).block().head().code();
     return head.predefined() ? "" : ", of "+disp(head.source().name())+" line "+(head.line() + 1);
   }
   private void checkRelations(){
     var all= engine.design.relations.stream().filter(r -> origin.containsKey(r.section) && !isNew(r)).toList();
-    equalities().forEach(r -> twoResults(r, origin.get(r.section).block()));
     var found= new LinkedHashMap<Block,Boolean>();
     all.forEach(r -> r.rules.forEach(rule -> found.merge(origin.get(rule.section()).block(), !Sampler.isRead(rule.premises()) || sampler.hasExample(r, rule), Boolean::logicalOr)));
     found.forEach((b, isFound) -> { if (!isFound){ noExample(b); } });
@@ -163,28 +170,21 @@ public final class CheckStories{
     smallest.ifPresent(t -> errors.attempt(b, () -> { throw new DesignError(Code.Paradox, b.head().code(), (r.isNonTerminal() ? "That "+disp(text(t))+" is of form "+disp(r.name) : disp(text(t)))+" depends on its own negation, so it is neither true nor false."); }));
   }
   private void noExample(Block b){ warnings.attempt(b, () -> { throw new DesignError(Code.NoExample, b.head().code(), "No example of this "+disp(b.kind().keyword)+" was found."); }); }
-  ///The arguments with many results.
-  private List<Map.Entry<List<Txt>,Set<Txt>>> manyResults(Relation r){
-    var results= new LinkedHashMap<List<Txt>,Set<Txt>>();
-    engine.many.getOrDefault(r, Set.of()).forEach(a -> results.computeIfAbsent(a.subList(0, a.size() - 1), _ -> new LinkedHashSet<>()).add(a.getLast()));
-    return results.entrySet().stream().filter(e -> e.getValue().size() > 1).toList();
+  ///One mistake breaks the Stories of the common preface in many ways: only the example that explains it best is reported. A mistake is often between two Notations.
+  private void checkPreface(List<Search> stories){
+    var best= Comparator.<Search.Broken,Long>comparing(b -> b.search().unexplained(b, plain)).thenComparing(b -> -facts(b).flatMap(f -> source(f).stream()).filter(origin::containsKey).distinct().count()).thenComparing(b -> facts(b).mapToInt(Txt::size).sum());
+    stories.stream().flatMap(s -> s.all().stream()).min(best).ifPresent(b -> errors.attempt(b.search().origin.block(), () -> { throw brokenPreface(b); }));
   }
-  private static boolean isWrong(Set<Txt> results){ return Stream.<Predicate<Txt>>of(Builtin::isInteger, Builtin::isString).anyMatch(kind -> results.stream().filter(kind).count() > 1); }
-  ///Two different numbers are equal: then every text with a number is equal to many other ones.
-  private boolean isHopeless(){ return equalities().anyMatch(r -> manyResults(r).stream().anyMatch(e -> isWrong(e.getValue()))); }
-  private Stream<Relation> equalities(){ return engine.design.relations.stream().filter(r -> r.isEquality && origin.containsKey(r.section)); }
-  private void twoResults(Relation r, Block b){
-    var many= manyResults(r);
-    var wrong= many.stream().filter(e -> isWrong(e.getValue())).toList();
-    var smallest= (wrong.isEmpty() ? many : wrong).stream().min(Comparator.comparing(e -> e.getKey().stream().mapToInt(Txt::size).sum()));
-    smallest.ifPresent(e -> (wrong.isEmpty() ? warnings : errors).attempt(b, () -> { throw twoResults(b, r, e.getKey(), e.getValue(), !wrong.isEmpty()); }));
+  private static Stream<Txt> facts(Search.Broken b){ return b.search().origin.steps().stream().filter(p -> p.keyword().equals("fact")).map(p -> text(p, b)); }
+  private static Txt text(Step p, Search.Broken b){ return Pat.build(Pat.of(p.tokens()), b.env()).get(); }
+  private Optional<Section> source(Txt fact){
+    var at= IntStream.range(0, fact.size()).filter(i -> fact.get(i).equals("≝") || fact.get(i).equals("≡")).findFirst().getAsInt();
+    return engine.source(fact.sub(0, at), fact.sub(at + 1, fact.size()), fact.get(at).equals("≝"));
   }
-  private DesignError twoResults(Block b, Relation r, List<Txt> arguments, Set<Txt> results, boolean isWrong){
-    var left= r.with(arguments);
-    var shown= results.stream().limit(3).toList();
-    var msg= disp(text(left))+" is equal to "+shown.stream().map(t -> disp(text(t))).collect(Collectors.joining(" and to "))+"."+unnamed(Stream.concat(Stream.of(left), shown.stream()));
-    var code= b.head().code();
-    return new DesignError(isWrong ? Code.TwoResults : Code.ManyResults, code, isWrong ? msg+"\nTwo different numbers, or two different strings, are never equal." : msg);
+  private DesignError brokenPreface(Search.Broken b){
+    var require= b.search().origin.steps().getLast();
+    var facts= facts(b).map(f -> "\n- "+disp(text(f))+source(f).map(this::where).orElse("")).distinct().collect(Collectors.joining());
+    return new DesignError(Code.BrokenStory, require.line().code(), "This Story does not hold with these facts:"+facts+"\n"+disp(text(text(require, b)))+" does not hold."+unnamed(facts(b)));
   }
   private DesignError broken(Story origin, Search.Broken b){
     var step= Search.lines(origin, "require", "after").get(b.line());

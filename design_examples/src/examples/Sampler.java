@@ -12,7 +12,6 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import examples.Premise.*;
@@ -34,7 +33,7 @@ final class Sampler implements Guide{
   void grow(int size){
     engine.values.height = size;
     steps = 5000 * size;
-    engine.design.relations.stream().filter(r -> !Builtin.isComputed(r) && !(r.isPredefined() && samples.containsKey(r))).forEach(r -> {
+    engine.design.relations.stream().filter(r -> !(Builtin.isComputed(r) && r.isPreface()) && !(r.isPreface() && samples.containsKey(r))).forEach(r -> {
       r.rules.forEach(rule -> repeat(40000, () -> derive(r, rule, 10 + size * 10)));
       if (r.isEquality){ repeat(40000, () -> compute(r)); }
     });
@@ -59,7 +58,7 @@ final class Sampler implements Guide{
       if (!rule.indexes().hold(env)){ return; }
       var arguments= rule.arguments().stream().map(a -> Pat.build(a, env).get()).toList();
       if (arguments.stream().mapToInt(Txt::size).sum() <= size && isTrue(() -> engine.areHoles(r, arguments))){
-        samples(r).add(arguments);
+        if (samples(r).add(arguments) && r.isEquality){ results(r, arguments.subList(0, arguments.size() - 1)); }
         if (r.isEquality){ engine.equal(r, samples(r).stream().filter(a -> a.subList(0, a.size() - 1).equals(arguments.subList(0, a.size() - 1))).toList()); }
         engine.learn(new Engine.Goal(r, arguments));
       }
@@ -77,10 +76,11 @@ final class Sampler implements Guide{
   ///The results of an equality for random arguments.
   private void compute(Relation r){
     engine.within(steps, () -> {
-      var arguments= Stream.concat(r.holes.stream().limit(r.holes.size() - 1).map(h -> engine.values.random(h, Env.empty)), Stream.of(Txt.unknown)).toList();
-      if (isTrue(() -> engine.areHoles(r, arguments))){ samples(r).addAll(engine.solve(new Engine.Goal(r, arguments)).answers); }
+      var input= r.holes.stream().limit(r.holes.size() - 1).map(h -> engine.values.random(h, Env.empty)).toList();
+      if (isTrue(() -> engine.areHoles(r, Stream.concat(input.stream(), Stream.of(Txt.unknown)).toList()))){ results(r, input); }
     });
   }
+  private void results(Relation r, List<Txt> input){ samples(r).addAll(engine.solve(new Engine.Goal(r, Stream.concat(input.stream(), Stream.of(Txt.unknown)).toList())).answers); }
   private boolean isTrue(BooleanSupplier question){
     var res= engine.decide(Long.MAX_VALUE, question);
     isUndecided |= res.isEmpty();
@@ -123,12 +123,23 @@ final class Sampler implements Guide{
     var unknown= todo.stream().filter(p -> !p.unknown(env).isEmpty()).toList();
     isUndecided |= unknown.isEmpty();
     for (var p : random.nextInt(3) == 0 ? List.<Premise>of() : some(unknown, unknown.size())){
-      var known= some(calls(p), 1).stream().flatMap(c -> some(List.copyOf(samples(c.relation())), 200).stream().flatMap(a -> engine.matching(c.arguments(), a, env).stream())).toList();
+      var isResult= p instanceof Equal e && e.isDirect() && random.nextBoolean();
+      var known= some(isResult ? List.<Call>of() : calls(p), 1).stream().flatMap(c -> some(List.copyOf(samples(c.relation())), 200).stream().flatMap(a -> engine.matching(c.arguments(), a, env).stream())).limit(20).toList();
       if (!known.isEmpty()){ return some(known); }
-      var same= p instanceof Equal e ? same(e, env) : List.<Env>of();
+      var same= p instanceof Equal e ? e.isDirect() ? result(e, env) : same(e, env) : List.<Env>of();
       if (!same.isEmpty()){ return same; }
     }
     return some(unknown.stream().flatMap(p -> p.unknown(env).stream()).distinct().toList(), 1).stream().flatMap(v -> values(v, env, width).stream()).toList();
+  }
+  ///An input and one of its results: often an input with many results.
+  private List<Env> result(Equal e, Env env){
+    var isMany= !engine.many.isEmpty() && random.nextBoolean();
+    var isOwn= random.nextInt(4) != 0;
+    var goals= engine.design.relations.stream().filter(r -> r.isDirect && !(isOwn && r.isPreface())).flatMap(r -> some(List.copyOf(isMany ? engine.many.getOrDefault(r, Set.of()) : samples(r)), 5).stream().map(a -> new Engine.Goal(r, a))).toList();
+    return some(some(goals, goals.size()).stream().flatMap(g -> {
+      var input= g.relation().with(g.arguments().subList(0, g.arguments().size() - 1));
+      return engine.matching(List.of(e.left().text(), e.right().text()), List.of(input, g.arguments().getLast()), env).stream();
+    }).limit(20).toList());
   }
   ///Two equal texts: an operation with known arguments, and its results.
   private List<Env> same(Equal e, Env env){

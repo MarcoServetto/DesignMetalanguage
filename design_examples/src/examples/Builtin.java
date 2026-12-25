@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 ///The computed relations of the common preface.
@@ -18,7 +19,7 @@ final class Builtin{
   private static final Map<String,Pattern> computed= Map.ofEntries(
     entry("succ ( ℤ , ℤ ) holds", Pattern.compile("k.|.k")), entry("ℤ < ℤ holds", Pattern.compile("kk")),
     entry("ℤ + ℤ ≝ ℤ", Pattern.compile("kk.|k.k|.kk")), entry("ℤ * ℤ ≝ ℤ", Pattern.compile("kk.")), entry("ℤ / ℤ ≝ ℤ", Pattern.compile("kk.")),
-    entry("Set ⊆ Set holds", Pattern.compile("kk")),
+    entry("Set ⊆ Set holds", Pattern.compile("kk")), entry("interchangeable ( Symbol , Symbol ) holds", Pattern.compile("kk")),
     entry("Set ∖ Set ≝ Set", Pattern.compile("kk.")), entry("@ Symbol ≝ Set", Pattern.compile("k.")),
     entry("Character .chars ≝ [ TypedStr ]", Pattern.compile("k.")), entry("[ TypedStr ] .str ≝ Str", Pattern.compile("k.|.k")), entry("[ TypedStr ] .ℤ ≝ ℤ", Pattern.compile("k.|.k")));
   ///The design can choose the spelling of its characters.
@@ -57,6 +58,17 @@ final class Builtin{
   static boolean isSet(Txt t){ return t.size() > 1 && t.get(0).equals("{") && t.get(t.size() - 1).equals("}") && isBalanced(t, 1, t.size() - 1) && elements(t).stream().allMatch(Builtin::isSymbol); }
   ///The same text for all the sets with the same elements.
   static Txt sorted(Txt t){ return isSet(t) ? set(elements(t).stream().sorted(Comparator.comparing(Txt::toString))) : t; }
+  ///The same text for all the texts that differ only in the order and in the repetitions inside their sets.
+  static Txt normal(Txt t){
+    var res= new ArrayList<String>();
+    for (int i= 0; i < t.size();){
+      var start= i;
+      var end= IntStream.rangeClosed(i + 1, t.size()).filter(j -> isBalanced(t, start, j)).findFirst().getAsInt();
+      res.addAll(end == i + 1 ? List.of(t.get(i)) : sorted(t.sub(i, end).with(1, end - i - 1, normal(t.sub(i + 1, end - 1)))).characters);
+      i = end;
+    }
+    return new Txt(List.copyOf(res));
+  }
   static List<Txt> elements(Txt set){ return set.size() < 3 ? List.of() : split(set.sub(1, set.size() - 1), ","); }
   static Txt set(Stream<Txt> elements){
     var res= elements.distinct().flatMap(e -> Stream.concat(Stream.of(","), e.characters.stream())).skip(1);
@@ -76,6 +88,7 @@ final class Builtin{
       case "ℤ * ℤ ≝ ℤ" -> List.of(List.of(x, y, Txt.of(Math.multiplyExact(x.number(), y.number()))));
       case "ℤ / ℤ ≝ ℤ" -> y.number() != 0 && x.number() % y.number() == 0 ? List.of(List.of(x, y, Txt.of(Math.divideExact(x.number(), y.number())))) : List.of();
       case "Set ⊆ Set holds" -> as(elements(y).containsAll(elements(x)), as);
+      case "interchangeable ( Symbol , Symbol ) holds" -> as(engine.interchange.holds(x, y), as);
       case "Set ∖ Set ≝ Set" -> List.of(List.of(x, y, sameSet(z, set(elements(x).stream().filter(e -> !elements(y).contains(e))))));
       case "@ Symbol ≝ Set" -> engine.membersOf(x).stream().map(all -> List.of(x, sameSet(y, set(all.stream())))).toList();
       case "Character .chars ≝ [ TypedStr ]" -> {
