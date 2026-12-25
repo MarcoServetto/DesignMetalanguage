@@ -10,7 +10,6 @@ import java.util.stream.Stream;
 import message.DesignErrors.Collector;
 import message.DesignError;
 import message.Err;
-import model.Cond;
 import model.Kind;
 import model.Section;
 import model.Section.*;
@@ -99,9 +98,9 @@ record Checks(Table table, List<Productions> grammar, List<Section> sections, Co
   private static Stream<List<Token>> texts(Section s){
     return Stream.concat(Stream.of(head(s)), switch(s){
       case Grammar g -> g.rules().stream().flatMap(Checks::texts);
-      case WellFormedness w -> w.constraints().stream().flatMap(c -> texts(c.condition()));
-      case Notation n -> Stream.concat(Stream.of(n.conclusion()), n.premises().stream().flatMap(p -> texts(p.condition())));
-      case Story t -> t.steps().stream().flatMap(p -> texts(p.condition()));
+      case WellFormedness w -> w.constraints().stream().flatMap(c -> c.condition().texts());
+      case Notation n -> Stream.concat(Stream.of(n.conclusion()), n.premises().stream().flatMap(p -> p.condition().texts()));
+      case Story t -> t.steps().stream().flatMap(p -> p.condition().texts());
       case Plain _, Declaration _, Signature _, Todo _ -> Stream.of();
     });
   }
@@ -109,17 +108,6 @@ record Checks(Table table, List<Productions> grammar, List<Section> sections, Co
     return switch(r){
       case Productions p -> p.alternatives().stream();
       case Naming n -> n.names().stream().map(a -> List.of(new Token.Char(a.text(), a)));
-    };
-  }
-  private static Stream<List<Token>> texts(Cond c){
-    return switch(c){
-      case Cond.Text t -> Stream.of(t.tokens());
-      case Cond.Same s -> Stream.of(s.left().tokens(), s.right().tokens());
-      case Cond.Different d -> Stream.of(d.left().tokens(), d.right().tokens());
-      case Cond.Not n -> texts(n.body());
-      case Cond.Or o -> o.alternatives().stream().flatMap(Checks::texts);
-      case Cond.Forall f -> Stream.concat(Stream.of(f.set().tokens()), texts(f.body()));
-      case Cond.Dots _ -> Stream.of();
     };
   }
   private static Stream<Token> characters(List<Token> ts){ return ts.stream().filter(t -> t instanceof Token.Char); }

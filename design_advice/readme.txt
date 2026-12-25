@@ -1,0 +1,54 @@
+The advice about a design
+=========================
+
+This tool reads the shape of a design: what its Stories do not say, and where the design reads like an implementation plan.
+It uses design_parser and design_forms, so a design with errors of those tools gets those errors first.
+It is fast, because it searches no example. The examples are the job of design_examples.
+
+Everything it prints is a warning: a right design can have some of them. The warnings are for a person, or for an agent
+that is asked to improve the design.
+
+Running
+-------
+Java 26 is needed. From design_advice/Build/src:
+  java -ea scripts/TestAll.java
+    compiles everything and runs the tests.
+  java -ea scripts/BuildAdvice.java
+    creates out/jars/DesignParser.jar, out/jars/DesignForms.jar and out/jars/DesignAdvice.jar
+
+From design_advice, with /abs/folder the absolute path of a design:
+  java -ea --module-path out/jars -m DesignAdvice/advice.Advise /abs/folder
+    prints the errors, or the shape of the design and the warnings.
+The exit code is 0 for a design with no errors, 1 for a design with errors, 2 for a bad argument.
+
+The levels of the Defines
+-------------------------
+An operation that a Story uses, directly or through a Terminology, is at level 1.
+The level of any other operation is one more than the largest level of the Defines using it: the longest way to reach it.
+So an operation used by a Story and also by a Define of level 2 is at level 1.
+- The longest way counts how many Defines a reader has to open to know what the first operation does.
+- The count starts again from an operation with a Story, because the Story already says what that operation does.
+A good design is flat: a third level is rare.
+
+Warnings
+--------
+NoStory            No Story uses a section, directly or through other sections.
+                   When an untold section is used only by other untold sections, only those are reported.
+UntoldOutcome      A Story uses the operation, but no Story shows it ending in that way.
+NoRequirement      A Story with only "fact" and "action" lines: every design satisfies it.
+UntoldAlternative  An alternative of a grammar that nothing else mentions, when other alternatives of the same nonterminal are used.
+DeepDefines        A chain of Defines with four levels or more.
+OnlyComputes       A Define that does not use the state, directly or through other Defines. It can be a Notation.
+                   A Define with an error is not reported.
+OneCaller          An operation of the third level or more, with only one Define and used by only one operation.
+
+How a design is read
+--------------------
+- A text uses each Signature, Todo, Terminology and Define whose form some of its instances have.
+- "@fv(e)" uses the Signature "x ∈ fv(e) holds".
+- Two operations are the same when the characters outside of the brackets are the same.
+- When some operations use each other, each of them is counted once.
+
+Folders
+-------
+src/advice  Uses finds what each section uses, Levels counts the levels, Advise writes the report.

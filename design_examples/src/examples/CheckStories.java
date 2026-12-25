@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import forms.PrintDesugared;
+import forms.Desugared;
 import message.Code;
 import message.DesignError;
 import message.DesignErrors.Collector;
@@ -33,7 +33,6 @@ import model.Source;
 import model.Token;
 import parser.Brackets;
 import parser.Lexer;
-import parser.Parser;
 import printer.Printer;
 
 ///Searches small examples of the Stories with no operations: an example that breaks a Story is an error of the design.
@@ -50,16 +49,10 @@ public final class CheckStories{
   }
   private static String check(Design d, int rounds){
     var overlaps= new Overlaps(d);
-    var pieces= PrintDesugared.files(overlaps.joined);
-    var sources= pieces.entrySet().stream().map(e -> Source.of(e.getKey().source().name(), e.getValue().stream().map(PrintDesugared.Piece::text).collect(Collectors.joining("\n\n")))).toList();
-    var plain= Parser.of(sources);
-    var sections= plain.files().stream().flatMap(f -> f.sections().stream()).toList();
-    var origins= pieces.values().stream().flatMap(List::stream).map(PrintDesugared.Piece::origin).toList();
-    assert origins.size() == sections.size();
-    var origin= new LinkedHashMap<Section,Section>();
-    IntStream.range(0, sections.size()).forEach(i -> origin.put(sections.get(i), origins.get(i)));
-    var self= new CheckStories(new Compiler(plain), new Lexer(plain.table()), origin, overlaps);
-    var stories= Stream.concat(plain.preface().sections().stream(), sections.stream()).filter(s -> s.block().kind() == Kind.Story).map(s -> new Search(self.engine, (Story)s, (Story)origin.getOrDefault(s, s))).toList();
+    var plain= Desugared.of(overlaps.joined);
+    var origin= plain.origin();
+    var self= new CheckStories(new Compiler(plain.design()), new Lexer(plain.design().table()), origin, overlaps);
+    var stories= Stream.concat(plain.design().preface().sections().stream(), origin.keySet().stream()).filter(s -> s.block().kind() == Kind.Story).map(s -> new Search(self.engine, (Story)s, (Story)origin.getOrDefault(s, s))).toList();
     var own= stories.stream().filter(s -> !s.isPredefined()).count();
     var preface= stories.stream().filter(Search::isPredefined).toList();
     for (int round= 1; round <= rounds && preface.stream().allMatch(s -> s.broken().isEmpty()); round += 1){

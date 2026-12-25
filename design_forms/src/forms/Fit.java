@@ -60,8 +60,13 @@ final class Fit{
       case Item.Form f when isOne && isExcluded(f.except(), text.get(i)) -> Ways.none;
       case Item.Form f when isOne && language.families(text.get(i)).contains(f.nonTerminal()) -> Ways.free;
       case Item.Form f when language.isFamily(f) -> Ways.none;
-      default -> language.productions(item).stream().map(p -> ways(p, i, j)).reduce(Ways.none, Ways::or);
+      default -> productions(item, i, j).stream().map(p -> ways(p, i, j)).reduce(Ways.none, Ways::or);
     };
+  }
+  ///A sequence of characters is read one element at a time, when no replacement gives many elements.
+  private List<List<Item>> productions(Item item, int i, int j){
+    if (!(item instanceof Item.Repeat r) || !text.subList(i, j).stream().allMatch(t -> t instanceof Item.Lit)){ return language.productions(item); }
+    return replace && !language.equalities(r.productions(true).getLast()).isEmpty() ? r.productions(false) : r.productions(true);
   }
   private boolean isExcluded(Set<Item.Lit> except, Item item){
     return except.contains(item) || !maybe && item instanceof Item.Form f && except.stream().anyMatch(c -> language.families(c).contains(f.nonTerminal()));

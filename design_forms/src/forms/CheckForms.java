@@ -3,6 +3,7 @@ package forms;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -17,6 +18,7 @@ import model.Design;
 import model.Kind;
 import model.Section;
 import model.Section.*;
+import model.Table;
 import model.Token;
 import parser.Brackets;
 
@@ -36,6 +38,27 @@ public final class CheckForms{
     var all= Stream.concat(Stream.of(design.preface()), design.files().stream()).flatMap(f -> f.sections().stream()).toList();
     var self= new CheckForms(design, all, errors);
     return sections.stream().filter(s -> { self.check(List.of(s)); return !errors.clear(); }).toList();
+  }
+  public static CheckForms reading(Design design){ return new CheckForms(design, Stream.concat(Stream.of(design.preface()), design.files().stream()).flatMap(f -> f.sections().stream()).toList(), new Collector()); }
+  ///The characters outside of the brackets, before the outcome.
+  public static List<Token> name(List<Token> head){
+    var end= Stream.of("returns", "throws").mapToInt(o -> Brackets.outside(head, o).orElse(head.size())).min().getAsInt();
+    return IntStream.range(0, end).filter(i -> head.get(i) instanceof Token.Char c && !Table.brackets.containsKey(c.text()) && Brackets.unmatched(head.subList(0, i)).isEmpty()).mapToObj(head::get).toList();
+  }
+  ///The heads whose form some instance of the text has, with their names written in the text. An equality has the heads of its two sides.
+  public List<Block> heads(List<Token> text, String keyword){
+    var at= at(text);
+    var sides= at.isEmpty() ? Stream.<List<Token>>of() : Stream.of(text.subList(0, at.getAsInt()), text.subList(at.getAsInt() + 1, text.size()));
+    return Stream.concat(fitting(text, shapes(keyword)), sides.flatMap(s -> fitting(s, lefts()))).toList();
+  }
+  private Stream<Block> fitting(List<Token> text, List<Shape> shapes){
+    var res= fitting(text, shapes, false);
+    return (res.isEmpty() ? fitting(text, shapes, true) : res).stream();
+  }
+  private List<Block> fitting(List<Token> text, List<Shape> shapes, boolean replace){
+    var fit= Text.of(language, text, replace).maybe();
+    var written= text.stream().map(Token::text).toList();
+    return shapes.stream().filter(s -> !isAnyEquality(s) && name(s.tokens()).stream().allMatch(t -> t.is("≝") || isAtom(t.text()) || written.contains(t.text())) && fit.has(s.form())).map(Shape::block).toList();
   }
   private static final List<Item> set= List.of(new Item.Form("Set"));
   private static final List<List<Item>> anyEquality= Stream.of("≡", "≝").map(c -> List.<Item>of(new Item.Form("Symbol"), new Item.Lit(c), new Item.Form("Symbol"))).toList();
@@ -79,17 +102,18 @@ public final class CheckForms{
     for (var s : sections){
       if (s instanceof Signature g){ last.clear(); last.add(new Shape(g.block(), g.text())); }
       if (s instanceof Notation n){
-        notation(defined(last, n), n);
-        last.add(defined(signatures, n));
+        var own= defined(last, n);
+        notation(own.orElse(last.getFirst()), n);
+        if (own.isEmpty()){ defined(signatures, n).ifPresent(last::add); }
       }
       if (s instanceof WellFormedness w){ w.constraints().forEach(c -> errors.attempt(w.block(), () -> condition(c.condition(), signatures, true))); }
       if (s instanceof Story t){ t.steps().forEach(p -> errors.attempt(t.block(), () -> step(p))); }
     }
   }
   ///The last Signature. After an error, also the Signatures of the wrong Notations.
-  private Shape defined(List<Shape> shapes, Notation n){
+  private Optional<Shape> defined(List<Shape> shapes, Notation n){
     var text= Text.of(language, n.conclusion(), true).sure();
-    return shapes.stream().filter(s -> text.has(s.form()) && !isAnyEquality(s)).findFirst().orElse(shapes.getFirst());
+    return shapes.stream().filter(s -> text.has(s.form()) && !isAnyEquality(s)).findFirst();
   }
   private void notation(Shape signature, Notation n){
     var replace= n.block().kind() == Kind.Notation;
@@ -179,8 +203,9 @@ public final class CheckForms{
   ///Integers and strings are equal only to themselves.
   private static boolean isAtom(List<Token> ts){
     var isFamily= ts.getFirst() instanceof Token.Meta m && Set.of("ℤ", "ℕ", "Str", "UnicodeC").contains(m.nonTerminal());
-    return ts.size() == 1 && (isFamily || ts.getFirst().text().matches("-?[0-9]+|\".*"));
+    return ts.size() == 1 && (isFamily || isAtom(ts.getFirst().text()));
   }
+  private static boolean isAtom(String text){ return text.matches("-?[0-9]+|\".*"); }
   ///The forms with the smallest replacements, that must be unique.
   private static List<Shape> best(Text text, List<Shape> shapes){
     var ways= shapes.stream().map(s -> text.sure().ways(s.form())).reduce(Ways.none, Ways::or);
