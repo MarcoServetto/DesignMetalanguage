@@ -157,15 +157,29 @@ C after box.size returns 3
 D fact box.size returns 8
 E action box$add(2) throws tooBig
 """); }
-  @Test void aLaterFactCounts(){ runs("""
-a.design line 30: holds in 1 run.
-""", """
+  @Test void aLaterFactExcusesNothing(){ broken("""
+a.design line 30: does not hold.
+
+In file: a.design
+
+030| Story:
+   | ^^^^^^
+
+While inspecting the Story section
+This Story does not hold in this run:
+  fact box.size returns 7
+  action box$add(1) returns done   //Define at a.design line 17
+    action box$size ← 8
+    (box.size returns 8, by the Story at a.design line 13)
+"box.size returns 2" does not hold.
+Error BrokenRun
+""", design("""
 Story:
 A fact box.size returns ℕ
 B action box$add(1) returns done
 C after box.size returns 2
 D fact ℕ = 1
-"""); }
+""")); }
   @Test void onlyTodos(){ runs("""
 a.design line 30: not decided.
   No Define is used.

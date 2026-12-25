@@ -604,14 +604,14 @@ public final class Runs{
     var now= List.of(world(s.steps().stream().map(Step::tokens).toList()));
     var stopped= new ArrayList<RunWorld>();
     var isMoved= false;
-    ///A later condition can exclude some values of the first lines.
-    var sorted= lines(s).stream().sorted(Comparator.comparing(l -> !l.isFact() || l.rows.stream().anyMatch(this::isState))).toList();
-    for (var l : sorted){
+    var all= lines(s);
+    for (var l : all){
       steps = 0;
       if (l.isAfter()){ now.forEach(x -> oblige(x, x, l)); continue; }
       if (l.isFact()){
-        if (isMoved){ now = now.stream().flatMap(x -> { var other= x.copy(); checks(other).addAll(checks(x)); other.move(List.of()); return Stream.of(x, other); }).toList(); }
-        isMoved = false;
+        var isAbout= l.rows.stream().anyMatch(this::isState);
+        if (isMoved && isAbout){ now = now.stream().flatMap(x -> { var other= x.copy(); checks(other).addAll(checks(x)); other.move(List.of()); return Stream.of(x, other); }).toList(); }
+        isMoved &= !isAbout;
         now.forEach(x -> x.isNew = true);
         now = next(now, l, stopped);
         now.forEach(x -> x.isNew = false);
@@ -620,7 +620,7 @@ public final class Runs{
       isMoved = true;
       now = next(now, l, stopped);
     }
-    var invariants= sorted.stream().filter(l -> l.keyword.startsWith("invariant")).toList();
+    var invariants= all.stream().filter(l -> l.keyword.startsWith("invariant")).toList();
     now.forEach(x -> IntStream.iterate(x.at, i -> x.states.get(i).parent() != -1, i -> x.states.get(i).parent()).forEach(i -> { var y= x.copy(); y.at = i; invariants.forEach(l -> oblige(x, y, l)); }));
     return Stream.concat(now.stream(), stopped.stream()).toList();
   }
