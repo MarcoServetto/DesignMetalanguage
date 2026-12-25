@@ -127,7 +127,8 @@ In file: a.design
 
 While inspecting the Story section
 The line before is an action of the same stage.
-A stage can contain only one action.
+A stage can contain only one action, so ".." can not repeat an action.
+If the action is about many elements, use one operation that takes all of them.
 Error BadStage
 """, """
 Characters: f
@@ -335,7 +336,7 @@ In file: a.design
 
 While inspecting the Signature section
 This apostrophe is not part of a metavariable.
-"_X" is a wildcard, and only a metavariable can have apostrophes.
+"_X" is a wildcard, and only a metavariable can have apostrophes, as in "X'".
 Error Undeclared
 
 In file: a.design
@@ -1371,6 +1372,7 @@ In file: a.design
 While inspecting the Notation section
 "fs" is a Module.
 Grammar, Well formedness, Signature and Notation sections cannot mention Modules, because the state of a Module changes over time.
+To name an operation in a Grammar, write it without its Module.
 Error ImperativeInFormal
 
 In file: a.design

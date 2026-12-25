@@ -5,6 +5,7 @@ import static message.Message.disp;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -27,15 +28,19 @@ import printer.Printer;
 ///What each nonterminal can be, and the equalities "left ≝ right" of the Signatures.
 public final class Language{
   record Equality(Shape left, List<Token> result, List<Item> right){}
-  private record Goal(List<Item> text, List<Item> form){}
+  private record Goal(Chunk text, Chunk form){}
   ///The spelling of the characters of the predefined families.
   private static final Map<String,String> characters= Map.of("Character", ".*", "ℤ", "-?[0-9]+", "ℕ", "[0-9]+", "Str", "\".*", "UnicodeC", "\"[^\"]\"");
   private static final Map<String,String> wider= Map.of("ℕ", "ℤ", "UnicodeC", "Str");
-  private static final List<Item> symbol= List.of(new Item.Form("Symbol"));
+  private final Map<List<Item>,Chunk> chunks= new HashMap<>();
+  final Chunk symbol= chunk(List.of(new Item.Form("Symbol")));
   private final Map<String,List<List<Item>>> productions= new HashMap<>();
   private final Map<String,Set<String>> named= new HashMap<>();
+  private final Map<String,Set<String>> written= new HashMap<>();
+  private final Map<String,Set<String>> families= new HashMap<>();
+  private final Map<Chunk,Map<Integer,Boolean>> replaced= new HashMap<>();
   private final List<Equality> equalities= new ArrayList<>();
-  private final Map<List<Item>,List<Equality>> replacing= new HashMap<>();
+  private final Map<Chunk,List<Equality>> replacing= new HashMap<>();
   private final Fixpoint<Goal,Boolean> all= new Fixpoint<>(true, this::all);
   private final Fixpoint<Goal,Boolean> some= new Fixpoint<>(false, this::some);
   private final Map<String,List<String>> shown= new HashMap<>();
@@ -80,6 +85,23 @@ public final class Language{
     if (all.isEmpty()){ return "\nNo \"Grammar:\" line defines "+disp(nonTerminal)+", so only its metavariables have that form."; }
     return "\nThe alternatives of "+disp(nonTerminal)+" are:"+all.stream().limit(6).map(a -> "\n- "+a).collect(Collectors.joining())+(all.size() > 6 ? "\n- .." : "");
   }
+  ///The nonterminal, and the characters and the nonterminals of its grammar and of the grammars that it uses.
+  Set<String> written(String nonTerminal){ return written.computeIfAbsent(nonTerminal, this::allWritten); }
+  private Set<String> allWritten(String nonTerminal){
+    var res= new LinkedHashSet<>(List.of(nonTerminal));
+    while (res.addAll(res.stream().flatMap(this::inGrammar).toList())){}
+    return res;
+  }
+  private Stream<String> inGrammar(String name){
+    var items= productions.getOrDefault(name, List.of()).stream().flatMap(List::stream).flatMap(Item::parts);
+    return Stream.concat(named.getOrDefault(name, Set.of()).stream(), items.map(i -> i instanceof Item.Form f ? f.nonTerminal() : ((Item.Lit)i).text()));
+  }
+  ///Some texts of the item have the character.
+  boolean canWrite(Item item, String character){
+    return item.parts().anyMatch(p -> p instanceof Item.Form f ? written(f.nonTerminal()).contains(character) || families(character).stream().anyMatch(written(f.nonTerminal())::contains) : ((Item.Lit)p).text().equals(character));
+  }
+  ///Some part of the form with this item can be the right side of an equality. A long form has too many parts to look at.
+  boolean isReplaced(Chunk form, int at){ return replaced.computeIfAbsent(form, _ -> new HashMap<>()).computeIfAbsent(at, _ -> form.size() > 40 || IntStream.rangeClosed(0, at).anyMatch(i -> IntStream.rangeClosed(at + 1, form.size()).anyMatch(j -> !equalities(form.start(j).end(i)).isEmpty()))); }
   ///A line "in X ::= Y : Y ≠ c" excludes one character.
   private void constraint(Constraint c){
     if (!(c.condition() instanceof Cond.Different d) || c.production().size() != 1 || d.right().tokens().size() != 1){ return; }
@@ -92,11 +114,12 @@ public final class Language{
     var isAny= g.block().head().code().predefined() && at == 1;
     if (at == 0 || isAny){ return; }
     var right= ts.subList(at + 1, ts.size());
-    equalities.add(new Equality(new Shape(g.block(), ts, Item.of(ts.subList(0, at))), right, Item.of(right)));
+    equalities.add(new Equality(new Shape(g.block(), ts, Item.of(ts.subList(0, at)), CheckForms.name(ts)), right, Item.of(right)));
   }
   List<Equality> equalities(){ return equalities; }
   ///The equalities whose right side can have the form.
-  List<Equality> equalities(List<Item> form){ return replacing.computeIfAbsent(form, _ -> equalities.stream().filter(q -> canBe(q.right(), form) && canBe(q.right(), symbol) && canBe(form, symbol)).toList()); }
+  List<Equality> equalities(Chunk form){ return replacing.computeIfAbsent(form, _ -> !canBe(form, symbol) ? List.of() : equalities.stream().filter(q -> canBe(chunk(q.right()), symbol) && canBe(chunk(q.right()), form)).toList()); }
+  Chunk chunk(List<Item> items){ return chunks.computeIfAbsent(items, _ -> new Chunk(items, this::chunk)); }
   ///Texts with some instances of the items: one item is replaced by each of its alternatives.
   Stream<List<Item>> instances(List<Item> text){
     return Stream.iterate(List.of(text), l -> l.stream().flatMap(this::oneMore).distinct().toList()).limit(3).flatMap(List::stream).distinct();
@@ -116,22 +139,24 @@ public final class Language{
       default -> Set.of();
     };
   }
-  private Set<String> families(String character){
+  private Set<String> families(String character){ return families.computeIfAbsent(character, this::allFamilies); }
+  private Set<String> allFamilies(String character){
     return Stream.concat(characters.keySet().stream().filter(f -> character.matches(characters.get(f))), named.keySet().stream().filter(f -> named.get(f).contains(character))).collect(Collectors.toSet());
   }
   ///Some texts are both.
   public boolean canBe(List<Token> text, String nonTerminal){ return canBe(Item.of(text), List.of(new Item.Form(nonTerminal))); }
   ///Some of the texts have the form.
-  boolean canBe(List<Item> text, List<Item> form){ return some.get(new Goal(text, form)); }
+  boolean canBe(List<Item> text, List<Item> form){ return canBe(chunk(text), chunk(form)); }
+  boolean canBe(Chunk text, Chunk form){ return some.get(new Goal(text, form)); }
   private Function<Goal,Boolean> some(){
-    var fits= new HashMap<List<Item>,Fit>();
-    return g -> fits.computeIfAbsent(g.form, _ -> new Fit(this, g.form, false, true)).has(g.text);
+    var fits= new HashMap<Chunk,Fit>();
+    return g -> fits.computeIfAbsent(g.form, _ -> new Fit(this, g.form.items, false, true)).has(g.text);
   }
   ///All the texts of the nonterminal or of the sequence, except the empty text, have the form.
-  boolean isAlways(Item item, List<Item> form){ return !isFamily(item) && all.get(new Goal(List.of(item), form)); }
+  boolean isAlways(Chunk item, Chunk form){ return !isFamily(item.items.getFirst()) && all.get(new Goal(item, form)); }
   private Function<Goal,Boolean> all(){
     var fits= new HashMap<List<Item>,Fit>();
-    return g -> texts(g.text.getFirst()).allMatch(p -> fits.computeIfAbsent(p, _ -> new Fit(this, p, false, false)).has(g.form));
+    return g -> texts(g.text.items.getFirst()).allMatch(p -> fits.computeIfAbsent(p, _ -> new Fit(this, p, false, false)).has(g.form));
   }
   private Stream<List<Item>> texts(Item item){
     var all= item instanceof Item.Repeat r ? r.productions(true) : productions(item);

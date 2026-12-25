@@ -269,7 +269,8 @@ In file: a.design
 
 While inspecting the Story section
 The line before is an action of the same stage.
-A stage can contain only one action.
+A stage can contain only one action, so ".." can not repeat an action.
+If the action is about many elements, use one operation that takes all of them.
 Error BadStage
 """, """
 Characters: f
@@ -716,5 +717,38 @@ B after odd(Str,Str')
 Define $f(Str,Str'):
 A action $f(Str',Str)
 B after Str has Str''
+"""); }
+  @Test void anActionForEachElementOfAList(){ fail("""
+In file: a.design
+
+014| Story:
+   | ... 3 lines ...
+018| B action os$delete(Pathn)
+   | ^
+
+While inspecting the Story section
+The line before is an action of the same stage.
+A stage can contain only one action, so ".." can not repeat an action.
+If the action is about many elements, use one operation that takes all of them.
+Error BadStage
+""", """
+Modules: os
+
+NonTerminals: Path
+
+Characters: $delete, .all
+
+Grammar:
+Path ::= Str
+
+Todo: os$delete(Path)
+
+Todo: os.all returns [Path1 .. Pathn]
+
+Story:
+A fact os.all returns [Path1 .. Pathn]
+B action os$delete(Path1)
+B ..
+B action os$delete(Pathn)
 """); }
 }

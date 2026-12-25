@@ -40,7 +40,7 @@ record Afters(List<Story> terminologies){
       case Cond.Not _, Cond.Dots _ -> Stream.of();
     };
   }
-  private static List<Token> written(List<Token> ts){ return ts.stream().skip(Stream.of("returns", "throws").mapToInt(o -> Brackets.outside(ts, o).orElse(ts.size())).min().getAsInt()).toList(); }
+  private static List<Token> written(List<Token> ts){ return ts.subList(Brackets.outcome(ts), ts.size()); }
   ///The outcome of an operation, also when a Terminology hides it.
   private List<Token> outcome(List<Token> ts){
     if (!written(ts).isEmpty()){ return written(ts); }
