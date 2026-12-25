@@ -71,7 +71,7 @@ final class Sampler implements Guide{
   }
   ///Searches longer when no known sample has the text of the conclusion, that can be long. An undecided premise can be an example.
   boolean hasExample(Relation r, Relation.Rule rule){
-    if (isMatching(r, rule)){ return true; }
+    if (engine.used.contains(rule) || isMatching(r, rule)){ return true; }
     isUndecided = false;
     var written= (int)rule.arguments().stream().flatMap(List::stream).filter(p -> p instanceof Pat.Lit).count();
     repeat(600000, () -> derive(r, rule, 100 + written));

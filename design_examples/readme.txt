@@ -103,6 +103,7 @@ How a design is read
   A condition that needs one of those is not decided, it is never false.
 - An operation inside a text that is not of the form of any Signature is only text:
   with "inc(ℕ) ≝ ℕ'" the tool does not decide if "inc(inc(0)) ≡ 2".
+  With "≝" the right side is only text too: "inc(5) ≝ 4 + 2" is not decided, while "inc(5) ≡ 4 + 2" is.
 - "forall" is read only after desugaring; a "forall" that is still there is not decided.
 - the computed relations, as "ℤ < ℤ" and "Set ⊆ Set", do not see the Notations that a design adds to the
   relations of the common preface, as "b ∈ {a} holds".

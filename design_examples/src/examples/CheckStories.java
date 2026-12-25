@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
@@ -60,14 +61,14 @@ public final class CheckStories{
     IntStream.range(0, sections.size()).forEach(i -> origin.put(sections.get(i), origins.get(i)));
     var self= new CheckStories(new Compiler(plain), new Lexer(plain.table()), origin);
     var stories= Stream.concat(plain.preface().sections().stream(), sections.stream()).filter(s -> s.block().kind() == Kind.Story).map(s -> new Search(self.engine, (Story)s, (Story)origin.getOrDefault(s, s))).toList();
-    var own= stories.stream().filter(s -> !s.isPredefined()).count();
+    var own= stories.stream().filter(s -> !s.isPredefined() && !s.usesState).count();
     var preface= stories.stream().filter(Search::isPredefined).toList();
     for (int round= 1; round <= rounds && preface.stream().allMatch(s -> s.broken().isEmpty()); round += 1){
       self.sampler.grow(1 + (round - 1) * 6 / rounds);
-      stories.forEach(s -> s.run(self.sampler, s.isPredefined() ? 100_000 : steps / own));
+      stories.forEach(s -> s.run(self.sampler, s.isPredefined() ? 100_000 : steps / Math.max(1, own)));
     }
     var isBroken= preface.stream().anyMatch(s -> s.broken().isPresent());
-    if (isBroken){ preface.forEach(s -> s.run(self.sampler, 1_000_000)); }
+    for (int left= isBroken ? 10 : 0; left > 0; left = preface.stream().allMatch(s -> s.all().stream().allMatch(b -> s.unexplained(b, self.plain) > 0)) ? left - 1 : 0){ preface.forEach(s -> s.run(self.sampler, 1_000_000)); }
     self.engine.forget();
     stories.forEach(Search::again);
     stories.stream().filter(s -> !s.isPredefined()).forEach(self::check);
@@ -111,13 +112,14 @@ public final class CheckStories{
   }
   private String result(Search s){
     if (s.examples.isEmpty()){ return "no example found."+why(s); }
-    var decided= s.examples.size() - s.unknown;
+    var decided= s.examples.size() - s.unknown();
     if (decided == 0){ return "not decided."+why(s); }
-    return "holds in "+decided+(decided == 1 ? " example" : " examples")+(s.unknown == 0 ? "" : ", not decided in "+s.unknown)+".";
+    return "holds in "+decided+(decided == 1 ? " example" : " examples")+(s.unknown() == 0 ? "" : ", not decided in "+s.unknown())+".";
   }
   ///The smallest text that a long search can not decide.
   private String why(Search s){
-    var smallest= s.why.stream().sorted(Comparator.comparing((Engine.Goal g) -> g.arguments().stream().mapToInt(Txt::size).sum()).thenComparing(g -> text(g.relation().with(g.arguments())))).limit(10);
+    var sizes= s.why.stream().collect(Collectors.groupingBy(g -> g.arguments().stream().mapToInt(Txt::size).sum(), TreeMap::new, Collectors.toList()));
+    var smallest= sizes.values().stream().flatMap(l -> l.stream().sorted(Comparator.comparing(g -> text(g.relation().with(g.arguments()))))).limit(10);
     return smallest.filter(g -> !isNew(g.relation()) && !engine.isDecided(g)).findFirst().map(g -> "\n  "+undecided(g)+".").orElse("");
   }
   private String undecided(Engine.Goal g){

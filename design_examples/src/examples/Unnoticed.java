@@ -145,17 +145,17 @@ public final class Unnoticed{
   }
   ///A known example of the Story has another answer in the changed design. When a Story has only one example, that answer can also be not decided.
   private boolean isBroken(World.Run run, Search old, Search now){
-    if (old.examples.size() != 1){ return known(old, now).anyMatch(e -> now.afters.stream().anyMatch(p -> now.engine().decide(p, e).equals(Optional.of(false)))); }
+    if (old.examples.size() != 1){ return known(old, now).anyMatch(e -> now.afters.stream().anyMatch(p -> now.engine().decide(50_000, p, e).equals(Optional.of(false)))); }
     var only= old.examples.iterator().next();
     base.on();
-    var holding= IntStream.range(0, old.afters.size()).filter(i -> old.engine().decide(old.afters.get(i), only).orElse(false)).mapToObj(now.afters::get).toList();
+    var holding= IntStream.range(0, old.afters.size()).filter(i -> old.engine().decide(50_000, old.afters.get(i), only).orElse(false)).mapToObj(now.afters::get).toList();
     run.on();
-    return known(old, now).findAny().isEmpty() || holding.stream().anyMatch(p -> !now.engine().decide(p, only).orElse(false));
+    return known(old, now).findAny().isEmpty() || holding.stream().anyMatch(p -> !now.engine().decide(50_000, p, only).orElse(false));
   }
   private static boolean isEmpty(Search old, Search now){ return !old.examples.isEmpty() && now.examples.isEmpty() && known(old, now).findAny().isEmpty(); }
   ///The examples of the Story that satisfy its facts in the changed design too.
   private static Stream<Env> known(Search old, Search now){
-    return old.examples.stream().sorted(Comparator.comparingInt(Env::size).thenComparing(e -> new TreeMap<>(e.values()).toString())).filter(e -> now.facts.stream().allMatch(p -> now.engine().decide(p, e).orElse(false)));
+    return old.examples.stream().sorted(Comparator.comparingInt(Env::size).thenComparing(e -> new TreeMap<>(e.values()).toString())).filter(e -> now.facts.stream().allMatch(p -> now.engine().decide(50_000, p, e).orElse(false)));
   }
   private boolean isDifferent(World.Run run, Change c, Relation r, List<Txt> a){ return base.holds(r, a).equals(Optional.of(c.isLoss())) && run.holds(r, a).equals(Optional.of(!c.isLoss())); }
   ///The same text with different small numbers, and with the characters that the design names.

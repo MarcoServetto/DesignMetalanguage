@@ -146,7 +146,7 @@ In file: a.design
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
-No "Define" says what "os$add(3)" does when "os.size returns 3".
+No "Define" says what "os$add(10)" does when "os.size returns 10".
 Warning Gap
 """, """
 Modules: os
@@ -341,8 +341,8 @@ In file: a.design
 
 While inspecting the Define section
 This "Define" can apply in two ways, with different actions or outcomes, to "os$pay(Id)" when
-- "Id owes 1"
-- "os$charge(2401) returns done"
+- "Id owes 2399"
+- "os$charge(4799) returns done"
 - "Id owes 2401"
 - "os$charge(4801) returns done"
 If the state never allows two ways, write a Story with the "fact" twice, that requires the same values.
@@ -398,7 +398,7 @@ In file: a.design
 While inspecting the Define section
 No "Define" says what "os$wait" does when
 - "os.start returns 10"
-- "os.now returns 1"
+- "os.now returns 3"
 Warning Gap
 """, """
 Modules: os
