@@ -40,7 +40,7 @@ public final class Unnoticed{
   private Unnoticed(Design design){
     this.design = design;
     changes = Change.of(design);
-    most = Math.min(4_000_000, 200_000_000 / Math.max(1, changes.size()));
+    most = Math.min(8_000_000, 400_000_000 / Math.max(1, changes.size()));
     lost = new LostLines(design, changes);
     var joined= new ArrayList<>(LostLines.changed(design, changes, _ -> true).files());
     joined.add(new Design.File(Source.of("lost", ""), lost.stories.values().stream().flatMap(List::stream).distinct().toList()));
@@ -119,7 +119,7 @@ public final class Unnoticed{
         var calls= Stream.concat(s.facts.stream(), s.afters.stream()).flatMap(Unnoticed::calls).filter(c -> news.containsKey(c.relation())).toList();
         calls.stream().flatMap(c -> news.get(c.relation()).stream().flatMap(a -> run.engine.matching(c.arguments(), a, Env.empty).stream()).limit(200)).forEach(e -> s.run(run.sampler, e));
       }
-      var each= (round == 3 ? 1_000_000 : 300_000) / stories.size();
+      var each= (round == 3 ? 3_000_000 : 500_000) / stories.size();
       all.forEach(s -> s.run(run.sampler, s.isPredefined() ? 100_000 : each));
       if (all.stream().anyMatch(s -> s.broken().isPresent()) || stories.stream().anyMatch(s -> isEmpty(base.search(s.origin), s))){ return true; }
     }
