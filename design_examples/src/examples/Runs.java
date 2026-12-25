@@ -276,7 +276,13 @@ public final class Runs{
   }
   private List<RunWorld> fact(RunWorld w, List<Token> line, int depth){
     var ts= w.on(line);
-    if (!isState(ts)){ w.fact(ts); return List.of(w); }
+    if (!isState(ts)){
+      var sides= RunWorld.split(ts, "≠");
+      if (sides.size() == 2 && RunWorld.same(sides.getFirst(), sides.getLast())){ return List.of(); }
+      var isTrue= sides.size() == 2 && sides.stream().flatMap(List::stream).allMatch(t -> t instanceof Token.Char);
+      if (!isTrue){ w.fact(ts); }
+      return List.of(w);
+    }
     if (isNot(ts)){ return isNot(body(ts)) ? unread(w, ts) : negative(w, ts, depth); }
     if (ts.stream().anyMatch(t -> t instanceof Token.Reserved)){ return unread(w, ts); }
     if (ts.getFirst().is("hasOutcome")){ return outcomes.stream().flatMap(k -> { var x= w.copy(); return fact(x, RunWorld.join(body(ts), k, List.of(x.fresh("Symbol"))), depth).stream(); }).toList(); }
