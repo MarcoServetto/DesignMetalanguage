@@ -277,4 +277,51 @@ Define os$add returns done:
 A fact os.half returns ℕ
 A fact ℕ < 5 holds
 """); }
+  @Test void aSignatureWithNoNotation(){ ok("""
+In file: a.design
+
+011| Define os$check(Str) throws wrong:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$check(Str)" does when
+- "os.good returns Hash"
+- "hash(Str) ≡ Hash"
+Warning Gap
+""", """
+Modules: os
+
+NonTerminals: Hash
+
+Characters: hash, .good, $check, wrong
+
+Signature: hash(Str) ≝ Hash
+
+Todo: os.good returns Hash
+
+Define os$check(Str) throws wrong:
+A fact os.good returns Hash
+A fact not(hash(Str) ≡ Hash)
+"""); }
+  @Test void allTheAnswersOfASignatureWithNoNotation(){ ok("""
+
+""", """
+Modules: os
+
+NonTerminals: Hash
+
+Characters: hash, .good, $check, wrong
+
+Signature: hash(Str) ≝ Hash
+
+Todo: os.good returns Hash
+
+Define os$check(Str) throws wrong:
+A fact os.good returns Hash
+A fact not(hash(Str) ≡ Hash)
+
+Define os$check(Str) returns done:
+A fact os.good returns Hash
+A fact hash(Str) ≡ Hash
+"""); }
 }

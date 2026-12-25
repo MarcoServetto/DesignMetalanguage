@@ -78,6 +78,8 @@ final class Gaps{
   private final Set<String> known;
   private final List<Section> user;
   private final Set<String> imperative;
+  ///The left sides of the Signatures with no Notation: the design does not say what holds.
+  private final List<List<Token>> free;
   private final List<Case> cases;
   private final List<List<Token>> todos;
   private final List<Case> terms;
@@ -97,6 +99,8 @@ final class Gaps{
     this.known = known;
     user = plain.files().stream().flatMap(f -> f.sections().stream()).toList();
     imperative = imperative(plain);
+    var conclusions= user.stream().<List<Token>>mapMulti((s, out) -> { if (s instanceof Notation n){ out.accept(n.conclusion()); } }).toList();
+    free = user.stream().<List<Token>>mapMulti((s, out) -> { if (s instanceof Signature g && isRelation(g.text()) && conclusions.stream().noneMatch(c -> canBeEqual(g.text(), c))){ out.accept(left(g.text())); } }).toList();
     heads = user.stream().<List<Token>>mapMulti((s, out) -> {
       if (s instanceof Todo t){ out.accept(t.text()); }
       if (s instanceof Story t && isDefine(t)){ errors(t, new HashSet<>()).forEach(out); }
@@ -159,6 +163,11 @@ final class Gaps{
     if (t.steps().stream().anyMatch(p -> p.keyword().startsWith("action") && !p.tokens().getFirst().is("$none"))){ return Stream.of(); }
     return t.steps().stream().filter(p -> p.keyword().equals("after") && isUndefined(p.tokens())).map(p -> of(t, body(body(p.tokens()))));
   }
+  private static boolean isRelation(List<Token> ts){ return left(ts).size() < ts.size() || ts.getLast().is("holds"); }
+  private static List<Token> left(List<Token> ts){ return ts.subList(0, Stream.of("≝", "≡").mapToInt(k -> Brackets.outside(ts, k).orElse(ts.size())).min().getAsInt()); }
+  private boolean isFree(List<Token> line){ return isRelation(line) && free.stream().anyMatch(f -> forms.isAlways(left(line), f)); }
+  ///Any answer is good: nothing has to be searched.
+  private boolean isFree(Condition q){ return q.lines.size() == 1 && isFree(q.lines.getFirst()) && (q.holds || q.witness.isEmpty()); }
   private static boolean isNot(List<Token> ts){ return ts.size() > 3 && ts.getFirst().is("not"); }
   private static boolean isUndefined(List<Token> ts){ return isNot(ts) && ts.get(2).is("hasOutcome"); }
   private static List<Token> body(List<Token> ts){ return ts.subList(2, ts.size() - 1); }
@@ -319,14 +328,17 @@ final class Gaps{
       if (line.isEmpty() || i > 0 && pending.get(i - 1).isEmpty() || i + 1 < pending.size() && pending.get(i + 1).isEmpty()){ return false; }
       return !hasUnknown(line) || isCertain(line) || at(line, "≡").filter(k -> hasUnknown(line.subList(0, k)) != hasUnknown(line.subList(k + 1, line.size()))).isPresent();
     }
-    ///Any text of the left side has the form of the right side, and nothing else is known about the right side.
+    ///Any text of the left side has the form of the right side, or the left side is an operation with no Notation.
+    ///Nothing else is known about the right side.
     private boolean isCertain(List<Token> line){
-      var k= at(line, "=");
+      var isFree= at(line, "≡").isPresent();
+      var k= at(line, isFree ? "≡" : "=");
       if (k.isEmpty() || hasUnknown(line.subList(0, k.get()))){ return false; }
       var right= line.subList(k.get() + 1, line.size());
       var all= right.stream().filter(t -> t instanceof Token.Meta).toList();
       var isNew= all.stream().map(Token::text).distinct().count() == all.size() && all.stream().allMatch(t -> hasUnknown(List.of(t)) && !var((Token.Meta)t, c.families).isFamily());
-      return isNew && forms.isAlways(renamed(line.subList(0, k.get())), right);
+      var left= renamed(line.subList(0, k.get()));
+      return isNew && (isFree ? free.stream().anyMatch(f -> forms.isAlways(left, f)) : forms.isAlways(left, right));
     }
     private static Optional<Integer> at(List<Token> line, String character){ return isNot(line) ? Optional.empty() : Brackets.outside(line, character).stream().boxed().findFirst(); }
     ///The line with no negation. The result of an operation is on the right.
@@ -461,7 +473,7 @@ final class Gaps{
   private Optional<String> story(List<Atom> atoms){
     var facts= new LinkedHashSet<String>();
     for (int i= 0; i < atoms.size(); i += 1){
-      if (atoms.get(i) instanceof Condition q && q.state.isEmpty()){
+      if (atoms.get(i) instanceof Condition q && q.state.isEmpty() && !isFree(q)){
         var f= q.holds ? Optional.of(q.lines.stream().map(l -> l.isEmpty() ? "A .." : "A fact "+text(l)).collect(Collectors.joining("\n"))) : not(q.lines, q.witness);
         if (f.isEmpty()){ return Optional.empty(); }
         facts.add(f.get());
@@ -508,6 +520,7 @@ final class Gaps{
         case Outcome o when o.choices > 1 || vars(o.outcome.stream(), Set.of()).anyMatch(chosen::contains) -> out.accept(Stream.concat(o.call.stream(), o.outcome.stream()).toList());
         case Condition q when q.state.isPresent() && q.holds -> out.accept(q.lines.getFirst());
         case Condition q when q.state.isPresent() -> out.accept(not(q.lines.getFirst().stream().map(t -> t instanceof Token.Meta m && q.witness.contains(new Var(m.nonTerminal(), m.primes(), m.index())) ? new Token.Wild(m.nonTerminal(), null) : t).toList()));
+        case Condition q when isFree(q) -> out.accept(q.holds ? q.lines.getFirst() : not(q.lines.getFirst()));
         default -> {}
       }
     }).map(ts -> text(value(ts, chosen, env))).distinct().toList();

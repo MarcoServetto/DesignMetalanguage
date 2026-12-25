@@ -87,6 +87,7 @@ How a design is read
   So a Gap can need a state that the design never reaches: the design does not say what keeps it away.
   The outcomes of a Define are the ones of its cases, but only one Define inside of another one is read.
   An operation called with a text more specific than its Todo or its Define can have all the outcomes.
+  A Signature with no Notation can give any answer, and always gives one: the Gap shows the chosen answer.
   Nothing is reported when the tool can not decide what a line says, or can not write that the line does not hold:
   sequences of calls, and a sequence used again in a later line.
 - An index is never negative: "X1 .. X(n-1)" has no reading for n = 0.

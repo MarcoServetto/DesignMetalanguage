@@ -80,7 +80,7 @@ final class Overlaps{
     return at.isEmpty() ? x.size() == y.size() : !(x.get(at.getAsInt()) instanceof Token.Char && y.get(at.getAsInt()) instanceof Token.Char);
   }
   private String text(List<Token> ts){ return printer.text(ts); }
-  static int split(List<Token> ts){ return Stream.of("returns", "throws").mapToInt(k -> Brackets.outside(ts, k).orElse(ts.size())).min().getAsInt(); }
+  private static int split(List<Token> ts){ return Stream.of("returns", "throws").mapToInt(k -> Brackets.outside(ts, k).orElse(ts.size())).min().getAsInt(); }
   static List<Token> call(List<Token> ts){ return ts.subList(0, split(ts)); }
   static List<Token> outcome(List<Token> ts){ return ts.subList(split(ts), ts.size()); }
   private static int primes(Stream<List<Token>> ts){ return ts.flatMap(List::stream).mapToInt(t -> t instanceof Token.Meta m ? m.primes() : 0).max().orElse(0); }
@@ -162,7 +162,7 @@ final class Overlaps{
   }
   private static List<Token> value(List<Token> ts){ return outcome(ts).subList(1, outcome(ts).size()); }
   static List<String> kinds(List<Token> ts){ return ts.stream().map(Overlaps::kind).toList(); }
-  static String kind(Token t){ return t instanceof Token.Meta m ? m.nonTerminal() : t.text(); }
+  private static String kind(Token t){ return t instanceof Token.Meta m ? m.nonTerminal() : t.text(); }
   private static List<Token> renamed(List<Token> ts, Map<String,Token> names, int shift){ return ts.stream().map(t -> t instanceof Token.Meta m ? names.getOrDefault(m.text(), new Token.Meta(m.nonTerminal(), m.primes() + shift, m.index(), m.at())) : t).toList(); }
   ///Two texts with the same form and one metavariable are equal only if their metavariables are equal.
   private static Optional<Integer> sameForm(List<Token> a, List<Token> b){
