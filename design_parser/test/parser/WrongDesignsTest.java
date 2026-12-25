@@ -78,8 +78,8 @@ B action propagate editor$edit([TypedStr TypedStr'' ▮ TypedStr'])"""); }
   @Test void keywordAsCharacter(){ failChanged("commit_graph", "graph.design", """
 In file: graph.design
 
-018| Characters: repeated, dangling, cyclic, in
-   |                                         ^^
+019| Characters: repeated, redeclared, dangling, cyclic, in
+   |                                                     ^^
 
 While inspecting the declaration of "in"
 The name "in" is also the nonterminal "i" with index "n".
@@ -87,8 +87,8 @@ The nonterminal "i" is declared in the common preface, and an index is an intege
 The "in" of "Grammar:" and "Well formedness:" lines needs no declaration.
 Error AmbiguousName
 """, """
-Characters: repeated, dangling, cyclic""", """
-Characters: repeated, dangling, cyclic, in"""); }
+Characters: repeated, redeclared, dangling, cyclic""", """
+Characters: repeated, redeclared, dangling, cyclic, in"""); }
   @Test void halfSeparator(){ failChanged("json", "grammar.design", """
 In file: grammar.design
 
@@ -170,9 +170,9 @@ Story: //preservation"""); }
   @Test void forallWithoutComma(){ failChanged("commit_graph", "graph.design", """
 In file: graph.design
 
-080| Notation: Hash ∈ bases(Graph,Hash',Hash'') holds where:
+088| Notation: Hash ∈ bases(Graph,Hash',Hash'') holds where:
    | ... 2 lines ...
-083| - forall Hash''' ∈ Set Hash''' ∈ history(Graph,Hash) holds or not(Hash ∈ history(Graph,Hash''') holds)
+091| - forall Hash''' ∈ Set Hash''' ∈ history(Graph,Hash) holds or not(Hash ∈ history(Graph,Hash''') holds)
    |   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
 
 While inspecting the Notation section
