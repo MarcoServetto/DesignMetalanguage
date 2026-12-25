@@ -1,0 +1,175 @@
+//fileAssociations changes which program a click on a file starts, and which icon the screen shows for a file.
+//This file has the values: paths, extensions, families of associations, and the changes of a set of associations.
+
+Characters: path, ext, family, none, ↦
+
+NonTerminals: Byte, Bytes, Path, Program, Extension, Extensions, FamilyId, AbstractIcon
+
+NonTerminals: Objective, Objectives, Association, Associations, IconAssociation, IconAssociations
+
+//A Path is its bytes: some valid file paths are not valid unicode strings.
+Grammar:
+x00, x2E, x2F, x3A, x5C in Byte
+Bytes ::= Byte1 .. Byten
+Path ::= path(Bytes)
+Program ::= Path | none
+Extension ::= ext(Str)
+Extensions ::= {Extension1 ,.., Extensionn}
+FamilyId ::= family(Str)
+Objective ::= (Extension ↦ Path,Path') //the program that a click starts, and the picture for the icon
+Objectives ::= {Objective1 ,.., Objectiven}
+Association ::= (FamilyId,(Extension ↦ Program,Path))
+Associations ::= {Association1 ,.., Associationn}
+IconAssociation ::= (FamilyId,(Extension ↦ Program,AbstractIcon),FamilyId')
+IconAssociations ::= [IconAssociation1 ,.., IconAssociationn]
+
+//The Objectives of one call are about different extensions.
+Characters: conflicting
+
+Signature: conflicting(Set) holds
+
+Notation: conflicting(Set) holds where:
+- (Extension ↦ Path1,Path2) ∈ Set holds
+- (Extension ↦ Path3,Path4) ∈ Set holds
+- (Extension ↦ Path1,Path2) ≠ (Extension ↦ Path3,Path4)
+
+Well formedness:
+in Extension ::= ext(Str) : Str ≠ ""
+in FamilyId ::= family(Str) : Str ≠ ""
+in Objectives ::= {Objective1 ,.., Objectiven} : not(conflicting({Objective1 ,.., Objectiven}) holds)
+
+Characters: lowerLetters, extensionCharacters, extension, familyId
+
+Signature: lowerLetters ≝ Set
+
+Notation: lowerLetters ≝ {"a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z"}
+
+Signature: extensionCharacters ≝ Set
+
+Notation: extensionCharacters ≝ {"a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","0","1","2","3","4","5","6","7","8","9"}
+
+Signature: extension(Str) ≝ Extension
+
+Notation: extension(Str) ≝ ext(Str) where:
+- [UnicodeC0 .. UnicodeCn].str ≡ Str
+- {UnicodeC0 ,.., UnicodeCn} ⊆ extensionCharacters holds
+
+Signature: familyId(Str) ≝ FamilyId
+
+Notation: familyId(Str) ≝ family(Str) where:
+- [UnicodeC0 .. UnicodeCn].str ≡ Str
+- {UnicodeC0 ,.., UnicodeCn} ⊆ lowerLetters holds
+- Str ≠ "dyn"
+- Str ≠ "public"
+
+Characters: reservedExtensions, anyReserved
+
+Signature: reservedExtensions ≝ Extensions
+
+Notation: reservedExtensions ≝ {ext("http"),ext("https"),ext("htm"),ext("html"),ext("pdf"),ext("doc"),ext("docx"),ext("xls"),ext("xlsx"),ext("ppt"),ext("pptx"),ext("app"),ext("pkg"),ext("mpkg"),ext("desktop"),ext("sh"),ext("run"),ext("appimage"),ext("deb"),ext("rpm"),ext("snap"),ext("flatpak"),ext("flatpakref"),ext("exe"),ext("com"),ext("bat"),ext("cmd"),ext("lnk"),ext("pif"),ext("scr"),ext("cpl"),ext("msi"),ext("msix"),ext("msixbundle"),ext("appx"),ext("appxbundle"),ext("appinstaller"),ext("ps1"),ext("vbs"),ext("vbe"),ext("js"),ext("jse"),ext("wsf"),ext("wsh"),ext("hta"),ext("msc"),ext("msp"),ext("msu"),ext("application"),ext("diagcab"),ext("xbap"),ext("psc1"),ext("url"),ext("website"),ext("scf"),ext("reg"),ext("webloc"),ext("inetloc"),ext("fileloc"),ext("afploc"),ext("ftploc"),ext("mailloc"),ext("newsloc"),ext("vncloc"),ext("textclipping"),ext("pictclipping"),ext("sndclipping"),ext("command"),ext("tool"),ext("terminal"),ext("ipa")}
+
+Signature: anyReserved(Objectives) holds
+
+Notation: anyReserved(Objectives) holds where:
+- (Extension ↦ _Path,_Path) ∈ Objectives holds
+- Extension ∈ reservedExtensions holds
+
+Characters: ∪, <+, under, named, objectivesOf, programsOf, extensionsOf
+
+Signature: Symbol ∈ Set ∪ Set' holds
+
+Notation: Symbol ∈ Set ∪ Set' holds where:
+- Symbol ∈ Set holds or Symbol ∈ Set' holds
+
+//The associations of a desk after the ones on the right are added.
+Signature: Association ∈ Associations <+ Associations' holds
+
+Notation: Association ∈ Associations <+ Associations' holds where:
+- Association ∈ Associations' holds
+
+Notation: Association ∈ Associations <+ Associations' holds where:
+- Association ∈ Associations holds
+- Association = (_FamilyId,(Extension ↦ _Program,_Path))
+- not((_FamilyId,(Extension ↦ _Program,_Path)) ∈ Associations' holds)
+
+Notation: (FamilyId,(Extension ↦ Program,Path)) ∈ Associations <+ Associations' holds where:
+- (FamilyId,(Extension ↦ Program,Path)) ∈ Associations holds
+- (_FamilyId,(Extension ↦ Program,Path)) ∈ Associations' holds
+
+Signature: Association ∈ under(Associations,FamilyId,Extensions) holds
+
+Notation: Association ∈ under(Associations,FamilyId,Extensions) holds where:
+- Association ∈ Associations holds
+- Association = (FamilyId,(Extension ↦ _Program,_Path))
+- Extension ∈ Extensions holds
+
+Signature: Association ∈ named(FamilyId,Objectives) holds
+
+Notation: (FamilyId,Objective) ∈ named(FamilyId,Objectives) holds where:
+- Objective ∈ Objectives holds
+
+Signature: Objective ∈ objectivesOf(Associations,FamilyId) holds
+
+Notation: Objective ∈ objectivesOf(Associations,FamilyId) holds where:
+- (FamilyId,Objective) ∈ Associations holds
+
+Signature: Path ∈ programsOf(Associations,FamilyId) holds
+
+Notation: Path ∈ programsOf(Associations,FamilyId) holds where:
+- (FamilyId,(_Extension ↦ Path,_Path)) ∈ Associations holds
+
+Signature: Extension ∈ extensionsOf(Associations,FamilyId) holds
+
+Notation: Extension ∈ extensionsOf(Associations,FamilyId) holds where:
+- (FamilyId,(Extension ↦ _Program,_Path)) ∈ Associations holds
+
+Characters: has, gives
+
+Signature: IconAssociations has IconAssociation holds
+
+Notation: [IconAssociation1 ,.., IconAssociationn] has IconAssociation holds where:
+- IconAssociation = IconAssociation1 or..or IconAssociation = IconAssociationn
+
+Signature: IconAssociations gives (FamilyId,Extension ↦ Program,FamilyId') holds
+
+Notation: IconAssociations gives (FamilyId,Extension ↦ Program,FamilyId') holds where:
+- IconAssociations has (FamilyId,(Extension ↦ Program,_AbstractIcon),FamilyId') holds
+
+Story:
+A require extension("foo") ≡ ext("foo")
+A require extension("7z") ≡ ext("7z")
+A require not(extension("Foo") ≡ _Extension)
+A require not(extension("") ≡ _Extension)
+A require familyId("fam") ≡ family("fam")
+A require not(familyId("dyn") ≡ _FamilyId)
+
+Story: //the added associations are there
+A fact Association ∈ Associations' holds
+B require Association ∈ Associations <+ Associations' holds
+
+Story: //the other extensions do not change
+A fact Association = (FamilyId,(Extension ↦ Program,Path))
+A fact not((_FamilyId,(Extension ↦ _Program,_Path)) ∈ Associations' holds)
+A fact Association ∈ Associations <+ Associations' holds
+B require Association ∈ Associations holds
+
+Characters: twoPrograms
+
+//Two families can have the same program and the same picture for an extension, but not two different ones.
+Signature: twoPrograms(Associations) holds
+
+Notation: twoPrograms(Associations) holds where:
+- (_FamilyId,(Extension ↦ Program,Path)) ∈ Associations holds
+- (_FamilyId,(Extension ↦ Program',Path')) ∈ Associations holds
+- (Program,Path) ≠ (Program',Path')
+
+Story: //each extension still has one program
+A fact not(twoPrograms(Associations) holds)
+A fact not(twoPrograms(Associations') holds)
+A fact Associations'' ≡ @Associations <+ Associations'
+B require not(twoPrograms(Associations'') holds)
+
+Story: //adding the same associations twice changes nothing
+A fact Associations'' ≡ @Associations <+ Associations'
+A fact Association ∈ Associations'' <+ Associations' holds
+B require Association ∈ Associations'' holds

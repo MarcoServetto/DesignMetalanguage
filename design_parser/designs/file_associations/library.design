@@ -1,0 +1,222 @@
+//The library. A call leaves only one trace for the later calls: the change of the desk metadata.
+//That change has the form that the desk uses for every program.
+
+Modules: fileAssociations
+
+Characters: $setExtensions, $releaseExtensions, $eradicateAll, $associations, $knownExtensions, .familyId, .extension
+
+Define fileAssociations.familyId(Str) returns FamilyId:
+A fact familyId(Str) ≡ FamilyId
+
+Define fileAssociations.extension(Str) returns Extension:
+A fact extension(Str) ≡ Extension
+
+//The getters
+
+Characters: keptWithIcon
+
+Terminology keptWithIcon(FamilyId,Extension ↦ Program,FamilyId'):
+A fact kept(FamilyId,(Extension ↦ Program,_Path),FamilyId')
+
+Todo: fileAssociations$associations returns IconAssociations
+
+Todo: fileAssociations$associations throws Error
+
+Todo: fileAssociations$knownExtensions returns Extensions
+
+Todo: fileAssociations$knownExtensions throws Error
+
+Story:
+A fact fileAssociations$associations returns IconAssociations
+A fact kept(FamilyId,(Extension ↦ Program,_Path),FamilyId')
+B require IconAssociations gives (FamilyId,Extension ↦ Program,FamilyId') holds
+
+Story:
+A fact fileAssociations$associations returns IconAssociations
+A fact IconAssociations gives (FamilyId,Extension ↦ Program,FamilyId') holds
+B require keptWithIcon(FamilyId,Extension ↦ Program,FamilyId')
+
+Story: //each once
+A fact fileAssociations$associations returns [IconAssociation1 ,.., IconAssociationn]
+A fact IconAssociationi = IconAssociationj
+B require i = j
+
+Story:
+A fact fileAssociations$knownExtensions returns Extensions
+A fact kept(_FamilyId,(Extension ↦ _Program,_Path),_FamilyId)
+B require Extension ∈ Extensions holds
+
+Story:
+A fact fileAssociations$associations returns IconAssociations
+A fact fileAssociations$knownExtensions returns Extensions
+A fact IconAssociations has (_FamilyId,(Extension ↦ _Program,_AbstractIcon),_FamilyId) holds
+B require Extension ∈ Extensions holds
+
+//The change of the desk
+
+Characters: able, ableToRemove, removing, missing, storesAny, noIcon
+
+Characters: $ableToMakeIcon, $check, $askPermission, $commitExtensions, $ready
+
+Todo: fileAssociations$ableToMakeIcon(Path) returns done
+
+Define os.associations(FamilyId) returns Objectives:
+A fact os.associations returns Associations
+A fact Objectives ≡ @objectivesOf(Associations,FamilyId)
+
+Define os.programsOf(FamilyId) returns Set:
+A fact os.associations returns Associations
+A fact Set ≡ @programsOf(Associations,FamilyId)
+
+Define os.extensionsOf(FamilyId) returns Extensions:
+A fact os.associations returns Associations
+A fact Extensions ≡ @extensionsOf(Associations,FamilyId)
+
+Characters: .programsOf, .extensionsOf
+
+Terminology removing(FamilyId,Extensions,Associations,Associations'):
+A fact os.hidden(Associations,Associations')
+A fact @under(Associations',FamilyId,Extensions) ≡ {}
+A fact Associations'' ≡ @under(Associations,FamilyId,Extensions)
+A fact @Associations' <+ Associations'' ≡ Associations
+
+Terminology able(FamilyId,Objectives):
+A fact os.associations returns Associations
+A fact Associations' ≡ @named(FamilyId,Objectives)
+A fact os$setAssociations(@Associations <+ Associations') returns done
+
+Terminology ableToRemove(FamilyId,Extensions):
+A fact os.associations returns Associations
+A fact removing(FamilyId,Extensions,Associations,Associations')
+A fact os$setAssociations(Associations') returns done
+
+Terminology missing(FamilyId,Objectives):
+A fact Objective ∈ Objectives holds
+A fact not(associated(FamilyId,Objective))
+
+Terminology storesAny(FamilyId,Extensions):
+A fact Extension ∈ Extensions holds
+A fact desk.stores(FamilyId,(Extension ↦ _Program,_Path),_FamilyId)
+
+Terminology noIcon(Objectives):
+A fact (_Extension ↦ _Path,Path) ∈ Objectives holds
+A fact not(fileAssociations$ableToMakeIcon(Path) returns done)
+
+Define fileAssociations$check(Objectives) throws reservedExtension:
+A fact anyReserved(Objectives) holds
+
+Define fileAssociations$check(Objectives) throws noPicture:
+A fact noIcon(Objectives)
+
+Define fileAssociations$check(Objectives) returns done:
+A fact not(anyReserved(Objectives) holds)
+A fact not(noIcon(Objectives))
+
+Define fileAssociations$askPermission(Objectives) returns done:
+A fact Objectives = {}
+
+Define fileAssociations$askPermission(Objectives) returns done:
+A fact Objectives ≠ {}
+B action person$ask(Objectives) returns yes
+
+Define fileAssociations$askPermission(Objectives) throws refused:
+A fact Objectives ≠ {}
+B action person$ask(Objectives) returns no
+
+Define fileAssociations$commitExtensions(FamilyId,Objectives) returns done:
+A fact able(FamilyId,Objectives)
+A fact os.associations returns Associations
+A fact Associations' ≡ @named(FamilyId,Objectives)
+B action os$setAssociations(@Associations <+ Associations') returns done
+
+Define fileAssociations$commitExtensions(FamilyId,Objectives) throws notAble:
+A fact not(able(FamilyId,Objectives))
+
+Define fileAssociations$ready throws noScreen:
+A fact not(screen.available)
+
+Define fileAssociations$ready throws noOpener:
+A fact screen.available
+A fact not(person.opener)
+
+Define fileAssociations$ready returns done:
+A fact screen.available
+A fact person.opener
+
+//The first Objectives need no permission of the person, the second ones do.
+
+Define fileAssociations$setExtensions(FamilyId,Objectives1,Objectives2) returns done:
+A action propagate fileAssociations$ready returns done
+B action propagate fileAssociations$check(@Objectives1 ∪ Objectives2) returns done
+C fact not(missing(FamilyId,@Objectives1 ∪ Objectives2))
+
+Define fileAssociations$setExtensions(FamilyId,Objectives1,Objectives2) throws notAble:
+A action fileAssociations$ready returns done
+B action fileAssociations$check(@Objectives1 ∪ Objectives2) returns done
+C fact os.associations(FamilyId) returns Objectives'
+C fact Objectives ≡ @Objectives1 ∪ Objectives2
+C fact Objectives'' ≡ Objectives ∖ Objectives'
+C fact not(able(FamilyId,Objectives''))
+
+Define fileAssociations$setExtensions(FamilyId,Objectives1,Objectives2) returns done:
+A action propagate fileAssociations$ready returns done
+B action propagate fileAssociations$check(@Objectives1 ∪ Objectives2) returns done
+C fact os.associations(FamilyId) returns Objectives'
+C fact Objectives ≡ @Objectives1 ∪ Objectives2
+C fact Objectives'' ≡ Objectives ∖ Objectives'
+C fact Objectives'' ≠ {}
+C fact able(FamilyId,Objectives'')
+D action propagate fileAssociations$askPermission(Objectives2 ∖ Objectives') returns done
+E action propagate fileAssociations$commitExtensions(FamilyId,Objectives'') returns done
+F action propagate os$refresh returns done
+
+Define fileAssociations$releaseExtensions(FamilyId,Extensions) returns done:
+A action propagate fileAssociations$ready returns done
+B fact not(storesAny(FamilyId,Extensions))
+
+Define fileAssociations$releaseExtensions(FamilyId,Extensions) returns done:
+A action propagate fileAssociations$ready returns done
+B fact storesAny(FamilyId,Extensions)
+B fact os.associations returns Associations
+B fact removing(FamilyId,Extensions,Associations,Associations')
+C action os$setAssociations(Associations') returns done
+D action propagate os$refresh returns done
+
+Define fileAssociations$releaseExtensions(FamilyId,Extensions) throws notAble:
+A action fileAssociations$ready returns done
+B fact not(ableToRemove(FamilyId,Extensions))
+
+Define fileAssociations$eradicateAll(FamilyId) returns done:
+A action propagate fileAssociations$ready returns done
+B fact desk.clean(FamilyId)
+
+Define fileAssociations$eradicateAll(FamilyId) returns done:
+A action propagate fileAssociations$ready returns done
+B fact not(desk.clean(FamilyId))
+B fact os.associations returns Associations
+B fact os.extensionsOf(FamilyId) returns Extensions
+B fact removing(FamilyId,Extensions,Associations,Associations')
+C action os$setAssociations(Associations') returns done
+D action propagate os$refresh returns done
+
+Define fileAssociations$eradicateAll(FamilyId) throws notAble:
+A action fileAssociations$ready returns done
+B fact os.extensionsOf(FamilyId) returns Extensions
+B fact not(ableToRemove(FamilyId,Extensions))
+
+//A call that ends with an error does not change the desk.
+
+Story:
+A fact desk.metadata returns Metadata
+B action fileAssociations$setExtensions(FamilyId,Objectives,Objectives') throws Error
+C after desk.metadata returns Metadata
+
+Story:
+A fact desk.metadata returns Metadata
+B action fileAssociations$releaseExtensions(FamilyId,Extensions) throws Error
+C after desk.metadata returns Metadata
+
+Story:
+A fact desk.metadata returns Metadata
+B action fileAssociations$eradicateAll(FamilyId) throws Error
+C after desk.metadata returns Metadata
