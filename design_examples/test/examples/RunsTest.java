@@ -775,4 +775,34 @@ A fact ℕ - 1 ≡ ℕ'
 Story:
 A action require box$less returns _ℕ
 """); }
+  @Test void requiredResultAndAnError(){ broken("""
+a.design line 38: holds in 1 run.
+a.design line 38: holds in 1 run.
+a.design line 41: holds in 1 run.
+a.design line 41: does not hold.
+
+In file: a.design
+
+041| Story:
+   | ^^^^^^
+
+While inspecting the Story section
+This Story does not hold.
+"not(box$keep(6) throws _Symbol)" does not hold.
+Error BrokenRun
+""", design("""
+Characters: $keep
+
+Define box$keep(ℕ) returns done:
+A fact ℕ > 0 holds
+
+Define box$keep(ℕ) throws tooBig:
+A fact ℕ > 5 holds
+
+Story:
+A action require box$keep(5) returns done
+
+Story:
+A action require box$keep(6) returns done
+""")); }
 }

@@ -105,6 +105,8 @@ public final class Runs{
   private final List<Story> checked= new ArrayList<>();
   ///The runs of a Story, and what must hold in each one.
   private final Map<RunWorld,List<Check>> checks= new LinkedHashMap<>();
+  ///The checks that can only find an error.
+  private final Set<Check> others= new HashSet<>();
   private final Collector errors= new Collector();
   private Runs(Design d){
     names = d.table().names().keySet();
@@ -586,6 +588,13 @@ public final class Runs{
     return res.stream();
   }
   private void oblige(RunWorld run, RunWorld old, Line l){
+    required(run, old, l);
+    if (l.rows.size() > 1){ return; }
+    var size= checks(run).size();
+    other(written(old, old.on(l.text())).getFirst()).ifPresent(o -> required(run, old, new Line(l.keyword, List.of(not(o)))));
+    others.addAll(checks(run).subList(size, checks(run).size()));
+  }
+  private void required(RunWorld run, RunWorld old, Line l){
     var w= old.copy();
     w.choice = "";
     try{
@@ -609,6 +618,11 @@ public final class Runs{
     if (c.isEmpty()){ unsure(run, w, ts); return; }
     if (!c.get().guess.isEmpty()){ w.guess = c.get().guess; }
     checks(run).add(new Check(w, List.of(a.isNot ? not(c.get().line) : c.get().line), ts, c.get().unread));
+  }
+  ///The state decides the outcome, so an operation with the required outcome can not end in the other way too.
+  private Optional<List<Token>> other(List<Token> line){
+    if (isNot(line) || kind(line).equals("holds") || !isDefined(line)){ return Optional.empty(); }
+    return Optional.of(RunWorld.join(call(line), kind(line).equals("returns") ? "throws" : "returns", List.of(new Token.Wild("Symbol", null)))).filter(this::isDefined);
   }
   private void unsure(RunWorld run, RunWorld w, List<Token> ts){
     unread(w, ts);
@@ -715,6 +729,7 @@ public final class Runs{
     isCut = false;
     lost = 0;
     checks.clear();
+    others.clear();
     tests.clear();
     engine.design.relations.removeIf(r -> r.name.startsWith("run"));
     engine.forget();
@@ -734,7 +749,7 @@ public final class Runs{
         if (c.line.isEmpty() && ks.stream().allMatch(k -> k.search.examples.isEmpty())){ break; }
       } }
     }
-    return result(first.stream().map(r -> cases(checks.get(r).stream().flatMap(c -> cases.getOrDefault(c, List.of()).stream()).toList())).toList());
+    return result(first.stream().map(r -> cases(checks.get(r).stream().filter(c -> !others.contains(c)).flatMap(c -> cases.getOrDefault(c, List.of()).stream()).toList())).toList());
   }
   ///When an operation does not give the required outcome, the reason can be that no Define applies.
   private Case precise(Story s, Case k){
