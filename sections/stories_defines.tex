@@ -678,6 +678,28 @@ In particular, the second fact restricts \Q@Symbol@ to the error that the call w
 The action itself still describes a transition with that outcome.
 Thus the \Q@fact@ lines are the premises, and the \Q@after@ lines must hold following the matching action.
 
+\subsection{During Lines}
+
+Sometimes the relevant behaviour of an action is not captured by its outcome and the state after it.
+For example, returning an error indicating that the user refused an operation is not enough: we want the user to have actually been asked.
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Characters: $writeSecret,userRefusal
+
+Todo: os$writeSecret(Str) throws userRefusal
+
+Story:
+A action os$writeSecret(Str) throws userRefusal
+A during: The user is shown a dialog asking whether to update the secret, and refuses.
+\end{lstlisting}
+\end{nolinenumbers}
+
+A \Q@during:@ line shares the letter of its action and describes, in plain English, what must happen during that action.
+In this example, if the action throws \Q@userRefusal@, the dialog must have been shown and the user must have refused.
+The Story does not require the user to refuse.
+A \Q@during:@ line constrains the execution itself, rather than adding a precondition or a postcondition to the Hoare triple.
+
 \subsection{Stories with Multiple Actions}
 
 A Story with multiple actions describes a sequence of Hoare conditions, where the later conditions apply only to executions that reach the corresponding stages through the previous ones.
@@ -996,6 +1018,7 @@ In particular:
 \item For Todos, we precisely define the shape of the texts, but their intended semantics is only triangulated from the surrounding design, rather than being defined by metarules.
 \item For an Aim Story followed by Accept Stories, we want the aim to hold whenever possible, and otherwise to accept one of the alternatives. What exactly counts as possible is deliberately left informal.
 \item The interpretation of \Q@fact@, \Q@action@ and \Q@after@ follows the general shape of Hoare logic as described above. However, we do not define a complete Hoare logic and its axioms for reasoning about the operations of the imperative shell.
+\item \Q@during:@ lines describe behaviour during an action in plain English, outside the Hoare conditions.
 \item Axiom sections remain in plain English: we restrict the world in which the design must hold without giving a formal definition of that world.
 \end{itemize}
 
@@ -1014,6 +1037,7 @@ Most of the syntax of the metalanguage is recognized only in a particular positi
 \item Commas in declaration lists, \Q@::=@ after a nonterminal and \Q@in@ before the final nonterminal in a character naming line, and the initial \Q@in@ and spaced colon in a Well formedness line.
 \item \Q@where:@ at the end of a Notation's conclusion when followed by premises or side conditions; \Q@-@ at the beginning of each such line; a backslash at the end of a continued grammar line.
 \item Stage letters at the beginning of Story, Define and Terminology lines, then \Q@fact@, \Q@invariant fact@, \Q@action@, \Q@after@ or \Q@require@; \Q@require@, \Q@propagate@ and \Q@propagate[...]@ also in the action forms described above.
+\item \Q@during:@ following the stage letter of an action, followed by plain English.
 \item \Q@Rejected because@ at the start of the explanatory line of an Aim Story.
 \end{itemize}
 These positional uses do not reserve the corresponding tokens in formal texts.
