@@ -427,20 +427,20 @@ B after existsSwapFirstTwo(xs)
 Characters: exists2SwapFirstTwo
 
 Terminology exists2SwapFirstTwo(x,x',[x1 .. xn],n):
-A fact swapFirstTwo([x x' x1 .. xn]) ≡ xs'
-A fact size(xs') ≡ n + 2
+A fact swapFirstTwo([x x' x1 .. xn]) ≡ xs''
+A fact size(xs'') ≡ n + 2
 
 Characters: exists3SwapFirstTwo
 
 Terminology exists3SwapFirstTwo(xs):
-A fact swapFirstTwo(xs) ≡ xs''
-A fact not(size(xs'') ≡ 0)
+A fact swapFirstTwo(xs) ≡ xs'''
+A fact not(size(xs''') ≡ 0)
 
 Characters: exists4SwapFirstTwo
 
-Terminology exists4SwapFirstTwo(xs,xs'''):
+Terminology exists4SwapFirstTwo(xs,xs'):
 A fact swapFirstTwo(xs) ≡ xs''''
-A fact swapFirstTwo(xs''') ≡ xs'''''
+A fact swapFirstTwo(xs') ≡ xs'''''
 A fact swapFirstTwo(xs'''') ≡ xs''''''
 A fact size(xs'''''') ≡ size(xs''''')
 
@@ -448,7 +448,7 @@ Story:
 A action $none
 B after exists2SwapFirstTwo(x,x',[x1 .. xn],n)
 B after exists3SwapFirstTwo(xs)
-B after exists4SwapFirstTwo(xs,xs''')
+B after exists4SwapFirstTwo(xs,xs')
 """, """
 Characters: swapFirstTwo, size
 
@@ -473,7 +473,7 @@ A require size(swapFirstTwo(xs)) ≡ size(xs) //same size
 Story:
 A require size(swapFirstTwo([x x' x1 .. xn])) ≡ n + 2
 A require not(size(swapFirstTwo(xs)) ≡ 0)
-A require size(swapFirstTwo(swapFirstTwo(xs))) ≡ size(swapFirstTwo(_xs))
+A require size(swapFirstTwo(swapFirstTwo(xs))) ≡ size(swapFirstTwo(xs'))
 """); }
   @Test void aReplacementInAnAfterLineIsATerminology(){ desugared("""
 Characters: $x,inside,set,rev,existsRev
@@ -729,13 +729,13 @@ B action store$push(item(ℤ')) throws Symbol
 Characters: existsRev
 
 Terminology existsRev([ℤ1 .. ℤn]):
-A fact rev([ℤ1 .. ℤn]) ≡ xs'
-A fact store is xs'
+A fact rev([ℤ1 .. ℤn]) ≡ xs''
+A fact store is xs''
 
 Characters: exists2Rev
 
-Terminology exists2Rev(xs''):
-A fact rev(xs'') ≡ xs'''
+Terminology exists2Rev(xs'):
+A fact rev(xs') ≡ xs'''
 A fact store is xs'''
 
 Story: //sums in the arguments
@@ -747,7 +747,7 @@ B action $withResult(ℤ) returns ℕ'
 C after existsRev([ℤ1 .. ℤn])
 D action store$clear
 E after not(store is rev([_ℤ]))
-E after exists2Rev(xs'')
+E after exists2Rev(xs')
 
 Characters: $with2Result
 
@@ -844,7 +844,7 @@ B action store$push(item(ℤ + 1)) returns size([ℤ1 .. ℤn]) + 1
 C after store is rev([ℤ1 .. ℤn])
 D action store$clear
 E after not(store is rev([_ℤ]))
-E after store is rev(_xs)
+E after store is rev(xs')
 
 Terminology exists(ℤ):
 A fact store$push(item(ℤ * 2)) returns ℕ

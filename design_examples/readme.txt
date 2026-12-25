@@ -25,6 +25,7 @@ A design with many Stories needs about one minute.
 
 What is checked
 ---------------
+Each two Defines of the same operation are compared, and each Define with itself.
 Only the Stories with no action other than "$none" are checked, and only when every Signature that they
 need has a Notation: the other Stories are about the state, or about a relation that the design leaves open.
 The answer for a Story is one of
@@ -50,8 +51,9 @@ AnyText      A metavariable that any text satisfies, while the author can have m
              a condition of a Notation or of a Well formedness line.
              A wildcard in "≠" is reported too: "E ≠ f(_E)" holds as soon as one E is different.
              "not(E = f(_E))" holds only when E is different from every f(E).
-             In an "after" or "require" line of a Story, a wildcard or a new metavariable for the outcome
-             is reported too: the line must hold for every text, while one text is often enough.
+Overlap      Two Defines of the same operation, or two choices for the metavariables of one Define, when no
+             "fact" shows that they exclude each other, and they have different actions or outcomes.
+             The Defines can still be right: the reason can be in a text that the tool does not read.
 
 How a design is read
 --------------------
@@ -71,6 +73,11 @@ How a design is read
 - A Notation can write one metavariable, or one sequence, where the Signature has two:
   "head(X1 .. Xn) ≝ X1" for "head(X Xs) ≝ X'". What needs such a Notation is not decided.
 - An "after" line of a Define does not decide if that Define applies.
+- Two Defines are compared on what they write: a "fact" of the state is only a text, the same operation has
+  the same result in the same state, and a result has the form that its Todo declares.
+  "f(Str)" and "f("a")" are different texts, also when a "fact" says that Str = "a".
+  The errors that an "action propagate" gives are not compared.
+  Two Defines that both have a sequence are not compared.
 - An index is never negative: "X1 .. X(n-1)" has no reading for n = 0.
 - An index selects an element that is there: "f([X1 .. Xn],Xk)" has no reading for n = 0.
 - Two results of the same operation are equal texts.
@@ -87,6 +94,8 @@ What is not found
 How the examples are found
 --------------------------
 CheckStories  desugars the design, checks each Story and each Signature, and explains what is wrong.
+Overlaps      writes one Story for each two Defines of an operation, with the facts of both:
+              an example of that Story is a call where both apply.
 Compiler      reads each Signature as a relation, and each Notation as a rule of that relation.
               A text can be read with many Signatures: all of them are kept.
 Engine        finds the texts of a relation from its rules, starting from the known arguments.

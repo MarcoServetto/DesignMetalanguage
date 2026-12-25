@@ -30,6 +30,13 @@ public final class CheckForms{
     new CheckForms(design, Stream.concat(preface.stream(), user.stream()).toList(), errors).check(user);
     errors.endRound();
   }
+  ///The sections with no errors, from some sections of the design.
+  public static List<Section> correct(Design design, List<Section> sections){
+    var errors= new Collector();
+    var all= Stream.concat(Stream.of(design.preface()), design.files().stream()).flatMap(f -> f.sections().stream()).toList();
+    var self= new CheckForms(design, all, errors);
+    return sections.stream().filter(s -> { self.check(List.of(s)); return !errors.clear(); }).toList();
+  }
   private static final List<Item> set= List.of(new Item.Form("Set"));
   private static final List<List<Item>> anyEquality= Stream.of("≡", "≝").map(c -> List.<Item>of(new Item.Form("Symbol"), new Item.Lit(c), new Item.Form("Symbol"))).toList();
   private final Language language;

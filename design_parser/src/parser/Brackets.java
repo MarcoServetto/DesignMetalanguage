@@ -12,13 +12,13 @@ import model.Table;
 import model.Token;
 
 public final class Brackets{
-  record Unmatched(Token bracket, Optional<Token> opener){}
+  public record Unmatched(Token bracket, Optional<Token> opener){}
   private static boolean closes(Token opener, Token t){ return t.is(Table.brackets.get(opener.text())); }
   ///The first position of a character that is outside of all the brackets, with some text on both sides.
   public static OptionalInt outside(List<Token> ts, String character){
     return IntStream.range(1, ts.size() - 1).filter(i -> ts.get(i).is(character) && unmatched(ts.subList(0, i)).isEmpty()).findFirst();
   }
-  static Optional<Unmatched> unmatched(List<Token> ts){
+  public static Optional<Unmatched> unmatched(List<Token> ts){
     var stack= new ArrayList<Token>();
     for (var t : ts){
       if (Table.brackets.containsKey(t.text())){ stack.add(t); }

@@ -49,7 +49,8 @@ public final class CheckStories{
     catch (InterruptedException e){ throw new Error(e); }
   }
   private static String check(Design d, int rounds){
-    var pieces= PrintDesugared.files(d);
+    var overlaps= new Overlaps(d);
+    var pieces= PrintDesugared.files(overlaps.joined);
     var sources= pieces.entrySet().stream().map(e -> Source.of(e.getKey().source().name(), e.getValue().stream().map(PrintDesugared.Piece::text).collect(Collectors.joining("\n\n")))).toList();
     var plain= Parser.of(sources);
     var sections= plain.files().stream().flatMap(f -> f.sections().stream()).toList();
@@ -57,7 +58,7 @@ public final class CheckStories{
     assert origins.size() == sections.size();
     var origin= new LinkedHashMap<Section,Section>();
     IntStream.range(0, sections.size()).forEach(i -> origin.put(sections.get(i), origins.get(i)));
-    var self= new CheckStories(new Compiler(plain), new Lexer(plain.table()), origin);
+    var self= new CheckStories(new Compiler(plain), new Lexer(plain.table()), origin, overlaps);
     var stories= Stream.concat(plain.preface().sections().stream(), sections.stream()).filter(s -> s.block().kind() == Kind.Story).map(s -> new Search(self.engine, (Story)s, (Story)origin.getOrDefault(s, s))).toList();
     var own= stories.stream().filter(s -> !s.isPredefined()).count();
     var preface= stories.stream().filter(Search::isPredefined).toList();
@@ -69,6 +70,7 @@ public final class CheckStories{
     if (isBroken){ preface.forEach(s -> s.run(self.sampler, 1_000_000)); }
     self.engine.forget();
     stories.forEach(Search::again);
+    stories.stream().filter(s -> s.broken().isPresent()).forEach(s -> self.broken.add(s.origin));
     stories.stream().filter(s -> !s.isPredefined()).forEach(self::check);
     self.checkRelations();
     self.errors.endRound();
@@ -91,16 +93,21 @@ public final class CheckStories{
   private final Collector errors= new Collector();
   private Collector warnings= new Collector();
   private final Set<Section> unread= new HashSet<>();
+  private final Set<Section> broken= new HashSet<>();
   private final Set<String> report= new LinkedHashSet<>();
-  private CheckStories(Compiler design, Lexer lexer, Map<Section,Section> origin){
+  private final Overlaps overlaps;
+  private CheckStories(Compiler design, Lexer lexer, Map<Section,Section> origin, Overlaps overlaps){
     var random= new Random(0);
     engine = new Engine(design, random, false);
     plain = new Engine(design, random, true);
     sampler = new Sampler(engine, random);
     this.lexer = lexer;
     this.origin = origin;
+    this.overlaps = overlaps;
   }
   private void check(Search s){
+    var overlap= overlaps.of(s.origin);
+    if (overlap.isPresent()){ check(overlap.get(), s); return; }
     s.broken().ifPresent(b -> errors.attempt(s.origin.block(), () -> { throw broken(s.origin, b); }));
     if (s.isPredefined()){ return; }
     if (s.examples.isEmpty() && !s.isRead()){ unread.add(s.origin); return; }
@@ -146,18 +153,8 @@ public final class CheckStories{
         n.premises().forEach(p -> anyText(s, p.tokens(), p.condition(), Stream.concat(Stream.of(n.conclusion()), n.premises().stream().filter(o -> o != p).map(Section.Premise::tokens))));
       }
       case WellFormedness w -> w.constraints().forEach(c -> anyText(s, c.tokens(), c.condition(), Stream.of(c.production())));
-      case Story t when t.head().isEmpty() -> t.steps().stream().filter(CheckStories::isAfter).filter(p -> !(p.condition() instanceof Cond.Not)).forEach(p -> everyText(t, p));
       default -> {}
     }
-  }
-  private static boolean isAfter(Step p){ return p.keyword().equals("after") || p.keyword().equals("require"); }
-  ///The metavariables of a Story are universal: a wildcard, or a new metavariable for the outcome, is often meant as existential.
-  private void everyText(Story s, Step p){
-    var ts= p.tokens();
-    var outcome= Stream.of("returns", "throws").mapToInt(o -> Brackets.outside(ts, o).orElse(ts.size())).min().getAsInt();
-    var known= Stream.concat(s.steps().stream().filter(o -> !isAfter(o)).flatMap(o -> o.tokens().stream()), ts.stream().limit(outcome)).flatMap(CheckStories::names).toList();
-    IntStream.range(0, ts.size()).filter(i -> ts.get(i) instanceof Token.Wild || i > outcome && ts.get(i) instanceof Token.Meta m && m.index().isEmpty() && !known.contains(m.text())).mapToObj(ts::get)
-      .findFirst().ifPresent(t -> anyText(s, t, "is new in this line, so the line must hold for every %1$s.\nIf one %1$s is enough, write a \"Terminology\" with this line, and use that Terminology here."));
   }
   private void anyText(Section s, List<Token> condition, Cond cond, Stream<List<Token>> others){
     if (cond instanceof Cond.Not){ anyText(s, condition, others, false, "occurs only inside this \"not(..)\", so one %1$s for which the text does not hold is enough.\nIf the text must hold for no %1$s, write %2$s."); return; }
@@ -203,10 +200,25 @@ public final class CheckStories{
     var code= step.getFirst().line().code();
     var condition= disp(step.stream().map(p -> p.tokens().isEmpty() ? ".." : text(p.tokens())).collect(Collectors.joining(" ")));
     var names= Stream.concat(origin.steps().stream().flatMap(p -> p.tokens().stream()).flatMap(CheckStories::name), Indexes.of(origin.steps().stream().map(p -> p.tokens()).toList()).selected()).distinct().toList();
-    var values= b.env().values().entrySet().stream().filter(e -> names.contains(e.getKey().replaceAll("#.*", ""))).map(e -> "\n- "+e.getKey().replace("#", "")+(e.getValue().size() == 0 ? " is empty" : " = "+text(e.getValue()))).sorted().toList();
+    var values= b.env().values().entrySet().stream().filter(e -> names.contains(e.getKey().replaceAll("#.*", ""))).map(e -> "\n- "+e.getKey().replace("#", "")+value(e.getValue())).sorted().toList();
     var isExample= values.isEmpty() ? "This Story does not hold.\n" : "This Story does not hold with these values:"+String.join("", values)+"\n";
     var hasFacts= origin.steps().stream().anyMatch(p -> p.keyword().equals("fact"));
     return new DesignError(Code.BrokenStory, code, code, isExample+(hasFacts ? "Every \"fact\" holds, but "+condition+" does not." : condition+" does not hold.")+reasons(b)+unnamed(b.env().values().values().stream()));
+  }
+  private void check(Overlaps.Overlap o, Search s){
+    if (o.shift() == 0){ return; }
+    var isExcluded= s.broken().isEmpty() && why(s).isEmpty() && Stream.of(o.first(), o.second()).allMatch(c -> overlaps.alone(c).map(broken::contains).orElse(true));
+    if (isExcluded){ return; }
+    var values= s.broken().map(b -> b.env().values()).orElse(Map.of());
+    var isSelf= o.first() == o.second();
+    var example= Stream.concat(Stream.of(o.first().head()), o.first().steps().stream().map(Step::tokens)).flatMap(List::stream).filter(t -> t instanceof Token.Meta && values.containsKey(t.text())).map(t -> (Token.Meta)t).map(m -> {
+      var one= values.get(m.text());
+      var other= values.getOrDefault(new Token.Meta(m.nonTerminal(), m.primes() + o.shift(), m.index(), m.at()).text(), one);
+      return "\n- "+m.text()+value(one)+(isSelf && !other.equals(one) ? ", or "+m.text()+value(other) : "");
+    }).distinct().sorted().collect(Collectors.joining());
+    var head= o.first().block().head().code();
+    var what= isSelf ? "can apply in only one way to a call.\nTwo ways have different actions or outcomes" : "and the one at "+disp(head.source().name())+" line "+(head.line() + 1)+" exclude each other.\nThey have different actions or outcomes";
+    warnings.attempt(o.second().block(), () -> { throw new DesignError(Code.Overlap, o.second().block().head().code(), "No \"fact\" shows that this \"Define\" "+what+(example.isEmpty() ? "." : ", for example with these values:"+example)); });
   }
   private String unnamed(Stream<Txt> texts){
     var all= texts.flatMap(t -> t.characters.stream()).filter(engine.values::isUnnamed).distinct().sorted().toList();
@@ -236,5 +248,6 @@ public final class CheckStories{
     return results.map(r -> "\n"+disp(text(side))+r).orElse("");
   }
   private String text(List<Token> ts){ return new Printer(lexer).text(ts); }
+  private String value(Txt t){ return t.size() == 0 ? " is empty" : " = "+text(t); }
   private String text(Txt t){ return t.size() == 0 ? "" : text(lexer.of(Source.of("", t.toString()).line(0))); }
 }
