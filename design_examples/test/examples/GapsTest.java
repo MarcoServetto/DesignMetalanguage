@@ -439,4 +439,173 @@ Define os$add throws big:
 A fact os.size returns ℕ
 A fact ℕ > 7 holds
 """); }
+  @Test void aFactBeforeTheFactThatGivesItsValue(){ ok("""
+
+""", """
+Modules: os
+
+NonTerminals: Name
+
+Characters: .has, .cur, $x
+
+Todo: os.has(Name)
+
+Todo: os.cur returns Name
+
+Define os$x returns 1:
+A fact not(os.has(Name))
+A fact os.cur returns Name
+
+Define os$x returns 2:
+A fact os.cur returns Name
+A fact os.has(Name)
+"""); }
+  @Test void anotherChoiceHasTheOutcome(){ ok("""
+
+""", """
+Modules: os
+
+Characters: .on, $x, yes, no, someYes
+
+NonTerminals: Flag
+
+Grammar:
+Flag ::= yes | no
+
+Todo: os.on(Str) returns yes
+
+Todo: os.on(Str) returns no
+
+Define os$x returns 1:
+A fact Str ∈ {"a","b"} holds
+A fact os.on(Str) returns yes
+
+Define os$x returns 2:
+A fact os.on("a") returns no
+A fact os.on("b") returns no
+"""); }
+  @Test void manySumsForTheSameNumber(){ ok("""
+
+""", """
+Modules: os
+
+Characters: $x
+
+Define os$x(ℕ) returns done:
+A fact ℕ' + ℕ'' ≡ ℕ
+A fact ℕ' = 3
+
+Define os$x(ℕ) throws 1:
+A fact ℕ < 3 holds
+"""); }
+  @Test void theTextOfTheOtherCall(){ ok("""
+
+""", """
+Modules: os
+
+Characters: .big, $x
+
+Todo: os.big(Str) returns Str'
+
+Define os$x returns 1:
+A fact os.big(Str) returns "x"
+A fact Str = "a"
+
+Define os$x returns 2:
+A fact not(os.big("a") returns "x")
+"""); }
+  @Test void aGetterThatCanHaveNoOutcome(){ ok("""
+
+""", """
+Modules: os
+
+Characters: .n, .on, $x, low, yes, no
+
+NonTerminals: Flag
+
+Grammar:
+Flag ::= yes | no
+
+Todo: os.n returns ℕ
+
+Todo: os.on returns Flag
+
+Terminology os low:
+A fact os.n returns ℕ
+A fact ℕ < 3 holds
+
+Define os$x returns 1:
+A fact os low
+
+Define os$x returns 2:
+A fact not(os low)
+
+Define os$x returns 2:
+A fact not(hasOutcome(os.n))
+A fact os.on returns yes
+"""); }
+  @Test void aTodoForOnlyOneText(){ ok("""
+
+""", """
+Modules: os
+
+Characters: .at, $x, bad
+
+Todo: os.at(0) returns Str
+
+Todo: os.at(ℕ) throws bad
+
+Define os$x(ℕ) throws bad:
+A fact os.at(ℕ) throws bad
+
+Define os$x(0) returns 1:
+A fact os.at(0) returns _Str
+"""); }
+  @Test void aTerminologyInsideOfAnotherOne(){ ok("""
+
+""", """
+Modules: os
+
+NonTerminals: Name
+
+Characters: .has, $x, t1, t2
+
+Todo: os.has(Name)
+
+Terminology os t1 Name:
+A fact os t2 Name
+
+Terminology os t2 Name:
+A fact os.has(Name)
+
+Define os$x(Name) returns 1:
+A fact os t1 Name
+
+Define os$x(Name) returns 2:
+A fact not(os.has(Name))
+"""); }
+  @Test void aStoryAboutTheLengthOfAGetter(){ ok("""
+1 Story is not checked: only the Stories about Notations are.
+""", """
+Modules: os
+
+NonTerminals: Name, Names
+
+Characters: .names, $x
+
+Grammar:
+Names ::= Name1 .. Namen
+
+Todo: os.names returns [Names]
+
+Story:
+A fact os.names returns [Name1 .. Namen]
+B require n ≤ 1 holds
+
+Define os$x returns 0:
+A fact os.names returns []
+
+Define os$x returns 1:
+A fact os.names returns [_Name]
+"""); }
 }

@@ -113,6 +113,7 @@ How a design is read
   "head(X1 .. Xn) ≝ X1" for "head(X Xs) ≝ X'". What needs such a Notation is not decided.
 - An "after" line of a Define does not decide if that Define applies.
 - A 'getter' is a Todo with no arguments and only one outcome, as "Todo: os.names returns Set".
+  "Todo: os.names returns {Str1 ,.., Strn}" is not a getter: the result is not written with a sequence.
   A Terminology that needs only getters is read as a condition on their results.
   A Story with no action other than "$none", that needs only getters, holds in every state:
   a state that breaks it is never the example of a Gap or of an Overlap.
@@ -121,6 +122,8 @@ How a design is read
   ones that it declares: "Todo: f(X) returns ℕ" can return any number, also when a Story excludes some of them.
   So a warning can need a state that the design never reaches: no Story about getters keeps it away.
   The outcomes of a Define are the ones of its cases, but only one Define inside of another one is read.
+  A Terminology is read inside of a Define and inside of another Terminology, but not deeper.
+  When a line can hold for many values, a Gap is reported only when it holds for one, and the other lines do not.
   A call of a form that no Define has is reported only when a Define or a Story does that call with new metavariables.
   An operation called with a text more specific than its Todo or its Define can have all the outcomes.
   A Signature with no Notation can give any answer, and always gives one: the Gap shows the chosen answer.
@@ -131,6 +134,8 @@ How a design is read
 - Two results of the same operation are equal texts.
 - The Notations that a design adds for "+", "-", "*", "/" give more results;
   the ones for ".chars" replace the spelling of that character.
+- An operation in the result of a Define is only text: "Define os$x(ℤ) returns ℤ / ℤ':" is read as a Define that applies
+  also when "ℤ / ℤ'" has no result.
 - Numbers do not need to fit in 64 bits, but an operation on larger numbers is not decided.
 
 What is not found

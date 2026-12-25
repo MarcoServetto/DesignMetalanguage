@@ -865,4 +865,156 @@ Define app$info(Name,Str) returns Str':
 A fact Str ≠ "base"
 A fact app.file(Name,Str) returns Str'
 """); }
+  @Test void aCallWithAnyArgument(){ ok("""
+In file: a.design
+
+007| Define os$x returns 1:
+   | ^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$x" does when
+- `os.big("a") returns "a"`
+- `os.big(Str) returns "x"`
+Warning Gap
+""", """
+Modules: os
+
+Characters: .big, $x
+
+Todo: os.big(Str) returns Str'
+
+Define os$x returns 1:
+A fact os.big("a") returns "x"
+
+Define os$x returns 2:
+A fact not(os.big(_Str) returns "x")
+"""); }
+  @Test void twoOrdersOfTheSameFacts(){ ok("""
+
+""", """
+Modules: os
+
+NonTerminals: Name
+
+Characters: .has, $x, some
+
+Grammar:
+a in Name
+
+Todo: os.has(Name)
+
+Terminology os some:
+A fact os.has(Name)
+A fact Name ≠ a
+
+Define os$x returns 1:
+A fact Name ≠ a
+A fact os.has(Name)
+
+Define os$x returns 2:
+A fact not(os some)
+"""); }
+  @Test void aSequenceInsideOfATerminology(){ ok("""
+
+""", """
+Modules: os
+
+NonTerminals: Name
+
+Characters: .has, $x, all
+
+Grammar:
+a in Name
+
+Todo: os.has(Name)
+
+Terminology os all [Name1 .. Namen]:
+A fact os.has(Name1)
+A ..
+A fact os.has(Namen)
+
+Define os$x returns 1:
+A fact os all [a]
+
+Define os$x returns 2:
+A fact not(os.has(a))
+"""); }
+  @Test void anAfterLineGivesTheResult(){ ok("""
+
+""", """
+Modules: os
+
+Characters: $flip, .cur, $x
+
+Todo: os$flip
+
+Todo: os.cur returns Str
+
+Define os$x returns Str:
+A action os$flip
+B after os.cur returns Str
+"""); }
+  @Test void anOutcomeThatIsANonTerminal(){ ok("""
+
+""", """
+Modules: os
+
+NonTerminals: Path, Content
+
+Characters: $read, $first, $x, noFile
+
+Grammar:
+Content ::= returns Str | throws noFile
+
+Todo: os$read(Path) Content
+
+Define os$first(Path) Content:
+A action os$read(Path) Content
+
+Define os$x(Path) returns 1:
+A action os$first(Path) returns _Str
+
+Define os$x(Path) returns 0:
+A action os$first(Path) throws noFile
+"""); }
+  @Test void theOneOfOfTheState(){ ok("""
+
+""", """
+Modules: os
+
+Characters: .on, $x, yes
+
+Todo: os.on(Str)
+
+Define os$x returns 1:
+A fact oneOf {os.on("a"),os.on("b")}
+
+Define os$x returns 0:
+A fact not(os.on("a"))
+A fact not(os.on("b"))
+"""); }
+  @Test void anAfterLineOfATerminology(){ ok("""
+
+""", """
+Modules: os
+
+Characters: $write, .cur, $x, allows
+
+Todo: os$write(Str) returns done
+
+Todo: os.cur returns Str
+
+Terminology os allows Str:
+A action os$write(Str) returns done
+B after os.cur returns Str
+
+Define os$x(Str) returns 1:
+A fact os allows Str
+B action os$write(Str) returns done
+
+Define os$x(Str) returns 2:
+A action os$write(Str) returns done
+B fact os.cur returns Str'
+B fact Str' ≠ Str
+"""); }
 }
