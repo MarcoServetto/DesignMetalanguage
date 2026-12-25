@@ -112,7 +112,7 @@ final class Gaps{
     var done= new HashSet<List<String>>();
     calls.forEach(c -> { if (done.add(Overlaps.kinds(c.call))){ search(c.section, c.call.stream().map(Gaps::closed).toList(), cases); } });
     var forms= cases.stream().map(c -> new Case(c.section, c.call, List.of(), List.of(), c.families)).toList();
-    user.stream().flatMap(s -> s instanceof Story t ? t.steps().stream() : Stream.of()).map(p -> Overlaps.call(p.tokens())).filter(this::isWide).forEach(c -> {
+    user.stream().flatMap(s -> s instanceof Story t ? anyValues(t) : Stream.of()).filter(this::isWide).forEach(c -> {
       var first= calls.stream().filter(k -> canBeEqual(k.call, c)).findFirst();
       if (first.isPresent() && done.add(Overlaps.kinds(c))){ search(first.get().section, c, forms); }
     });
@@ -205,11 +205,15 @@ final class Gaps{
     }
     return List.copyOf(res);
   }
-  ///A metavariable of the condition is in the call, and not before the call.
+  ///The condition computes, from what is known before the call, a metavariable of the call.
   private static boolean isFirst(List<Token> call, List<Row> before, Row r, Row condition){
     var known= Stream.concat(names(call.stream()), before.stream().flatMap(b -> names(b.lines.stream().flatMap(List::stream)))).toList();
     var needed= names(Overlaps.call(r.lines.getFirst()).stream()).filter(v -> !known.contains(v)).toList();
-    return names(condition.lines.stream().flatMap(List::stream)).anyMatch(needed::contains);
+    var line= condition.lines.getFirst();
+    var k= Brackets.outside(line, "≡");
+    if (condition.lines.size() > 1 || k.isEmpty()){ return false; }
+    var sides= List.of(line.subList(0, k.getAsInt()), line.subList(k.getAsInt() + 1, line.size()));
+    return IntStream.range(0, 2).anyMatch(i -> sides.get(i).size() == 1 && names(sides.get(i).stream()).anyMatch(needed::contains) && names(sides.get(1 - i).stream()).allMatch(known::contains));
   }
   private static Stream<String> names(Stream<Token> ts){ return ts.filter(t -> t instanceof Token.Meta).map(Token::text); }
   private static Set<String> families(Stream<Token> ts){ return ts.filter(t -> t instanceof Token.Meta m && !m.index().matches("[0-9]*")).map(t -> new Var(((Token.Meta)t).nonTerminal(), ((Token.Meta)t).primes(), "").base()).collect(Collectors.toSet()); }
@@ -223,6 +227,11 @@ final class Gaps{
   private static Stream<Var> vars(Stream<Token> ts, Set<String> families){ return ts.flatMap(t -> t instanceof Token.Meta m ? Stream.concat(Stream.of(var(m, families)), var(m, families).isFamily() ? indexes(m) : Stream.of()) : Stream.of()).distinct(); }
   private String text(List<Token> ts){ return printer.text(ts); }
   private static String key(List<Token> ts){ return ts.stream().map(Token::text).collect(Collectors.joining(" ")); }
+  ///The calls with new metavariables: no other line says something about the arguments.
+  private static Stream<List<Token>> anyValues(Story t){
+    var all= t.steps().stream().map(Step::tokens).toList();
+    return IntStream.range(0, all.size()).filter(i -> names(Overlaps.call(all.get(i)).stream()).noneMatch(names(all.subList(0, i).stream().flatMap(List::stream)).toList()::contains)).mapToObj(i -> Overlaps.call(all.get(i)));
+  }
   ///A call that a Define or a Story does can have a form that no Define has.
   private boolean isWide(List<Token> call){ return !isNot(call) && Overlaps.characters(call).anyMatch(imperative::contains) && call.stream().noneMatch(t -> t instanceof Token.Wild || t instanceof Token.Reserved) && todos.stream().noneMatch(t -> canBeEqual(Overlaps.call(t), call)) && cases.stream().noneMatch(c -> canBeEqual(c.call, call) && forms.isAlways(call, c.call)); }
   private void search(Section section, List<Token> call, List<Case> cases){
