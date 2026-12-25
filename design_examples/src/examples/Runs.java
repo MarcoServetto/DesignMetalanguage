@@ -3,13 +3,10 @@ package examples;
 import static message.Message.disp;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -599,19 +596,21 @@ public final class Runs{
     if (!isCut && first.stream().noneMatch(r -> r.isUsed)){ return "not decided.\n  No Define is used."; }
     var cases= new LinkedHashMap<Check,List<Case>>();
     for (int round= 1; round <= rounds; round += 1){
-      engine.values.height = round;
+      var height= round;
+      engine.values.height = height;
       for (var r : first){ for (var c : checks.get(r)){
         var ks= cases.computeIfAbsent(c, _ -> assumed(c.world.copy()).stream().map(w -> new Case(c, w, search(s, w, c))).toList());
-        var broken= ks.stream().filter(this::isBroken).findFirst();
+        var broken= ks.stream().filter(k -> isBroken(k, height)).findFirst();
         if (broken.isPresent()){ errors.attempt(origin.get(s).block(), () -> { throw broken(s, broken.get()); }); return "does not hold."; }
         if (c.line.isEmpty() && ks.stream().allMatch(k -> k.search.examples.isEmpty())){ break; }
       } }
     }
     return result(first.stream().map(r -> checks.get(r).stream().flatMap(c -> cases.getOrDefault(c, List.of()).stream()).toList()).toList());
   }
-  private boolean isBroken(Case k){
-    if (!k.isRead() || k.search.examples.size() >= enough){ return false; }
-    k.search.run(sampler, 100_000);
+  private boolean isBroken(Case k, int round){
+    var isLost= round == rounds && k.isEmpty();
+    if (!k.isRead() || isLost || k.search.examples.size() >= enough){ return false; }
+    k.search.run(sampler, 30_000 * round);
     if (k.search.broken().isEmpty()){ return false; }
     engine.forget();
     k.search.again();

@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
-import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
@@ -158,6 +157,15 @@ C after box.size returns 3
 D fact box.size returns 8
 E action box$add(2) throws tooBig
 """); }
+  @Test void aLaterFactCounts(){ runs("""
+a.design line 30: holds in 1 run.
+""", """
+Story:
+A fact box.size returns ℕ
+B action box$add(1) returns done
+C after box.size returns 2
+D fact ℕ = 1
+"""); }
   @Test void onlyTodos(){ runs("""
 a.design line 30: not decided.
   No Define is used.
@@ -168,7 +176,22 @@ B action box$size ← 2
 C after box.size returns 2
 """); }
   @Test void bank3(){ broken("""
-transfer.design line 4: holds in 1 run, 3 other runs have no example.
-transfer.design line 4: holds in 1 run, 1 other run has no example.
-""", changed("bank", "bank.design", "ℕ',ℕ' - ℕ)", "ℕ',ℕ' + ℕ)")); }
+transfer.design line 4: does not hold.
+transfer.design line 4: does not hold.
+
+In file: transfer.design
+
+004| Story:
+   | ^^^^^^
+
+While inspecting the Story section
+This Story does not hold in this run:
+  fact bank.balance(Account) returns 10
+  action bank$withdraw(Account,4) returns done   //Define at bank.design line 60
+    action bank.balance(Account) returns 10
+    action bank$replace(Account,10,14) returns done
+    (bank.balance(Account) returns 14, by the Story at bank.design line 44)
+"bank.balance(Account) returns 6" does not hold.
+Error BrokenRun
+""", Parser.written(sources("bank").stream().map(s -> Source.of(s.name(), String.join("\n", s.lines()).replace("ℕ',ℕ' - ℕ)", "ℕ',ℕ' + ℕ)"))).toList())); }
 }
