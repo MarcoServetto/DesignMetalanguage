@@ -26,6 +26,7 @@ A design with many Stories needs about one minute.
 What is checked
 ---------------
 Each two Defines of the same operation are compared, and each Define with itself.
+The tool searches also a call of a Define that no case describes.
 Only the Stories with no action other than "$none" are checked, and only when every Signature that they
 need has a Notation: the other Stories are about the state, or about a relation that the design leaves open.
 The answer for a Story is one of
@@ -54,6 +55,9 @@ AnyText      A metavariable that any text satisfies, while the author can have m
 Overlap      Two Defines of the same operation, or two choices for the metavariables of one Define, when no
              "fact" shows that they exclude each other, and they have different actions or outcomes.
              The Defines can still be right: the reason can be in a text that the tool does not read.
+Gap          A call of an operation, and the outcomes of the calls inside of its Defines, for which no Define
+             of that operation applies: often an error that nobody handles, or a case that the author forgot.
+             A Story with "after not(hasOutcome(..))" says that the call has no outcome on purpose.
 
 How a design is read
 --------------------
@@ -78,6 +82,14 @@ How a design is read
   "f(Str)" and "f("a")" are different texts, also when a "fact" says that Str = "a".
   The errors that an "action propagate" gives are not compared.
   Two Defines that both have a sequence are not compared.
+- A call is reported as a Gap only when each Define has a line that does not hold. The outcomes of a Todo are the
+  ones that it declares: "Todo: f(X) returns ℕ" can return any number, also when a Story excludes it.
+  So a Gap can need a state that the design never reaches: the design does not say what keeps it away.
+  The outcomes of a Define are the ones of its cases, but only one Define inside of another one is read.
+  An operation called with a text more specific than its Todo or its Define can have all the outcomes.
+  A Signature with no Notation can give any answer, and always gives one: the Gap shows the chosen answer.
+  Nothing is reported when the tool can not decide what a line says, or can not write that the line does not hold:
+  sequences of calls, and a sequence used again in a later line.
 - An index is never negative: "X1 .. X(n-1)" has no reading for n = 0.
 - An index selects an element that is there: "f([X1 .. Xn],Xk)" has no reading for n = 0.
 - Two results of the same operation are equal texts.
@@ -96,6 +108,8 @@ How the examples are found
 CheckStories  desugars the design, checks each Story and each Signature, and explains what is wrong.
 Overlaps      writes one Story for each two Defines of an operation, with the facts of both:
               an example of that Story is a call where both apply.
+Gaps          chooses the outcomes of the calls inside of the Defines of an operation, one call at a time, and
+              writes one Story for each choice where every Define stops: an example is a call with no case.
 Compiler      reads each Signature as a relation, and each Notation as a rule of that relation.
               A text can be read with many Signatures: all of them are kept.
 Engine        finds the texts of a relation from its rules, starting from the known arguments.

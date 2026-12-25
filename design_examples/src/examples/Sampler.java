@@ -31,12 +31,15 @@ final class Sampler implements Guide{
   }
   ///Grows the samples of all the relations, with texts of about this size. A few samples of the preface are enough.
   void grow(int size){
-    engine.values.height = size;
-    steps = 5000 * size;
-    engine.design.relations.stream().filter(r -> !(Builtin.isComputed(r) && r.isPreface()) && !(r.isPreface() && samples.containsKey(r))).forEach(r -> {
+    size(size);
+    engine.design.relations.stream().filter(r -> !Gaps.isOwn(r.section) && !(Builtin.isComputed(r) && r.isPreface()) && !(r.isPreface() && samples.containsKey(r))).forEach(r -> {
       r.rules.forEach(rule -> repeat(40000, () -> derive(r, rule, 10 + size * 10)));
       if (r.isEquality){ repeat(40000, () -> compute(r)); }
     });
+  }
+  void size(int size){
+    engine.values.height = size;
+    steps = 5000 * size;
   }
   void repeat(long total, Runnable attempt){
     for (var left= total; left > 0;){
