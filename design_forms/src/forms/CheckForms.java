@@ -37,6 +37,17 @@ public final class CheckForms{
     var self= new CheckForms(design, all, errors);
     return sections.stream().filter(s -> { self.check(List.of(s)); return !errors.clear(); }).toList();
   }
+  ///The questions about the forms of two texts.
+  public static final class Forms{
+    private final CheckForms self;
+    public Forms(Design design){ self = new CheckForms(design, Stream.concat(Stream.of(design.preface()), design.files().stream()).flatMap(f -> f.sections().stream()).toList(), new Collector()); }
+    ///Some instances of the two texts are the same text.
+    public boolean canBeEqual(List<Token> left, List<Token> right){ return self.canBeEqual(left, right, false); }
+    ///Some instances are the same text, maybe after replacing an operation with its result.
+    public boolean canBeReplaced(List<Token> left, List<Token> right){ return self.canBeEqual(left, right, true); }
+    ///All the instances of the text have the form of the other text.
+    public boolean isAlways(List<Token> text, List<Token> form){ return Text.of(self.language, text, false).sure().has(Item.of(form)); }
+  }
   private static final List<Item> set= List.of(new Item.Form("Set"));
   private static final List<List<Item>> anyEquality= Stream.of("≡", "≝").map(c -> List.<Item>of(new Item.Form("Symbol"), new Item.Lit(c), new Item.Form("Symbol"))).toList();
   private final Language language;

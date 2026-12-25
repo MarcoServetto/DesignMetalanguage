@@ -52,8 +52,9 @@ public final class CheckStories{
     var overlaps= new Overlaps(d);
     var pieces= PrintDesugared.files(overlaps.joined);
     var sources= pieces.entrySet().stream().map(e -> Source.of(e.getKey().source().name(), e.getValue().stream().map(PrintDesugared.Piece::text).collect(Collectors.joining("\n\n")))).toList();
-    var plain= Parser.of(sources);
-    var sections= plain.files().stream().flatMap(f -> f.sections().stream()).toList();
+    var gaps= new Gaps(Parser.of(sources), d.table().names().keySet());
+    var plain= gaps.joined;
+    var sections= plain.files().stream().flatMap(f -> f.sections().stream()).filter(s -> !Gaps.isOwn(s)).toList();
     var origins= pieces.values().stream().flatMap(List::stream).map(PrintDesugared.Piece::origin).toList();
     assert origins.size() == sections.size();
     var origin= new LinkedHashMap<Section,Section>();
@@ -78,6 +79,7 @@ public final class CheckStories{
     d.files().stream().flatMap(f -> f.sections().stream()).forEach(self::anyText);
     self.checkPreface(preface);
     self.errors.endRound();
+    self.check(gaps, rounds);
     if (!self.unread.isEmpty()){ self.report.add((self.unread.size() == 1 ? "1 Story is" : self.unread.size()+" Stories are")+" not checked: only the Stories about Notations are."); }
     return (String.join("\n", self.report)+"\n\n"+self.warnings.text()).strip();
   }
@@ -219,6 +221,26 @@ public final class CheckStories{
     var head= o.first().block().head().code();
     var what= isSelf ? "can apply in only one way to a call.\nTwo ways have different actions or outcomes" : "and the one at "+disp(head.source().name())+" line "+(head.line() + 1)+" exclude each other.\nThey have different actions or outcomes";
     warnings.attempt(o.second().block(), () -> { throw new DesignError(Code.Overlap, o.second().block().head().code(), "No \"fact\" shows that this \"Define\" "+what+(example.isEmpty() ? "." : ", for example with these values:"+example)); });
+  }
+  private void check(Gaps gaps, int rounds){
+    var searches= new LinkedHashMap<Gaps.Gap,Optional<Search>>();
+    gaps.found.forEach((g, s) -> searches.put(g, s.map(t -> new Search(engine, t, t))));
+    var done= new LinkedHashMap<String,Runnable>();
+    for (int round= 1; round <= rounds; round += 1){
+      sampler.size(1 + (round - 1) * 6 / rounds);
+      searches.forEach((g, s) -> {
+        var name= gaps.call(g, Env.empty)+gaps.lines(g, Env.empty);
+        if (done.containsKey(name)){ return; }
+        s.ifPresent(q -> q.run(sampler, steps / Math.max(40, searches.size())));
+        var env= s.isEmpty() ? Optional.of(Env.empty) : s.get().broken().map(Search.Broken::env);
+        env.ifPresent(e -> done.put(name, () -> gap(origin.get(g.section()), gaps.call(g, e), gaps.lines(g, e))));
+      });
+    }
+    done.values().forEach(Runnable::run);
+  }
+  private void gap(Section s, String call, List<String> lines){
+    var when= lines.isEmpty() ? "." : lines.size() == 1 ? " when "+disp(lines.getFirst())+"." : " when"+lines.stream().map(l -> "\n- "+disp(l)).collect(Collectors.joining());
+    warnings.attempt(s.block(), () -> { throw new DesignError(Code.Gap, s.block().head().code(), "No \"Define\" says what "+disp(call)+" does"+when); });
   }
   private String unnamed(Stream<Txt> texts){
     var all= texts.flatMap(t -> t.characters.stream()).filter(engine.values::isUnnamed).distinct().sorted().toList();

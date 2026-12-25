@@ -71,18 +71,18 @@ final class Overlaps{
   Optional<Section> alone(Story c){ return Optional.ofNullable(found.get(new Overlap(c, c, 0))); }
   private Design with(List<String> stories){ return Parser.of(Stream.concat(design.files().stream().map(Design.File::source), Stream.of(Source.of("overlaps", String.join("\n\n", stories)))).toList()); }
   private static List<Section> last(Design d){ return d.files().getLast().sections(); }
-  private static Stream<String> characters(List<Token> ts){ return ts.stream().filter(t -> t instanceof Token.Char).map(Token::text); }
+  static Stream<String> characters(List<Token> ts){ return ts.stream().filter(t -> t instanceof Token.Char).map(Token::text); }
   ///Two calls of the same operation: the first difference is a metavariable.
-  private static boolean canBeSame(List<Token> a, List<Token> b){
+  static boolean canBeSame(List<Token> a, List<Token> b){
     var x= call(a);
     var y= call(b);
     var at= IntStream.range(0, Math.min(x.size(), y.size())).filter(i -> !kind(x.get(i)).equals(kind(y.get(i)))).findFirst();
     return at.isEmpty() ? x.size() == y.size() : !(x.get(at.getAsInt()) instanceof Token.Char && y.get(at.getAsInt()) instanceof Token.Char);
   }
   private String text(List<Token> ts){ return printer.text(ts); }
-  private static int split(List<Token> ts){ return Stream.of("returns", "throws").mapToInt(k -> Brackets.outside(ts, k).orElse(ts.size())).min().getAsInt(); }
-  private static List<Token> call(List<Token> ts){ return ts.subList(0, split(ts)); }
-  private static List<Token> outcome(List<Token> ts){ return ts.subList(split(ts), ts.size()); }
+  static int split(List<Token> ts){ return Stream.of("returns", "throws").mapToInt(k -> Brackets.outside(ts, k).orElse(ts.size())).min().getAsInt(); }
+  static List<Token> call(List<Token> ts){ return ts.subList(0, split(ts)); }
+  static List<Token> outcome(List<Token> ts){ return ts.subList(split(ts), ts.size()); }
   private static int primes(Stream<List<Token>> ts){ return ts.flatMap(List::stream).mapToInt(t -> t instanceof Token.Meta m ? m.primes() : 0).max().orElse(0); }
   private static boolean usesIndex(Story s){ return s.steps().stream().flatMap(p -> p.tokens().stream()).anyMatch(t -> t instanceof Token.Seq || t instanceof Token.Meta m && !m.index().matches("[0-9]*")); }
   private void join(Story first, Story second){
@@ -161,8 +161,8 @@ final class Overlaps{
     return Optional.of(text(renamed(forms.getFirst(), Map.of(), shift))+" = "+text(value));
   }
   private static List<Token> value(List<Token> ts){ return outcome(ts).subList(1, outcome(ts).size()); }
-  private static List<String> kinds(List<Token> ts){ return ts.stream().map(Overlaps::kind).toList(); }
-  private static String kind(Token t){ return t instanceof Token.Meta m ? m.nonTerminal() : t.text(); }
+  static List<String> kinds(List<Token> ts){ return ts.stream().map(Overlaps::kind).toList(); }
+  static String kind(Token t){ return t instanceof Token.Meta m ? m.nonTerminal() : t.text(); }
   private static List<Token> renamed(List<Token> ts, Map<String,Token> names, int shift){ return ts.stream().map(t -> t instanceof Token.Meta m ? names.getOrDefault(m.text(), new Token.Meta(m.nonTerminal(), m.primes() + shift, m.index(), m.at())) : t).toList(); }
   ///Two texts with the same form and one metavariable are equal only if their metavariables are equal.
   private static Optional<Integer> sameForm(List<Token> a, List<Token> b){
