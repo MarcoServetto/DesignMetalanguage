@@ -230,7 +230,7 @@ public final class Runs{
   private List<World> one(World w, Line l, int depth, boolean isReal){
     steps += 1;
     try{
-      if (steps > longest){ throw new Engine.Tired(); }
+      if (steps > longest || depth > 2 * deepest){ throw new Engine.Tired(); }
       if (l.isAfter() && isReal){ return List.of(w); }
       if (!l.isFact() && !l.isAfter()){ return action(w, l.text(), depth, isReal); }
       if (l.rows.size() == 1){ return fact(w, l.text(), depth); }

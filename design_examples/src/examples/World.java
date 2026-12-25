@@ -164,7 +164,7 @@ final class World{
     return equal(split(a, once.get()).getFirst(), split(b, once.get()).getFirst()) && equal(split(a, once.get()).getLast(), split(b, once.get()).getLast());
   }
   ///Each character of a can be in b.
-  private boolean isPossible(List<Token> a, List<Token> b){ return outside(a).stream().map(a::get).filter(t -> t instanceof Token.Char).map(Token::text).allMatch(c -> outside(b).stream().anyMatch(i -> b.get(i).is(c)) || hides(b, c)); }
+  private boolean isPossible(List<Token> a, List<Token> b){ return outside(a).stream().map(a::get).filter(t -> t instanceof Token.Char && depth(t) == 0).map(Token::text).allMatch(c -> outside(b).stream().anyMatch(i -> b.get(i).is(c)) || hides(b, c)); }
   private boolean equation(List<Token> a, List<Token> b){ fact(join(a, "=", b)); return true; }
   ///The first or the last characters of both texts, or the first or the last brackets.
   private boolean edge(List<Token> a, List<Token> b, boolean isFirst){
