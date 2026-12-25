@@ -137,8 +137,9 @@ The runs are read in this way:
   That reading never gives an error: a line that is false only with that reading is not decided.
   When a Story about that action says it only for some states or some arguments, the tool also searches an example of the others.
 - An operation of a Todo without a dot, as "st$pop returns ℕ", can change the state also when it returns a result.
-- A Terminology in what a Story says about a Todo is the same as its lines, when it has only one meaning and each of its
-  new metavariables is the whole result of one operation. A check that needs another Terminology there is not decided.
+- A Terminology in what a Story says about a Todo is the same as its lines, when it has only one meaning and no new
+  metavariable. In a Story about "$none", a new metavariable can also be the whole result of one operation.
+  A check that needs another Terminology there is not decided.
 - A Story about each state holds in all the states of a run: a run with another state is not possible.
 - When a Todo can return and throw, and nothing says which one, a line that is false only when it throws is not decided.
 - Between two actions of a Story, the world can change: a fact after an action can be about a new state.
@@ -146,6 +147,7 @@ The runs are read in this way:
 - An Aim followed by an Accept is not checked.
 This tool does not see
 - a mistake in an operation that no Story uses, or in a Todo;
+- a Story about the action of a Todo and the outcome of a Define, or about a "oneOf" of outcomes: it has no answer;
 - a result that no Story gives: many Stories need one more Story about a Todo, and the answer names it;
 - the lines about the state with a sequence, as "fact f(X1) returns Y1 .. fact f(Xn) returns Yn";
 - the runs after the first 12 of a Story, the shortest ones first: the answer says that there are other runs;

@@ -805,4 +805,164 @@ A action require box$keep(5) returns done
 Story:
 A action require box$keep(6) returns done
 """)); }
+  @Test void aTerminologyThatOnlySaysThatThereIsAResult(){ runs("""
+a.design line 49: holds in 1 run.
+""", """
+Characters: $inc, $w, ok
+
+Todo: box$inc
+
+Terminology ok:
+A fact box.limit returns ℕ
+
+Story:
+A action box$inc
+B after ok
+
+Story:
+A fact box.size returns 1
+B action box$inc
+C after box.limit returns 2
+
+Define box$w:
+A action box$inc
+
+Story:
+A fact box.size returns 1
+B action box$w
+C after box.limit returns 2
+"""); }
+  @Test void aTerminologyForOneValue(){ runs("""
+a.design line 42: holds in 1 run.
+a.design line 42: not decided.
+  The Story at a.design line 35 is not used.
+""", """
+Characters: $keep, ok
+
+Terminology ok(0):
+A fact box.limit returns 0
+
+Story:
+A fact box.size returns ℕ
+B require ok(ℕ)
+
+Define box$keep returns done:
+A fact box.size returns 0
+
+Story:
+A action require box$keep returns done
+"""); }
+  @Test void everyErrorIsAnotherOutcome(){ broken("""
+a.design line 38: holds in 1 run.
+a.design line 38: does not hold.
+
+In file: a.design
+
+038| Story:
+   | ^^^^^^
+
+While inspecting the Story section
+This Story does not hold.
+"not(box$keep(7) returns _Symbol)" does not hold.
+Error BrokenRun
+""", design("""
+Characters: $keep
+
+Define box$keep(ℕ) returns done:
+A fact ℕ > 2 holds
+
+Define box$keep(ℕ) throws tooBig:
+A fact ℕ > 5 holds
+
+Story:
+A action require box$keep(7) throws _Symbol
+""")); }
+  @Test void theOtherOutcomeIsNotDecided(){ runs("""
+a.design line 42: holds in 1 run.
+a.design line 42: not decided.
+  No Story says if "box.read" returns or throws.
+""", """
+Characters: $keep, .read
+
+Todo: box.read returns ℕ
+
+Todo: box.read throws Symbol
+
+Define box$keep returns done:
+A fact 0 = 0
+
+Define box$keep throws Symbol:
+A fact box.read throws Symbol
+
+Story:
+A action require box$keep returns done
+"""); }
+  @Test void aCallWithAReplacement(){ runs("""
+a.design line 38: holds in 1 run.
+""", """
+Characters: $keep
+
+Define box$keep(ℕ) returns done:
+A fact ℕ > 0 holds
+
+Define box$keep(Symbol) throws tooBig:
+A fact Symbol ∉ {1} holds
+
+Story:
+A require box$keep(0 + 1) returns done
+"""); }
+  @Test void aBrokenCallWithAReplacement(){ broken("""
+a.design line 35: not decided.
+  No example of a run was found.
+a.design line 35: does not hold.
+
+In file: a.design
+
+035| Story:
+   | ^^^^^^
+
+While inspecting the Story section
+This Story does not hold.
+"box$keep(ℕ) returns 5" with "1 + 1 ≡ ℕ" does not hold.
+Error BrokenRun
+""", design("""
+Characters: $keep
+
+Define box$keep(ℕ) returns ℕ:
+A fact ℕ > 0 holds
+
+Story:
+A action require box$keep(1 + 1) returns 5
+""")); }
+  @Test void aSequenceAsTheArgument(){ runs("""
+a.design line 40: holds in 1 run.
+a.design line 40: not decided.
+  A line has a sequence.
+""", """
+Characters: $first
+
+NonTerminals: xs
+
+Grammar:
+xs ::= [Str1 .. Strn]
+
+Define box$first(xs) returns "z":
+A fact 0 = 0
+
+Story:
+A action require box$first([Str1 .. Strn]) returns Strk
+"""); }
+  @Test void anAfterLineDoesNotDecideTheDefine(){ runs("""
+a.design line 36: holds in 1 run.
+a.design line 36: holds in 1 run.
+""", """
+Characters: $keep
+
+Define box$keep returns done:
+A action box$size ← 3
+B after box.size returns 4
+
+Story:
+A action require box$keep returns done
+"""); }
 }

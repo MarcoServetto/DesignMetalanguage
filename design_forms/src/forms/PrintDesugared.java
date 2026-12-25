@@ -60,8 +60,11 @@ public final class PrintDesugared{
   private List<Piece> file(Design.File f){
     var pieces= new ArrayList<Piece>();
     Signature last= null;
+    var start= 0;
     for (var s : f.sections()){
       if (s instanceof Signature g){ last = g; }
+      var isAccept= s.block().kind() == Kind.AcceptStory;
+      if (!isAccept){ start = pieces.size(); }
       var res= new ArrayList<String>();
       switch(s){
         case Grammar g -> grammar(res, g);
@@ -70,7 +73,11 @@ public final class PrintDesugared{
         case Story t -> stories(res, t);
         case Plain _, Declaration _, Signature _, Todo _ -> res.add(printer.section(s));
       }
-      res.forEach(t -> pieces.add(new Piece(s, t)));
+      for (var t : res){
+        var isBefore= isAccept && t.lines().noneMatch(l -> l.startsWith(s.block().kind().keyword));
+        pieces.add(isBefore ? start : pieces.size(), new Piece(s, t));
+        start += isBefore ? 1 : 0;
+      }
     }
     return pieces;
   }
@@ -247,16 +254,16 @@ public final class PrintDesugared{
     var end= Brackets.outcome(ts);
     var line= Row.of(0, "require", ts);
     var given= Row.add(before, line.with(ts.subList(0, end)));
-    var used= IntStream.range(0, given.size()).boxed().flatMap(i -> metas(free(given, i))).flatMap(m -> Stream.of(m.text(), base(m))).collect(Collectors.toSet());
+    var used= IntStream.range(0, given.size()).boxed().flatMap(i -> metas(free(given, i))).flatMap(m -> Stream.concat(Stream.of(m.text()), bases(m))).collect(Collectors.toSet());
     var selected= names(scope, List.of(line));
-    var fresh= metas(ts.stream()).filter(m -> !used.contains(m.text()) && !(selected.containsKey(m.text()) && used.contains(base(m)))).toList();
+    var fresh= metas(ts.stream()).filter(m -> !used.contains(m.text()) && !(selected.containsKey(m.text()) && bases(m).allMatch(used::contains))).toList();
     if (fresh.isEmpty()){ return ts; }
     fresh.forEach(m -> selected.remove(m.text()));
     selected.values().forEach(m -> used.add(m.text()));
     var row= line.with(renamed(ts, selected));
     var d= unit(scope, List.of(row), true);
     var known= d.arguments().stream().flatMap(a -> metas(a.stream()).allMatch(m -> used.contains(m.text())) ? Stream.of(a) : metas(a.stream()).filter(m -> used.contains(m.text())).map(List::<Token>of));
-    var sizes= fresh.stream().map(PrintDesugared::base).filter(used::contains).filter(n -> !n.isEmpty()).map(scope::tokens);
+    var sizes= fresh.stream().flatMap(PrintDesugared::bases).filter(used::contains).map(scope::tokens);
     var indexed= fresh.stream().filter(m -> !m.index().isEmpty()).map(m -> Scope.name(m.nonTerminal(), m.primes())).toList();
     var elements= units(given).stream().flatMap(u -> unit(scope, u, false).arguments().stream()).filter(a -> metas(a.stream()).anyMatch(m -> !m.index().isEmpty() && indexed.contains(Scope.name(m.nonTerminal(), m.primes()))));
     var head= head(res, operation(ts.subList(0, end)), ts.subList(end, ts.size()), Stream.of(known, sizes, elements).flatMap(x -> x).toList());
@@ -264,7 +271,7 @@ public final class PrintDesugared{
     return selected(scope, head, selected);
   }
   private static Stream<Token.Meta> metas(Stream<Token> ts){ return ts.flatMap(t -> t instanceof Token.Meta m ? Stream.of(m) : Stream.of()); }
-  private static String base(Token.Meta m){ return m.index().replaceAll("[+-].*|[0-9]*$", ""); }
+  private static Stream<String> bases(Token.Meta m){ return Stream.of(m.index().split("[+-]")).filter(n -> !n.matches("[0-9]*")); }
   private static String operation(List<Token> call){
     var words= call.stream().filter(t -> t instanceof Token.Char).map(Token::text).filter(t -> t.matches("[$.]?[a-z][a-zA-Z0-9]*"));
     return words.sorted(Comparator.comparing(w -> w.matches("[a-z].*"))).findFirst().orElse("outcome").replaceFirst("[$.]", "");
@@ -301,7 +308,7 @@ public final class PrintDesugared{
   private static Map<String,Token> names(Scope scope, List<Row> rows){
     var changes= Sequences.changes(rows.stream().map(Row::tokens).toList());
     var res= new LinkedHashMap<String,Token>();
-    var selected= rows.stream().flatMap(r -> r.tokens().stream()).filter(t -> t instanceof Token.Meta m && !m.index().matches("[0-9]*") && changes.stream().noneMatch(c -> c.first() == t || c.last() == t));
+    var selected= rows.stream().flatMap(r -> r.tokens().stream()).filter(t -> t instanceof Token.Meta m && !m.index().matches("[0-9]*") && changes.stream().noneMatch(c -> c.first().is(t.text()) || c.last().is(t.text())));
     selected.forEach(t -> res.computeIfAbsent(t.text(), _ -> scope.tokens(scope.fresh(((Token.Meta)t).nonTerminal())).getFirst()));
     return res;
   }

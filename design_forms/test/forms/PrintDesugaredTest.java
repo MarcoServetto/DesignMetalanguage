@@ -478,4 +478,94 @@ A action require fs$count returns n
 B action require fs$names returns [Str1 .. Strn]
 C action require user$choose([Str1 .. Strn]) returns Strn
 """); }
+  @Test void actionRequireWithSequencesIndexesAndAcceptStories(){ desugared("""
+Modules: u
+
+Characters: $ask,$move,.list,$count,moved
+
+Todo: u.list returns [Str1 .. Strn]
+
+Todo: u$count returns n
+
+Todo: u$move(Str) returns moved([Str1 .. Strn],ℕ)
+
+Todo: u$ask returns Str
+
+Todo: u$ask throws Symbol
+
+Characters: moveReturns
+
+Terminology moveReturns(Strn,[Str1 .. Strn]):
+A fact u$move(Strn) returns moved([Str1 .. Strn],ℕ)
+
+Story: //the last one, and a new number
+A fact u.list returns [Str1 .. Strn]
+B action u$move(Strn) returns moved([Str1 .. Strn],ℕ)
+
+Story:
+A fact u.list returns [Str1 .. Strn]
+B action $none
+C after moveReturns(Strn,[Str1 .. Strn])
+
+Characters: askReturns
+
+Terminology askReturns(n,[Str1 .. Strn]):
+A fact u$ask returns Str(n-k)
+
+Story: //the new index has a known part
+A fact u.list returns [Str1 .. Strn]
+B action u$ask returns Str(n-k)
+
+Story:
+A fact u.list returns [Str1 .. Strn]
+B action $none
+C after askReturns(n,[Str1 .. Strn])
+
+Characters: askThrows
+
+Terminology askThrows:
+A fact u$ask throws Str
+
+Aim Story:
+A action u$ask returns "a"
+
+Aim Story:
+A action $none
+B after u$ask returns "a"
+
+Accept Story: //any error
+A action u$ask throws Str
+
+Accept Story:
+A action $none
+B after askThrows
+""", """
+Modules: u
+
+Characters: $ask, $move, .list, $count, moved
+
+Todo: u.list returns [Str1 .. Strn]
+
+Todo: u$count returns n
+
+Todo: u$move(Str) returns moved([Str1 .. Strn],ℕ)
+
+Todo: u$ask returns Str
+
+Todo: u$ask throws Symbol
+
+Story: //the last one, and a new number
+A fact u.list returns [Str1 .. Strn]
+B action require u$move(Strn) returns moved([Str1 .. Strn],ℕ)
+
+Story: //the new index has a known part
+A fact u.list returns [Str1 .. Strn]
+B action require u$ask returns Str(n-k)
+
+Aim Story:
+A action require u$ask returns "a"
+
+Accept Story: //any error
+A action require u$ask throws _Str
+"""); }
 }
