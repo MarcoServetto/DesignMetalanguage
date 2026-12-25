@@ -27,7 +27,7 @@ In file: a.design
    | ^^^^^^^^
 
 While inspecting the Grammar section
-That "{pen,pen}" is of form "Items" depends on its own negation, so it is neither true nor false.
+That "{Item1,Item1}" is of form "Items" depends on its own negation, so it is neither true nor false.
 Error Paradox
 """, """
 Characters: twice

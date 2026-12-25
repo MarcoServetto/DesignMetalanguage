@@ -145,7 +145,14 @@ Define os$first returns Item:
 A fact os.items returns [Items Item Items']
 """); }
   @Test void twoChoicesExcludedByTheFormOfTheResult(){ ok("""
+In file: a.design
 
+020| Define os$first returns Item:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Define section
+No "Define" says what "os$first" does when "os.items returns []".
+Warning Gap
 """, """
 Modules: os
 
