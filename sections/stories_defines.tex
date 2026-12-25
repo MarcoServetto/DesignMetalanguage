@@ -685,19 +685,22 @@ For example, returning an error indicating that the user refused an operation is
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: $writeSecret,userRefusal
+Characters: $writeSecret,userRefusal,.secretUpdateDialog,closed
 
 Todo: os$writeSecret(Str) throws userRefusal
+
+Todo: os.secretUpdateDialog returns closed
 
 Story:
 A action os$writeSecret(Str) throws userRefusal
 A during: The user is shown a dialog asking whether to update the secret, and refuses.
+B after os.secretUpdateDialog returns closed
 \end{lstlisting}
 \end{nolinenumbers}
 
 A \Q@during:@ line shares the letter of its action and describes, in plain English, what must happen during that action.
 In this example, if the action throws \Q@userRefusal@, the dialog must have been shown and the user must have refused.
-The Story does not require the user to refuse.
+The Story does not require the user to refuse. The dialog must be closed after the action, at stage B.
 A \Q@during:@ line constrains the execution itself, rather than adding a precondition or a postcondition to the Hoare triple.
 
 \subsection{Stories with Multiple Actions}
