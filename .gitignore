@@ -7,5 +7,4 @@
 *.out
 *.synctex.gz
 /paper.pdf
-/literal_inference_paper/literal_inference.pdf
 *.vtc
