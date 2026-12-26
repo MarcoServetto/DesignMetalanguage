@@ -1,0 +1,12 @@
+\section{Related Work}
+\label{sec:related_work}
+
+\begin{itemize}
+\item Inference by unification: principal types for a language without subtyping~\cite{DamasMilner1982}, and with structural subtyping~\cite{Parreaux2020}.
+\item Local type inference~\cite{PierceTurner2000}, and coloured local type inference~\cite{OderskyEtAl2001}, where also partial types go down into the arguments; in our work also the type of a variable can be partial.
+\item Bidirectional typing~\cite{DunfieldKrishnaswami2021}: we do not have two modes, checking and synthesis; the same step does both.
+\item Contexts as input and output~\cite{DunfieldKrishnaswami2013}: there the context holds the solutions of existential variables, here $\Gamma$ holds only the types of the variables of the program.
+\item Java: the inference for generic methods~\cite{SmithCartwright2008}.
+\item Terms with holes~\cite{OmarEtAl2017}, and gradual types~\cite{GarciaCimini2015,GarciaEtAl2016}.
+\item Core languages: Featherweight Java~\cite{IgarashiEtAl2001}, inner classes~\cite{IgarashiPierce2002}, where an object holds the object around it, and lambdas in Java~\cite{BettiniEtAl2018}.
+\end{itemize}

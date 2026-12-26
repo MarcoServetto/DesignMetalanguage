@@ -66,15 +66,17 @@ Notation: H->e ⊑ H'->e' holds where:
 - H ⊑ H' holds
 - e ⊑ e' holds
 
-//⊑ is an order
+//(reflexive) ⊑ is an order
 Story:
 A require e ⊑ e holds
 
+//(antisymmetric)
 Story:
 A fact e ⊑ e' holds
 A fact e' ⊑ e holds
 B require e = e'
 
+//(shapes)
 Story:
 A require a:? ⊑ a:? holds
 A require a:Box[A].get[A]():A ⊑ a:?.get():? holds
@@ -85,36 +87,37 @@ A require not(get[]():A ⊑ get[]():B holds)
 A require not(get[A]():?->a:A ⊑ get[]():A->a:? holds)
 A require not(get[]():A->a:? ⊑ get[]():A->f:? holds)
 
-//The order of the two types is irrelevant
+//(symmetric-meet) The order of the two types is irrelevant
 Story:
 A fact T ⊓ T' ≡ T''
 B require T' ⊓ T ≡ T''
 
+//(lower-meet)
 Story:
 A fact T ⊓ T' ≡ T''
 B require T'' ⊑ T holds
 B require T'' ⊑ T' holds
 
-//Nothing is lost or invented
+//(greatest-meet) Nothing is lost or invented
 Story:
 A fact T ⊓ T' ≡ T''
 A fact T0 ⊑ T holds
 A fact T0 ⊑ T' holds
 B require T0 ⊑ T'' holds
 
-//A step only replaces ?
+//(only-replaces) A step only replaces ?
 Story:
 A fact P; Γ ⊢ e ==> Γ' ⊢ e' holds
 B require e' ⊑ e holds
 B require Γ' ⊑ Γ holds
 
-//There is at most one next step
+//(deterministic) There is at most one next step
 Story:
 A fact P; Γ ⊢ e ==> Γ' ⊢ e' holds
 A fact P; Γ ⊢ e ==> Γ'' ⊢ e'' holds
 B require Γ' ⊢ e' = Γ'' ⊢ e''
 
-//More information before a step gives more information after the step
+//(monotone) More information before a step gives more information after the step
 Story:
 A fact P; Γ ⊢ e ==> Γ' ⊢ e' holds
 A fact P; Γ0 ⊢ e0 ==> Γ1 ⊢ e1 holds

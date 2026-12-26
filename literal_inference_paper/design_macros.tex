@@ -1,0 +1,63 @@
+\newcommand{\defeq}{\mathrel{\stackrel{\scriptscriptstyle\mathrm{def}}{=}}}
+\DeclareUnicodeCharacter{0393}{\ensuremath{\Gamma}}
+\DeclareUnicodeCharacter{03C3}{\ensuremath{\sigma}}
+\DeclareUnicodeCharacter{2190}{\ensuremath{\leftarrow}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\longrightarrow}}
+\DeclareUnicodeCharacter{21A6}{\ensuremath{\mapsto}}
+\DeclareUnicodeCharacter{2208}{\ensuremath{\in}}
+\DeclareUnicodeCharacter{2260}{\ensuremath{\neq}}
+\DeclareUnicodeCharacter{225D}{\ensuremath{\defeq}}
+\DeclareUnicodeCharacter{2261}{\ensuremath{=}}
+\DeclareUnicodeCharacter{2291}{\ensuremath{\sqsubseteq}}
+\DeclareUnicodeCharacter{2293}{\ensuremath{\sqcap}}
+\DeclareUnicodeCharacter{22A2}{\ensuremath{\vdash}}
+
+\makeatletter
+\newcommand{\newsym}[2]{\@namedef{sym@\detokenize{#1}}{#2}}
+\newcommand{\symor}[2]{\ifcsname sym@\detokenize{#1}\endcsname\@nameuse{sym@\detokenize{#1}}\else#2\fi}
+\newcommand{\designfile}[2]{\@namedef{design@#1}{#2}}
+\newcommand{\design}[1]{\par\begingroup\small\raggedright\setlength{\parindent}{0pt}\lineskiplimit=1pt\lineskip=6pt\@nameuse{design@#1}\par\endgroup\smallskip}
+\makeatother
+\newsym{==>}{\Longrightarrow}
+\newsym{==>*}{\Longrightarrow^{*}}
+\newsym{<:}{\leq}
+\newsym{=}{=}
+\newsym{|}{\mid}
+\newsym{holds}{\mkern-5mu}
+\newsym{fact}{\ifword\gdef\ifword{}\gdef\thenword{then}}
+\newsym{require}{\thenword\gdef\thenword{}}
+
+\newcommand{\sym}[1]{\symor{#1}{\text{\ttfamily #1}}}
+\newcommand{\word}[1]{\symor{#1}{\text{\normalfont #1}}}
+\newcommand{\name}[1]{\text{\ttfamily #1}}
+\newcommand{\meta}[1]{\ensuremath{\mathit{#1}}}
+\newcommand{\wild}[1]{\text{\_}}
+\newcommand{\seq}[1]{\sym{#1}\ldots\sym{#1}}
+\renewcommand{\sp}{\;\allowbreak}
+
+\newcommand{\explain}[1]{\par\smallskip#1\par\nopagebreak}
+\newcommand{\signature}[1]{\par\medskip\fbox{$#1$}\par\nopagebreak\smallskip}
+
+\newcommand{\grammar}[1]{\par\medskip$\begin{array}{@{}l@{\;\;}c@{\;\;}l@{\quad}l@{}}#1\end{array}$\par}
+\newcommand{\production}[3]{#1&\Coloneqq&#2&\text{#3}\\}
+\newcommand{\naming}[2]{#1&\in&#2\\}
+\newcommand{\alt}{\;\mid\;}
+
+\newcommand{\wellformedness}[1]{\par\medskip$\begin{array}{@{}l@{\;\;}l@{\quad}l@{}}#1\end{array}$\par}
+\newcommand{\constraint}[3]{\text{in}&#1\Coloneqq#2&#3\\}
+
+\newcommand{\RuleName}[1]{\textsc{(#1)}}
+\newcommand{\rotatedname}[1]{\if\relax\detokenize{#1}\relax\else\rotatebox[origin=c]{90}{\footnotesize\RuleName{#1}}\;\fi}
+\newcommand{\premise}[1]{\mbox{$\mathstrut#1$}\hskip 1.4em\relax}
+\newcommand{\premisedots}{\mbox{\ldots}\nobreak\hskip 1.4em\relax}
+\newcommand{\metarule}[3]{%
+  \mbox{$\rotatedname{#1}\dfrac{\begin{varwidth}{0.9\linewidth}\centering\lineskiplimit=0pt\lineskip=1pt#3\end{varwidth}}{\mathstrut#2}$}\hskip 2.5em\relax
+}
+\newcommand{\operation}[3]{%
+  \par\hangindent=2em$#2$\if\relax\detokenize{#3}\relax\else\quad where\quad#3\fi\par
+}
+
+\newcommand{\story}[4]{\par\medskip\gdef\ifword{if}\gdef\thenword{}\textbf{Story}\if\relax\detokenize{#2}\relax\else~\RuleName{#2}\fi\ensuremath{#3}\par\nopagebreak#4\par}
+\newcommand{\step}[4]{\par\hangindent=4em\makebox[3em][l]{\word{#2}}$#4$\par}
+
+\newcommand{\Q}[1]{\text{\ttfamily #1}}

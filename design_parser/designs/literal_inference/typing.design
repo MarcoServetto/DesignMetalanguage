@@ -29,21 +29,32 @@ Notation: P; Xs; Γ x:cT Γ' ⊢ x : cT holds where:
 
 //(lit-t) A literal inside of a method has all the type variables in scope
 Notation: P; Xs; Γ ⊢ C[Xs]:cTs{cM1 ;..; cMk} : C[Xs] holds where:
+- C[Xs]:cTs{cM1 ;..; cMk} ∈ literals(P) holds
 - P; Γ ⊢ C[Xs]:cTs{cM1 ;..; cMk} ok holds
 - not(P ⊢ C lacks _meth holds)
+
+//(obj-t) An object is well typed when its literal is well typed in the scope σ
+Notation: P; ; ⊢ C[cTs](x1:cT1↦v1 .. xn:cTn↦vn) : C[cTs] holds where:
+- C[Xs]:cTs'{cM1 ;..; cMk} ∈ literals(P) holds
+- P; Xs; x1:cT1 .. xn:cTn ⊢ C[Xs]:cTs'{cM1 ;..; cMk} : C[Xs] holds
+- P; ⊢ C[cTs] ok holds
+- P; ; ⊢ v1 fits cT1[Xs←cTs] holds
+- ..
+- P; ; ⊢ vn fits cTn[Xs←cTs] holds
 
 //(call-t)
 Notation: P; Xs; Γ ⊢ ce0.meth[cT'1 .. cT'k](ce1 .. cen) : cT holds where:
 - P; Xs; Γ ⊢ ce0 : C[cTs] holds
-- P ⊢ C[Xs'] has meth[X1 .. Xk](x1:cT1 .. xn:cTn):cT0 holds
-- P; Xs ⊢ C[cTs] ok holds
+- P ⊢ C[Xs''] takes meth from cT' holds
+- cT'[Xs''←cTs] ≡ C'[cTs']
+- P ⊢ C'[Xs'] declares meth[X1 .. Xk](x1:cT1 .. xn:cTn):cT0 holds
 - P; Xs ⊢ cT'1 ok holds
 - ..
 - P; Xs ⊢ cT'k ok holds
-- cT0[Xs' X1 .. Xk←cTs cT'1 .. cT'k] ≡ cT
-- P; Xs; Γ ⊢ ce1 fits cT1[Xs' X1 .. Xk←cTs cT'1 .. cT'k] holds
+- cT0[Xs' X1 .. Xk←cTs' cT'1 .. cT'k] ≡ cT
+- P; Xs; Γ ⊢ ce1 fits cT1[Xs' X1 .. Xk←cTs' cT'1 .. cT'k] holds
 - ..
-- P; Xs; Γ ⊢ cen fits cTn[Xs' X1 .. Xk←cTs cT'1 .. cT'k] holds
+- P; Xs; Γ ⊢ cen fits cTn[Xs' X1 .. Xk←cTs' cT'1 .. cT'k] holds
 
 Characters: fits
 
@@ -54,9 +65,9 @@ Notation: P; Xs; Γ ⊢ ce fits cT holds where:
 - P ⊢ cT' <: cT holds
 - P; Xs ⊢ cT ok holds
 
-//(Lit-ok)
 Signature: P; Γ ⊢ cL ok holds
 
+//(Lit-ok)
 Notation: P; Γ ⊢ _C[Xs]:C1[cTs1] .. Cn[cTsn]{cM1 ;..; cMk} ok holds where:
 - P; Xs ⊢ C1[cTs1] ok holds
 - ..
@@ -78,9 +89,9 @@ Notation: P; Xs; Γ ⊢ meth[Xs'](x1:cT1 .. xn:cTn):cT0->ce ok holds where:
 - P; Xs; Γ ⊢ meth[Xs'](x1:cT1 .. xn:cTn):cT0 ok holds
 - P; Xs Xs'; Γ x1:cT1 .. xn:cTn ⊢ ce fits cT0 holds
 
-//(all-ok)
 Signature: P ok holds
 
+//(all-ok)
 Notation: P ok holds where:
 - P = cL1 .. cLn
 - cL1 = C1[Xs1]:_

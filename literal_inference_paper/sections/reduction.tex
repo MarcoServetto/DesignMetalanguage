@@ -1,0 +1,26 @@
+\section{Reduction}
+\label{sec:reduction}
+
+\begin{itemize}
+\item Small steps, call by value, from left to right.
+\item An object is a closure: the name of its literal, the type arguments, and the values of the variables in scope.
+  The code of a literal is never changed by the reduction, so the program stays the only table of the declarations.
+\item \RuleName{own}: the method is in the literal of the object, and its body can use the variables that the object holds.
+\item \RuleName{inherited}: the method is in a literal directly in the program, and its body can use only \Q{this} and the parameters.
+\end{itemize}
+
+\design{reduction}
+
+\subsection{Examples}
+
+\design{examples_reduction}
+
+\subsection{Soundness}
+
+\begin{itemize}
+\item The statements to prove, in the form of the Stories of the design.
+\item Proof sketch of \RuleName{preservation}: by cases on the step; the main lemma is that the substitution keeps the type, up to subtyping.
+\item Proof sketch of \RuleName{progress}: by induction on the typing; \RuleName{lit-t} excludes the literals that lack the body of a method.
+\end{itemize}
+
+\design{soundness}

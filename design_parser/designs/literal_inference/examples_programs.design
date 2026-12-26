@@ -1,0 +1,27 @@
+//Some programs
+
+Grammar:
+Nat, Box, Fun, User, K, J, N, One, Two in C
+A, B in X
+get, of, map, one, two in meth
+a, f in x
+
+//(wrong-programs)
+Story:
+A require Box[]:{} Box[]:Nat[]{} wrong holds
+A require Two[]:{one[]():Nat[]; one[]():Nat[]} wrong holds
+A require Box[]:Two[]{} Two[]:Box[]{} wrong holds
+A require User[]:{of[]():User[]->K[]:User[]{}} Two[]:K[]{} wrong holds
+A require Box[A]:{of[A](a:A):A} wrong holds
+A require Box[A]:{get[]():A} Two[]:Box[Nat[]]{get[]():User[]} wrong holds
+A require Box[]:{get[]():Nat[]; of[A]():A} Two[]:Box[]{of[]():Nat[]} wrong holds
+A require Box[A]:{of[B]():A} Two[B]:Box[B]{of[A]():A} wrong holds
+A require Box[]:{of[](a:Nat[]):Nat[]} Two[]:{of[](a:Nat[]):Nat[]->a} User[]:Box[] Two[]{} wrong holds
+
+//(right-programs)
+Story:
+A require not(Box[A]:{of[B](a:A f:B):A} Two[]:Box[Nat[]]{of[A](f:Nat[] a:A):Nat[]} wrong holds)
+A require not(Box[]:{of[](a:Nat[]):Nat[]->a} Two[]:Box[]{} One[]:Box[]{} User[]:Two[] One[]{} wrong holds)
+A require not(Box[A]:{map[B](f:Fun[A B]):Box[B]->K[A B]:Box[B]{}} wrong holds)
+A require not(Box[A]:{of[B]():A} Two[B]:Box[B]{of[A]():B} wrong holds)
+A require not(Box[]:{of[](a:Nat[]):Nat[]->a} Two[]:{of[](a:Nat[]):Nat[]->a} User[]:Box[] Two[]{of[](a:Nat[]):Nat[]->a} wrong holds)

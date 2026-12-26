@@ -1,0 +1,15 @@
+\section{From the Source to the Core}
+\label{sec:elaboration}
+
+\begin{itemize}
+\item Three phases for the body of each method: every expression gets the type \Q{?}, the inference runs, and the result becomes a core expression if no \Q{?} is left.
+\item Each method is inferred alone, from the signatures of the program: no phase looks at the body of another method.
+\item A literal without a name gets a new name, and the type of that literal becomes its supertype.
+\item The inference does not check its result: the type system of \cref{sec:types} does.
+\end{itemize}
+
+\design{elaboration}
+
+\subsection{Examples}
+
+\design{examples_elaboration}

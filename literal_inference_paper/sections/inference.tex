@@ -1,0 +1,19 @@
+\section{Inference}
+\label{sec:inference}
+
+\begin{itemize}
+\item One operation merges what is known: the meet $\meta{T}\sqcap\meta{T}'$.
+  The meet of two different types is not defined, so the inference is stuck.
+\item One operation learns the type arguments: \emph{refine} reads what a type says about the type variables of a signature.
+\item One rule for the use of a method: the receiver, the type arguments, the arguments and the result all learn from each other.
+  Calling a method and writing a method in a literal are two uses of the same rule.
+\item $\Gamma$ is an input and an output: the use of a variable says more about the type of that variable.
+\item \RuleName{anon?}: the methods of a literal wait until the type of the literal is known.
+\item The steps end when a step changes nothing; the inference can also go on forever, see \RuleName{endless}.
+\end{itemize}
+
+\design{inference}
+
+\subsection{Examples}
+
+\design{examples_inference}

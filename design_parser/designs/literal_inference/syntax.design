@@ -3,11 +3,11 @@
 //A person writes se, sL, sM, sT, where some types are missing: they are ?.
 //The inference works on e, L, M, T: there every expression has its type after ":".
 
-Characters: ., :, ?, ->
+Characters: ., :, ?, ->, ↦
 
 NonTerminals: C, X, x, meth, Names, Name, Xs, Γ
 
-NonTerminals: ce, ces, cL, cM, cH, cT, cTs
+NonTerminals: ce, ces, cL, cM, cH, cT, cTs, v, vs, σ
 
 NonTerminals: e, es, b, sel, L, M, Ms, H, T, Ts
 
@@ -22,15 +22,18 @@ Names ::= Name1 .. Namen
 Xs ::= X1 .. Xn
 Γ ::= x1:T1 .. xn:Tn
 
-//The core
+//The core. An object v is a literal of a program, with the values σ of the variables that the literal can use.
 Grammar:
-ce ::= x | cL | ce.meth[cTs](ces)
+ce ::= x | cL | ce.meth[cTs](ces) | v
 ces ::= ce1 .. cen
 cL ::= C[Xs]:cTs{cM1 ;..; cMn}
 cM ::= cH | cH->ce
 cH ::= meth[Xs](x1:cT1 .. xn:cTn):cT
 cT ::= X | C[cTs]
 cTs ::= cT1 .. cTn
+v ::= C[cTs](σ)
+vs ::= v1 .. vn
+σ ::= x1:cT1↦v1 .. xn:cTn↦vn
 
 //The inference layer
 Grammar:
@@ -67,6 +70,7 @@ dM ::= cH | cH->se
 Well formedness:
 in Xs ::= X1 .. Xn : not(twice(X1 .. Xn) holds)
 in Γ ::= x1:T1 .. xn:Tn : not(twice(x1 .. xn) holds)
+in σ ::= x1:cT1↦v1 .. xn:cTn↦vn : not(twice(x1 .. xn) holds)
 in P ::= dLs : not(dLs wrong holds)
 
 Characters: twice, wrong

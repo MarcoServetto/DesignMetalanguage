@@ -1,0 +1,19 @@
+//The inference of some programs
+
+//(map) From what a person writes to a program of the core
+Story:
+A fact P = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->{get[]():?->f.of(this.get())}}
+A fact P' = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->K[A B]:Box[B]{get[]():B->f.of[](this.get[]())}}
+B require P infers P' holds
+B require not(P ok holds)
+B require P' ok holds
+//The inference has no subtyping: K has type K[A B], and the method map returns a Box[B]
+B require not(P' infers P' holds)
+
+//(unchecked) The inference does not check the program that it returns: this literal has no method two
+Story:
+A fact P = Nat[]:{} Two[]:{one[]():Nat[]; two[]():Nat[]} User[]:{of[](a:Nat[]):Two[]->{one[]():?->a}}
+A fact P' = Nat[]:{} Two[]:{one[]():Nat[]; two[]():Nat[]} User[]:{of[](a:Nat[]):Two[]->K[]:Two[]{one[]():Nat[]->a}}
+B require P infers P' holds
+B require not(P' ok holds)
+B require P' ⊢ K lacks two holds

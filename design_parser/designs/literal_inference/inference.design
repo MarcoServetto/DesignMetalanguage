@@ -29,12 +29,15 @@ Notation: refine([Xs←Ts],[C[_cTs] cTs],[? Ts']) ≝ refine([Xs←Ts],[cTs],[Ts
 //The use of a method on a C[Ts], where the arguments have types T1 .. Tn, and the result has type T0
 Signature: P ⊢ C[Ts].meth[Ts1](Ts2):T ==> C[Ts'].meth[Ts'1](Ts'2):T' holds
 
-Notation: P ⊢ C[T''1 .. T''k].meth[Ts](T1 .. Tn):T0 ==> C[T'''1 .. T'''k].meth[Ts'](T'1 .. T'n):T'0 holds where:
-- P ⊢ C[X1 .. Xk] has meth[Xs](x1:cT1 .. xn:cTn):cT0 holds
-- refine([X1 .. Xk Xs←T''1 .. T''k Ts],[cT0 .. cTn],[T0 .. Tn]) ≡ [T'''1 .. T'''k Ts']
-- cT0[X1 .. Xk Xs←T'''1 .. T'''k Ts'] ⊓ T0 ≡ T'0
+Notation: P ⊢ C[Ts].meth[Ts'](T1 .. Tn):T0 ==> C[Ts''].meth[Ts'''](T'1 .. T'n):T'0 holds where:
+- P ⊢ C[Xs] takes meth from C'[cTs] holds
+- P ⊢ C'[X1 .. Xk] declares meth[Xs'](x1:cT1 .. xn:cTn):cT0 holds
+- C'[cTs][Xs←Ts] ≡ C'[Ts0]
+- refine([X1 .. Xk Xs'←Ts0 Ts'],[cT0 .. cTn],[T0 .. Tn]) ≡ [T''1 .. T''k Ts''']
+- refine([Xs←Ts],[cTs],[T''1 .. T''k]) ≡ [Ts'']
+- cT0[X1 .. Xk Xs'←T''1 .. T''k Ts'''] ⊓ T0 ≡ T'0
 - ..
-- cTn[X1 .. Xk Xs←T'''1 .. T'''k Ts'] ⊓ Tn ≡ T'n
+- cTn[X1 .. Xk Xs'←T''1 .. T''k Ts'''] ⊓ Tn ≡ T'n
 
 //One step for an expression. Γ is what is known about the variables.
 Signature: P; Γ ⊢ e ==> Γ' ⊢ e' holds
@@ -50,7 +53,8 @@ Notation: P; Γ ⊢ e.sel(es):T ==> Γ' ⊢ b:?.sel(es'):T holds where:
 //(callI) The call has no type arguments: there is one ? for each of them
 Notation: P; Γ ⊢ e.meth(es):T ==> Γ' ⊢ b:C[Ts].meth[T1 .. Tn](es'):T holds where:
 - P; Γ ⊢ [e es] ==>* Γ' ⊢ [b:C[Ts] es'] holds
-- P ⊢ C[_Xs] has cH holds
+- P ⊢ C[_Xs] takes meth from C'[_cTs] holds
+- P ⊢ C'[_Xs] declares cH holds
 - cH = meth[X1 .. Xn] _
 - T1 = ?
 - ..
@@ -73,7 +77,7 @@ Notation: P; Γ ⊢ C[Xs]:cTs{Ms}:T ==> Γ' ⊢ C[Xs]:cTs{Ms'}:C[Xs] holds where
 - T ⊓ C[Xs] ≡ C[Xs]
 - P; Γ; C[Xs] ⊢ [Ms] ==> Γ'; C[Xs] ⊢ [Ms'] holds
 
-//Steps until nothing changes. An inference that is stuck, or that has always another step, has no ==>*.
+//Steps until nothing changes. An inference that is stuck, or that has always another step, has no result.
 Signature: P; Γ ⊢ e ==>* Γ' ⊢ e' holds
 
 Notation: P; Γ ⊢ e ==>* Γ ⊢ e holds where:
@@ -126,78 +130,4 @@ Notation: P; C[Ts] ⊢ meth[Xs](x1:T1 .. xn:Tn):T0 ==> C[Ts'] ⊢ meth[Xs](x1:T'
 //A new method has no ? in its signature
 Notation: P; C[Ts] ⊢ cH ==> C[Ts] ⊢ cH holds where:
 - cH = meth _
-- not(P ⊢ C has meth holds)
-
-//From what a person writes to the inference layer
-Characters: inferenceOf, lowers, to, infers
-
-Signature: inferenceOf(se,T) ≝ e
-
-Notation: inferenceOf(x,T) ≝ x:T
-
-Notation: inferenceOf(se0.ssel(se1 .. sen),T) ≝ inferenceOf(se0,?).ssel(inferenceOf(se1,?) .. inferenceOf(sen,?)):T
-
-Notation: inferenceOf(C[Xs]:cTs{sM1 ;..; sMn},T) ≝ C[Xs]:cTs{inferenceOf(sM1) ;..; inferenceOf(sMn)}:T
-
-Notation: inferenceOf({sM1 ;..; sMn},T) ≝ {inferenceOf(sM1) ;..; inferenceOf(sMn)}:T
-
-Signature: inferenceOf(sM) ≝ M
-
-Notation: inferenceOf(sH) ≝ sH
-
-Notation: inferenceOf(sH->se) ≝ sH->inferenceOf(se,?)
-
-//From the inference layer to the core: it is possible only when no ? is left.
-//Xs are the type variables in scope. A literal without a name gets a name C.
-Signature: Xs ⊢ e lowers to ce holds
-
-Notation: Xs ⊢ x:_cT lowers to x holds
-
-Notation: Xs ⊢ e0.meth[cTs](e1 .. en):_cT lowers to ce0.meth[cTs](ce1 .. cen) holds where:
-- Xs ⊢ e0 lowers to ce0 holds
-- ..
-- Xs ⊢ en lowers to cen holds
-
-Notation: Xs ⊢ C[Xs']:cTs{M1 ;..; Mn}:_cT lowers to C[Xs']:cTs{cM1 ;..; cMn} holds where:
-- Xs' ⊢ M1 lowers to cM1 holds
-- ..
-- Xs' ⊢ Mn lowers to cMn holds
-
-Notation: Xs ⊢ {M1 ;..; Mn}:cT lowers to C[Xs]:cT{cM1 ;..; cMn} holds where:
-- Xs ⊢ M1 lowers to cM1 holds
-- ..
-- Xs ⊢ Mn lowers to cMn holds
-
-Signature: Xs ⊢ M lowers to cM holds
-
-Notation: Xs ⊢ cH lowers to cH holds
-
-Notation: Xs ⊢ cH->e lowers to cH->ce holds where:
-- cH = _meth[Xs'] _
-- Xs Xs' ⊢ e lowers to ce holds
-
-//The inference of a method, of a literal and of a program
-Signature: P; C[Xs] ⊢ dM infers cM holds
-
-Notation: P; C[Xs] ⊢ cH infers cH holds
-
-Notation: P; C[Xs] ⊢ meth[Xs'](x1:cT1 .. xn:cTn):cT0->se infers meth[Xs'](x1:cT1 .. xn:cTn):cT0->ce holds where:
-- P; this:C[Xs] x1:cT1 .. xn:cTn ⊢ inferenceOf(se,cT0) ==>* _Γ ⊢ e holds
-- Xs Xs' ⊢ e lowers to ce holds
-
-Signature: P ⊢ dL infers cL holds
-
-Notation: P ⊢ C[Xs]:cTs{dM1 ;..; dMn} infers C[Xs]:cTs{cM1 ;..; cMn} holds where:
-- P; C[Xs] ⊢ dM1 infers cM1 holds
-- ..
-- P; C[Xs] ⊢ dMn infers cMn holds
-
-//P' is a P: the new names are different from each other and from the names in P
-Signature: P infers P' holds
-
-Notation: P infers P' holds where:
-- P = dL1 .. dLn
-- P' = cL1 .. cLn
-- P ⊢ dL1 infers cL1 holds
-- ..
-- P ⊢ dLn infers cLn holds
+- not(P ⊢ C[_Xs] takes meth from _cT holds)

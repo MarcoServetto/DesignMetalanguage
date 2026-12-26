@@ -20,6 +20,8 @@ From design_parser, with /abs/folder the absolute path of a design:
     prints the errors, or the number of files with no errors.
   java -ea --module-path out/DesignParser.jar -m DesignParser/main.PrintDesign /abs/folder
     prints the errors, or the whole design in the normalized format.
+  java -ea --module-path out/DesignParser.jar -m DesignParser/main.PrintLatex /abs/folder
+    prints the errors, or the whole design as LaTeX, see "The LaTeX of a design".
 The exit code is 0 for a design with no errors, 1 for a design with errors, 2 for a bad argument.
 
 Rounds
@@ -41,6 +43,26 @@ so a round with errors reports all of its errors, and the rounds after it do not
 6  Indexes, only for the design as a person writes it: Xk selects one of the X that a sequence, or an index
    that is a number, already introduces, so there must be one.
 
+The LaTeX of a design
+---------------------
+A paper can show a design without writing it again: main.PrintLatex prints the design as calls of LaTeX macros,
+and the paper defines those macros. ../literal_inference_paper is an example: design_macros.tex defines the macros,
+and test/printer/LatexTest.java checks that design.tex is what main.PrintLatex prints. To print design.tex again:
+  java -ea --module-path out/DesignParser.jar -m DesignParser/main.PrintLatex /abs/designs/literal_inference > ../literal_inference_paper/design.tex
+Each file x.design is a macro \designfile{x}{..}, with these macros inside, in the order of the design:
+  \explain{text}                              the comments above a section; the terms of the design are in $..$
+  \grammar{..}                                with \production{nonterminal}{alternatives}{comment} and \naming{names}{nonterminal}
+  \wellformedness{..}                         with \constraint{nonterminal}{production}{condition}
+  \signature{text}
+  \metarule{name}{conclusion}{premises}       a Notation; each premise is a \premise{text}, and the line ".." is \premisedots
+  \operation{name}{conclusion}{premises}      a Notation with ≝
+  \story{keyword}{name}{head}{steps}          with \step{stage}{keyword}{undefined error}{text}
+The name of a Notation or of a Story is at the start of the comment above it: //(name) text of the comment
+In a text, \meta{E}'_{1} is a metavariable, \wild{E} a wildcard, \seq{separator} the dots of a sequence,
+\name{one} a name declared by "one in E", \word{ok} and \sym{:} the other characters, \alt the | of a grammar, \sp a space.
+The sections Characters, NonTerminals, Modules and Todo are not printed, nor the comments inside of the other sections,
+except for the steps of a Story.
+
 Folders
 -------
 Each folder uses only the folders above it.
@@ -48,6 +70,6 @@ src/model     positions in the source (Slice), and the result: Design, Section, 
               Preface holds the common preface
 src/message   the text of every error (Err), their format (Message)
 src/parser    the rounds
-src/printer   the normalized format
-src/main      the two programs
+src/printer   the normalized format, and the LaTeX
+src/main      the three programs
 designs       designs with no errors, one for each folder; the tests check all of them

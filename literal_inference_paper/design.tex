@@ -1,0 +1,778 @@
+\designfile{elaboration}{%
+\signature{\word{inferenceOf}\sym{(}\meta{se}\sym{,}\meta{T}\sym{)}\sp \sym{≝}\sp \meta{e}}
+\operation{}{\word{inferenceOf}\sym{(}\meta{x}\sym{,}\meta{T}\sym{)}\sp \sym{≝}\sp \meta{x}\sym{:}\meta{T}}{%
+}
+\operation{}{\word{inferenceOf}\sym{(}\meta{se}_{0}\sym{.}\meta{ssel}\sym{(}\meta{se}_{1}\sp \seq{}\sp \meta{se}_{n}\sym{)}\sym{,}\meta{T}\sym{)}\sp \sym{≝}\sp \word{inferenceOf}\sym{(}\meta{se}_{0}\sym{,}\sym{?}\sym{)}\sym{.}\meta{ssel}\sym{(}\word{inferenceOf}\sym{(}\meta{se}_{1}\sym{,}\sym{?}\sym{)}\sp \seq{}\sp \word{inferenceOf}\sym{(}\meta{se}_{n}\sym{,}\sym{?}\sym{)}\sym{)}\sym{:}\meta{T}}{%
+}
+\operation{}{\word{inferenceOf}\sym{(}\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{sM}_{1}\sp \seq{;}\sp \meta{sM}_{n}\sym{\}}\sym{,}\meta{T}\sym{)}\sp \sym{≝}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\word{inferenceOf}\sym{(}\meta{sM}_{1}\sym{)}\sp \seq{;}\sp \word{inferenceOf}\sym{(}\meta{sM}_{n}\sym{)}\sym{\}}\sym{:}\meta{T}}{%
+}
+\operation{}{\word{inferenceOf}\sym{(}\sym{\{}\meta{sM}_{1}\sp \seq{;}\sp \meta{sM}_{n}\sym{\}}\sym{,}\meta{T}\sym{)}\sp \sym{≝}\sp \sym{\{}\word{inferenceOf}\sym{(}\meta{sM}_{1}\sym{)}\sp \seq{;}\sp \word{inferenceOf}\sym{(}\meta{sM}_{n}\sym{)}\sym{\}}\sym{:}\meta{T}}{%
+}
+\signature{\word{inferenceOf}\sym{(}\meta{sM}\sym{)}\sp \sym{≝}\sp \meta{M}}
+\operation{}{\word{inferenceOf}\sym{(}\meta{sH}\sym{)}\sp \sym{≝}\sp \meta{sH}}{%
+}
+\operation{}{\word{inferenceOf}\sym{(}\meta{sH}\sym{->}\meta{se}\sym{)}\sp \sym{≝}\sp \meta{sH}\sym{->}\word{inferenceOf}\sym{(}\meta{se}\sym{,}\sym{?}\sym{)}}{%
+}
+\explain{From the inference layer to the core: it is possible only when no ? is left.}
+\explain{$\meta{Xs}$ are the type variables in scope. A literal without a name gets a name $\meta{C}$.}
+\signature{\meta{Xs}\sp \sym{⊢}\sp \meta{e}\sp \word{lowers}\sp \word{to}\sp \meta{ce}\sp \word{holds}}
+\metarule{}{\meta{Xs}\sp \sym{⊢}\sp \meta{x}\sym{:}\wild{cT}\sp \word{lowers}\sp \word{to}\sp \meta{x}\sp \word{holds}}{%
+}
+\metarule{}{\meta{Xs}\sp \sym{⊢}\sp \meta{e}_{0}\sym{.}\meta{meth}\sym{[}\meta{cTs}\sym{]}\sym{(}\meta{e}_{1}\sp \seq{}\sp \meta{e}_{n}\sym{)}\sym{:}\wild{cT}\sp \word{lowers}\sp \word{to}\sp \meta{ce}_{0}\sym{.}\meta{meth}\sym{[}\meta{cTs}\sym{]}\sym{(}\meta{ce}_{1}\sp \seq{}\sp \meta{ce}_{n}\sym{)}\sp \word{holds}}{%
+\premise{\meta{Xs}\sp \sym{⊢}\sp \meta{e}_{0}\sp \word{lowers}\sp \word{to}\sp \meta{ce}_{0}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{Xs}\sp \sym{⊢}\sp \meta{e}_{n}\sp \word{lowers}\sp \word{to}\sp \meta{ce}_{n}\sp \word{holds}}%
+}
+\metarule{}{\meta{Xs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}'\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{M}_{1}\sp \seq{;}\sp \meta{M}_{n}\sym{\}}\sym{:}\wild{cT}\sp \word{lowers}\sp \word{to}\sp \meta{C}\sym{[}\meta{Xs}'\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{cM}_{1}\sp \seq{;}\sp \meta{cM}_{n}\sym{\}}\sp \word{holds}}{%
+\premise{\meta{Xs}'\sp \sym{⊢}\sp \meta{M}_{1}\sp \word{lowers}\sp \word{to}\sp \meta{cM}_{1}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{Xs}'\sp \sym{⊢}\sp \meta{M}_{n}\sp \word{lowers}\sp \word{to}\sp \meta{cM}_{n}\sp \word{holds}}%
+}
+\metarule{}{\meta{Xs}\sp \sym{⊢}\sp \sym{\{}\meta{M}_{1}\sp \seq{;}\sp \meta{M}_{n}\sym{\}}\sym{:}\meta{cT}\sp \word{lowers}\sp \word{to}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cT}\sym{\{}\meta{cM}_{1}\sp \seq{;}\sp \meta{cM}_{n}\sym{\}}\sp \word{holds}}{%
+\premise{\meta{Xs}\sp \sym{⊢}\sp \meta{M}_{1}\sp \word{lowers}\sp \word{to}\sp \meta{cM}_{1}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{Xs}\sp \sym{⊢}\sp \meta{M}_{n}\sp \word{lowers}\sp \word{to}\sp \meta{cM}_{n}\sp \word{holds}}%
+}
+\signature{\meta{Xs}\sp \sym{⊢}\sp \meta{M}\sp \word{lowers}\sp \word{to}\sp \meta{cM}\sp \word{holds}}
+\metarule{}{\meta{Xs}\sp \sym{⊢}\sp \meta{cH}\sp \word{lowers}\sp \word{to}\sp \meta{cH}\sp \word{holds}}{%
+}
+\metarule{}{\meta{Xs}\sp \sym{⊢}\sp \meta{cH}\sym{->}\meta{e}\sp \word{lowers}\sp \word{to}\sp \meta{cH}\sym{->}\meta{ce}\sp \word{holds}}{%
+\premise{\meta{cH}\sp \sym{=}\sp \wild{meth}\sym{[}\meta{Xs}'\sym{]}\sp \wild{Symbol}}%
+\premise{\meta{Xs}\sp \meta{Xs}'\sp \sym{⊢}\sp \meta{e}\sp \word{lowers}\sp \word{to}\sp \meta{ce}\sp \word{holds}}%
+}
+\explain{The inference of a method, of a literal and of a program}
+\signature{\meta{P}\sym{;}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \sym{⊢}\sp \meta{dM}\sp \word{infers}\sp \meta{cM}\sp \word{holds}}
+\metarule{}{\meta{P}\sym{;}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \sym{⊢}\sp \meta{cH}\sp \word{infers}\sp \meta{cH}\sp \word{holds}}{%
+}
+\metarule{}{\meta{P}\sym{;}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \sym{⊢}\sp \meta{cH}\sym{->}\meta{se}\sp \word{infers}\sp \meta{cH}\sym{->}\meta{ce}\sp \word{holds}}{%
+\premise{\meta{cH}\sp \sym{=}\sp \wild{meth}\sym{[}\meta{Xs}'\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{cT}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sym{)}\sym{:}\meta{cT}_{0}}%
+\premise{\meta{P}\sym{;}\sp \name{this}\sym{:}\meta{C}\sym{[}\meta{Xs}\sym{]}\sp \meta{x}_{1}\sym{:}\meta{cT}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sp \sym{⊢}\sp \word{inferenceOf}\sym{(}\meta{se}\sym{,}\meta{cT}_{0}\sym{)}\sp \sym{==>*}\sp \wild{Γ}\sp \sym{⊢}\sp \meta{e}\sp \word{holds}}%
+\premise{\meta{Xs}\sp \meta{Xs}'\sp \sym{⊢}\sp \meta{e}\sp \word{lowers}\sp \word{to}\sp \meta{ce}\sp \word{holds}}%
+}
+\signature{\meta{P}\sp \sym{⊢}\sp \meta{dL}\sp \word{infers}\sp \meta{cL}\sp \word{holds}}
+\metarule{}{\meta{P}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{dM}_{1}\sp \seq{;}\sp \meta{dM}_{n}\sym{\}}\sp \word{infers}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{cM}_{1}\sp \seq{;}\sp \meta{cM}_{n}\sym{\}}\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \sym{⊢}\sp \meta{dM}_{1}\sp \word{infers}\sp \meta{cM}_{1}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{P}\sym{;}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \sym{⊢}\sp \meta{dM}_{n}\sp \word{infers}\sp \meta{cM}_{n}\sp \word{holds}}%
+}
+\explain{$\meta{P}'$ is a $\meta{P}$: the new names are different from each other and from the names in $\meta{P}$}
+\signature{\meta{P}\sp \word{infers}\sp \meta{P}'\sp \word{holds}}
+\metarule{}{\meta{P}\sp \word{infers}\sp \meta{P}'\sp \word{holds}}{%
+\premise{\meta{P}\sp \sym{=}\sp \meta{dL}_{1}\sp \seq{}\sp \meta{dL}_{n}}%
+\premise{\meta{P}'\sp \sym{=}\sp \meta{cL}_{1}\sp \seq{}\sp \meta{cL}_{n}}%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{dL}_{1}\sp \word{infers}\sp \meta{cL}_{1}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{dL}_{n}\sp \word{infers}\sp \meta{cL}_{n}\sp \word{holds}}%
+}
+}
+\designfile{examples_elaboration}{%
+\explain{From what a person writes to a program of the core}
+\story{Story}{map}{}{%
+\step{A}{fact}{}{\meta{P}\sp \sym{=}\sp \name{Nat}\sym{[}\sym{]}\sym{:}\sym{\{}\sym{\}}\sp \name{Fun}\sym{[}\name{A}\sp \name{B}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{A}\sym{)}\sym{:}\name{B}\sym{\}}\sp \name{Box}\sym{[}\name{A}\sym{]}\sym{:}\sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sym{;}\sp \name{map}\sym{[}\name{B}\sym{]}\sym{(}\name{f}\sym{:}\name{Fun}\sym{[}\name{A}\sp \name{B}\sym{]}\sym{)}\sym{:}\name{Box}\sym{[}\name{B}\sym{]}\sym{->}\sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\sym{?}\sym{->}\name{f}\sym{.}\name{of}\sym{(}\name{this}\sym{.}\name{get}\sym{(}\sym{)}\sym{)}\sym{\}}\sym{\}}}%
+\step{A}{fact}{}{\meta{P}'\sp \sym{=}\sp \name{Nat}\sym{[}\sym{]}\sym{:}\sym{\{}\sym{\}}\sp \name{Fun}\sym{[}\name{A}\sp \name{B}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{A}\sym{)}\sym{:}\name{B}\sym{\}}\sp \name{Box}\sym{[}\name{A}\sym{]}\sym{:}\sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sym{;}\sp \name{map}\sym{[}\name{B}\sym{]}\sym{(}\name{f}\sym{:}\name{Fun}\sym{[}\name{A}\sp \name{B}\sym{]}\sym{)}\sym{:}\name{Box}\sym{[}\name{B}\sym{]}\sym{->}\name{K}\sym{[}\name{A}\sp \name{B}\sym{]}\sym{:}\name{Box}\sym{[}\name{B}\sym{]}\sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{B}\sym{->}\name{f}\sym{.}\name{of}\sym{[}\sym{]}\sym{(}\name{this}\sym{.}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{)}\sym{\}}\sym{\}}}%
+\step{B}{require}{}{\meta{P}\sp \word{infers}\sp \meta{P}'\sp \word{holds}}%
+\step{B}{require}{}{\word{not}\sym{(}\meta{P}\sp \word{ok}\sp \word{holds}\sym{)}}%
+\step{B}{require}{}{\meta{P}'\sp \word{ok}\sp \word{holds}}%
+\explain{The inference has no subtyping: K has type K[A B], and the method map returns a Box[B]}
+\step{B}{require}{}{\word{not}\sym{(}\meta{P}'\sp \word{infers}\sp \meta{P}'\sp \word{holds}\sym{)}}%
+}
+\explain{The inference does not check the program that it returns: this literal has no method two}
+\story{Story}{unchecked}{}{%
+\step{A}{fact}{}{\meta{P}\sp \sym{=}\sp \name{Nat}\sym{[}\sym{]}\sym{:}\sym{\{}\sym{\}}\sp \name{Two}\sym{[}\sym{]}\sym{:}\sym{\{}\name{one}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{;}\sp \name{two}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{\}}\sp \name{User}\sym{[}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{)}\sym{:}\name{Two}\sym{[}\sym{]}\sym{->}\sym{\{}\name{one}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\sym{?}\sym{->}\name{a}\sym{\}}\sym{\}}}%
+\step{A}{fact}{}{\meta{P}'\sp \sym{=}\sp \name{Nat}\sym{[}\sym{]}\sym{:}\sym{\{}\sym{\}}\sp \name{Two}\sym{[}\sym{]}\sym{:}\sym{\{}\name{one}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{;}\sp \name{two}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{\}}\sp \name{User}\sym{[}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{)}\sym{:}\name{Two}\sym{[}\sym{]}\sym{->}\name{K}\sym{[}\sym{]}\sym{:}\name{Two}\sym{[}\sym{]}\sym{\{}\name{one}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{->}\name{a}\sym{\}}\sym{\}}}%
+\step{B}{require}{}{\meta{P}\sp \word{infers}\sp \meta{P}'\sp \word{holds}}%
+\step{B}{require}{}{\word{not}\sym{(}\meta{P}'\sp \word{ok}\sp \word{holds}\sym{)}}%
+\step{B}{require}{}{\meta{P}'\sp \sym{⊢}\sp \name{K}\sp \word{lacks}\sp \name{two}\sp \word{holds}}%
+}
+}
+\designfile{examples_inference}{%
+\explain{The type of a literal gives the types of its methods, and its methods can say more about its type}
+\story{Story}{literals}{}{%
+\step{A}{fact}{}{\meta{P}\sp \sym{=}\sp \name{Nat}\sym{[}\sym{]}\sym{:}\sym{\{}\sym{\}}\sp \name{Fun}\sym{[}\name{A}\sp \name{B}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{A}\sym{)}\sym{:}\name{B}\sym{\}}\sp \name{Box}\sym{[}\name{A}\sym{]}\sym{:}\sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sym{;}\sp \name{map}\sym{[}\name{B}\sym{]}\sym{(}\name{f}\sym{:}\name{Fun}\sym{[}\name{A}\sp \name{B}\sym{]}\sym{)}\sym{:}\name{Box}\sym{[}\name{B}\sym{]}\sym{->}\sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\sym{?}\sym{->}\name{f}\sym{.}\name{of}\sym{(}\name{this}\sym{.}\name{get}\sym{(}\sym{)}\sym{)}\sym{\}}\sym{\}}}%
+\step{B}{require}{}{\meta{P}\sym{;}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\sym{?}\sym{->}\name{a}\sym{:}\sym{?}\sym{\}}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \sym{==>*}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{->}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{\}}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sym{;}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\sym{?}\sym{->}\name{a}\sym{:}\sym{?}\sym{\}}\sym{:}\name{Box}\sym{[}\sym{?}\sym{]}\sp \sym{==>*}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{->}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{\}}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \word{holds}}%
+\explain{The use of a variable says more about its type}
+\step{B}{require}{}{\meta{P}\sym{;}\sp \name{a}\sym{:}\sym{?}\sp \sym{⊢}\sp \sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\sym{?}\sym{->}\name{a}\sym{:}\sym{?}\sym{\}}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \sym{==>*}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{->}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{\}}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \word{holds}}%
+\explain{Nothing is known about the type of this literal, so nothing is known about its method}
+\step{B}{require}{}{\meta{P}\sym{;}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\sym{?}\sym{->}\name{a}\sym{:}\sym{?}\sym{\}}\sym{:}\sym{?}\sym{.}\name{get}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{==>}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\sym{?}\sym{->}\name{a}\sym{:}\sym{?}\sym{\}}\sym{:}\sym{?}\sym{.}\name{get}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \word{holds}}%
+\explain{A literal can have new methods, with no ? in the signature}
+\step{B}{require}{}{\meta{P}\sym{;}\sp \name{a}\sym{:}\sym{?}\sp \sym{⊢}\sp \sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\sym{?}\sym{->}\name{a}\sym{:}\sym{?}\sym{;}\sp \name{of}\sym{[}\sym{]}\sym{(}\name{f}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{->}\name{a}\sym{:}\sym{?}\sym{\}}\sym{:}\name{Box}\sym{[}\sym{?}\sym{]}\sp \sym{==>*}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{->}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{;}\sp \name{of}\sym{[}\sym{]}\sym{(}\name{f}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{->}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{\}}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \word{holds}}%
+\step{B}{require}{}{\word{not}\sym{(}\meta{P}\sym{;}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\sym{?}\sym{->}\name{a}\sym{:}\sym{?}\sym{\}}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \sym{==>}\sp \wild{Γ}\sp \sym{⊢}\sp \wild{e}\sp \word{holds}\sym{)}}%
+}
+\explain{The arguments and the result give the type arguments of a call}
+\story{Story}{calls}{}{%
+\step{A}{fact}{}{\meta{P}\sp \sym{=}\sp \name{Nat}\sym{[}\sym{]}\sym{:}\sym{\{}\sym{\}}\sp \name{Fun}\sym{[}\name{A}\sp \name{B}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{A}\sym{)}\sym{:}\name{B}\sym{\}}\sp \name{Box}\sym{[}\name{A}\sym{]}\sym{:}\sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sym{;}\sp \name{map}\sym{[}\name{B}\sym{]}\sym{(}\name{f}\sym{:}\name{Fun}\sym{[}\name{A}\sp \name{B}\sym{]}\sym{)}\sym{:}\name{Box}\sym{[}\name{B}\sym{]}\sym{->}\sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\sym{?}\sym{->}\name{f}\sym{.}\name{of}\sym{(}\name{this}\sym{.}\name{get}\sym{(}\sym{)}\sym{)}\sym{\}}\sym{\}}}%
+\step{B}{require}{}{\meta{P}\sym{;}\sp \name{a}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \name{f}\sym{:}\name{Fun}\sym{[}\name{Nat}\sym{[}\sym{]}\sp \name{A}\sym{]}\sp \sym{⊢}\sp \name{a}\sym{:}\sym{?}\sym{.}\name{map}\sym{(}\name{f}\sym{:}\sym{?}\sym{)}\sym{:}\sym{?}\sp \sym{==>*}\sp \name{a}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \name{f}\sym{:}\name{Fun}\sym{[}\name{Nat}\sym{[}\sym{]}\sp \name{A}\sym{]}\sp \sym{⊢}\sp \name{a}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{.}\name{map}\sym{[}\name{A}\sym{]}\sym{(}\name{f}\sym{:}\name{Fun}\sym{[}\name{Nat}\sym{[}\sym{]}\sp \name{A}\sym{]}\sym{)}\sym{:}\name{Box}\sym{[}\name{A}\sym{]}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sym{;}\sp \name{a}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \sym{⊢}\sp \name{a}\sym{:}\sym{?}\sym{.}\name{map}\sym{(}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{f}\sym{:}\sym{?}\sym{)}\sym{:}\sym{?}\sym{->}\name{f}\sym{:}\sym{?}\sym{\}}\sym{:}\sym{?}\sym{)}\sym{:}\sym{?}\sp \sym{==>*}\sp \name{a}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \sym{⊢}\sp \name{a}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{.}\name{map}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{(}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{f}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{->}\name{f}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{\}}\sym{:}\name{Fun}\sym{[}\name{Nat}\sym{[}\sym{]}\sp \name{Nat}\sym{[}\sym{]}\sym{]}\sym{)}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \word{holds}}%
+\explain{The arguments are visited with or without the type of the receiver}
+\step{B}{require}{}{\meta{P}\sym{;}\sp \name{f}\sym{:}\sym{?}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \name{f}\sym{:}\sym{?}\sym{.}\name{of}\sym{(}\name{a}\sym{:}\sym{?}\sym{)}\sym{:}\sym{?}\sp \sym{==>}\sp \name{f}\sym{:}\sym{?}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \name{f}\sym{:}\sym{?}\sym{.}\name{of}\sym{(}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{)}\sym{:}\sym{?}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sym{;}\sp \name{f}\sym{:}\name{Fun}\sym{[}\sym{?}\sp \sym{?}\sym{]}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \name{f}\sym{:}\sym{?}\sym{.}\name{of}\sym{(}\name{a}\sym{:}\sym{?}\sym{)}\sym{:}\sym{?}\sp \sym{==>}\sp \name{f}\sym{:}\name{Fun}\sym{[}\sym{?}\sp \sym{?}\sym{]}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \name{f}\sym{:}\name{Fun}\sym{[}\sym{?}\sp \sym{?}\sym{]}\sym{.}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{)}\sym{:}\sym{?}\sp \word{holds}}%
+\explain{The type of a variable is not the type that its context needs}
+\step{B}{require}{}{\word{not}\sym{(}\meta{P}\sym{;}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \name{a}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \sym{==>}\sp \wild{Γ}\sp \sym{⊢}\sp \wild{e}\sp \word{holds}\sym{)}}%
+}
+\explain{A method of a supertype says more about the type arguments of the receiver}
+\story{Story}{supertypes}{}{%
+\step{A}{fact}{}{\meta{P}\sp \sym{=}\sp \name{Nat}\sym{[}\sym{]}\sym{:}\sym{\{}\sym{\}}\sp \name{Box}\sym{[}\name{A}\sym{]}\sym{:}\sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sym{\}}\sp \name{Two}\sym{[}\name{B}\sym{]}\sym{:}\name{Box}\sym{[}\name{Box}\sym{[}\name{B}\sym{]}\sym{]}\sym{\{}\sym{\}}}%
+\step{B}{require}{}{\meta{P}\sym{;}\sp \name{a}\sym{:}\name{Two}\sym{[}\sym{?}\sym{]}\sp \sym{⊢}\sp \name{a}\sym{:}\name{Two}\sym{[}\sym{?}\sym{]}\sym{.}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \sym{==>}\sp \name{a}\sym{:}\name{Two}\sym{[}\sym{?}\sym{]}\sp \sym{⊢}\sp \name{a}\sym{:}\name{Two}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{.}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sym{;}\sp \name{a}\sym{:}\name{Two}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \sym{⊢}\sp \name{a}\sym{:}\sym{?}\sym{.}\name{get}\sym{(}\sym{)}\sym{:}\sym{?}\sp \sym{==>*}\sp \name{a}\sym{:}\name{Two}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \sym{⊢}\sp \name{a}\sym{:}\name{Two}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{.}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \word{holds}}%
+}
+\explain{This inference has always another step, because the type of a should contain itself}
+\story{Story}{endless}{}{%
+\step{A}{fact}{}{\meta{P}\sp \sym{=}\sp \name{Box}\sym{[}\name{A}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{A}\sym{)}\sym{:}\name{Box}\sym{[}\name{A}\sym{]}\sym{\}}}%
+\step{B}{require}{}{\meta{P}\sym{;}\sp \name{a}\sym{:}\name{Box}\sym{[}\sym{?}\sym{]}\sp \sym{⊢}\sp \name{a}\sym{:}\name{Box}\sym{[}\sym{?}\sym{]}\sym{.}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{Box}\sym{[}\sym{?}\sym{]}\sym{)}\sym{:}\sym{?}\sp \sym{==>}\sp \name{a}\sym{:}\name{Box}\sym{[}\sym{?}\sym{]}\sp \sym{⊢}\sp \name{a}\sym{:}\name{Box}\sym{[}\name{Box}\sym{[}\sym{?}\sym{]}\sym{]}\sym{.}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{Box}\sym{[}\sym{?}\sym{]}\sym{)}\sym{:}\name{Box}\sym{[}\name{Box}\sym{[}\sym{?}\sym{]}\sym{]}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sym{;}\sp \name{a}\sym{:}\name{Box}\sym{[}\sym{?}\sym{]}\sp \sym{⊢}\sp \name{a}\sym{:}\name{Box}\sym{[}\name{Box}\sym{[}\sym{?}\sym{]}\sym{]}\sym{.}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{Box}\sym{[}\sym{?}\sym{]}\sym{)}\sym{:}\name{Box}\sym{[}\name{Box}\sym{[}\sym{?}\sym{]}\sym{]}\sp \sym{==>}\sp \name{a}\sym{:}\name{Box}\sym{[}\name{Box}\sym{[}\sym{?}\sym{]}\sym{]}\sp \sym{⊢}\sp \name{a}\sym{:}\name{Box}\sym{[}\name{Box}\sym{[}\name{Box}\sym{[}\sym{?}\sym{]}\sym{]}\sym{]}\sym{.}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{Box}\sym{[}\name{Box}\sym{[}\sym{?}\sym{]}\sym{]}\sym{)}\sym{:}\name{Box}\sym{[}\name{Box}\sym{[}\name{Box}\sym{[}\sym{?}\sym{]}\sym{]}\sym{]}\sp \word{holds}}%
+}
+}
+\designfile{examples_programs}{%
+\grammar{%
+\naming{\name{Nat}\sym{,}\sp \name{Box}\sym{,}\sp \name{Fun}\sym{,}\sp \name{User}\sym{,}\sp \name{K}\sym{,}\sp \name{J}\sym{,}\sp \name{N}\sym{,}\sp \name{One}\sym{,}\sp \name{Two}}{\meta{C}}%
+\naming{\name{A}\sym{,}\sp \name{B}}{\meta{X}}%
+\naming{\name{get}\sym{,}\sp \name{of}\sym{,}\sp \name{map}\sym{,}\sp \name{one}\sym{,}\sp \name{two}}{\meta{meth}}%
+\naming{\name{a}\sym{,}\sp \name{f}}{\meta{x}}%
+}
+\story{Story}{wrong-programs}{}{%
+\step{A}{require}{}{\name{Box}\sym{[}\sym{]}\sym{:}\sym{\{}\sym{\}}\sp \name{Box}\sym{[}\sym{]}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{\{}\sym{\}}\sp \word{wrong}\sp \word{holds}}%
+\step{A}{require}{}{\name{Two}\sym{[}\sym{]}\sym{:}\sym{\{}\name{one}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{;}\sp \name{one}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{\}}\sp \word{wrong}\sp \word{holds}}%
+\step{A}{require}{}{\name{Box}\sym{[}\sym{]}\sym{:}\name{Two}\sym{[}\sym{]}\sym{\{}\sym{\}}\sp \name{Two}\sym{[}\sym{]}\sym{:}\name{Box}\sym{[}\sym{]}\sym{\{}\sym{\}}\sp \word{wrong}\sp \word{holds}}%
+\step{A}{require}{}{\name{User}\sym{[}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{User}\sym{[}\sym{]}\sym{->}\name{K}\sym{[}\sym{]}\sym{:}\name{User}\sym{[}\sym{]}\sym{\{}\sym{\}}\sym{\}}\sp \name{Two}\sym{[}\sym{]}\sym{:}\name{K}\sym{[}\sym{]}\sym{\{}\sym{\}}\sp \word{wrong}\sp \word{holds}}%
+\step{A}{require}{}{\name{Box}\sym{[}\name{A}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\name{A}\sym{]}\sym{(}\name{a}\sym{:}\name{A}\sym{)}\sym{:}\name{A}\sym{\}}\sp \word{wrong}\sp \word{holds}}%
+\step{A}{require}{}{\name{Box}\sym{[}\name{A}\sym{]}\sym{:}\sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sym{\}}\sp \name{Two}\sym{[}\sym{]}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{User}\sym{[}\sym{]}\sym{\}}\sp \word{wrong}\sp \word{holds}}%
+\step{A}{require}{}{\name{Box}\sym{[}\sym{]}\sym{:}\sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{;}\sp \name{of}\sym{[}\name{A}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sym{\}}\sp \name{Two}\sym{[}\sym{]}\sym{:}\name{Box}\sym{[}\sym{]}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{\}}\sp \word{wrong}\sp \word{holds}}%
+\step{A}{require}{}{\name{Box}\sym{[}\name{A}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\name{B}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sym{\}}\sp \name{Two}\sym{[}\name{B}\sym{]}\sym{:}\name{Box}\sym{[}\name{B}\sym{]}\sym{\{}\name{of}\sym{[}\name{A}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sym{\}}\sp \word{wrong}\sp \word{holds}}%
+\step{A}{require}{}{\name{Box}\sym{[}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{\}}\sp \name{Two}\sym{[}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{->}\name{a}\sym{\}}\sp \name{User}\sym{[}\sym{]}\sym{:}\name{Box}\sym{[}\sym{]}\sp \name{Two}\sym{[}\sym{]}\sym{\{}\sym{\}}\sp \word{wrong}\sp \word{holds}}%
+}
+\story{Story}{right-programs}{}{%
+\step{A}{require}{}{\word{not}\sym{(}\name{Box}\sym{[}\name{A}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\name{B}\sym{]}\sym{(}\name{a}\sym{:}\name{A}\sp \name{f}\sym{:}\name{B}\sym{)}\sym{:}\name{A}\sym{\}}\sp \name{Two}\sym{[}\sym{]}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{\{}\name{of}\sym{[}\name{A}\sym{]}\sym{(}\name{f}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \name{a}\sym{:}\name{A}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{\}}\sp \word{wrong}\sp \word{holds}\sym{)}}%
+\step{A}{require}{}{\word{not}\sym{(}\name{Box}\sym{[}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{->}\name{a}\sym{\}}\sp \name{Two}\sym{[}\sym{]}\sym{:}\name{Box}\sym{[}\sym{]}\sym{\{}\sym{\}}\sp \name{One}\sym{[}\sym{]}\sym{:}\name{Box}\sym{[}\sym{]}\sym{\{}\sym{\}}\sp \name{User}\sym{[}\sym{]}\sym{:}\name{Two}\sym{[}\sym{]}\sp \name{One}\sym{[}\sym{]}\sym{\{}\sym{\}}\sp \word{wrong}\sp \word{holds}\sym{)}}%
+\step{A}{require}{}{\word{not}\sym{(}\name{Box}\sym{[}\name{A}\sym{]}\sym{:}\sym{\{}\name{map}\sym{[}\name{B}\sym{]}\sym{(}\name{f}\sym{:}\name{Fun}\sym{[}\name{A}\sp \name{B}\sym{]}\sym{)}\sym{:}\name{Box}\sym{[}\name{B}\sym{]}\sym{->}\name{K}\sym{[}\name{A}\sp \name{B}\sym{]}\sym{:}\name{Box}\sym{[}\name{B}\sym{]}\sym{\{}\sym{\}}\sym{\}}\sp \word{wrong}\sp \word{holds}\sym{)}}%
+\step{A}{require}{}{\word{not}\sym{(}\name{Box}\sym{[}\name{A}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\name{B}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sym{\}}\sp \name{Two}\sym{[}\name{B}\sym{]}\sym{:}\name{Box}\sym{[}\name{B}\sym{]}\sym{\{}\name{of}\sym{[}\name{A}\sym{]}\sym{(}\sym{)}\sym{:}\name{B}\sym{\}}\sp \word{wrong}\sp \word{holds}\sym{)}}%
+\step{A}{require}{}{\word{not}\sym{(}\name{Box}\sym{[}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{->}\name{a}\sym{\}}\sp \name{Two}\sym{[}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{->}\name{a}\sym{\}}\sp \name{User}\sym{[}\sym{]}\sym{:}\name{Box}\sym{[}\sym{]}\sp \name{Two}\sym{[}\sym{]}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{->}\name{a}\sym{\}}\sp \word{wrong}\sp \word{holds}\sym{)}}%
+}
+}
+\designfile{examples_reduction}{%
+\explain{An object has the variables that its literal can use}
+\story{Story}{create}{}{%
+\step{A}{fact}{}{\meta{P}\sp \sym{=}\sp \name{Nat}\sym{[}\sym{]}\sym{:}\sym{\{}\sym{\}}\sp \name{User}\sym{[}\sym{]}\sym{:}\sym{\{}\name{one}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{->}\name{N}\sym{[}\sym{]}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{\{}\sym{\}}\sym{;}\sp \name{two}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{->}\name{J}\sym{[}\sym{]}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{->}\name{a}\sym{\}}\sym{\}}\sp \name{One}\sym{[}\sym{]}\sym{:}\name{User}\sym{[}\sym{]}\sym{\{}\sym{\}}}%
+\step{B}{require}{}{\meta{P}\sp \word{ok}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sp \sym{⊢}\sp \name{One}\sym{[}\sym{]}\sym{:}\name{User}\sym{[}\sym{]}\sym{\{}\sym{\}}\sp \sym{→}\sp \name{One}\sym{[}\sym{]}\sym{(}\sym{)}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sp \sym{⊢}\sp \name{One}\sym{[}\sym{]}\sym{(}\sym{)}\sym{.}\name{one}\sym{[}\sym{]}\sym{(}\sym{)}\sp \sym{→}\sp \name{N}\sym{[}\sym{]}\sym{(}\name{this}\sym{:}\name{User}\sym{[}\sym{]}\sym{↦}\name{One}\sym{[}\sym{]}\sym{(}\sym{)}\sym{)}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sp \sym{⊢}\sp \name{One}\sym{[}\sym{]}\sym{(}\sym{)}\sym{.}\name{two}\sym{[}\sym{]}\sym{(}\name{One}\sym{[}\sym{]}\sym{(}\sym{)}\sym{.}\name{one}\sym{[}\sym{]}\sym{(}\sym{)}\sym{)}\sp \sym{→}\sp \name{One}\sym{[}\sym{]}\sym{(}\sym{)}\sym{.}\name{two}\sym{[}\sym{]}\sym{(}\name{N}\sym{[}\sym{]}\sym{(}\name{this}\sym{:}\name{User}\sym{[}\sym{]}\sym{↦}\name{One}\sym{[}\sym{]}\sym{(}\sym{)}\sym{)}\sym{)}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sp \sym{⊢}\sp \name{One}\sym{[}\sym{]}\sym{(}\sym{)}\sym{.}\name{two}\sym{[}\sym{]}\sym{(}\name{N}\sym{[}\sym{]}\sym{(}\sym{)}\sym{)}\sp \sym{→}\sp \name{J}\sym{[}\sym{]}\sym{(}\name{this}\sym{:}\name{User}\sym{[}\sym{]}\sym{↦}\name{One}\sym{[}\sym{]}\sym{(}\sym{)}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{↦}\name{N}\sym{[}\sym{]}\sym{(}\sym{)}\sym{)}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sp \sym{⊢}\sp \name{J}\sym{[}\sym{]}\sym{(}\name{this}\sym{:}\name{User}\sym{[}\sym{]}\sym{↦}\name{One}\sym{[}\sym{]}\sym{(}\sym{)}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{↦}\name{N}\sym{[}\sym{]}\sym{(}\sym{)}\sym{)}\sym{.}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sp \sym{→}\sp \name{N}\sym{[}\sym{]}\sym{(}\sym{)}\sp \word{holds}}%
+\step{B}{require}{}{\word{not}\sym{(}\meta{P}\sp \sym{⊢}\sp \name{One}\sym{[}\sym{]}\sym{(}\sym{)}\sym{.}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sp \word{safe}\sp \word{holds}\sym{)}}%
+}
+\explain{In a literal inside of a method, the variable this is the outer object}
+\story{Story}{use}{}{%
+\step{A}{fact}{}{\meta{P}\sp \sym{=}\sp \name{Nat}\sym{[}\sym{]}\sym{:}\sym{\{}\sym{\}}\sp \name{Box}\sym{[}\name{A}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{A}\sym{)}\sym{:}\name{Box}\sym{[}\name{A}\sym{]}\sym{->}\name{K}\sym{[}\name{A}\sym{]}\sym{:}\name{Box}\sym{[}\name{A}\sym{]}\sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{Box}\sym{[}\name{A}\sym{]}\sym{->}\name{this}\sym{\}}\sym{\}}\sp \name{One}\sym{[}\sym{]}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{\{}\sym{\}}}%
+\step{A}{fact}{}{\meta{v}\sp \sym{=}\sp \name{K}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{(}\name{this}\sym{:}\name{Box}\sym{[}\name{A}\sym{]}\sym{↦}\name{One}\sym{[}\sym{]}\sym{(}\sym{)}\sp \name{a}\sym{:}\name{A}\sym{↦}\name{Nat}\sym{[}\sym{]}\sym{(}\sym{)}\sym{)}}%
+\step{B}{require}{}{\meta{P}\sp \word{ok}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sym{;}\sp \sym{;}\sp \sym{⊢}\sp \meta{v}\sp \sym{:}\sp \name{K}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sp \sym{⊢}\sp \name{One}\sym{[}\sym{]}\sym{(}\sym{)}\sym{.}\name{of}\sym{[}\sym{]}\sym{(}\name{Nat}\sym{[}\sym{]}\sym{(}\sym{)}\sym{)}\sp \sym{→}\sp \meta{v}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sp \sym{⊢}\sp \meta{v}\sym{.}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sp \sym{→}\sp \name{One}\sym{[}\sym{]}\sym{(}\sym{)}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sp \sym{⊢}\sp \meta{v}\sym{.}\name{of}\sym{[}\sym{]}\sym{(}\name{Nat}\sym{[}\sym{]}\sym{(}\sym{)}\sym{)}\sp \sym{→}\sp \name{K}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{(}\name{this}\sym{:}\name{Box}\sym{[}\name{A}\sym{]}\sym{↦}\meta{v}\sp \name{a}\sym{:}\name{A}\sym{↦}\name{Nat}\sym{[}\sym{]}\sym{(}\sym{)}\sym{)}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sp \sym{⊢}\sp \meta{v}\sym{.}\name{of}\sym{[}\sym{]}\sym{(}\name{Nat}\sym{[}\sym{]}\sym{(}\sym{)}\sym{)}\sym{.}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sp \sym{→}\sp \name{K}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{(}\name{this}\sym{:}\name{Box}\sym{[}\name{A}\sym{]}\sym{↦}\meta{v}\sp \name{a}\sym{:}\name{A}\sym{↦}\name{Nat}\sym{[}\sym{]}\sym{(}\sym{)}\sym{)}\sym{.}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sp \sym{⊢}\sp \name{K}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{(}\name{this}\sym{:}\name{Box}\sym{[}\name{A}\sym{]}\sym{↦}\meta{v}\sp \name{a}\sym{:}\name{A}\sym{↦}\name{Nat}\sym{[}\sym{]}\sym{(}\sym{)}\sym{)}\sym{.}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sp \sym{→}\sp \meta{v}\sp \word{holds}}%
+}
+}
+\designfile{examples_typing}{%
+\explain{K is a Box[B], and its body can use the variables f and this of the method around it}
+\story{Story}{box-types}{}{%
+\step{A}{fact}{}{\meta{P}\sp \sym{=}\sp \name{Nat}\sym{[}\sym{]}\sym{:}\sym{\{}\sym{\}}\sp \name{Fun}\sym{[}\name{A}\sp \name{B}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\sym{]}\sym{(}\name{a}\sym{:}\name{A}\sym{)}\sym{:}\name{B}\sym{\}}\sp \name{Box}\sym{[}\name{A}\sym{]}\sym{:}\sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sym{;}\sp \name{map}\sym{[}\name{B}\sym{]}\sym{(}\name{f}\sym{:}\name{Fun}\sym{[}\name{A}\sp \name{B}\sym{]}\sym{)}\sym{:}\name{Box}\sym{[}\name{B}\sym{]}\sym{->}\name{K}\sym{[}\name{A}\sp \name{B}\sym{]}\sym{:}\name{Box}\sym{[}\name{B}\sym{]}\sym{\{}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{B}\sym{->}\name{f}\sym{.}\name{of}\sym{[}\sym{]}\sym{(}\name{this}\sym{.}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{)}\sym{\}}\sym{\}}}%
+\step{B}{require}{}{\meta{P}\sp \word{ok}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sym{;}\sp \name{A}\sp \name{B}\sp \sym{⊢}\sp \name{K}\sym{[}\name{A}\sp \name{B}\sym{]}\sp \word{ok}\sp \word{holds}}%
+\step{B}{require}{}{\word{not}\sym{(}\meta{P}\sym{;}\sp \name{A}\sp \name{B}\sp \sym{⊢}\sp \name{Box}\sym{[}\name{A}\sp \name{B}\sym{]}\sp \word{ok}\sp \word{holds}\sym{)}}%
+\step{B}{require}{}{\meta{P}\sp \sym{⊢}\sp \name{K}\sym{[}\name{Nat}\sym{[}\sym{]}\sp \name{User}\sym{[}\sym{]}\sym{]}\sp \sym{<:}\sp \name{Box}\sym{[}\name{User}\sym{[}\sym{]}\sym{]}\sp \word{holds}}%
+\step{B}{require}{}{\word{not}\sym{(}\meta{P}\sp \sym{⊢}\sp \name{K}\sym{[}\name{Nat}\sym{[}\sym{]}\sp \name{User}\sym{[}\sym{]}\sym{]}\sp \sym{<:}\sp \name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sp \word{holds}\sym{)}}%
+\step{B}{require}{}{\meta{P}\sym{;}\sp \sym{;}\sp \name{a}\sym{:}\name{K}\sym{[}\name{Nat}\sym{[}\sym{]}\sp \name{Nat}\sym{[}\sym{]}\sym{]}\sp \sym{⊢}\sp \name{a}\sym{.}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sp \sym{:}\sp \name{Nat}\sym{[}\sym{]}\sp \word{holds}}%
+}
+\explain{The type arguments of a call are types, one for each type variable of the method}
+\story{Story}{type-arguments}{}{%
+\step{A}{fact}{}{\meta{P}\sp \sym{=}\sp \name{Nat}\sym{[}\sym{]}\sym{:}\sym{\{}\sym{\}}\sp \name{User}\sym{[}\sym{]}\sym{:}\sym{\{}\name{map}\sym{[}\name{A}\sym{]}\sym{(}\name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{)}\sym{:}\name{Nat}\sym{[}\sym{]}\sym{\}}}%
+\step{B}{require}{}{\meta{P}\sym{;}\sp \sym{;}\sp \name{f}\sym{:}\name{User}\sym{[}\sym{]}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \name{f}\sym{.}\name{map}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{(}\name{a}\sym{)}\sp \sym{:}\sp \name{Nat}\sym{[}\sym{]}\sp \word{holds}}%
+\step{B}{require}{}{\word{not}\sym{(}\meta{P}\sym{;}\sp \sym{;}\sp \name{f}\sym{:}\name{User}\sym{[}\sym{]}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \name{f}\sym{.}\name{map}\sym{[}\name{Box}\sym{[}\sym{]}\sym{]}\sym{(}\name{a}\sym{)}\sp \sym{:}\sp \wild{cT}\sp \word{holds}\sym{)}}%
+\step{B}{require}{}{\word{not}\sym{(}\meta{P}\sym{;}\sp \sym{;}\sp \name{f}\sym{:}\name{User}\sym{[}\sym{]}\sp \name{a}\sym{:}\name{Nat}\sym{[}\sym{]}\sp \sym{⊢}\sp \name{f}\sym{.}\name{map}\sym{[}\sym{]}\sym{(}\name{a}\sym{)}\sp \sym{:}\sp \wild{cT}\sp \word{holds}\sym{)}}%
+}
+\explain{Not well typed: a supertype that is a type variable, and a literal inside of a method that does not have the type variable B of its scope}
+\story{Story}{wrong-types}{}{%
+\step{A}{fact}{}{\meta{P}\sp \sym{=}\sp \name{Two}\sym{[}\name{A}\sym{]}\sym{:}\name{A}\sym{\{}\sym{\}}}%
+\step{A}{fact}{}{\meta{P}'\sp \sym{=}\sp \name{Box}\sym{[}\name{A}\sym{]}\sym{:}\sym{\{}\sym{\}}\sp \name{User}\sym{[}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\name{B}\sym{]}\sym{(}\name{a}\sym{:}\name{B}\sym{)}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{->}\name{K}\sym{[}\sym{]}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{\{}\sym{\}}\sym{\}}\sp \name{Nat}\sym{[}\sym{]}\sym{:}\sym{\{}\sym{\}}}%
+\step{A}{fact}{}{\meta{P}''\sp \sym{=}\sp \name{Box}\sym{[}\name{A}\sym{]}\sym{:}\sym{\{}\sym{\}}\sp \name{User}\sym{[}\sym{]}\sym{:}\sym{\{}\name{of}\sym{[}\name{B}\sym{]}\sym{(}\name{a}\sym{:}\name{B}\sym{)}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{->}\name{K}\sym{[}\name{B}\sym{]}\sym{:}\name{Box}\sym{[}\name{Nat}\sym{[}\sym{]}\sym{]}\sym{\{}\sym{\}}\sym{\}}\sp \name{Nat}\sym{[}\sym{]}\sym{:}\sym{\{}\sym{\}}}%
+\step{B}{require}{}{\word{not}\sym{(}\meta{P}\sp \word{ok}\sp \word{holds}\sym{)}}%
+\step{B}{require}{}{\word{not}\sym{(}\meta{P}'\sp \word{ok}\sp \word{holds}\sym{)}}%
+\step{B}{require}{}{\meta{P}''\sp \word{ok}\sp \word{holds}}%
+}
+}
+\designfile{inference}{%
+\explain{The meet of two types has all that the two types know}
+\signature{\meta{T}\sp \sym{⊓}\sp \meta{T}'\sp \sym{≝}\sp \meta{T}''}
+\operation{}{\sym{?}\sp \sym{⊓}\sp \meta{T}\sp \sym{≝}\sp \meta{T}}{%
+}
+\operation{}{\meta{T}\sp \sym{⊓}\sp \sym{?}\sp \sym{≝}\sp \meta{T}}{%
+}
+\operation{}{\meta{X}\sp \sym{⊓}\sp \meta{X}\sp \sym{≝}\sp \meta{X}}{%
+}
+\operation{}{\meta{C}\sym{[}\meta{T}_{1}\sp \seq{}\sp \meta{T}_{n}\sym{]}\sp \sym{⊓}\sp \meta{C}\sym{[}\meta{T}'_{1}\sp \seq{}\sp \meta{T}'_{n}\sym{]}\sp \sym{≝}\sp \meta{C}\sym{[}\meta{T}_{1}\sp \sym{⊓}\sp \meta{T}'_{1}\sp \seq{}\sp \meta{T}_{n}\sp \sym{⊓}\sp \meta{T}'_{n}\sym{]}}{%
+}
+\explain{The types $\meta{cTs}$ are written with the variables $\meta{Xs}$, and the types $\meta{Ts}'$ are the same types where they are used.}
+\explain{The result is what $\meta{Ts}$ knows about $\meta{Xs}$, and what $\meta{Ts}'$ knows about them.}
+\signature{\word{refine}\sym{(}\sym{[}\meta{Xs}\sym{←}\meta{Ts}\sym{]}\sym{,}\sym{[}\meta{cTs}\sym{]}\sym{,}\sym{[}\meta{Ts}'\sym{]}\sym{)}\sp \sym{≝}\sp \sym{[}\meta{Ts}''\sym{]}}
+\operation{}{\word{refine}\sym{(}\sym{[}\meta{Xs}\sym{←}\meta{Ts}\sym{]}\sym{,}\sym{[}\sym{]}\sym{,}\sym{[}\sym{]}\sym{)}\sp \sym{≝}\sp \sym{[}\meta{Ts}\sym{]}}{%
+}
+\operation{}{\word{refine}\sym{(}\sym{[}\meta{X}_{1}\sp \seq{}\sp \meta{X}_{k}\sp \meta{X}\sp \meta{Xs}\sym{←}\meta{T}_{1}\sp \seq{}\sp \meta{T}_{k}\sp \meta{T}\sp \meta{Ts}\sym{]}\sym{,}\sym{[}\meta{X}\sp \meta{cTs}\sym{]}\sym{,}\sym{[}\meta{T}'\sp \meta{Ts}'\sym{]}\sym{)}\sp \sym{≝}\sp \word{refine}\sym{(}\sym{[}\meta{X}_{1}\sp \seq{}\sp \meta{X}_{k}\sp \meta{X}\sp \meta{Xs}\sym{←}\meta{T}_{1}\sp \seq{}\sp \meta{T}_{k}\sp \meta{T}''\sp \meta{Ts}\sym{]}\sym{,}\sym{[}\meta{cTs}\sym{]}\sym{,}\sym{[}\meta{Ts}'\sym{]}\sym{)}}{%
+\premise{\meta{T}\sp \sym{⊓}\sp \meta{T}'\sp \sym{≡}\sp \meta{T}''}%
+}
+\operation{}{\word{refine}\sym{(}\sym{[}\meta{Xs}\sym{←}\meta{Ts}\sym{]}\sym{,}\sym{[}\meta{C}\sym{[}\meta{cT}_{1}\sp \seq{}\sp \meta{cT}_{n}\sym{]}\sp \meta{cTs}\sym{]}\sym{,}\sym{[}\meta{C}\sym{[}\meta{T}_{1}\sp \seq{}\sp \meta{T}_{n}\sym{]}\sp \meta{Ts}'\sym{]}\sym{)}\sp \sym{≝}\sp \word{refine}\sym{(}\sym{[}\meta{Xs}\sym{←}\meta{Ts}\sym{]}\sym{,}\sym{[}\meta{cT}_{1}\sp \seq{}\sp \meta{cT}_{n}\sp \meta{cTs}\sym{]}\sym{,}\sym{[}\meta{T}_{1}\sp \seq{}\sp \meta{T}_{n}\sp \meta{Ts}'\sym{]}\sym{)}}{%
+}
+\operation{}{\word{refine}\sym{(}\sym{[}\meta{Xs}\sym{←}\meta{Ts}\sym{]}\sym{,}\sym{[}\meta{C}\sym{[}\wild{cTs}\sym{]}\sp \meta{cTs}\sym{]}\sym{,}\sym{[}\sym{?}\sp \meta{Ts}'\sym{]}\sym{)}\sp \sym{≝}\sp \word{refine}\sym{(}\sym{[}\meta{Xs}\sym{←}\meta{Ts}\sym{]}\sym{,}\sym{[}\meta{cTs}\sym{]}\sym{,}\sym{[}\meta{Ts}'\sym{]}\sym{)}}{%
+}
+\explain{The use of a method on a $\meta{C}\sym{[}\meta{Ts}\sym{]}$, where the arguments have types $\meta{T}_{1}$ .. $\meta{T}_{n}$, and the result has type $\meta{T}_{0}$}
+\signature{\meta{P}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Ts}\sym{]}\sym{.}\meta{meth}\sym{[}\meta{Ts}_{1}\sym{]}\sym{(}\meta{Ts}_{2}\sym{)}\sym{:}\meta{T}\sp \sym{==>}\sp \meta{C}\sym{[}\meta{Ts}'\sym{]}\sym{.}\meta{meth}\sym{[}\meta{Ts}'_{1}\sym{]}\sym{(}\meta{Ts}'_{2}\sym{)}\sym{:}\meta{T}'\sp \word{holds}}
+\metarule{}{\meta{P}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Ts}\sym{]}\sym{.}\meta{meth}\sym{[}\meta{Ts}'\sym{]}\sym{(}\meta{T}_{1}\sp \seq{}\sp \meta{T}_{n}\sym{)}\sym{:}\meta{T}_{0}\sp \sym{==>}\sp \meta{C}\sym{[}\meta{Ts}''\sym{]}\sym{.}\meta{meth}\sym{[}\meta{Ts}'''\sym{]}\sym{(}\meta{T}'_{1}\sp \seq{}\sp \meta{T}'_{n}\sym{)}\sym{:}\meta{T}'_{0}\sp \word{holds}}{%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{takes}\sp \meta{meth}\sp \word{from}\sp \meta{C}'\sym{[}\meta{cTs}\sym{]}\sp \word{holds}}%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{C}'\sym{[}\meta{X}_{1}\sp \seq{}\sp \meta{X}_{k}\sym{]}\sp \word{declares}\sp \meta{meth}\sym{[}\meta{Xs}'\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{cT}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sym{)}\sym{:}\meta{cT}_{0}\sp \word{holds}}%
+\premise{\meta{C}'\sym{[}\meta{cTs}\sym{]}\sym{[}\meta{Xs}\sym{←}\meta{Ts}\sym{]}\sp \sym{≡}\sp \meta{C}'\sym{[}\meta{Ts}_{0}\sym{]}}%
+\premise{\word{refine}\sym{(}\sym{[}\meta{X}_{1}\sp \seq{}\sp \meta{X}_{k}\sp \meta{Xs}'\sym{←}\meta{Ts}_{0}\sp \meta{Ts}'\sym{]}\sym{,}\sym{[}\meta{cT}_{0}\sp \seq{}\sp \meta{cT}_{n}\sym{]}\sym{,}\sym{[}\meta{T}_{0}\sp \seq{}\sp \meta{T}_{n}\sym{]}\sym{)}\sp \sym{≡}\sp \sym{[}\meta{T}''_{1}\sp \seq{}\sp \meta{T}''_{k}\sp \meta{Ts}'''\sym{]}}%
+\premise{\word{refine}\sym{(}\sym{[}\meta{Xs}\sym{←}\meta{Ts}\sym{]}\sym{,}\sym{[}\meta{cTs}\sym{]}\sym{,}\sym{[}\meta{T}''_{1}\sp \seq{}\sp \meta{T}''_{k}\sym{]}\sym{)}\sp \sym{≡}\sp \sym{[}\meta{Ts}''\sym{]}}%
+\premise{\meta{cT}_{0}\sym{[}\meta{X}_{1}\sp \seq{}\sp \meta{X}_{k}\sp \meta{Xs}'\sym{←}\meta{T}''_{1}\sp \seq{}\sp \meta{T}''_{k}\sp \meta{Ts}'''\sym{]}\sp \sym{⊓}\sp \meta{T}_{0}\sp \sym{≡}\sp \meta{T}'_{0}}%
+\premisedots%
+\premise{\meta{cT}_{n}\sym{[}\meta{X}_{1}\sp \seq{}\sp \meta{X}_{k}\sp \meta{Xs}'\sym{←}\meta{T}''_{1}\sp \seq{}\sp \meta{T}''_{k}\sp \meta{Ts}'''\sym{]}\sp \sym{⊓}\sp \meta{T}_{n}\sp \sym{≡}\sp \meta{T}'_{n}}%
+}
+\explain{One step for an expression. $\meta{Γ}$ is what is known about the variables.}
+\signature{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{e}\sp \sym{==>}\sp \meta{Γ}'\sp \sym{⊢}\sp \meta{e}'\sp \word{holds}}
+\metarule{x}{\meta{P}\sym{;}\sp \meta{Γ}\sp \meta{x}\sym{:}\meta{T}\sp \meta{Γ}'\sp \sym{⊢}\sp \meta{x}\sym{:}\meta{T}'\sp \sym{==>}\sp \meta{Γ}\sp \meta{x}\sym{:}\meta{T}''\sp \meta{Γ}'\sp \sym{⊢}\sp \meta{x}\sym{:}\meta{T}''\sp \word{holds}}{%
+\premise{\meta{T}\sp \sym{⊓}\sp \meta{T}'\sp \sym{≡}\sp \meta{T}''}%
+}
+\explain{The type of the receiver is still unknown}
+\metarule{call?}{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{e}\sym{.}\meta{sel}\sym{(}\meta{es}\sym{)}\sym{:}\meta{T}\sp \sym{==>}\sp \meta{Γ}'\sp \sym{⊢}\sp \meta{b}\sym{:}\sym{?}\sym{.}\meta{sel}\sym{(}\meta{es}'\sym{)}\sym{:}\meta{T}\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \sym{[}\meta{e}\sp \meta{es}\sym{]}\sp \sym{==>*}\sp \meta{Γ}'\sp \sym{⊢}\sp \sym{[}\meta{b}\sym{:}\sym{?}\sp \meta{es}'\sym{]}\sp \word{holds}}%
+}
+\explain{The call has no type arguments: there is one ? for each of them}
+\metarule{callI}{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{e}\sym{.}\meta{meth}\sym{(}\meta{es}\sym{)}\sym{:}\meta{T}\sp \sym{==>}\sp \meta{Γ}'\sp \sym{⊢}\sp \meta{b}\sym{:}\meta{C}\sym{[}\meta{Ts}\sym{]}\sym{.}\meta{meth}\sym{[}\meta{T}_{1}\sp \seq{}\sp \meta{T}_{n}\sym{]}\sym{(}\meta{es}'\sym{)}\sym{:}\meta{T}\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \sym{[}\meta{e}\sp \meta{es}\sym{]}\sp \sym{==>*}\sp \meta{Γ}'\sp \sym{⊢}\sp \sym{[}\meta{b}\sym{:}\meta{C}\sym{[}\meta{Ts}\sym{]}\sp \meta{es}'\sym{]}\sp \word{holds}}%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{C}\sym{[}\wild{Xs}\sym{]}\sp \word{takes}\sp \meta{meth}\sp \word{from}\sp \meta{C}'\sym{[}\wild{cTs}\sym{]}\sp \word{holds}}%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{C}'\sym{[}\wild{Xs}\sym{]}\sp \word{declares}\sp \meta{cH}\sp \word{holds}}%
+\premise{\meta{cH}\sp \sym{=}\sp \meta{meth}\sym{[}\meta{X}_{1}\sp \seq{}\sp \meta{X}_{n}\sym{]}\sp \wild{Symbol}}%
+\premise{\meta{T}_{1}\sp \sym{=}\sp \sym{?}}%
+\premisedots%
+\premise{\meta{T}_{n}\sp \sym{=}\sp \sym{?}}%
+}
+\metarule{callR}{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{e}\sym{.}\meta{meth}\sym{[}\meta{Ts}\sym{]}\sym{(}\meta{es}\sym{)}\sym{:}\meta{T}\sp \sym{==>}\sp \meta{Γ}'\sp \sym{⊢}\sp \meta{b}_{0}\sym{:}\meta{C}\sym{[}\meta{Ts}''\sym{]}\sym{.}\meta{meth}\sym{[}\meta{Ts}'''\sym{]}\sym{(}\meta{b}_{1}\sym{:}\meta{T}'_{1}\sp \seq{}\sp \meta{b}_{n}\sym{:}\meta{T}'_{n}\sym{)}\sym{:}\meta{T}'\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \sym{[}\meta{e}\sp \meta{es}\sym{]}\sp \sym{==>*}\sp \meta{Γ}'\sp \sym{⊢}\sp \sym{[}\meta{b}_{0}\sym{:}\meta{C}\sym{[}\meta{Ts}'\sym{]}\sp \meta{b}_{1}\sym{:}\meta{T}_{1}\sp \seq{}\sp \meta{b}_{n}\sym{:}\meta{T}_{n}\sym{]}\sp \word{holds}}%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Ts}'\sym{]}\sym{.}\meta{meth}\sym{[}\meta{Ts}\sym{]}\sym{(}\meta{T}_{1}\sp \seq{}\sp \meta{T}_{n}\sym{)}\sym{:}\meta{T}\sp \sym{==>}\sp \meta{C}\sym{[}\meta{Ts}''\sym{]}\sym{.}\meta{meth}\sym{[}\meta{Ts}'''\sym{]}\sym{(}\meta{T}'_{1}\sp \seq{}\sp \meta{T}'_{n}\sym{)}\sym{:}\meta{T}'\sp \word{holds}}%
+}
+\explain{The methods of a literal are not visited before the type of the literal is known}
+\metarule{anon?}{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \sym{\{}\meta{Ms}\sym{\}}\sym{:}\sym{?}\sp \sym{==>}\sp \meta{Γ}\sp \sym{⊢}\sp \sym{\{}\meta{Ms}\sym{\}}\sym{:}\sym{?}\sp \word{holds}}{%
+}
+\metarule{anon}{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \sym{\{}\meta{Ms}\sym{\}}\sym{:}\meta{C}\sym{[}\meta{Ts}\sym{]}\sp \sym{==>}\sp \meta{Γ}'\sp \sym{⊢}\sp \sym{\{}\meta{Ms}'\sym{\}}\sym{:}\meta{C}\sym{[}\meta{Ts}'\sym{]}\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{Γ}\sym{;}\sp \meta{C}\sym{[}\meta{Ts}\sym{]}\sp \sym{⊢}\sp \sym{[}\meta{Ms}\sym{]}\sp \sym{==>}\sp \meta{Γ}'\sym{;}\sp \meta{C}\sym{[}\meta{Ts}'\sym{]}\sp \sym{⊢}\sp \sym{[}\meta{Ms}'\sym{]}\sp \word{holds}}%
+}
+\metarule{named}{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{Ms}\sym{\}}\sym{:}\meta{T}\sp \sym{==>}\sp \meta{Γ}'\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{Ms}'\sym{\}}\sym{:}\meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{holds}}{%
+\premise{\meta{T}\sp \sym{⊓}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \sym{≡}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}}%
+\premise{\meta{P}\sym{;}\sp \meta{Γ}\sym{;}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \sym{⊢}\sp \sym{[}\meta{Ms}\sym{]}\sp \sym{==>}\sp \meta{Γ}'\sym{;}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \sym{⊢}\sp \sym{[}\meta{Ms}'\sym{]}\sp \word{holds}}%
+}
+\explain{Steps until nothing changes. An inference that is stuck, or that has always another step, has no result.}
+\signature{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{e}\sp \sym{==>*}\sp \meta{Γ}'\sp \sym{⊢}\sp \meta{e}'\sp \word{holds}}
+\metarule{}{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{e}\sp \sym{==>*}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{e}\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{e}\sp \sym{==>}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{e}\sp \word{holds}}%
+}
+\metarule{}{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{e}\sp \sym{==>*}\sp \meta{Γ}''\sp \sym{⊢}\sp \meta{e}''\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{e}\sp \sym{==>}\sp \meta{Γ}'\sp \sym{⊢}\sp \meta{e}'\sp \word{holds}}%
+\premise{\meta{Γ}\sp \sym{⊢}\sp \meta{e}\sp \sym{≠}\sp \meta{Γ}'\sp \sym{⊢}\sp \meta{e}'}%
+\premise{\meta{P}\sym{;}\sp \meta{Γ}'\sp \sym{⊢}\sp \meta{e}'\sp \sym{==>*}\sp \meta{Γ}''\sp \sym{⊢}\sp \meta{e}''\sp \word{holds}}%
+}
+\signature{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \sym{[}\meta{es}\sym{]}\sp \sym{==>*}\sp \meta{Γ}'\sp \sym{⊢}\sp \sym{[}\meta{es}'\sym{]}\sp \word{holds}}
+\metarule{}{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \sym{[}\sym{]}\sp \sym{==>*}\sp \meta{Γ}\sp \sym{⊢}\sp \sym{[}\sym{]}\sp \word{holds}}{%
+}
+\metarule{}{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \sym{[}\meta{e}\sp \meta{es}\sym{]}\sp \sym{==>*}\sp \meta{Γ}''\sp \sym{⊢}\sp \sym{[}\meta{e}'\sp \meta{es}'\sym{]}\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{e}\sp \sym{==>*}\sp \meta{Γ}'\sp \sym{⊢}\sp \meta{e}'\sp \word{holds}}%
+\premise{\meta{P}\sym{;}\sp \meta{Γ}'\sp \sym{⊢}\sp \sym{[}\meta{es}\sym{]}\sp \sym{==>*}\sp \meta{Γ}''\sp \sym{⊢}\sp \sym{[}\meta{es}'\sym{]}\sp \word{holds}}%
+}
+\explain{One step for the methods of a literal of type $\meta{T}$. A method can also say more about $\meta{T}$.}
+\signature{\meta{P}\sym{;}\sp \meta{Γ}\sym{;}\sp \meta{T}\sp \sym{⊢}\sp \sym{[}\meta{Ms}\sym{]}\sp \sym{==>}\sp \meta{Γ}'\sym{;}\sp \meta{T}'\sp \sym{⊢}\sp \sym{[}\meta{Ms}'\sym{]}\sp \word{holds}}
+\metarule{}{\meta{P}\sym{;}\sp \meta{Γ}\sym{;}\sp \meta{T}\sp \sym{⊢}\sp \sym{[}\sym{]}\sp \sym{==>}\sp \meta{Γ}\sym{;}\sp \meta{T}\sp \sym{⊢}\sp \sym{[}\sym{]}\sp \word{holds}}{%
+}
+\metarule{}{\meta{P}\sym{;}\sp \meta{Γ}\sym{;}\sp \meta{T}\sp \sym{⊢}\sp \sym{[}\meta{M}\sym{]}\sp \sym{==>}\sp \meta{Γ}'\sym{;}\sp \meta{T}'\sp \sym{⊢}\sp \sym{[}\meta{M}'\sym{]}\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{Γ}\sym{;}\sp \meta{T}\sp \sym{⊢}\sp \meta{M}\sp \sym{==>}\sp \meta{Γ}'\sym{;}\sp \meta{T}'\sp \sym{⊢}\sp \meta{M}'\sp \word{holds}}%
+}
+\metarule{}{\meta{P}\sym{;}\sp \meta{Γ}\sym{;}\sp \meta{T}\sp \sym{⊢}\sp \sym{[}\meta{M}\sp \sym{;}\sp \meta{Ms}\sym{]}\sp \sym{==>}\sp \meta{Γ}''\sym{;}\sp \meta{T}''\sp \sym{⊢}\sp \sym{[}\meta{M}'\sp \sym{;}\sp \meta{Ms}'\sym{]}\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{Γ}\sym{;}\sp \meta{T}\sp \sym{⊢}\sp \meta{M}\sp \sym{==>}\sp \meta{Γ}'\sym{;}\sp \meta{T}'\sp \sym{⊢}\sp \meta{M}'\sp \word{holds}}%
+\premise{\meta{P}\sym{;}\sp \meta{Γ}'\sym{;}\sp \meta{T}'\sp \sym{⊢}\sp \sym{[}\meta{Ms}\sym{]}\sp \sym{==>}\sp \meta{Γ}''\sym{;}\sp \meta{T}''\sp \sym{⊢}\sp \sym{[}\meta{Ms}'\sym{]}\sp \word{holds}}%
+}
+\signature{\meta{P}\sym{;}\sp \meta{Γ}\sym{;}\sp \meta{T}\sp \sym{⊢}\sp \meta{M}\sp \sym{==>}\sp \meta{Γ}'\sym{;}\sp \meta{T}'\sp \sym{⊢}\sp \meta{M}'\sp \word{holds}}
+\metarule{abs}{\meta{P}\sym{;}\sp \meta{Γ}\sym{;}\sp \meta{T}\sp \sym{⊢}\sp \meta{H}\sp \sym{==>}\sp \meta{Γ}\sym{;}\sp \meta{T}'\sp \sym{⊢}\sp \meta{H}'\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{T}\sp \sym{⊢}\sp \meta{H}\sp \sym{==>}\sp \meta{T}'\sp \sym{⊢}\sp \meta{H}'\sp \word{holds}}%
+}
+\metarule{meth}{\meta{P}\sym{;}\sp \meta{Γ}\sym{;}\sp \meta{T}\sp \sym{⊢}\sp \meta{H}\sym{->}\meta{b}\sym{:}\meta{T}''\sp \sym{==>}\sp \meta{Γ}'\sym{;}\sp \meta{T}'\sp \sym{⊢}\sp \meta{meth}\sym{[}\meta{Xs}\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{T}'_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{T}'_{n}\sym{)}\sym{:}\meta{T}'_{0}\sym{->}\meta{b}'\sym{:}\meta{T}'_{0}\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{T}\sp \sym{⊢}\sp \meta{H}\sp \sym{==>}\sp \meta{T}'\sp \sym{⊢}\sp \meta{meth}\sym{[}\meta{Xs}\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{T}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{T}_{n}\sym{)}\sym{:}\meta{T}_{0}\sp \word{holds}}%
+\premise{\meta{T}''\sp \sym{⊓}\sp \meta{T}_{0}\sp \sym{≡}\sp \meta{T}'''}%
+\premise{\meta{P}\sym{;}\sp \meta{Γ}\sp \meta{x}_{1}\sym{:}\meta{T}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{T}_{n}\sp \sym{⊢}\sp \meta{b}\sym{:}\meta{T}'''\sp \sym{==>*}\sp \meta{Γ}'\sp \meta{x}_{1}\sym{:}\meta{T}'_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{T}'_{n}\sp \sym{⊢}\sp \meta{b}'\sym{:}\meta{T}'_{0}\sp \word{holds}}%
+}
+\explain{One step for a signature in a literal of type $\meta{T}$}
+\signature{\meta{P}\sym{;}\sp \meta{T}\sp \sym{⊢}\sp \meta{H}\sp \sym{==>}\sp \meta{T}'\sp \sym{⊢}\sp \meta{H}'\sp \word{holds}}
+\explain{The type $\meta{T}$ has the method: writing the method is one more use of it}
+\metarule{}{\meta{P}\sym{;}\sp \meta{C}\sym{[}\meta{Ts}\sym{]}\sp \sym{⊢}\sp \meta{meth}\sym{[}\meta{Xs}\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{T}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{T}_{n}\sym{)}\sym{:}\meta{T}_{0}\sp \sym{==>}\sp \meta{C}\sym{[}\meta{Ts}'\sym{]}\sp \sym{⊢}\sp \meta{meth}\sym{[}\meta{Xs}\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{T}'_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{T}'_{n}\sym{)}\sym{:}\meta{T}'_{0}\sp \word{holds}}{%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Ts}\sym{]}\sym{.}\meta{meth}\sym{[}\meta{Xs}\sym{]}\sym{(}\meta{T}_{1}\sp \seq{}\sp \meta{T}_{n}\sym{)}\sym{:}\meta{T}_{0}\sp \sym{==>}\sp \meta{C}\sym{[}\meta{Ts}'\sym{]}\sym{.}\meta{meth}\sym{[}\meta{Xs}\sym{]}\sym{(}\meta{T}'_{1}\sp \seq{}\sp \meta{T}'_{n}\sym{)}\sym{:}\meta{T}'_{0}\sp \word{holds}}%
+}
+\explain{A new method has no ? in its signature}
+\metarule{}{\meta{P}\sym{;}\sp \meta{C}\sym{[}\meta{Ts}\sym{]}\sp \sym{⊢}\sp \meta{cH}\sp \sym{==>}\sp \meta{C}\sym{[}\meta{Ts}\sym{]}\sp \sym{⊢}\sp \meta{cH}\sp \word{holds}}{%
+\premise{\meta{cH}\sp \sym{=}\sp \meta{meth}\sp \wild{Symbol}}%
+\premise{\word{not}\sym{(}\meta{P}\sp \sym{⊢}\sp \meta{C}\sym{[}\wild{Xs}\sym{]}\sp \word{takes}\sp \meta{meth}\sp \word{from}\sp \wild{cT}\sp \word{holds}\sym{)}}%
+}
+}
+\designfile{lookup}{%
+\explain{The literals with a name are the declarations of a program, also the ones inside of the methods}
+\signature{\meta{sL}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{ses}\sym{)}\sp \word{holds}}
+\metarule{}{\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{sMs}\sym{\}}\sp \sym{∈}\sp \word{literals}\sym{(}\wild{ses}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{sMs}\sym{\}}\sp \wild{ses}\sym{)}\sp \word{holds}}{%
+}
+\metarule{}{\meta{sL}\sp \sym{∈}\sp \word{literals}\sym{(}\wild{ses}\sp \meta{se}\sym{.}\meta{ssel}\sym{(}\meta{ses}\sym{)}\sp \wild{ses}\sym{)}\sp \word{holds}}{%
+\premise{\meta{sL}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{se}\sp \meta{ses}\sym{)}\sp \word{holds}}%
+}
+\metarule{}{\meta{sL}\sp \sym{∈}\sp \word{literals}\sym{(}\wild{ses}\sp \meta{C}\sym{[}\wild{Xs}\sym{]}\sym{:}\wild{cTs}\sym{\{}\meta{sMs}\sym{\}}\sp \wild{ses}\sym{)}\sp \word{holds}}{%
+\premise{\meta{sL}\sp \sym{∈}\sp \word{literals}\sym{(}\sym{\{}\meta{sMs}\sym{\}}\sym{)}\sp \word{holds}}%
+}
+\metarule{}{\meta{sL}\sp \sym{∈}\sp \word{literals}\sym{(}\wild{ses}\sp \sym{\{}\meta{sM}_{1}\sp \seq{;}\sp \meta{sM}_{n}\sym{\}}\sp \wild{ses}\sym{)}\sp \word{holds}}{%
+\premise{\meta{sM}_{i}\sp \sym{=}\sp \wild{sH}\sym{->}\meta{se}}%
+\premise{\meta{sL}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{se}\sym{)}\sp \word{holds}}%
+}
+\signature{\sym{\{}\meta{sMs}\sym{\}}\sp \word{contains}\sp \meta{sM}\sp \word{holds}}
+\metarule{}{\sym{\{}\meta{sM}_{1}\sp \seq{;}\sp \meta{sM}_{n}\sym{\}}\sp \word{contains}\sp \meta{sM}_{i}\sp \word{holds}}{%
+}
+\explain{A signature with a ? is not a declaration}
+\signature{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{declares}\sp \meta{cH}\sp \word{holds}}
+\metarule{}{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{declares}\sp \meta{cH}\sp \word{holds}}{%
+\premise{\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\wild{cTs}\sym{\{}\meta{sMs}\sym{\}}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{dLs}\sym{)}\sp \word{holds}}%
+\premise{\sym{\{}\meta{sMs}\sym{\}}\sp \word{contains}\sp \meta{cH}\sp \word{holds}}%
+}
+\metarule{}{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{declares}\sp \meta{cH}\sp \word{holds}}{%
+\premise{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{implements}\sp \meta{cH}\sym{->}\wild{se}\sp \word{holds}}%
+}
+\signature{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{implements}\sp \meta{cH}\sym{->}\meta{se}\sp \word{holds}}
+\metarule{}{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{implements}\sp \meta{cH}\sym{->}\meta{se}\sp \word{holds}}{%
+\premise{\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\wild{cTs}\sym{\{}\meta{sMs}\sym{\}}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{dLs}\sym{)}\sp \word{holds}}%
+\premise{\sym{\{}\meta{sMs}\sym{\}}\sp \word{contains}\sp \meta{cH}\sym{->}\meta{se}\sp \word{holds}}%
+}
+\signature{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sp \word{declares}\sp \meta{meth}\sp \word{holds}}
+\metarule{}{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sp \word{declares}\sp \meta{meth}\sp \word{holds}}{%
+\premise{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\wild{Xs}\sym{]}\sp \word{declares}\sp \meta{cH}\sp \word{holds}}%
+\premise{\meta{cH}\sp \sym{=}\sp \meta{meth}\sp \wild{Symbol}}%
+}
+\explain{The method $\meta{meth}$ of $\meta{C}\sym{[}\meta{Xs}\sym{]}$ is the one that the literal of $\meta{cT}$ declares}
+\signature{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{takes}\sp \meta{meth}\sp \word{from}\sp \meta{cT}\sp \word{holds}}
+\metarule{}{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{takes}\sp \meta{meth}\sp \word{from}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{holds}}{%
+\premise{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{declares}\sp \meta{cH}\sp \word{holds}}%
+\premise{\meta{cH}\sp \sym{=}\sp \meta{meth}\sp \wild{Symbol}}%
+}
+\metarule{}{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{takes}\sp \meta{meth}\sp \word{from}\sp \meta{cT}'\sp \word{holds}}{%
+\premise{\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\wild{cTs}\sp \meta{C}'\sym{[}\meta{cTs}\sym{]}\sp \wild{cTs}\sym{\{}\wild{sMs}\sym{\}}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{dLs}\sym{)}\sp \word{holds}}%
+\premise{\meta{dLs}\sp \sym{⊢}\sp \meta{C}'\sym{[}\meta{Xs}'\sym{]}\sp \word{takes}\sp \meta{meth}\sp \word{from}\sp \meta{cT}\sp \word{holds}}%
+\premise{\word{not}\sym{(}\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sp \word{declares}\sp \meta{meth}\sp \word{holds}\sym{)}}%
+\premise{\meta{cT}\sym{[}\meta{Xs}'\sym{←}\meta{cTs}\sym{]}\sp \sym{≡}\sp \meta{cT}'}%
+}
+\explain{$\meta{C}$ has no body for $\meta{meth}$}
+\signature{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sp \word{lacks}\sp \meta{meth}\sp \word{holds}}
+\metarule{}{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sp \word{lacks}\sp \meta{meth}\sp \word{holds}}{%
+\premise{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\wild{Xs}\sym{]}\sp \word{takes}\sp \meta{meth}\sp \word{from}\sp \meta{C}'\sym{[}\wild{cTs}\sym{]}\sp \word{holds}}%
+\premise{\meta{dLs}\sp \sym{⊢}\sp \meta{C}'\sym{[}\wild{Xs}\sym{]}\sp \word{declares}\sp \meta{cH}\sp \word{holds}}%
+\premise{\meta{cH}\sp \sym{=}\sp \meta{meth}\sp \wild{Symbol}}%
+\premise{\word{not}\sym{(}\meta{dLs}\sp \sym{⊢}\sp \meta{C}'\sym{[}\wild{Xs}\sym{]}\sp \word{implements}\sp \meta{cH}\sym{->}\wild{se}\sp \word{holds}\sym{)}}%
+}
+\explain{The method of $\meta{C}\sym{[}\meta{cTs}\sym{]}$ has the signature $\meta{cH}$, up to the names of the type variables of the method}
+\signature{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{cTs}\sym{]}\sp \word{accepts}\sp \meta{cH}\sp \word{holds}}
+\metarule{}{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{cTs}\sym{]}\sp \word{accepts}\sp \meta{meth}\sym{[}\meta{X}'_{1}\sp \seq{}\sp \meta{X}'_{k}\sym{]}\sym{(}\meta{x}'_{1}\sym{:}\meta{cT}'_{1}\sp \seq{}\sp \meta{x}'_{n}\sym{:}\meta{cT}'_{n}\sym{)}\sym{:}\meta{cT}'_{0}\sp \word{holds}}{%
+\premise{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{takes}\sp \meta{meth}\sp \word{from}\sp \meta{cT}\sp \word{holds}}%
+\premise{\meta{cT}\sym{[}\meta{Xs}\sym{←}\meta{cTs}\sym{]}\sp \sym{≡}\sp \meta{C}'\sym{[}\meta{cTs}'\sym{]}}%
+\premise{\meta{dLs}\sp \sym{⊢}\sp \meta{C}'\sym{[}\meta{Xs}'\sym{]}\sp \word{declares}\sp \meta{meth}\sym{[}\meta{X}_{1}\sp \seq{}\sp \meta{X}_{k}\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{cT}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sym{)}\sym{:}\meta{cT}_{0}\sp \word{holds}}%
+\premise{\meta{cT}_{0}\sym{[}\meta{Xs}'\sp \meta{X}_{1}\sp \seq{}\sp \meta{X}_{k}\sym{←}\meta{cTs}'\sp \meta{X}'_{1}\sp \seq{}\sp \meta{X}'_{k}\sym{]}\sp \sym{≡}\sp \meta{cT}'_{0}}%
+\premisedots%
+\premise{\meta{cT}_{n}\sym{[}\meta{Xs}'\sp \meta{X}_{1}\sp \seq{}\sp \meta{X}_{k}\sym{←}\meta{cTs}'\sp \meta{X}'_{1}\sp \seq{}\sp \meta{X}'_{k}\sym{]}\sp \sym{≡}\sp \meta{cT}'_{n}}%
+}
+\signature{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sp \word{inherits}\sp \meta{C}'\sp \word{holds}}
+\metarule{}{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sp \word{inherits}\sp \meta{C}'\sp \word{holds}}{%
+\premise{\meta{C}\sym{[}\wild{Xs}\sym{]}\sym{:}\wild{cTs}\sp \meta{C}'\sym{[}\wild{cTs}\sym{]}\sp \wild{cTs}\sym{\{}\wild{sMs}\sym{\}}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{dLs}\sym{)}\sp \word{holds}}%
+}
+\metarule{}{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sp \word{inherits}\sp \meta{C}''\sp \word{holds}}{%
+\premise{\meta{C}\sym{[}\wild{Xs}\sym{]}\sym{:}\wild{cTs}\sp \meta{C}'\sym{[}\wild{cTs}\sym{]}\sp \wild{cTs}\sym{\{}\wild{sMs}\sym{\}}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{dLs}\sym{)}\sp \word{holds}}%
+\premise{\meta{dLs}\sp \sym{⊢}\sp \meta{C}'\sp \word{inherits}\sp \meta{C}''\sp \word{holds}}%
+}
+\signature{\sym{\{}\meta{sMs}\sym{\}}\sp \word{repeats}\sp \meta{meth}\sp \word{holds}}
+\metarule{}{\sym{\{}\meta{sM}_{1}\sp \seq{;}\sp \meta{sM}_{n}\sym{\}}\sp \word{repeats}\sp \meta{meth}\sp \word{holds}}{%
+\premise{\meta{sM}_{i}\sp \sym{=}\sp \meta{meth}\sp \wild{Symbol}}%
+\premise{\meta{sM}_{j}\sp \sym{=}\sp \meta{meth}\sp \wild{Symbol}}%
+\premise{\meta{i}\sp \sym{<}\sp \meta{j}\sp \word{holds}}%
+}
+\signature{\meta{dLs}\sp \word{wrong}\sp \word{holds}}
+\explain{The name of a literal has one meaning}
+\metarule{}{\meta{dLs}\sp \word{wrong}\sp \word{holds}}{%
+\premise{\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{sMs}\sym{\}}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{dLs}\sym{)}\sp \word{holds}}%
+\premise{\meta{C}\sym{[}\meta{Xs}'\sym{]}\sym{:}\meta{cTs}'\sym{\{}\meta{sMs}'\sym{\}}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{dLs}\sym{)}\sp \word{holds}}%
+\premise{\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{sMs}\sym{\}}\sp \sym{≠}\sp \sym{[}\meta{Xs}'\sym{]}\sym{:}\meta{cTs}'\sym{\{}\meta{sMs}'\sym{\}}}%
+}
+\explain{The name of a method selects one method of a literal}
+\metarule{}{\meta{dLs}\sp \word{wrong}\sp \word{holds}}{%
+\premise{\wild{C}\sym{[}\wild{Xs}\sym{]}\sym{:}\wild{cTs}\sym{\{}\meta{sMs}\sym{\}}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{dLs}\sym{)}\sp \word{holds}}%
+\premise{\sym{\{}\meta{sMs}\sym{\}}\sp \word{repeats}\sp \wild{meth}\sp \word{holds}}%
+}
+\metarule{}{\meta{dLs}\sp \word{wrong}\sp \word{holds}}{%
+\premise{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sp \word{inherits}\sp \meta{C}\sp \word{holds}}%
+}
+\explain{A literal inside of a method can use the variables of that method, so no other literal inherits from it}
+\metarule{}{\meta{dLs}\sp \word{wrong}\sp \word{holds}}{%
+\premise{\meta{dLs}\sp \sym{⊢}\sp \wild{C}\sp \word{inherits}\sp \meta{C}\sp \word{holds}}%
+\premise{\meta{C}\sym{[}\wild{Xs}\sym{]}\sym{:}\wild{cTs}\sym{\{}\wild{sMs}\sym{\}}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{dLs}\sym{)}\sp \word{holds}}%
+\premise{\word{not}\sym{(}\meta{dLs}\sp \sym{=}\sp \wild{dLs}\sp \meta{C}\sym{[}\wild{Xs}\sym{]}\sym{:}\wild{cTs}\sym{\{}\wild{sMs}\sym{\}}\sp \wild{dLs}\sym{)}}%
+}
+\explain{The type variables of a method are different from the ones of the literal}
+\metarule{}{\meta{dLs}\sp \word{wrong}\sp \word{holds}}{%
+\premise{\meta{dLs}\sp \sym{⊢}\sp \wild{C}\sym{[}\meta{Xs}\sym{]}\sp \word{declares}\sp \meta{cH}\sp \word{holds}}%
+\premise{\meta{cH}\sp \sym{=}\sp \wild{meth}\sym{[}\meta{Xs}'\sym{]}\sp \wild{Symbol}}%
+\premise{\word{twice}\sym{(}\meta{Xs}\sp \meta{Xs}'\sym{)}\sp \word{holds}}%
+}
+\explain{A method keeps the signature of the supertypes}
+\metarule{}{\meta{dLs}\sp \word{wrong}\sp \word{holds}}{%
+\premise{\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\wild{cTs}\sp \meta{C}'\sym{[}\meta{cTs}\sym{]}\sp \wild{cTs}\sym{\{}\wild{sMs}\sym{\}}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{dLs}\sym{)}\sp \word{holds}}%
+\premise{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{declares}\sp \meta{cH}\sp \word{holds}}%
+\premise{\meta{cH}\sp \sym{=}\sp \meta{meth}\sp \wild{Symbol}}%
+\premise{\meta{dLs}\sp \sym{⊢}\sp \meta{C}'\sym{[}\wild{Xs}\sym{]}\sp \word{takes}\sp \meta{meth}\sp \word{from}\sp \wild{cT}\sp \word{holds}}%
+\premise{\word{not}\sym{(}\meta{dLs}\sp \sym{⊢}\sp \meta{C}'\sym{[}\meta{cTs}\sym{]}\sp \word{accepts}\sp \meta{cH}\sp \word{holds}\sym{)}}%
+}
+\explain{Two supertypes give the same method from two literals: $\meta{C}$ has to declare that method}
+\metarule{}{\meta{dLs}\sp \word{wrong}\sp \word{holds}}{%
+\premise{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{takes}\sp \meta{meth}\sp \word{from}\sp \meta{cT}\sp \word{holds}}%
+\premise{\meta{dLs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{takes}\sp \meta{meth}\sp \word{from}\sp \meta{cT}'\sp \word{holds}}%
+\premise{\meta{cT}\sp \sym{≠}\sp \meta{cT}'}%
+}
+}
+\designfile{properties}{%
+\signature{\meta{T}\sp \sym{⊑}\sp \meta{T}'\sp \word{holds}}
+\metarule{}{\meta{T}\sp \sym{⊑}\sp \sym{?}\sp \word{holds}}{%
+}
+\metarule{}{\meta{X}\sp \sym{⊑}\sp \meta{X}\sp \word{holds}}{%
+}
+\metarule{}{\meta{C}\sym{[}\meta{T}_{1}\sp \seq{}\sp \meta{T}_{n}\sym{]}\sp \sym{⊑}\sp \meta{C}\sym{[}\meta{T}'_{1}\sp \seq{}\sp \meta{T}'_{n}\sym{]}\sp \word{holds}}{%
+\premise{\meta{T}_{1}\sp \sym{⊑}\sp \meta{T}'_{1}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{T}_{n}\sp \sym{⊑}\sp \meta{T}'_{n}\sp \word{holds}}%
+}
+\signature{\meta{Γ}\sp \sym{⊑}\sp \meta{Γ}'\sp \word{holds}}
+\metarule{}{\meta{x}_{1}\sym{:}\meta{T}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{T}_{n}\sp \sym{⊑}\sp \meta{x}_{1}\sym{:}\meta{T}'_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{T}'_{n}\sp \word{holds}}{%
+\premise{\meta{T}_{1}\sp \sym{⊑}\sp \meta{T}'_{1}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{T}_{n}\sp \sym{⊑}\sp \meta{T}'_{n}\sp \word{holds}}%
+}
+\signature{\meta{e}\sp \sym{⊑}\sp \meta{e}'\sp \word{holds}}
+\metarule{}{\meta{x}\sym{:}\meta{T}\sp \sym{⊑}\sp \meta{x}\sym{:}\meta{T}'\sp \word{holds}}{%
+\premise{\meta{T}\sp \sym{⊑}\sp \meta{T}'\sp \word{holds}}%
+}
+\metarule{}{\meta{e}_{0}\sym{.}\meta{sel}\sym{(}\meta{e}_{1}\sp \seq{}\sp \meta{e}_{n}\sym{)}\sym{:}\meta{T}\sp \sym{⊑}\sp \meta{e}'_{0}\sym{.}\meta{sel}'\sym{(}\meta{e}'_{1}\sp \seq{}\sp \meta{e}'_{n}\sym{)}\sym{:}\meta{T}'\sp \word{holds}}{%
+\premise{\meta{sel}\sp \sym{⊑}\sp \meta{sel}'\sp \word{holds}}%
+\premise{\meta{T}\sp \sym{⊑}\sp \meta{T}'\sp \word{holds}}%
+\premise{\meta{e}_{0}\sp \sym{⊑}\sp \meta{e}'_{0}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{e}_{n}\sp \sym{⊑}\sp \meta{e}'_{n}\sp \word{holds}}%
+}
+\metarule{}{\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{M}_{1}\sp \seq{;}\sp \meta{M}_{n}\sym{\}}\sym{:}\meta{T}\sp \sym{⊑}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{M}'_{1}\sp \seq{;}\sp \meta{M}'_{n}\sym{\}}\sym{:}\meta{T}'\sp \word{holds}}{%
+\premise{\meta{T}\sp \sym{⊑}\sp \meta{T}'\sp \word{holds}}%
+\premise{\meta{M}_{1}\sp \sym{⊑}\sp \meta{M}'_{1}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{M}_{n}\sp \sym{⊑}\sp \meta{M}'_{n}\sp \word{holds}}%
+}
+\metarule{}{\sym{\{}\meta{M}_{1}\sp \seq{;}\sp \meta{M}_{n}\sym{\}}\sym{:}\meta{T}\sp \sym{⊑}\sp \sym{\{}\meta{M}'_{1}\sp \seq{;}\sp \meta{M}'_{n}\sym{\}}\sym{:}\meta{T}'\sp \word{holds}}{%
+\premise{\meta{T}\sp \sym{⊑}\sp \meta{T}'\sp \word{holds}}%
+\premise{\meta{M}_{1}\sp \sym{⊑}\sp \meta{M}'_{1}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{M}_{n}\sp \sym{⊑}\sp \meta{M}'_{n}\sp \word{holds}}%
+}
+\signature{\meta{sel}\sp \sym{⊑}\sp \meta{sel}'\sp \word{holds}}
+\metarule{}{\meta{sel}\sp \sym{⊑}\sp \meta{sel}\sp \word{holds}}{%
+}
+\metarule{}{\meta{meth}\sym{[}\wild{Ts}\sym{]}\sp \sym{⊑}\sp \meta{meth}\sp \word{holds}}{%
+}
+\metarule{}{\meta{meth}\sym{[}\meta{T}_{1}\sp \seq{}\sp \meta{T}_{n}\sym{]}\sp \sym{⊑}\sp \meta{meth}\sym{[}\meta{T}'_{1}\sp \seq{}\sp \meta{T}'_{n}\sym{]}\sp \word{holds}}{%
+\premise{\meta{T}_{1}\sp \sym{⊑}\sp \meta{T}'_{1}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{T}_{n}\sp \sym{⊑}\sp \meta{T}'_{n}\sp \word{holds}}%
+}
+\signature{\meta{M}\sp \sym{⊑}\sp \meta{M}'\sp \word{holds}}
+\metarule{}{\meta{meth}\sym{[}\meta{Xs}\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{T}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{T}_{n}\sym{)}\sym{:}\meta{T}_{0}\sp \sym{⊑}\sp \meta{meth}\sym{[}\meta{Xs}\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{T}'_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{T}'_{n}\sym{)}\sym{:}\meta{T}'_{0}\sp \word{holds}}{%
+\premise{\meta{T}_{0}\sp \sym{⊑}\sp \meta{T}'_{0}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{T}_{n}\sp \sym{⊑}\sp \meta{T}'_{n}\sp \word{holds}}%
+}
+\metarule{}{\meta{H}\sym{->}\meta{e}\sp \sym{⊑}\sp \meta{H}'\sym{->}\meta{e}'\sp \word{holds}}{%
+\premise{\meta{H}\sp \sym{⊑}\sp \meta{H}'\sp \word{holds}}%
+\premise{\meta{e}\sp \sym{⊑}\sp \meta{e}'\sp \word{holds}}%
+}
+\explain{⊑ is an order}
+\story{Story}{reflexive}{}{%
+\step{A}{require}{}{\meta{e}\sp \sym{⊑}\sp \meta{e}\sp \word{holds}}%
+}
+\story{Story}{antisymmetric}{}{%
+\step{A}{fact}{}{\meta{e}\sp \sym{⊑}\sp \meta{e}'\sp \word{holds}}%
+\step{A}{fact}{}{\meta{e}'\sp \sym{⊑}\sp \meta{e}\sp \word{holds}}%
+\step{B}{require}{}{\meta{e}\sp \sym{=}\sp \meta{e}'}%
+}
+\story{Story}{shapes}{}{%
+\step{A}{require}{}{\name{a}\sym{:}\sym{?}\sp \sym{⊑}\sp \name{a}\sym{:}\sym{?}\sp \word{holds}}%
+\step{A}{require}{}{\name{a}\sym{:}\name{Box}\sym{[}\name{A}\sym{]}\sym{.}\name{get}\sym{[}\name{A}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sp \sym{⊑}\sp \name{a}\sym{:}\sym{?}\sym{.}\name{get}\sym{(}\sym{)}\sym{:}\sym{?}\sp \word{holds}}%
+\step{A}{require}{}{\name{a}\sym{:}\sym{?}\sym{.}\name{get}\sym{[}\name{A}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sp \sym{⊑}\sp \name{a}\sym{:}\sym{?}\sym{.}\name{get}\sym{[}\sym{?}\sym{]}\sym{(}\sym{)}\sym{:}\sym{?}\sp \word{holds}}%
+\step{A}{require}{}{\word{not}\sym{(}\name{a}\sym{:}\sym{?}\sym{.}\name{get}\sym{[}\name{A}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sp \sym{⊑}\sp \name{a}\sym{:}\sym{?}\sym{.}\name{get}\sym{[}\name{B}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sp \word{holds}\sym{)}}%
+\step{A}{require}{}{\word{not}\sym{(}\name{Box}\sym{[}\name{A}\sym{]}\sp \sym{⊑}\sp \name{Box}\sym{[}\name{B}\sym{]}\sp \word{holds}\sym{)}}%
+\step{A}{require}{}{\word{not}\sym{(}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sp \sym{⊑}\sp \name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{B}\sp \word{holds}\sym{)}}%
+\step{A}{require}{}{\word{not}\sym{(}\name{get}\sym{[}\name{A}\sym{]}\sym{(}\sym{)}\sym{:}\sym{?}\sym{->}\name{a}\sym{:}\name{A}\sp \sym{⊑}\sp \name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sym{->}\name{a}\sym{:}\sym{?}\sp \word{holds}\sym{)}}%
+\step{A}{require}{}{\word{not}\sym{(}\name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sym{->}\name{a}\sym{:}\sym{?}\sp \sym{⊑}\sp \name{get}\sym{[}\sym{]}\sym{(}\sym{)}\sym{:}\name{A}\sym{->}\name{f}\sym{:}\sym{?}\sp \word{holds}\sym{)}}%
+}
+\explain{The order of the two types is irrelevant}
+\story{Story}{symmetric-meet}{}{%
+\step{A}{fact}{}{\meta{T}\sp \sym{⊓}\sp \meta{T}'\sp \sym{≡}\sp \meta{T}''}%
+\step{B}{require}{}{\meta{T}'\sp \sym{⊓}\sp \meta{T}\sp \sym{≡}\sp \meta{T}''}%
+}
+\story{Story}{lower-meet}{}{%
+\step{A}{fact}{}{\meta{T}\sp \sym{⊓}\sp \meta{T}'\sp \sym{≡}\sp \meta{T}''}%
+\step{B}{require}{}{\meta{T}''\sp \sym{⊑}\sp \meta{T}\sp \word{holds}}%
+\step{B}{require}{}{\meta{T}''\sp \sym{⊑}\sp \meta{T}'\sp \word{holds}}%
+}
+\explain{Nothing is lost or invented}
+\story{Story}{greatest-meet}{}{%
+\step{A}{fact}{}{\meta{T}\sp \sym{⊓}\sp \meta{T}'\sp \sym{≡}\sp \meta{T}''}%
+\step{A}{fact}{}{\meta{T}_{0}\sp \sym{⊑}\sp \meta{T}\sp \word{holds}}%
+\step{A}{fact}{}{\meta{T}_{0}\sp \sym{⊑}\sp \meta{T}'\sp \word{holds}}%
+\step{B}{require}{}{\meta{T}_{0}\sp \sym{⊑}\sp \meta{T}''\sp \word{holds}}%
+}
+\explain{A step only replaces ?}
+\story{Story}{only-replaces}{}{%
+\step{A}{fact}{}{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{e}\sp \sym{==>}\sp \meta{Γ}'\sp \sym{⊢}\sp \meta{e}'\sp \word{holds}}%
+\step{B}{require}{}{\meta{e}'\sp \sym{⊑}\sp \meta{e}\sp \word{holds}}%
+\step{B}{require}{}{\meta{Γ}'\sp \sym{⊑}\sp \meta{Γ}\sp \word{holds}}%
+}
+\explain{There is at most one next step}
+\story{Story}{deterministic}{}{%
+\step{A}{fact}{}{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{e}\sp \sym{==>}\sp \meta{Γ}'\sp \sym{⊢}\sp \meta{e}'\sp \word{holds}}%
+\step{A}{fact}{}{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{e}\sp \sym{==>}\sp \meta{Γ}''\sp \sym{⊢}\sp \meta{e}''\sp \word{holds}}%
+\step{B}{require}{}{\meta{Γ}'\sp \sym{⊢}\sp \meta{e}'\sp \sym{=}\sp \meta{Γ}''\sp \sym{⊢}\sp \meta{e}''}%
+}
+\explain{More information before a step gives more information after the step}
+\story{Story}{monotone}{}{%
+\step{A}{fact}{}{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{e}\sp \sym{==>}\sp \meta{Γ}'\sp \sym{⊢}\sp \meta{e}'\sp \word{holds}}%
+\step{A}{fact}{}{\meta{P}\sym{;}\sp \meta{Γ}_{0}\sp \sym{⊢}\sp \meta{e}_{0}\sp \sym{==>}\sp \meta{Γ}_{1}\sp \sym{⊢}\sp \meta{e}_{1}\sp \word{holds}}%
+\step{A}{fact}{}{\meta{Γ}_{0}\sp \sym{⊑}\sp \meta{Γ}\sp \word{holds}}%
+\step{A}{fact}{}{\meta{e}_{0}\sp \sym{⊑}\sp \meta{e}\sp \word{holds}}%
+\step{B}{require}{}{\meta{Γ}_{1}\sp \sym{⊑}\sp \meta{Γ}'\sp \word{holds}}%
+\step{B}{require}{}{\meta{e}_{1}\sp \sym{⊑}\sp \meta{e}'\sp \word{holds}}%
+}
+}
+\designfile{reduction}{%
+\explain{The body $\meta{ce}$ of a method, with the types $\meta{cTs}$ for its type variables and the values $\meta{σ}$ for its variables}
+\signature{\meta{ce}\sym{[}\meta{Xs}\sym{←}\meta{cTs}\sym{;}\meta{σ}\sym{]}\sp \sym{≝}\sp \meta{ce}'}
+\operation{}{\meta{x}\sym{[}\meta{Xs}\sym{←}\meta{cTs}\sym{;}\wild{σ}\sp \meta{x}\sym{:}\wild{cT}\sym{↦}\meta{v}\sp \wild{σ}\sym{]}\sp \sym{≝}\sp \meta{v}}{%
+}
+\operation{}{\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\wild{cTs}\sym{\{}\meta{cM}_{1}\sp \seq{;}\sp \meta{cM}_{n}\sym{\}}\sym{[}\meta{Xs}\sym{←}\meta{cTs}\sym{;}\meta{σ}\sym{]}\sp \sym{≝}\sp \meta{C}\sym{[}\meta{cTs}\sym{]}\sym{(}\meta{σ}\sym{)}}{%
+}
+\operation{}{\meta{ce}_{0}\sym{.}\meta{meth}\sym{[}\meta{cT}_{1}\sp \seq{}\sp \meta{cT}_{k}\sym{]}\sym{(}\meta{ce}_{1}\sp \seq{}\sp \meta{ce}_{n}\sym{)}\sym{[}\meta{Xs}\sym{←}\meta{cTs}\sym{;}\meta{σ}\sym{]}\sp \sym{≝}\sp \meta{ce}_{0}\sym{[}\meta{Xs}\sym{←}\meta{cTs}\sym{;}\meta{σ}\sym{]}\sym{.}\meta{meth}\sym{[}\meta{cT}_{1}\sym{[}\meta{Xs}\sym{←}\meta{cTs}\sym{]}\sp \seq{}\sp \meta{cT}_{k}\sym{[}\meta{Xs}\sym{←}\meta{cTs}\sym{]}\sym{]}\sym{(}\meta{ce}_{1}\sym{[}\meta{Xs}\sym{←}\meta{cTs}\sym{;}\meta{σ}\sym{]}\sp \seq{}\sp \meta{ce}_{n}\sym{[}\meta{Xs}\sym{←}\meta{cTs}\sym{;}\meta{σ}\sym{]}\sym{)}}{%
+}
+\signature{\meta{P}\sp \sym{⊢}\sp \meta{ce}\sp \sym{→}\sp \meta{ce}'\sp \word{holds}}
+\metarule{lit}{\meta{P}\sp \sym{⊢}\sp \meta{C}\sym{[}\sym{]}\sym{:}\wild{cTs}\sym{\{}\meta{cM}_{1}\sp \seq{;}\sp \meta{cM}_{n}\sym{\}}\sp \sym{→}\sp \meta{C}\sym{[}\sym{]}\sym{(}\sym{)}\sp \word{holds}}{%
+}
+\explain{The method is in the literal of the object}
+\metarule{own}{\meta{P}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{cTs}\sym{]}\sym{(}\meta{σ}\sym{)}\sym{.}\meta{meth}\sym{[}\meta{cTs}'\sym{]}\sym{(}\meta{v}_{1}\sp \seq{}\sp \meta{v}_{n}\sym{)}\sp \sym{→}\sp \meta{ce}'\sp \word{holds}}{%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{implements}\sp \meta{meth}\sym{[}\meta{Xs}'\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{cT}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sym{)}\sym{:}\wild{cT}\sym{->}\meta{ce}\sp \word{holds}}%
+\premise{\meta{ce}\sym{[}\meta{Xs}\sp \meta{Xs}'\sym{←}\meta{cTs}\sp \meta{cTs}'\sym{;}\meta{σ}\sp \meta{x}_{1}\sym{:}\meta{cT}_{1}\sym{↦}\meta{v}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sym{↦}\meta{v}_{n}\sym{]}\sp \sym{≡}\sp \meta{ce}'}%
+}
+\explain{The method is in the literal of $\meta{C}'$, directly in the program}
+\metarule{inherited}{\meta{P}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{cTs}\sym{]}\sym{(}\meta{σ}\sym{)}\sym{.}\meta{meth}\sym{[}\meta{cTs}'\sym{]}\sym{(}\meta{v}_{1}\sp \seq{}\sp \meta{v}_{n}\sym{)}\sp \sym{→}\sp \meta{ce}'\sp \word{holds}}{%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{takes}\sp \meta{meth}\sp \word{from}\sp \meta{cT}\sp \word{holds}}%
+\premise{\meta{cT}\sym{[}\meta{Xs}\sym{←}\meta{cTs}\sym{]}\sp \sym{≡}\sp \meta{C}'\sym{[}\meta{cTs}''\sym{]}}%
+\premise{\meta{C}\sp \sym{≠}\sp \meta{C}'}%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{C}'\sym{[}\meta{Xs}'\sym{]}\sp \word{implements}\sp \meta{meth}\sym{[}\meta{Xs}''\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{cT}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sym{)}\sym{:}\wild{cT}\sym{->}\meta{ce}\sp \word{holds}}%
+\premise{\meta{ce}\sym{[}\meta{Xs}'\sp \meta{Xs}''\sym{←}\meta{cTs}''\sp \meta{cTs}'\sym{;}\name{this}\sym{:}\meta{C}'\sym{[}\meta{Xs}'\sym{]}\sym{↦}\meta{C}\sym{[}\meta{cTs}\sym{]}\sym{(}\meta{σ}\sym{)}\sp \meta{x}_{1}\sym{:}\meta{cT}_{1}\sym{↦}\meta{v}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sym{↦}\meta{v}_{n}\sym{]}\sp \sym{≡}\sp \meta{ce}'}%
+}
+\metarule{rec}{\meta{P}\sp \sym{⊢}\sp \meta{ce}\sym{.}\meta{meth}\sym{[}\meta{cTs}\sym{]}\sym{(}\meta{ces}\sym{)}\sp \sym{→}\sp \meta{ce}'\sym{.}\meta{meth}\sym{[}\meta{cTs}\sym{]}\sym{(}\meta{ces}\sym{)}\sp \word{holds}}{%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{ce}\sp \sym{→}\sp \meta{ce}'\sp \word{holds}}%
+}
+\metarule{arg}{\meta{P}\sp \sym{⊢}\sp \meta{v}\sym{.}\meta{meth}\sym{[}\meta{cTs}\sym{]}\sym{(}\meta{vs}\sp \meta{ce}\sp \meta{ces}\sym{)}\sp \sym{→}\sp \meta{v}\sym{.}\meta{meth}\sym{[}\meta{cTs}\sym{]}\sym{(}\meta{vs}\sp \meta{ce}'\sp \meta{ces}\sym{)}\sp \word{holds}}{%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{ce}\sp \sym{→}\sp \meta{ce}'\sp \word{holds}}%
+}
+}
+\designfile{soundness}{%
+\explain{A program does not go wrong: $\meta{ce}$ is an object, or it has a next step}
+\signature{\meta{P}\sp \sym{⊢}\sp \meta{ce}\sp \word{safe}\sp \word{holds}}
+\metarule{}{\meta{P}\sp \sym{⊢}\sp \meta{v}\sp \word{safe}\sp \word{holds}}{%
+}
+\metarule{}{\meta{P}\sp \sym{⊢}\sp \meta{ce}\sp \word{safe}\sp \word{holds}}{%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{ce}\sp \sym{→}\sp \wild{ce}\sp \word{holds}}%
+}
+\explain{The reduction is deterministic}
+\story{Story}{reduction-deterministic}{}{%
+\step{A}{fact}{}{\meta{P}\sp \sym{⊢}\sp \meta{ce}\sp \sym{→}\sp \meta{ce}'\sp \word{holds}}%
+\step{A}{fact}{}{\meta{P}\sp \sym{⊢}\sp \meta{ce}\sp \sym{→}\sp \meta{ce}''\sp \word{holds}}%
+\step{B}{require}{}{\meta{ce}'\sp \sym{=}\sp \meta{ce}''}%
+}
+\explain{A step keeps the type}
+\story{Story}{preservation}{}{%
+\step{A}{fact}{}{\meta{P}\sp \word{ok}\sp \word{holds}}%
+\step{A}{fact}{}{\meta{P}\sym{;}\sp \sym{;}\sp \sym{⊢}\sp \meta{ce}\sp \sym{:}\sp \meta{cT}\sp \word{holds}}%
+\step{A}{fact}{}{\meta{P}\sp \sym{⊢}\sp \meta{ce}\sp \sym{→}\sp \meta{ce}'\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sym{;}\sp \sym{;}\sp \sym{⊢}\sp \meta{ce}'\sp \word{fits}\sp \meta{cT}\sp \word{holds}}%
+}
+\story{Story}{progress}{}{%
+\step{A}{fact}{}{\meta{P}\sp \word{ok}\sp \word{holds}}%
+\step{A}{fact}{}{\meta{P}\sym{;}\sp \sym{;}\sp \sym{⊢}\sp \meta{ce}\sp \sym{:}\sp \meta{cT}\sp \word{holds}}%
+\step{B}{require}{}{\meta{P}\sp \sym{⊢}\sp \meta{ce}\sp \word{safe}\sp \word{holds}}%
+}
+}
+\designfile{syntax}{%
+\explain{A nominal language where every expression is a variable, a call or an object literal.}
+\explain{The core has all the types: $\meta{ce}$, $\meta{cL}$, $\meta{cM}$, $\meta{cT}$.}
+\explain{A person writes $\meta{se}$, $\meta{sL}$, $\meta{sM}$, $\meta{sT}$, where some types are missing: they are ?.}
+\grammar{%
+\naming{\name{this}}{\meta{x}}%
+\production{\meta{Name}}{\meta{X}\alt \meta{x}}{}%
+\production{\meta{Names}}{\meta{Name}_{1}\sp \seq{}\sp \meta{Name}_{n}}{}%
+\production{\meta{Xs}}{\meta{X}_{1}\sp \seq{}\sp \meta{X}_{n}}{}%
+\production{\meta{Γ}}{\meta{x}_{1}\sym{:}\meta{T}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{T}_{n}}{}%
+}
+\explain{The core. An object $\meta{v}$ is a literal of a program, with the values $\meta{σ}$ of the variables that the literal can use.}
+\grammar{%
+\production{\meta{ce}}{\meta{x}\alt \meta{cL}\alt \meta{ce}\sym{.}\meta{meth}\sym{[}\meta{cTs}\sym{]}\sym{(}\meta{ces}\sym{)}\alt \meta{v}}{}%
+\production{\meta{ces}}{\meta{ce}_{1}\sp \seq{}\sp \meta{ce}_{n}}{}%
+\production{\meta{cL}}{\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{cM}_{1}\sp \seq{;}\sp \meta{cM}_{n}\sym{\}}}{}%
+\production{\meta{cM}}{\meta{cH}\alt \meta{cH}\sym{->}\meta{ce}}{}%
+\production{\meta{cH}}{\meta{meth}\sym{[}\meta{Xs}\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{cT}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sym{)}\sym{:}\meta{cT}}{}%
+\production{\meta{cT}}{\meta{X}\alt \meta{C}\sym{[}\meta{cTs}\sym{]}}{}%
+\production{\meta{cTs}}{\meta{cT}_{1}\sp \seq{}\sp \meta{cT}_{n}}{}%
+\production{\meta{v}}{\meta{C}\sym{[}\meta{cTs}\sym{]}\sym{(}\meta{σ}\sym{)}}{}%
+\production{\meta{vs}}{\meta{v}_{1}\sp \seq{}\sp \meta{v}_{n}}{}%
+\production{\meta{σ}}{\meta{x}_{1}\sym{:}\meta{cT}_{1}\sym{↦}\meta{v}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sym{↦}\meta{v}_{n}}{}%
+}
+\explain{The inference layer}
+\grammar{%
+\production{\meta{e}}{\meta{b}\sym{:}\meta{T}}{}%
+\production{\meta{es}}{\meta{e}_{1}\sp \seq{}\sp \meta{e}_{n}}{}%
+\production{\meta{b}}{\meta{x}\alt \meta{L}\alt \meta{e}\sym{.}\meta{sel}\sym{(}\meta{es}\sym{)}}{}%
+\production{\meta{sel}}{\meta{meth}\alt \meta{meth}\sym{[}\meta{Ts}\sym{]}}{}%
+\production{\meta{L}}{\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{Ms}\sym{\}}\alt \sym{\{}\meta{Ms}\sym{\}}}{}%
+\production{\meta{Ms}}{\meta{M}_{1}\sp \seq{;}\sp \meta{M}_{n}}{}%
+\production{\meta{M}}{\meta{H}\alt \meta{H}\sym{->}\meta{e}}{}%
+\production{\meta{H}}{\meta{meth}\sym{[}\meta{Xs}\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{T}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{T}_{n}\sym{)}\sym{:}\meta{T}}{}%
+\production{\meta{T}}{\sym{?}\alt \meta{X}\alt \meta{C}\sym{[}\meta{Ts}\sym{]}}{}%
+\production{\meta{Ts}}{\meta{T}_{1}\sp \seq{}\sp \meta{T}_{n}}{}%
+}
+\explain{What a person writes}
+\grammar{%
+\production{\meta{se}}{\meta{x}\alt \meta{sL}\alt \meta{se}\sym{.}\meta{ssel}\sym{(}\meta{ses}\sym{)}}{}%
+\production{\meta{ses}}{\meta{se}_{1}\sp \seq{}\sp \meta{se}_{n}}{}%
+\production{\meta{ssel}}{\meta{meth}\alt \meta{meth}\sym{[}\meta{sTs}\sym{]}}{}%
+\production{\meta{sL}}{\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{sMs}\sym{\}}\alt \sym{\{}\meta{sMs}\sym{\}}}{}%
+\production{\meta{sMs}}{\meta{sM}_{1}\sp \seq{;}\sp \meta{sM}_{n}}{}%
+\production{\meta{sM}}{\meta{sH}\alt \meta{sH}\sym{->}\meta{se}}{}%
+\production{\meta{sH}}{\meta{meth}\sym{[}\meta{Xs}\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{sT}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{sT}_{n}\sym{)}\sym{:}\meta{sT}}{}%
+\production{\meta{sT}}{\sym{?}\alt \meta{cT}}{}%
+\production{\meta{sTs}}{\meta{sT}_{1}\sp \seq{}\sp \meta{sT}_{n}}{}%
+}
+\explain{A program. The literals directly in a program have a name, and their methods have no ? in the signature.}
+\grammar{%
+\production{\meta{P}}{\meta{dLs}}{}%
+\production{\meta{dLs}}{\meta{dL}_{1}\sp \seq{}\sp \meta{dL}_{n}}{}%
+\production{\meta{dL}}{\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{dM}_{1}\sp \seq{;}\sp \meta{dM}_{n}\sym{\}}}{}%
+\production{\meta{dM}}{\meta{cH}\alt \meta{cH}\sym{->}\meta{se}}{}%
+}
+\wellformedness{%
+\constraint{\meta{Xs}}{\meta{X}_{1}\sp \seq{}\sp \meta{X}_{n}}{\word{not}\sym{(}\word{twice}\sym{(}\meta{X}_{1}\sp \seq{}\sp \meta{X}_{n}\sym{)}\sp \word{holds}\sym{)}}%
+\constraint{\meta{Γ}}{\meta{x}_{1}\sym{:}\meta{T}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{T}_{n}}{\word{not}\sym{(}\word{twice}\sym{(}\meta{x}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{)}\sp \word{holds}\sym{)}}%
+\constraint{\meta{σ}}{\meta{x}_{1}\sym{:}\meta{cT}_{1}\sym{↦}\meta{v}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sym{↦}\meta{v}_{n}}{\word{not}\sym{(}\word{twice}\sym{(}\meta{x}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{)}\sp \word{holds}\sym{)}}%
+\constraint{\meta{P}}{\meta{dLs}}{\word{not}\sym{(}\meta{dLs}\sp \word{wrong}\sp \word{holds}\sym{)}}%
+}
+\signature{\word{twice}\sym{(}\meta{Names}\sym{)}\sp \word{holds}}
+\metarule{}{\word{twice}\sym{(}\meta{Names}\sp \meta{Name}\sp \meta{Names}'\sp \meta{Name}\sp \meta{Names}''\sym{)}\sp \word{holds}}{%
+}
+\signature{\meta{cT}\sym{[}\meta{Xs}\sym{←}\meta{Ts}\sym{]}\sp \sym{≝}\sp \meta{T}}
+\operation{}{\meta{X}\sym{[}\meta{X}_{1}\sp \seq{}\sp \meta{X}_{k}\sp \meta{X}\sp \meta{Xs}\sym{←}\meta{T}_{1}\sp \seq{}\sp \meta{T}_{k}\sp \meta{T}\sp \meta{Ts}\sym{]}\sp \sym{≝}\sp \meta{T}}{%
+}
+\operation{}{\meta{C}\sym{[}\meta{cT}_{1}\sp \seq{}\sp \meta{cT}_{n}\sym{]}\sym{[}\meta{Xs}\sym{←}\meta{Ts}\sym{]}\sp \sym{≝}\sp \meta{C}\sym{[}\meta{cT}_{1}\sym{[}\meta{Xs}\sym{←}\meta{Ts}\sym{]}\sp \seq{}\sp \meta{cT}_{n}\sym{[}\meta{Xs}\sym{←}\meta{Ts}\sym{]}\sym{]}}{%
+}
+}
+\designfile{typing}{%
+\signature{\meta{P}\sym{;}\sp \meta{Xs}\sp \sym{⊢}\sp \meta{cT}\sp \word{ok}\sp \word{holds}}
+\metarule{}{\meta{P}\sym{;}\sp \meta{Xs}\sp \meta{X}\sp \meta{Xs}'\sp \sym{⊢}\sp \meta{X}\sp \word{ok}\sp \word{holds}}{%
+}
+\metarule{}{\meta{P}\sym{;}\sp \meta{Xs}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{cT}_{1}\sp \seq{}\sp \meta{cT}_{n}\sym{]}\sp \word{ok}\sp \word{holds}}{%
+\premise{\meta{C}\sym{[}\meta{X}_{1}\sp \seq{}\sp \meta{X}_{n}\sym{]}\sym{:}\wild{cTs}\sym{\{}\wild{sMs}\sym{\}}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{P}\sym{)}\sp \word{holds}}%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sp \sym{⊢}\sp \meta{cT}_{1}\sp \word{ok}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sp \sym{⊢}\sp \meta{cT}_{n}\sp \word{ok}\sp \word{holds}}%
+}
+\signature{\meta{P}\sp \sym{⊢}\sp \meta{cT}\sp \sym{<:}\sp \meta{cT}'\sp \word{holds}}
+\metarule{}{\meta{P}\sp \sym{⊢}\sp \meta{cT}\sp \sym{<:}\sp \meta{cT}\sp \word{holds}}{%
+}
+\metarule{}{\meta{P}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{cTs}\sym{]}\sp \sym{<:}\sp \meta{cT}'\sp \word{holds}}{%
+\premise{\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\wild{cTs}\sp \meta{cT}\sp \wild{cTs}\sym{\{}\wild{sMs}\sym{\}}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{P}\sym{)}\sp \word{holds}}%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{cT}\sym{[}\meta{Xs}\sym{←}\meta{cTs}\sym{]}\sp \sym{<:}\sp \meta{cT}'\sp \word{holds}}%
+}
+\explain{The least type of an expression}
+\signature{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{ce}\sp \sym{:}\sp \meta{cT}\sp \word{holds}}
+\metarule{var-t}{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{Γ}\sp \meta{x}\sym{:}\meta{cT}\sp \meta{Γ}'\sp \sym{⊢}\sp \meta{x}\sp \sym{:}\sp \meta{cT}\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sp \sym{⊢}\sp \meta{cT}\sp \word{ok}\sp \word{holds}}%
+}
+\explain{A literal inside of a method has all the type variables in scope}
+\metarule{lit-t}{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{cM}_{1}\sp \seq{;}\sp \meta{cM}_{k}\sym{\}}\sp \sym{:}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{holds}}{%
+\premise{\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{cM}_{1}\sp \seq{;}\sp \meta{cM}_{k}\sym{\}}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{P}\sym{)}\sp \word{holds}}%
+\premise{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\meta{cM}_{1}\sp \seq{;}\sp \meta{cM}_{k}\sym{\}}\sp \word{ok}\sp \word{holds}}%
+\premise{\word{not}\sym{(}\meta{P}\sp \sym{⊢}\sp \meta{C}\sp \word{lacks}\sp \wild{meth}\sp \word{holds}\sym{)}}%
+}
+\explain{An object is well typed when its literal is well typed in the scope $\meta{σ}$}
+\metarule{obj-t}{\meta{P}\sym{;}\sp \sym{;}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{cTs}\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{cT}_{1}\sym{↦}\meta{v}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sym{↦}\meta{v}_{n}\sym{)}\sp \sym{:}\sp \meta{C}\sym{[}\meta{cTs}\sym{]}\sp \word{holds}}{%
+\premise{\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}'\sym{\{}\meta{cM}_{1}\sp \seq{;}\sp \meta{cM}_{k}\sym{\}}\sp \sym{∈}\sp \word{literals}\sym{(}\meta{P}\sym{)}\sp \word{holds}}%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{x}_{1}\sym{:}\meta{cT}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}'\sym{\{}\meta{cM}_{1}\sp \seq{;}\sp \meta{cM}_{k}\sym{\}}\sp \sym{:}\sp \meta{C}\sym{[}\meta{Xs}\sym{]}\sp \word{holds}}%
+\premise{\meta{P}\sym{;}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{cTs}\sym{]}\sp \word{ok}\sp \word{holds}}%
+\premise{\meta{P}\sym{;}\sp \sym{;}\sp \sym{⊢}\sp \meta{v}_{1}\sp \word{fits}\sp \meta{cT}_{1}\sym{[}\meta{Xs}\sym{←}\meta{cTs}\sym{]}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{P}\sym{;}\sp \sym{;}\sp \sym{⊢}\sp \meta{v}_{n}\sp \word{fits}\sp \meta{cT}_{n}\sym{[}\meta{Xs}\sym{←}\meta{cTs}\sym{]}\sp \word{holds}}%
+}
+\metarule{call-t}{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{ce}_{0}\sym{.}\meta{meth}\sym{[}\meta{cT}'_{1}\sp \seq{}\sp \meta{cT}'_{k}\sym{]}\sym{(}\meta{ce}_{1}\sp \seq{}\sp \meta{ce}_{n}\sym{)}\sp \sym{:}\sp \meta{cT}\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{ce}_{0}\sp \sym{:}\sp \meta{C}\sym{[}\meta{cTs}\sym{]}\sp \word{holds}}%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{C}\sym{[}\meta{Xs}''\sym{]}\sp \word{takes}\sp \meta{meth}\sp \word{from}\sp \meta{cT}'\sp \word{holds}}%
+\premise{\meta{cT}'\sym{[}\meta{Xs}''\sym{←}\meta{cTs}\sym{]}\sp \sym{≡}\sp \meta{C}'\sym{[}\meta{cTs}'\sym{]}}%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{C}'\sym{[}\meta{Xs}'\sym{]}\sp \word{declares}\sp \meta{meth}\sym{[}\meta{X}_{1}\sp \seq{}\sp \meta{X}_{k}\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{cT}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sym{)}\sym{:}\meta{cT}_{0}\sp \word{holds}}%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sp \sym{⊢}\sp \meta{cT}'_{1}\sp \word{ok}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sp \sym{⊢}\sp \meta{cT}'_{k}\sp \word{ok}\sp \word{holds}}%
+\premise{\meta{cT}_{0}\sym{[}\meta{Xs}'\sp \meta{X}_{1}\sp \seq{}\sp \meta{X}_{k}\sym{←}\meta{cTs}'\sp \meta{cT}'_{1}\sp \seq{}\sp \meta{cT}'_{k}\sym{]}\sp \sym{≡}\sp \meta{cT}}%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{ce}_{1}\sp \word{fits}\sp \meta{cT}_{1}\sym{[}\meta{Xs}'\sp \meta{X}_{1}\sp \seq{}\sp \meta{X}_{k}\sym{←}\meta{cTs}'\sp \meta{cT}'_{1}\sp \seq{}\sp \meta{cT}'_{k}\sym{]}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{ce}_{n}\sp \word{fits}\sp \meta{cT}_{n}\sym{[}\meta{Xs}'\sp \meta{X}_{1}\sp \seq{}\sp \meta{X}_{k}\sym{←}\meta{cTs}'\sp \meta{cT}'_{1}\sp \seq{}\sp \meta{cT}'_{k}\sym{]}\sp \word{holds}}%
+}
+\signature{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{ce}\sp \word{fits}\sp \meta{cT}\sp \word{holds}}
+\metarule{}{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{ce}\sp \word{fits}\sp \meta{cT}\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{ce}\sp \sym{:}\sp \meta{cT}'\sp \word{holds}}%
+\premise{\meta{P}\sp \sym{⊢}\sp \meta{cT}'\sp \sym{<:}\sp \meta{cT}\sp \word{holds}}%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sp \sym{⊢}\sp \meta{cT}\sp \word{ok}\sp \word{holds}}%
+}
+\signature{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{cL}\sp \word{ok}\sp \word{holds}}
+\metarule{Lit-ok}{\meta{P}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \wild{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{C}_{1}\sym{[}\meta{cTs}_{1}\sym{]}\sp \seq{}\sp \meta{C}_{n}\sym{[}\meta{cTs}_{n}\sym{]}\sym{\{}\meta{cM}_{1}\sp \seq{;}\sp \meta{cM}_{k}\sym{\}}\sp \word{ok}\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sp \sym{⊢}\sp \meta{C}_{1}\sym{[}\meta{cTs}_{1}\sym{]}\sp \word{ok}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sp \sym{⊢}\sp \meta{C}_{n}\sym{[}\meta{cTs}_{n}\sym{]}\sp \word{ok}\sp \word{holds}}%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{cM}_{1}\sp \word{ok}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{cM}_{k}\sp \word{ok}\sp \word{holds}}%
+}
+\signature{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{cM}\sp \word{ok}\sp \word{holds}}
+\metarule{abs-ok}{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{meth}\sym{[}\meta{Xs}'\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{cT}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sym{)}\sym{:}\meta{cT}_{0}\sp \word{ok}\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sp \meta{Xs}'\sp \sym{⊢}\sp \meta{cT}_{0}\sp \word{ok}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sp \meta{Xs}'\sp \sym{⊢}\sp \meta{cT}_{n}\sp \word{ok}\sp \word{holds}}%
+}
+\metarule{body-ok}{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{meth}\sym{[}\meta{Xs}'\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{cT}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sym{)}\sym{:}\meta{cT}_{0}\sym{->}\meta{ce}\sp \word{ok}\sp \word{holds}}{%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sym{;}\sp \meta{Γ}\sp \sym{⊢}\sp \meta{meth}\sym{[}\meta{Xs}'\sym{]}\sym{(}\meta{x}_{1}\sym{:}\meta{cT}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sym{)}\sym{:}\meta{cT}_{0}\sp \word{ok}\sp \word{holds}}%
+\premise{\meta{P}\sym{;}\sp \meta{Xs}\sp \meta{Xs}'\sym{;}\sp \meta{Γ}\sp \meta{x}_{1}\sym{:}\meta{cT}_{1}\sp \seq{}\sp \meta{x}_{n}\sym{:}\meta{cT}_{n}\sp \sym{⊢}\sp \meta{ce}\sp \word{fits}\sp \meta{cT}_{0}\sp \word{holds}}%
+}
+\signature{\meta{P}\sp \word{ok}\sp \word{holds}}
+\metarule{all-ok}{\meta{P}\sp \word{ok}\sp \word{holds}}{%
+\premise{\meta{P}\sp \sym{=}\sp \meta{cL}_{1}\sp \seq{}\sp \meta{cL}_{n}}%
+\premise{\meta{cL}_{1}\sp \sym{=}\sp \meta{C}_{1}\sym{[}\meta{Xs}_{1}\sym{]}\sym{:}\wild{Symbol}}%
+\premisedots%
+\premise{\meta{cL}_{n}\sp \sym{=}\sp \meta{C}_{n}\sym{[}\meta{Xs}_{n}\sym{]}\sym{:}\wild{Symbol}}%
+\premise{\meta{P}\sym{;}\sp \name{this}\sym{:}\meta{C}_{1}\sym{[}\meta{Xs}_{1}\sym{]}\sp \sym{⊢}\sp \meta{cL}_{1}\sp \word{ok}\sp \word{holds}}%
+\premisedots%
+\premise{\meta{P}\sym{;}\sp \name{this}\sym{:}\meta{C}_{n}\sym{[}\meta{Xs}_{n}\sym{]}\sp \sym{⊢}\sp \meta{cL}_{n}\sp \word{ok}\sp \word{holds}}%
+}
+}
