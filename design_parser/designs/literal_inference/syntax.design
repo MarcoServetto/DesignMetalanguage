@@ -1,0 +1,84 @@
+//A nominal language where every expression is a variable, a call or an object literal.
+//The core has all the types: ce, cL, cM, cT.
+//A person writes se, sL, sM, sT, where some types are missing: they are ?.
+//The inference works on e, L, M, T: there every expression has its type after ":".
+
+Characters: ., :, ?, ->
+
+NonTerminals: C, X, x, meth, Names, Name, Xs, Γ
+
+NonTerminals: ce, ces, cL, cM, cH, cT, cTs
+
+NonTerminals: e, es, b, sel, L, M, Ms, H, T, Ts
+
+NonTerminals: se, ses, ssel, sL, sM, sMs, sH, sT, sTs
+
+NonTerminals: P, dLs, dL, dM
+
+Grammar:
+this in x
+Name ::= X | x
+Names ::= Name1 .. Namen
+Xs ::= X1 .. Xn
+Γ ::= x1:T1 .. xn:Tn
+
+//The core
+Grammar:
+ce ::= x | cL | ce.meth[cTs](ces)
+ces ::= ce1 .. cen
+cL ::= C[Xs]:cTs{cM1 ;..; cMn}
+cM ::= cH | cH->ce
+cH ::= meth[Xs](x1:cT1 .. xn:cTn):cT
+cT ::= X | C[cTs]
+cTs ::= cT1 .. cTn
+
+//The inference layer
+Grammar:
+e ::= b:T
+es ::= e1 .. en
+b ::= x | L | e.sel(es)
+sel ::= meth | meth[Ts]
+L ::= C[Xs]:cTs{Ms} | {Ms}
+Ms ::= M1 ;..; Mn
+M ::= H | H->e
+H ::= meth[Xs](x1:T1 .. xn:Tn):T
+T ::= ? | X | C[Ts]
+Ts ::= T1 .. Tn
+
+//What a person writes
+Grammar:
+se ::= x | sL | se.ssel(ses)
+ses ::= se1 .. sen
+ssel ::= meth | meth[sTs]
+sL ::= C[Xs]:cTs{sMs} | {sMs}
+sMs ::= sM1 ;..; sMn
+sM ::= sH | sH->se
+sH ::= meth[Xs](x1:sT1 .. xn:sTn):sT
+sT ::= ? | cT
+sTs ::= sT1 .. sTn
+
+//A program. The literals directly in a program have a name, and their methods have no ? in the signature.
+Grammar:
+P ::= dLs
+dLs ::= dL1 .. dLn
+dL ::= C[Xs]:cTs{dM1 ;..; dMn}
+dM ::= cH | cH->se
+
+Well formedness:
+in Xs ::= X1 .. Xn : not(twice(X1 .. Xn) holds)
+in Γ ::= x1:T1 .. xn:Tn : not(twice(x1 .. xn) holds)
+in P ::= dLs : not(dLs wrong holds)
+
+Characters: twice, wrong
+
+Signature: twice(Names) holds
+
+Notation: twice(Names Name Names' Name Names'') holds
+
+Characters: ←
+
+Signature: cT[Xs←Ts] ≝ T
+
+Notation: X[X1 .. Xk X Xs←T1 .. Tk T Ts] ≝ T
+
+Notation: C[cT1 .. cTn][Xs←Ts] ≝ C[cT1[Xs←Ts] .. cTn[Xs←Ts]]

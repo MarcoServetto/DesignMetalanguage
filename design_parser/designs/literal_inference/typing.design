@@ -1,0 +1,91 @@
+//The types of the core. A core program is a P without ?: all its literals have a name, and all its calls have type arguments.
+
+Characters: ok, <:
+
+Signature: P; Xs ⊢ cT ok holds
+
+Notation: P; Xs X Xs' ⊢ X ok holds
+
+Notation: P; Xs ⊢ C[cT1 .. cTn] ok holds where:
+- C[X1 .. Xn]:_cTs{_sMs} ∈ literals(P) holds
+- P; Xs ⊢ cT1 ok holds
+- ..
+- P; Xs ⊢ cTn ok holds
+
+Signature: P ⊢ cT <: cT' holds
+
+Notation: P ⊢ cT <: cT holds
+
+Notation: P ⊢ C[cTs] <: cT' holds where:
+- C[Xs]:_cTs cT _cTs{_sMs} ∈ literals(P) holds
+- P ⊢ cT[Xs←cTs] <: cT' holds
+
+//The least type of an expression
+Signature: P; Xs; Γ ⊢ ce : cT holds
+
+//(var-t)
+Notation: P; Xs; Γ x:cT Γ' ⊢ x : cT holds where:
+- P; Xs ⊢ cT ok holds
+
+//(lit-t) A literal inside of a method has all the type variables in scope
+Notation: P; Xs; Γ ⊢ C[Xs]:cTs{cM1 ;..; cMk} : C[Xs] holds where:
+- P; Γ ⊢ C[Xs]:cTs{cM1 ;..; cMk} ok holds
+- not(P ⊢ C lacks _meth holds)
+
+//(call-t)
+Notation: P; Xs; Γ ⊢ ce0.meth[cT'1 .. cT'k](ce1 .. cen) : cT holds where:
+- P; Xs; Γ ⊢ ce0 : C[cTs] holds
+- P ⊢ C[Xs'] has meth[X1 .. Xk](x1:cT1 .. xn:cTn):cT0 holds
+- P; Xs ⊢ C[cTs] ok holds
+- P; Xs ⊢ cT'1 ok holds
+- ..
+- P; Xs ⊢ cT'k ok holds
+- cT0[Xs' X1 .. Xk←cTs cT'1 .. cT'k] ≡ cT
+- P; Xs; Γ ⊢ ce1 fits cT1[Xs' X1 .. Xk←cTs cT'1 .. cT'k] holds
+- ..
+- P; Xs; Γ ⊢ cen fits cTn[Xs' X1 .. Xk←cTs cT'1 .. cT'k] holds
+
+Characters: fits
+
+Signature: P; Xs; Γ ⊢ ce fits cT holds
+
+Notation: P; Xs; Γ ⊢ ce fits cT holds where:
+- P; Xs; Γ ⊢ ce : cT' holds
+- P ⊢ cT' <: cT holds
+- P; Xs ⊢ cT ok holds
+
+//(Lit-ok)
+Signature: P; Γ ⊢ cL ok holds
+
+Notation: P; Γ ⊢ _C[Xs]:C1[cTs1] .. Cn[cTsn]{cM1 ;..; cMk} ok holds where:
+- P; Xs ⊢ C1[cTs1] ok holds
+- ..
+- P; Xs ⊢ Cn[cTsn] ok holds
+- P; Xs; Γ ⊢ cM1 ok holds
+- ..
+- P; Xs; Γ ⊢ cMk ok holds
+
+Signature: P; Xs; Γ ⊢ cM ok holds
+
+//(abs-ok)
+Notation: P; Xs; Γ ⊢ meth[Xs'](x1:cT1 .. xn:cTn):cT0 ok holds where:
+- P; Xs Xs' ⊢ cT0 ok holds
+- ..
+- P; Xs Xs' ⊢ cTn ok holds
+
+//(body-ok)
+Notation: P; Xs; Γ ⊢ meth[Xs'](x1:cT1 .. xn:cTn):cT0->ce ok holds where:
+- P; Xs; Γ ⊢ meth[Xs'](x1:cT1 .. xn:cTn):cT0 ok holds
+- P; Xs Xs'; Γ x1:cT1 .. xn:cTn ⊢ ce fits cT0 holds
+
+//(all-ok)
+Signature: P ok holds
+
+Notation: P ok holds where:
+- P = cL1 .. cLn
+- cL1 = C1[Xs1]:_
+- ..
+- cLn = Cn[Xsn]:_
+- P; this:C1[Xs1] ⊢ cL1 ok holds
+- ..
+- P; this:Cn[Xsn] ⊢ cLn ok holds

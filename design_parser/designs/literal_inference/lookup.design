@@ -1,0 +1,138 @@
+Characters: ⊢, literals, declares, contains, repeats, has, inherits, implements, lacks, same
+
+//The literals with a name are the declarations of a program, also the ones inside of the methods.
+Signature: sL ∈ literals(ses) holds
+
+Notation: C[Xs]:cTs{sMs} ∈ literals(_ses C[Xs]:cTs{sMs} _ses) holds
+
+Notation: sL ∈ literals(_ses se.ssel(ses) _ses) holds where:
+- sL ∈ literals(se ses) holds
+
+Notation: sL ∈ literals(_ses C[_Xs]:_cTs{sMs} _ses) holds where:
+- sL ∈ literals({sMs}) holds
+
+Notation: sL ∈ literals(_ses {sM1 ;..; sMn} _ses) holds where:
+- sMi = _sH->se
+- sL ∈ literals(se) holds
+
+Signature: dLs ⊢ C[Xs] declares sM holds
+
+Notation: dLs ⊢ C[Xs] declares sM holds where:
+- C[Xs]:_cTs{sMs} ∈ literals(dLs) holds
+- {sMs} contains sM holds
+
+Signature: {sMs} contains sM holds
+
+Notation: {sM1 ;..; sMn} contains sMi holds
+
+Signature: dLs ⊢ C declares meth holds
+
+Notation: dLs ⊢ C declares meth holds where:
+- dLs ⊢ C[_Xs] declares sM holds
+- sM = meth _
+
+Signature: dLs ⊢ C inherits C' holds
+
+Notation: dLs ⊢ C inherits C' holds where:
+- C[_Xs]:_cTs C'[_cTs] _cTs{_sMs} ∈ literals(dLs) holds
+
+Notation: dLs ⊢ C inherits C'' holds where:
+- C[_Xs]:_cTs C'[_cTs] _cTs{_sMs} ∈ literals(dLs) holds
+- dLs ⊢ C' inherits C'' holds
+
+//The signatures of C, written with the type parameters of C. A signature with a ? is not one of them.
+Signature: dLs ⊢ C[Xs] has cH holds
+
+Notation: dLs ⊢ C[Xs] has cH holds where:
+- dLs ⊢ C[Xs] declares cH holds
+
+Notation: dLs ⊢ C[Xs] has cH holds where:
+- dLs ⊢ C[Xs] declares cH->_se holds
+
+Notation: dLs ⊢ C[Xs] has meth[Xs''](x1:cT'1 .. xn:cT'n):cT'0 holds where:
+- C[Xs]:_cTs C'[cTs] _cTs{_sMs} ∈ literals(dLs) holds
+- dLs ⊢ C'[Xs'] has meth[Xs''](x1:cT1 .. xn:cTn):cT0 holds
+- cT0[Xs' Xs''←cTs Xs''] ≡ cT'0
+- ..
+- cTn[Xs' Xs''←cTs Xs''] ≡ cT'n
+
+Signature: dLs ⊢ C has meth holds
+
+Notation: dLs ⊢ C has meth holds where:
+- dLs ⊢ C[_Xs] has cH holds
+- cH = meth _
+
+//C has a body for meth
+Signature: dLs ⊢ C implements meth holds
+
+Notation: dLs ⊢ C implements meth holds where:
+- dLs ⊢ C[_Xs] declares sH->_se holds
+- sH = meth _
+
+Notation: dLs ⊢ C implements meth holds where:
+- C[_Xs]:_cTs C'[_cTs] _cTs{_sMs} ∈ literals(dLs) holds
+- dLs ⊢ C' implements meth holds
+- not(dLs ⊢ C declares meth holds)
+
+Signature: dLs ⊢ C lacks meth holds
+
+Notation: dLs ⊢ C lacks meth holds where:
+- dLs ⊢ C has meth holds
+- not(dLs ⊢ C implements meth holds)
+
+//Two signatures that are the same up to the names of their type variables
+Signature: Xs ⊢ cH same cH' holds
+
+Notation: Xs ⊢ meth[X1 .. Xk](x1:cT1 .. xn:cTn):cT0 same meth[X'1 .. X'k](x'1:cT'1 .. x'n:cT'n):cT'0 holds where:
+- cT0[Xs X1 .. Xk←Xs X'1 .. X'k] ≡ cT'0
+- ..
+- cTn[Xs X1 .. Xk←Xs X'1 .. X'k] ≡ cT'n
+
+Signature: {sMs} repeats meth holds
+
+Notation: {sM1 ;..; sMn} repeats meth holds where:
+- sMi = meth _
+- sMj = meth _
+- i < j holds
+
+Signature: dLs wrong holds
+
+//The name of a literal has one meaning
+Notation: dLs wrong holds where:
+- C[Xs]:cTs{sMs} ∈ literals(dLs) holds
+- C[Xs']:cTs'{sMs'} ∈ literals(dLs) holds
+- [Xs]:cTs{sMs} ≠ [Xs']:cTs'{sMs'}
+
+//The name of a method selects one method of a literal
+Notation: dLs wrong holds where:
+- _C[_Xs]:_cTs{sMs} ∈ literals(dLs) holds
+- {sMs} repeats _meth holds
+
+Notation: dLs wrong holds where:
+- dLs ⊢ C inherits C holds
+
+//A literal inside of a method can use the variables of that method, so no other literal inherits from it
+Notation: dLs wrong holds where:
+- dLs ⊢ _C inherits C holds
+- C[_Xs]:_cTs{_sMs} ∈ literals(dLs) holds
+- not(dLs = _dLs C[_Xs]:_cTs{_sMs} _dLs)
+
+//The type variables of a method are different from the ones of the literal
+Notation: dLs wrong holds where:
+- dLs ⊢ _C[Xs] has cH holds
+- cH = _meth[Xs'] _
+- twice(Xs Xs') holds
+
+Notation: dLs wrong holds where:
+- dLs ⊢ C[Xs] has cH holds
+- dLs ⊢ C[Xs] has cH' holds
+- cH = meth _
+- cH' = meth _
+- not(Xs ⊢ cH same cH' holds)
+
+//Two supertypes have a body for the same method: C has to declare that method
+Notation: dLs wrong holds where:
+- C[_Xs]:_cTs C1[_cTs] _cTs C2[_cTs] _cTs{_sMs} ∈ literals(dLs) holds
+- dLs ⊢ C1 implements meth holds
+- dLs ⊢ C2 implements meth holds
+- not(dLs ⊢ C declares meth holds)

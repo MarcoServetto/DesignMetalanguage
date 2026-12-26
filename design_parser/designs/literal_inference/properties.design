@@ -1,0 +1,124 @@
+//What the inference does and does not do. e ⊑ e' : e is e' with some ? replaced.
+
+Characters: ⊑
+
+Signature: T ⊑ T' holds
+
+Notation: T ⊑ ? holds
+
+Notation: X ⊑ X holds
+
+Notation: C[T1 .. Tn] ⊑ C[T'1 .. T'n] holds where:
+- T1 ⊑ T'1 holds
+- ..
+- Tn ⊑ T'n holds
+
+Signature: Γ ⊑ Γ' holds
+
+Notation: x1:T1 .. xn:Tn ⊑ x1:T'1 .. xn:T'n holds where:
+- T1 ⊑ T'1 holds
+- ..
+- Tn ⊑ T'n holds
+
+Signature: e ⊑ e' holds
+
+Notation: x:T ⊑ x:T' holds where:
+- T ⊑ T' holds
+
+Notation: e0.sel(e1 .. en):T ⊑ e'0.sel'(e'1 .. e'n):T' holds where:
+- sel ⊑ sel' holds
+- T ⊑ T' holds
+- e0 ⊑ e'0 holds
+- ..
+- en ⊑ e'n holds
+
+Notation: C[Xs]:cTs{M1 ;..; Mn}:T ⊑ C[Xs]:cTs{M'1 ;..; M'n}:T' holds where:
+- T ⊑ T' holds
+- M1 ⊑ M'1 holds
+- ..
+- Mn ⊑ M'n holds
+
+Notation: {M1 ;..; Mn}:T ⊑ {M'1 ;..; M'n}:T' holds where:
+- T ⊑ T' holds
+- M1 ⊑ M'1 holds
+- ..
+- Mn ⊑ M'n holds
+
+Signature: sel ⊑ sel' holds
+
+Notation: sel ⊑ sel holds
+
+Notation: meth[_Ts] ⊑ meth holds
+
+Notation: meth[T1 .. Tn] ⊑ meth[T'1 .. T'n] holds where:
+- T1 ⊑ T'1 holds
+- ..
+- Tn ⊑ T'n holds
+
+Signature: M ⊑ M' holds
+
+Notation: meth[Xs](x1:T1 .. xn:Tn):T0 ⊑ meth[Xs](x1:T'1 .. xn:T'n):T'0 holds where:
+- T0 ⊑ T'0 holds
+- ..
+- Tn ⊑ T'n holds
+
+Notation: H->e ⊑ H'->e' holds where:
+- H ⊑ H' holds
+- e ⊑ e' holds
+
+//⊑ is an order
+Story:
+A require e ⊑ e holds
+
+Story:
+A fact e ⊑ e' holds
+A fact e' ⊑ e holds
+B require e = e'
+
+Story:
+A require a:? ⊑ a:? holds
+A require a:Box[A].get[A]():A ⊑ a:?.get():? holds
+A require a:?.get[A]():A ⊑ a:?.get[?]():? holds
+A require not(a:?.get[A]():A ⊑ a:?.get[B]():A holds)
+A require not(Box[A] ⊑ Box[B] holds)
+A require not(get[]():A ⊑ get[]():B holds)
+A require not(get[A]():?->a:A ⊑ get[]():A->a:? holds)
+A require not(get[]():A->a:? ⊑ get[]():A->f:? holds)
+
+//The order of the two types is irrelevant
+Story:
+A fact T ⊓ T' ≡ T''
+B require T' ⊓ T ≡ T''
+
+Story:
+A fact T ⊓ T' ≡ T''
+B require T'' ⊑ T holds
+B require T'' ⊑ T' holds
+
+//Nothing is lost or invented
+Story:
+A fact T ⊓ T' ≡ T''
+A fact T0 ⊑ T holds
+A fact T0 ⊑ T' holds
+B require T0 ⊑ T'' holds
+
+//A step only replaces ?
+Story:
+A fact P; Γ ⊢ e ==> Γ' ⊢ e' holds
+B require e' ⊑ e holds
+B require Γ' ⊑ Γ holds
+
+//There is at most one next step
+Story:
+A fact P; Γ ⊢ e ==> Γ' ⊢ e' holds
+A fact P; Γ ⊢ e ==> Γ'' ⊢ e'' holds
+B require Γ' ⊢ e' = Γ'' ⊢ e''
+
+//More information before a step gives more information after the step
+Story:
+A fact P; Γ ⊢ e ==> Γ' ⊢ e' holds
+A fact P; Γ0 ⊢ e0 ==> Γ1 ⊢ e1 holds
+A fact Γ0 ⊑ Γ holds
+A fact e0 ⊑ e holds
+B require Γ1 ⊑ Γ' holds
+B require e1 ⊑ e' holds
