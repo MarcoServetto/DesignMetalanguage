@@ -82,6 +82,8 @@ A require a:? ⊑ a:? holds
 A require a:Box[A].get[A]():A ⊑ a:?.get():? holds
 A require a:?.get[A]():A ⊑ a:?.get[?]():? holds
 A require not(a:?.get[A]():A ⊑ a:?.get[B]():A holds)
+A require not(a:? ⊑ a:A holds)
+A require not(a:?.get():? ⊑ a:?.get():A holds)
 A require not(Box[A] ⊑ Box[B] holds)
 A require not(get[]():A ⊑ get[]():B holds)
 A require not(get[A]():?->a:A ⊑ get[]():A->a:? holds)
