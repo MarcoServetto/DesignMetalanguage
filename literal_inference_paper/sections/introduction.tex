@@ -1,0 +1,21 @@
+\section{Introduction}
+\label{sec:introduction}
+
+\begin{itemize}
+\item Topic: a small nominal language where every expression is a variable, a call or an object literal, and a type inference for it.
+\item What a person can leave out: the types of the parameters and of the result of a method of a literal, the type arguments of a call, the name and the supertype of a literal.
+\item What a person has to write: the signatures of the methods of the declarations directly in the program.
+\item The idea: every expression has a type, and a type can contain \Q{?}.
+  A step of the inference replaces some \Q{?}, and never replaces anything else.
+\item No unification variables: two \Q{?} are never related to each other, and there is no set of constraints to solve.
+  What the inference knows is always written in the expression and in the types of the variables.
+\item What we get: every step is a term that a person can read; more information before a step never gives less information after that step.
+\item What we pay: a type that is needed by two places reaches them only by going through the expression, step by step.
+\item Contributions:
+  \begin{itemize}
+  \item a core language with its type system and its reduction (\cref{sec:language,sec:types,sec:reduction});
+  \item an inference made of small steps on terms with \Q{?} (\cref{sec:inference,sec:elaboration});
+  \item the properties of the steps (\cref{sec:properties});
+  \item a formal model written as a checked design: all the rules in this paper are printed from that design (\cref{sec:design}).
+  \end{itemize}
+\end{itemize}

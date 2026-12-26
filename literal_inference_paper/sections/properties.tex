@@ -1,0 +1,14 @@
+\section{Properties of the Inference}
+\label{sec:properties}
+
+\begin{itemize}
+\item The order on the information: a type is below another type when it knows more.
+  This is the precision order of gradual typing~\cite{GarciaCimini2015,GarciaEtAl2016}, but here a \Q{?} never reaches the type system.
+\item \RuleName{only-replaces}: a step only replaces \Q{?}.
+\item \RuleName{deterministic}: there is at most one next step.
+\item \RuleName{monotone}: more information before a step gives more information after the step.
+\item To prove: the order of the arguments of a call does not change the result, from \RuleName{only-replaces} and \RuleName{monotone}.
+\item To prove or to refute: a well typed core program without some of its types either gets the same types back, or the inference is stuck, or a \Q{?} is left.
+\end{itemize}
+
+\design{properties}

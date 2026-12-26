@@ -1,0 +1,24 @@
+//The reduction of some programs
+
+//(create) An object has the variables that its literal can use
+Story:
+A fact P = Nat[]:{} User[]:{one[]():Nat[]->N[]:Nat[]{}; two[](a:Nat[]):Nat[]->J[]:Nat[]{get[]():Nat[]->a}} One[]:User[]{}
+B require P ok holds
+B require P ⊢ One[]:User[]{} → One[]() holds
+B require P ⊢ One[]().one[]() → N[](this:User[]↦One[]()) holds
+B require P ⊢ One[]().two[](One[]().one[]()) → One[]().two[](N[](this:User[]↦One[]())) holds
+B require P ⊢ One[]().two[](N[]()) → J[](this:User[]↦One[]() a:Nat[]↦N[]()) holds
+B require P ⊢ J[](this:User[]↦One[]() a:Nat[]↦N[]()).get[]() → N[]() holds
+B require not(P ⊢ One[]().get[]() safe holds)
+
+//(use) In a literal inside of a method, the variable this is the outer object
+Story:
+A fact P = Nat[]:{} Box[A]:{of[](a:A):Box[A]->K[A]:Box[A]{get[]():Box[A]->this}} One[]:Box[Nat[]]{}
+A fact v = K[Nat[]](this:Box[A]↦One[]() a:A↦Nat[]())
+B require P ok holds
+B require P; ; ⊢ v : K[Nat[]] holds
+B require P ⊢ One[]().of[](Nat[]()) → v holds
+B require P ⊢ v.get[]() → One[]() holds
+B require P ⊢ v.of[](Nat[]()) → K[Nat[]](this:Box[A]↦v a:A↦Nat[]()) holds
+B require P ⊢ v.of[](Nat[]()).get[]() → K[Nat[]](this:Box[A]↦v a:A↦Nat[]()).get[]() holds
+B require P ⊢ K[Nat[]](this:Box[A]↦v a:A↦Nat[]()).get[]() → v holds

@@ -1,0 +1,30 @@
+//What the type system guarantees
+
+Characters: safe
+
+//A program does not go wrong: ce is an object, or it has a next step
+Signature: P ⊢ ce safe holds
+
+Notation: P ⊢ v safe holds
+
+Notation: P ⊢ ce safe holds where:
+- P ⊢ ce → _ce holds
+
+//(reduction-deterministic) The reduction is deterministic
+Story:
+A fact P ⊢ ce → ce' holds
+A fact P ⊢ ce → ce'' holds
+B require ce' = ce''
+
+//(preservation) A step keeps the type
+Story:
+A fact P ok holds
+A fact P; ; ⊢ ce : cT holds
+A fact P ⊢ ce → ce' holds
+B require P; ; ⊢ ce' fits cT holds
+
+//(progress)
+Story:
+A fact P ok holds
+A fact P; ; ⊢ ce : cT holds
+B require P ⊢ ce safe holds

@@ -1,0 +1,75 @@
+//From what a person writes to the inference layer, and from the inference layer to the core
+
+Characters: inferenceOf, lowers, to, infers
+
+Signature: inferenceOf(se,T) ≝ e
+
+Notation: inferenceOf(x,T) ≝ x:T
+
+Notation: inferenceOf(se0.ssel(se1 .. sen),T) ≝ inferenceOf(se0,?).ssel(inferenceOf(se1,?) .. inferenceOf(sen,?)):T
+
+Notation: inferenceOf(C[Xs]:cTs{sM1 ;..; sMn},T) ≝ C[Xs]:cTs{inferenceOf(sM1) ;..; inferenceOf(sMn)}:T
+
+Notation: inferenceOf({sM1 ;..; sMn},T) ≝ {inferenceOf(sM1) ;..; inferenceOf(sMn)}:T
+
+Signature: inferenceOf(sM) ≝ M
+
+Notation: inferenceOf(sH) ≝ sH
+
+Notation: inferenceOf(sH->se) ≝ sH->inferenceOf(se,?)
+
+//From the inference layer to the core: it is possible only when no ? is left.
+//Xs are the type variables in scope. A literal without a name gets a name C.
+Signature: Xs ⊢ e lowers to ce holds
+
+Notation: Xs ⊢ x:_cT lowers to x holds
+
+Notation: Xs ⊢ e0.meth[cTs](e1 .. en):_cT lowers to ce0.meth[cTs](ce1 .. cen) holds where:
+- Xs ⊢ e0 lowers to ce0 holds
+- ..
+- Xs ⊢ en lowers to cen holds
+
+Notation: Xs ⊢ C[Xs']:cTs{M1 ;..; Mn}:_cT lowers to C[Xs']:cTs{cM1 ;..; cMn} holds where:
+- Xs' ⊢ M1 lowers to cM1 holds
+- ..
+- Xs' ⊢ Mn lowers to cMn holds
+
+Notation: Xs ⊢ {M1 ;..; Mn}:cT lowers to C[Xs]:cT{cM1 ;..; cMn} holds where:
+- Xs ⊢ M1 lowers to cM1 holds
+- ..
+- Xs ⊢ Mn lowers to cMn holds
+
+Signature: Xs ⊢ M lowers to cM holds
+
+Notation: Xs ⊢ cH lowers to cH holds
+
+Notation: Xs ⊢ cH->e lowers to cH->ce holds where:
+- cH = _meth[Xs'] _
+- Xs Xs' ⊢ e lowers to ce holds
+
+//The inference of a method, of a literal and of a program
+Signature: P; C[Xs] ⊢ dM infers cM holds
+
+Notation: P; C[Xs] ⊢ cH infers cH holds
+
+Notation: P; C[Xs] ⊢ cH->se infers cH->ce holds where:
+- cH = _meth[Xs'](x1:cT1 .. xn:cTn):cT0
+- P; this:C[Xs] x1:cT1 .. xn:cTn ⊢ inferenceOf(se,cT0) ==>* _Γ ⊢ e holds
+- Xs Xs' ⊢ e lowers to ce holds
+
+Signature: P ⊢ dL infers cL holds
+
+Notation: P ⊢ C[Xs]:cTs{dM1 ;..; dMn} infers C[Xs]:cTs{cM1 ;..; cMn} holds where:
+- P; C[Xs] ⊢ dM1 infers cM1 holds
+- ..
+- P; C[Xs] ⊢ dMn infers cMn holds
+
+//P' is a P: the new names are different from each other and from the names in P
+Signature: P infers P' holds
+
+Notation: P infers P' holds where:
+- P = dL1 .. dLn
+- P' = cL1 .. cLn
+- P ⊢ dL1 infers cL1 holds
+- ..
+- P ⊢ dLn infers cLn holds

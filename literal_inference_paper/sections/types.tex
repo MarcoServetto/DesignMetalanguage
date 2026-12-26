@@ -1,0 +1,15 @@
+\section{The Type System}
+\label{sec:types}
+
+\begin{itemize}
+\item The types of the core are standard: nominal subtyping, invariant type arguments, and the least type of an expression.
+\item Subsumption is in one place: the judgement \emph{fits}, used for the arguments of a call and for the body of a method.
+\item \RuleName{lit-t}: a literal inside of a method declares exactly the type variables in scope, so the types of the variables that the literal uses have a meaning also outside of that method.
+\item \RuleName{obj-t}: an object is typed in the scope that the object holds; the source of a program has no objects.
+\end{itemize}
+
+\design{typing}
+
+\subsection{Examples}
+
+\design{examples_typing}

@@ -1,0 +1,37 @@
+//Some steps of the inference
+
+//(literals) The type of a literal gives the types of its methods, and its methods can say more about its type
+Story:
+A fact P = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->{get[]():?->f.of(this.get())}}
+B require P; a:Nat[] ⊢ {get[]():?->a:?}:Box[Nat[]] ==>* a:Nat[] ⊢ {get[]():Nat[]->a:Nat[]}:Box[Nat[]] holds
+B require P; a:Nat[] ⊢ {get[]():?->a:?}:Box[?] ==>* a:Nat[] ⊢ {get[]():Nat[]->a:Nat[]}:Box[Nat[]] holds
+//The use of a variable says more about its type
+B require P; a:? ⊢ {get[]():?->a:?}:Box[Nat[]] ==>* a:Nat[] ⊢ {get[]():Nat[]->a:Nat[]}:Box[Nat[]] holds
+//Nothing is known about the type of this literal, so nothing is known about its method
+B require P; a:Nat[] ⊢ {get[]():?->a:?}:?.get():Nat[] ==> a:Nat[] ⊢ {get[]():?->a:?}:?.get():Nat[] holds
+//A literal can have new methods, with no ? in the signature
+B require P; a:? ⊢ {get[]():?->a:?; of[](f:Nat[]):Nat[]->a:?}:Box[?] ==>* a:Nat[] ⊢ {get[]():Nat[]->a:Nat[]; of[](f:Nat[]):Nat[]->a:Nat[]}:Box[Nat[]] holds
+B require not(P; a:Nat[] ⊢ {of[]():?->a:?}:Box[Nat[]] ==> _Γ ⊢ _e holds)
+
+//(calls) The arguments and the result give the type arguments of a call
+Story:
+A fact P = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->{get[]():?->f.of(this.get())}}
+B require P; a:Box[Nat[]] f:Fun[Nat[] A] ⊢ a:?.map(f:?):? ==>* a:Box[Nat[]] f:Fun[Nat[] A] ⊢ a:Box[Nat[]].map[A](f:Fun[Nat[] A]):Box[A] holds
+B require P; a:Box[Nat[]] ⊢ a:?.map({of[](f:?):?->f:?}:?):? ==>* a:Box[Nat[]] ⊢ a:Box[Nat[]].map[Nat[]]({of[](f:Nat[]):Nat[]->f:Nat[]}:Fun[Nat[] Nat[]]):Box[Nat[]] holds
+//The arguments are visited with or without the type of the receiver
+B require P; f:? a:Nat[] ⊢ f:?.of(a:?):? ==> f:? a:Nat[] ⊢ f:?.of(a:Nat[]):? holds
+B require P; f:Fun[? ?] a:Nat[] ⊢ f:?.of(a:?):? ==> f:Fun[? ?] a:Nat[] ⊢ f:Fun[? ?].of[](a:Nat[]):? holds
+//The type of a variable is not the type that its context needs
+B require not(P; a:Nat[] ⊢ a:Box[Nat[]] ==> _Γ ⊢ _e holds)
+
+//(supertypes) A method of a supertype says more about the type arguments of the receiver
+Story:
+A fact P = Nat[]:{} Box[A]:{get[]():A} Two[B]:Box[Box[B]]{}
+B require P; a:Two[?] ⊢ a:Two[?].get[]():Box[Nat[]] ==> a:Two[?] ⊢ a:Two[Nat[]].get[]():Box[Nat[]] holds
+B require P; a:Two[Nat[]] ⊢ a:?.get():? ==>* a:Two[Nat[]] ⊢ a:Two[Nat[]].get[]():Box[Nat[]] holds
+
+//(endless) This inference has always another step, because the type of a should contain itself
+Story:
+A fact P = Box[A]:{of[](a:A):Box[A]}
+B require P; a:Box[?] ⊢ a:Box[?].of[](a:Box[?]):? ==> a:Box[?] ⊢ a:Box[Box[?]].of[](a:Box[?]):Box[Box[?]] holds
+B require P; a:Box[?] ⊢ a:Box[Box[?]].of[](a:Box[?]):Box[Box[?]] ==> a:Box[Box[?]] ⊢ a:Box[Box[Box[?]]].of[](a:Box[Box[?]]):Box[Box[Box[?]]] holds

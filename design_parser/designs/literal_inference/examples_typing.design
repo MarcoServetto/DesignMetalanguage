@@ -1,0 +1,27 @@
+//The types of some programs
+
+//(box-types) K is a Box[B], and its body can use the variables f and this of the method around it
+Story:
+A fact P = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->K[A B]:Box[B]{get[]():B->f.of[](this.get[]())}}
+B require P ok holds
+B require P; A B ⊢ K[A B] ok holds
+B require not(P; A B ⊢ Box[A B] ok holds)
+B require P ⊢ K[Nat[] User[]] <: Box[User[]] holds
+B require not(P ⊢ K[Nat[] User[]] <: Box[Nat[]] holds)
+B require P; ; a:K[Nat[] Nat[]] ⊢ a.get[]() : Nat[] holds
+
+//(type-arguments) The type arguments of a call are types, one for each type variable of the method
+Story:
+A fact P = Nat[]:{} User[]:{map[A](a:Nat[]):Nat[]}
+B require P; ; f:User[] a:Nat[] ⊢ f.map[Nat[]](a) : Nat[] holds
+B require not(P; ; f:User[] a:Nat[] ⊢ f.map[Box[]](a) : _cT holds)
+B require not(P; ; f:User[] a:Nat[] ⊢ f.map[](a) : _cT holds)
+
+//(wrong-types) Not well typed: a supertype that is a type variable, and a literal inside of a method that does not have the type variable B of its scope
+Story:
+A fact P = Two[A]:A{}
+A fact P' = Box[A]:{} User[]:{of[B](a:B):Box[Nat[]]->K[]:Box[Nat[]]{}} Nat[]:{}
+A fact P'' = Box[A]:{} User[]:{of[B](a:B):Box[Nat[]]->K[B]:Box[Nat[]]{}} Nat[]:{}
+B require not(P ok holds)
+B require not(P' ok holds)
+B require P'' ok holds

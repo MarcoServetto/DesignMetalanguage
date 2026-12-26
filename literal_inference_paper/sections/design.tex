@@ -1,0 +1,22 @@
+\section{The Design and its Checks}
+\label{sec:design}
+
+\begin{itemize}
+\item The formal model is written in a design metalanguage, as a folder of text files.
+  A program prints the grammars, the rules and the Stories of this paper from those files, and a test checks that the paper and the design are the same.
+\item A \emph{Story} is a statement about the design.
+  A tool searches for examples where the assumptions of a Story hold, and checks the conclusions.
+\item Same role as the mechanised semantics tools, for example Redex~\cite{KleinEtAl2012}: random testing of the statements, before any proof.
+\item What the tools found:
+  \begin{itemize}
+  \item A Story about a generic method \Q{map} of \Q{Box} had no example: an earlier lookup compared the type variables of a method with the ones of the literals that inherit that method, and refused the program.
+    The method lookup of \cref{sec:lookup} does not compare them.
+  \item Without \RuleName{monotone}, a rule for the calls without type arguments that ignores the arguments looks right.
+  \end{itemize}
+\item What the tools did not find:
+  \begin{itemize}
+  \item Mistakes that only accept too many programs, for example a missing check on the number of the type arguments of a call. Reading the rules found them.
+  \item The random examples contain few calls: general statements about calls also need examples written for them.
+  \item A program with six literals is often too large: then the answer of the tool is that a Story has no example.
+  \end{itemize}
+\end{itemize}

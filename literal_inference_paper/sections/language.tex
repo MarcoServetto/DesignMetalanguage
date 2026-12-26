@@ -1,0 +1,28 @@
+\section{The Language}
+\label{sec:language}
+
+\begin{itemize}
+\item The four layers of the grammar: the core (\meta{ce}), the inference layer (\meta{e}), what a person writes (\meta{se}), and the programs (\meta{P}).
+\item In the inference layer every expression has its type after the colon.
+\item An object literal $\meta{C}\sym{[}\meta{Xs}\sym{]}\sym{:}\meta{cTs}\sym{\{}\seq{}\sym{\}}$ is an expression and also a declaration: it declares the type \meta{C}, with type parameters \meta{Xs} and supertypes \meta{cTs}.
+\item There are no classes, no fields and no constructors: a literal inside of a method can use the variables around it.
+\item The literals directly in the program play the role of classes and interfaces.
+\end{itemize}
+
+\design{syntax}
+
+\subsection{Method Lookup and Well Formed Programs}
+\label{sec:lookup}
+
+\begin{itemize}
+\item A type has a method when its literal declares that method, or takes that method from one of its supertypes.
+\item A program is well formed when it is not \emph{wrong}.
+\item Multiple supertypes, no overloading, and a literal has to declare a method that two supertypes give from two different literals.
+\item A signature with a \Q{?} is not a declaration: the inference takes the types of that method from the supertypes.
+\end{itemize}
+
+\design{lookup}
+
+\subsection{Examples}
+
+\design{examples_programs}

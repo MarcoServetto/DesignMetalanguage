@@ -1,0 +1,36 @@
+//The reduction of a core program
+
+//The body ce of a method, with the types cTs for its type variables and the values σ for its variables
+Signature: ce[Xs←cTs;σ] ≝ ce'
+
+Notation: x[Xs←cTs;_σ x:_cT↦v _σ] ≝ v
+
+Notation: C[Xs]:_cTs{cM1 ;..; cMn}[Xs←cTs;σ] ≝ C[cTs](σ)
+
+Notation: ce0.meth[cT1 .. cTk](ce1 .. cen)[Xs←cTs;σ] ≝ ce0[Xs←cTs;σ].meth[cT1[Xs←cTs] .. cTk[Xs←cTs]](ce1[Xs←cTs;σ] .. cen[Xs←cTs;σ])
+
+Signature: P ⊢ ce → ce' holds
+
+//(lit)
+Notation: P ⊢ C[]:_cTs{cM1 ;..; cMn} → C[]() holds
+
+//(own) The method is in the literal of the object
+Notation: P ⊢ C[cTs](σ).meth[cTs'](v1 .. vn) → ce' holds where:
+- P ⊢ C[Xs] implements meth[Xs'](x1:cT1 .. xn:cTn):_cT->ce holds
+- ce[Xs Xs'←cTs cTs';σ x1:cT1↦v1 .. xn:cTn↦vn] ≡ ce'
+
+//(inherited) The method is in the literal of C', directly in the program
+Notation: P ⊢ C[cTs](σ).meth[cTs'](v1 .. vn) → ce' holds where:
+- P ⊢ C[Xs] takes meth from cT holds
+- cT[Xs←cTs] ≡ C'[cTs'']
+- C ≠ C'
+- P ⊢ C'[Xs'] implements meth[Xs''](x1:cT1 .. xn:cTn):_cT->ce holds
+- ce[Xs' Xs''←cTs'' cTs';this:C'[Xs']↦C[cTs](σ) x1:cT1↦v1 .. xn:cTn↦vn] ≡ ce'
+
+//(rec)
+Notation: P ⊢ ce.meth[cTs](ces) → ce'.meth[cTs](ces) holds where:
+- P ⊢ ce → ce' holds
+
+//(arg)
+Notation: P ⊢ v.meth[cTs](vs ce ces) → v.meth[cTs](vs ce' ces) holds where:
+- P ⊢ ce → ce' holds

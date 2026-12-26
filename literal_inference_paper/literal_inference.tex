@@ -1,0 +1,61 @@
+\documentclass[a4paper,UKenglish,cleveref,autoref,thm-restate,anonymous]{lipics-v2021}
+
+\bibliographystyle{plainurl}
+
+\usepackage{mathtools}
+\usepackage{varwidth}
+\input{design_macros}
+\input{design}
+
+\title{Type Inference by Replacing Question Marks}
+
+\author{Anonymous}{Anonymous}{}{}{}
+
+\authorrunning{Anonymous}
+
+\Copyright{Anonymous}
+
+\ccsdesc[500]{Software and its engineering~Object oriented languages}
+\ccsdesc[500]{Theory of computation~Type structures}
+
+\keywords{type inference, object literals, nominal types, generic methods}
+
+\EventEditors{}
+\EventNoEds{0}
+\EventLongTitle{41st European Conference on Object-Oriented Programming (ECOOP 2027)}
+\EventShortTitle{ECOOP 2027}
+\EventAcronym{ECOOP}
+\EventYear{2027}
+\EventDate{June 28--July 2, 2027}
+\EventLocation{Turin, Italy}
+\EventLogo{}
+\SeriesVolume{}
+\ArticleNo{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\begin{itemize}
+\item A small nominal language where every expression is a variable, a call or an object literal.
+\item A type inference made of steps on terms where some types are \Q{?}: a step only replaces \Q{?}.
+\item A type system and a reduction for the result of the inference.
+\item All the rules are printed from a design that tools check on examples.
+\end{itemize}
+\end{abstract}
+
+\input{sections/introduction}
+\input{sections/language}
+\input{sections/types}
+\input{sections/reduction}
+\input{sections/inference}
+\input{sections/elaboration}
+\input{sections/properties}
+\input{sections/design}
+\input{sections/related_work}
+\input{sections/conclusion}
+
+\bibliography{references}
+
+\end{document}
