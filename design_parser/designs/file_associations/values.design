@@ -1,13 +1,9 @@
-//fileAssociations changes which program a click on a file starts, and which icon the screen shows for a file.
-//This file has the values: paths, extensions, families of associations, and the changes of a set of associations.
-
 Characters: path, ext, family, none, ↦
 
 NonTerminals: Byte, Bytes, Path, Program, Extension, Extensions, FamilyId, AbstractIcon
 
 NonTerminals: Objective, Objectives, Association, Associations, IconAssociation, IconAssociations
 
-//A Path is its bytes: some valid file paths are not valid unicode strings.
 Grammar:
 x00, x2E, x2F, x3A, x5C in Byte
 Bytes ::= Byte1 .. Byten
@@ -16,14 +12,13 @@ Program ::= Path | none
 Extension ::= ext(Str)
 Extensions ::= {Extension1 ,.., Extensionn}
 FamilyId ::= family(Str)
-Objective ::= (Extension ↦ Path,Path') //the program that a click starts, and the picture for the icon
+Objective ::= (Extension ↦ Path,Path')
 Objectives ::= {Objective1 ,.., Objectiven}
 Association ::= (FamilyId,(Extension ↦ Program,Path))
 Associations ::= {Association1 ,.., Associationn}
 IconAssociation ::= (FamilyId,(Extension ↦ Program,AbstractIcon),FamilyId')
 IconAssociations ::= [IconAssociation1 ,.., IconAssociationn]
 
-//The Objectives of one call are about different extensions.
 Characters: conflicting
 
 Signature: conflicting(Set) holds
@@ -81,7 +76,6 @@ Signature: Symbol ∈ Set ∪ Set' holds
 Notation: Symbol ∈ Set ∪ Set' holds where:
 - Symbol ∈ Set holds or Symbol ∈ Set' holds
 
-//The associations of a desk after the ones on the right are added.
 Signature: Association ∈ Associations <+ Associations' holds
 
 Notation: Association ∈ Associations <+ Associations' holds where:
@@ -143,11 +137,11 @@ A require not(extension("") ≡ _Extension)
 A require familyId("fam") ≡ family("fam")
 A require not(familyId("dyn") ≡ _FamilyId)
 
-Story: //the added associations are there
+Story:
 A fact Association ∈ Associations' holds
 B require Association ∈ Associations <+ Associations' holds
 
-Story: //the other extensions do not change
+Story:
 A fact Association = (FamilyId,(Extension ↦ Program,Path))
 A fact not((_FamilyId,(Extension ↦ _Program,_Path)) ∈ Associations' holds)
 A fact Association ∈ Associations <+ Associations' holds
@@ -155,7 +149,6 @@ B require Association ∈ Associations holds
 
 Characters: twoPrograms
 
-//Two families can have the same program and the same picture for an extension, but not two different ones.
 Signature: twoPrograms(Associations) holds
 
 Notation: twoPrograms(Associations) holds where:
@@ -163,13 +156,13 @@ Notation: twoPrograms(Associations) holds where:
 - (_FamilyId,(Extension ↦ Program',Path')) ∈ Associations holds
 - (Program,Path) ≠ (Program',Path')
 
-Story: //each extension still has one program
+Story:
 A fact not(twoPrograms(Associations) holds)
 A fact not(twoPrograms(Associations') holds)
 A fact Associations'' ≡ @Associations <+ Associations'
 B require not(twoPrograms(Associations'') holds)
 
-Story: //adding the same associations twice changes nothing
+Story:
 A fact Associations'' ≡ @Associations <+ Associations'
 A fact Association ∈ Associations'' <+ Associations' holds
 B require Association ∈ Associations'' holds

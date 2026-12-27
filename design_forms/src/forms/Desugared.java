@@ -11,7 +11,6 @@ import model.Section;
 import model.Source;
 import parser.Parser;
 
-///A design with no sugar, and the section that each of its sections comes from.
 public record Desugared(Design design, Map<Section,Section> origin){
   public static Desugared of(Design d){
     var pieces= PrintDesugared.files(d);

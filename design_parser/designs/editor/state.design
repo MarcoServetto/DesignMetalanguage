@@ -1,5 +1,3 @@
-//The buffer of a text editor. ▮ is the cursor.
-
 Modules: editor
 
 Characters: ▮, ←, size

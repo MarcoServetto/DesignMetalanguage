@@ -1,6 +1,3 @@
-//A tiling window layout: a tree of splits, and the rectangle of each window.
-//Coordinates are pixels, x grows to the right, y grows down.
-
 Characters: row, column, at, size, empty, layout
 
 NonTerminals: Window, Tree, Rect, Tile, Tiles, Dir
@@ -15,7 +12,6 @@ Tiles ::= Tile1 .. Tilen
 
 Characters: %, ↦, share, isIn, disjoint
 
-//A window is only once in a tree.
 Well formedness:
 in Tree ::= Dir(ℕ%,Tree,Tree') : ℕ ≤ 100 holds
 in Tree ::= Dir(ℕ%,Tree,Tree') : disjoint(Tree,Tree') holds
@@ -36,7 +32,6 @@ Notation: disjoint(Dir(ℕ%,Tree1,Tree2),Tree) holds where:
 - disjoint(Tree1,Tree) holds
 - disjoint(Tree2,Tree) holds
 
-//share(ℕ%,ℕ') is ℕ percent of ℕ', rounded down.
 Signature: share(ℕ%,ℕ') ≝ ℕ''
 
 Notation: share(ℕ%,ℕ') ≝ ℕ'' where:
@@ -59,7 +54,6 @@ Notation: layout(column(ℕ%,Tree,Tree'),at(ℤ,ℤ') size(ℕ1,ℕ2)) ≝ [Tile
 - layout(Tree,at(ℤ,ℤ') size(ℕ1,ℕ3)) ≡ [Tiles]
 - layout(Tree',at(ℤ,ℤ' + ℕ3) size(ℕ1,ℕ2 - ℕ3)) ≡ [Tiles']
 
-//Changes of the tree.
 Characters: split, close
 
 Signature: split(Tree,Window,Dir,Window') ≝ Tree'
@@ -71,7 +65,6 @@ Notation: split(Window,Window',Dir,Window'') ≝ Window where:
 
 Notation: split(Dir(ℕ%,Tree,Tree'),Window,Dir',Window') ≝ Dir(ℕ%,split(Tree,Window,Dir',Window'),split(Tree',Window,Dir',Window'))
 
-//Closing a window gives its space to its sibling.
 Signature: close(Tree,Window) ≝ Tree'
 
 Notation: close(Dir(ℕ%,Window,Tree),Window) ≝ Tree
@@ -86,7 +79,6 @@ Notation: close(Dir(ℕ%,Tree1,Tree2),Window) ≝ Dir(ℕ%,Tree1,close(Tree2,Win
 - Window isIn Tree2 holds
 - Tree2 ≠ Window
 
-//The window under the pointer.
 Characters: contains
 
 Signature: Rect contains (ℤ,ℤ') holds
@@ -97,12 +89,12 @@ Notation: at(ℤ1,ℤ2) size(ℕ1,ℕ2) contains (ℤ,ℤ') holds where:
 - ℤ' ≥ ℤ2 holds
 - ℤ' < ℤ2 + ℕ2 holds
 
-Story: //the tiles never overlap
+Story:
 A fact layout(Tree,Rect) ≡ [_Tiles _Window ↦ Rect1 _Tiles _Window ↦ Rect2 _Tiles]
 A fact Rect1 contains (ℤ,ℤ') holds
 B require not(Rect2 contains (ℤ,ℤ') holds)
 
-Story: //closing a new window goes back to the old tree
+Story:
 A fact Window isIn Tree holds
 A fact not(Window' isIn Tree holds)
 A fact split(Tree,Window,Dir,Window') ≡ Tree'

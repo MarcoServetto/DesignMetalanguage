@@ -59,7 +59,7 @@ A require not(sorted([0 2 0]) holds)
 
 The Stories notice 2 of the 5 lines of the Notations.
 """, sorted+"""
-Story: //the start of a sorted list
+Story:
 A fact sorted([ℕ ℕ' Ns]) holds
 B require sorted([ℕ]) holds
 """); }

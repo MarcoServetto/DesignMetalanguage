@@ -11,8 +11,6 @@ A fact familyId(Str) ≡ FamilyId
 Define fileAssociations.extension(Str) returns Extension:
 A fact extension(Str) ≡ Extension
 
-//The getters
-
 Characters: keptWithIcon
 
 Terminology keptWithIcon(FamilyId,Extension ↦ Program,FamilyId'):
@@ -36,7 +34,7 @@ A fact fileAssociations$associations returns IconAssociations
 A fact IconAssociations gives (FamilyId,Extension ↦ Program,FamilyId') holds
 B require keptWithIcon(FamilyId,Extension ↦ Program,FamilyId')
 
-Story: //each once
+Story:
 A fact fileAssociations$associations returns [IconAssociation1 ,.., IconAssociationn]
 A fact IconAssociationi = IconAssociationj
 B require i = j
@@ -51,8 +49,6 @@ A fact fileAssociations$associations returns IconAssociations
 A fact fileAssociations$knownExtensions returns Extensions
 A fact IconAssociations has (_FamilyId,(Extension ↦ _Program,_AbstractIcon),_FamilyId) holds
 B require Extension ∈ Extensions holds
-
-//The change of the desk
 
 Characters: able, ableToRemove, removing, missing, storesAny, noIcon
 
@@ -143,8 +139,6 @@ Define fileAssociations$ready returns done:
 A fact screen.available
 A fact person.opener
 
-//The first Objectives need no permission of the person, the second ones do.
-
 Define fileAssociations$setExtensions(FamilyId,Objectives1,Objectives2) returns done:
 A action propagate fileAssociations$ready returns done
 B action propagate fileAssociations$check(@Objectives1 ∪ Objectives2) returns done
@@ -203,8 +197,6 @@ Define fileAssociations$eradicateAll(FamilyId) throws notAble:
 A action fileAssociations$ready returns done
 B fact os.extensionsOf(FamilyId) returns Extensions
 B fact not(ableToRemove(FamilyId,Extensions))
-
-//A call that ends with an error does not change the desk.
 
 Story:
 A fact desk.metadata returns Metadata

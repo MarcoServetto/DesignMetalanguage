@@ -1,5 +1,3 @@
-//JSON as abstract values and JSON as text.
-
 Characters: null, true, false, :, duplicate, .text
 
 NonTerminals: Json, Member, Strs
@@ -26,7 +24,6 @@ Signature: isBlank(UnicodeC) holds
 //The code point U+0022 (it closes a string literal, so no literal contains it).
 Signature: isQuote(UnicodeC) holds
 
-//The text of a JSON file. Every token below is a string atom.
 NonTerminals: Blank, Quote, Ws, JsonText, ValueText, MemberText, StrText
 
 Grammar:
@@ -52,7 +49,6 @@ Signature: UnicodeC inside TypedStr holds
 
 Notation: UnicodeC inside TypedStr UnicodeC TypedStr' holds
 
-//Json.text is the canonical text, without blanks.
 Signature: Json.text ≝ [TypedStr]
 
 Notation: Json.text ≝ [TypedStr] where:

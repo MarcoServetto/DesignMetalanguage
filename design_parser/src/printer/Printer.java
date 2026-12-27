@@ -68,7 +68,6 @@ public record Printer(Lexer lexer){
       line(out, l, start+text(p.tokens().stream().filter(t -> t.at().line() == l.code().line()).toList())+end);
     }
   }
-  ///Tokens printed with few spaces, that are read again as the same tokens.
   public String text(List<Token> tokens){
     var res= new ArrayList<String>();
     var last= "";

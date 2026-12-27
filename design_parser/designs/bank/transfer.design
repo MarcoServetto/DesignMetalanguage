@@ -1,11 +1,10 @@
 Characters: transferred
 
-//Between two actions other clients can change the balances.
 Story:
 A fact bank.balance(Account) returns 10
 B action bank$withdraw(Account,4) returns done
 C after bank.balance(Account) returns 6
-D fact bank.balance(Account) returns 1 //another client was faster
+D fact bank.balance(Account) returns 1
 E action require bank$withdraw(Account,4) throws Symbol
 F after Symbol = insufficient(1)
 F after bank.balance(Account) returns 1
@@ -33,19 +32,19 @@ A fact Account ≠ Account'
 B action bank$transfer(Account,Account',ℕ) returns done
 C after transferred(Account,Account',ℕ)
 
-Story: //a failed transfer moves no money
+Story:
 A fact bank.history(Account) returns [Events]
 A fact bank.history(Account') returns [Events']
 B action bank$transfer(Account,Account',ℕ) throws Error
 C after bank.history(Account) returns [Events]
 C after bank.history(Account') returns [Events']
 
-Story: //the service never touches the reserve
+Story:
 A invariant fact bank.balance(reserve) returns ℕ
 A fact oneOf {equiv(ℕ',1),isTrue(ℕ' > 1)}
 B action bank$transfer(Account,Account',ℕ') returns done
 
-Story: //no money is created
+Story:
 A fact bank.balance(Account1) returns ℕ1
 A ..
 A fact bank.balance(Accountn) returns ℕn

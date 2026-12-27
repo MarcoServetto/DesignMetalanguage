@@ -643,7 +643,7 @@ Define os$pause(Path) returns Status:
 A fact Path hasStatus Status
 B action os$stop(Path) returns done
 
-Story: //a path has one status
+Story:
 A fact Path hasStatus Status
 A fact Path hasStatus Status'
 B require Status = Status'

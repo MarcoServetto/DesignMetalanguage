@@ -8,7 +8,6 @@ import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
-///The texts of the metavariables found so far. The metavariable X'2 has the name "X'#2".
 record Env(Map<String,Txt> values){
   static final Env empty= new Env(Map.of());
   private static final Pattern term= Pattern.compile("([+-]?)([0-9]+|[^+-]+)");
@@ -23,7 +22,6 @@ record Env(Map<String,Txt> values){
   Txt get(String name){ return values.get(name); }
   List<Txt> with(String nonTerminal){ return values.entrySet().stream().filter(e -> isNamed(e.getKey(), nonTerminal)).map(Map.Entry::getValue).toList(); }
   private static boolean isNamed(String name, String nonTerminal){ return name.startsWith(nonTerminal) && (name.length() == nonTerminal.length() || "'#".indexOf(name.charAt(nonTerminal.length())) != -1); }
-  ///The name is unknown when the index is.
   Optional<String> name(Pat.Var v){
     var base= v.nonTerminal()+"'".repeat(v.primes());
     if (v.index().isEmpty()){ return Optional.of(base); }
@@ -41,9 +39,7 @@ record Env(Map<String,Txt> values){
     return OptionalInt.of(res);
   }
   private Optional<Integer> value(Term t){ return t.number.or(() -> name(t.name).map(this::get).map(v -> Math.toIntExact(v.number()))); }
-  ///The metavariables of an index with no value.
   List<Pat.Var> unknown(String text){ return text.isEmpty() ? List.of() : terms(text).stream().filter(t -> value(t).isEmpty()).flatMap(t -> Pat.unknown(List.of(t.name), this)).distinct().toList(); }
-  ///A part of an index: a number, or a metavariable.
   private record Term(int sign, Optional<Integer> number, Pat.Var name){}
   private static final Map<String,List<Term>> terms= new ConcurrentHashMap<>();
   private static List<Term> terms(String text){ return terms.computeIfAbsent(text, _ -> term.matcher(text).results().map(m -> term(m.group(1).equals("-") ? -1 : 1, m.group(2))).toList()); }
@@ -53,7 +49,6 @@ record Env(Map<String,Txt> values){
     if (!m.matches()){ throw new AssertionError(); }
     return new Pat.Var(m.group(1), m.group(2).length(), m.group(3));
   }
-  ///Gives a value to an index that has at most one unknown metavariable.
   Optional<Env> withIndex(String text, int value){
     var unknown= unknown(text);
     if (unknown.isEmpty()){ return index(text).getAsInt() == value ? Optional.of(this) : Optional.empty(); }

@@ -1,5 +1,3 @@
-//Regular expressions over Unicode code points, and what they match.
-
 Characters: ε, ∅, any, seq, alt, star, repeat, matches
 
 NonTerminals: R
@@ -31,7 +29,6 @@ Notation: repeat(R,n) matches [TypedStr1 .. TypedStrn] holds where:
 Notation: star(R) matches [TypedStr] holds where:
 - repeat(R,_ℕ) matches [TypedStr] holds
 
-//Matching a string and searching inside a string.
 Characters: accepts, finds
 
 Signature: R accepts Str holds

@@ -9,7 +9,6 @@ import message.Err;
 import model.Slice;
 import model.Token;
 
-///Finds the template that each sequence notation repeats.
 public final class Sequences{
   record Row(Slice at, String stage, String keyword, List<Token> tokens){}
   static void check(List<Token> tokens){
@@ -21,9 +20,7 @@ public final class Sequences{
       if (last >= first){ throw Err.overlappingSequences(tokens.get(at.get(i)).at(), tokens.get(first).at(), tokens.get(last).at()); }
     }
   }
-  ///A metavariable of the first element of a sequence, and the same one of the last element.
   public record Change(Token.Meta first, Token.Meta last){}
-  ///The changes of all the sequences. A line ".." has no tokens.
   public static List<Change> changes(List<List<Token>> rows){
     var inLines= rows.stream().flatMap(ts -> IntStream.range(0, ts.size()).filter(i -> isDots(ts.get(i))).boxed().flatMap(i -> changes(ts.subList(i - size(ts, i), i), ts.subList(i + 1, ts.size()))));
     return Stream.concat(inLines, IntStream.range(1, rows.size() - 1).filter(i -> rows.get(i).isEmpty()).boxed().flatMap(i -> changes(rows.get(i - 1), rows.get(i + 1)))).toList();
@@ -32,7 +29,6 @@ public final class Sequences{
     return IntStream.range(0, before.size()).filter(i -> !before.get(i).is(after.get(i).text())).mapToObj(i -> new Change((Token.Meta)before.get(i), (Token.Meta)after.get(i)));
   }
   private static boolean isDots(Token t){ return t instanceof Token.Seq; }
-  ///The number of tokens that the sequence notation at repeats.
   public static int size(List<Token> tokens, int at){
     var sameShape= IntStream.iterate(Math.min(at, tokens.size() - at - 1), i -> i > 0, i -> i - 1).filter(i -> sameShape(tokens, at, i)).boxed().toList();
     if (sameShape.isEmpty()){
@@ -66,7 +62,6 @@ public final class Sequences{
       .map(i -> Err.differentIndexes(first, last, before.get(i), after.get(i)));
   }
   private static boolean hasIndex(Token t, Token.Meta other){ return ((Token.Meta)t).index().equals(other.index()); }
-  ///A line ".." has no tokens, and repeats the line before up to the line after.
   static void lines(List<Row> rows){
     IntStream.range(0, rows.size()).filter(i -> rows.get(i).tokens.isEmpty()).forEach(i -> {
       var at= rows.get(i).at;

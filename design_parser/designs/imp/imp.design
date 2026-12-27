@@ -1,5 +1,3 @@
-//A small imperative language with integer variables, a store and exceptions.
-
 Characters: ↦, ⊢, ⇓, :=, skip, throw, try, catch, while, if, else
 
 Characters: ok, raised, at, dom, twice
@@ -41,8 +39,6 @@ Notation: [σ x ↦ ℤ σ'][x ↦ ℤ'] ≝ [σ x ↦ ℤ' σ']
 Notation: [σ][x ↦ ℤ] ≝ [σ x ↦ ℤ] where:
 - not(x ∈ dom(σ) holds)
 
-//Expressions do not change the store.
-//An unbound variable raises -1, a division without an integer result raises 0.
 Signature: [σ] ⊢ e ⇓ Result holds
 
 Notation: [σ] ⊢ ℤ ⇓ ℤ holds
@@ -88,7 +84,6 @@ Notation: [σ] ⊢ (e Character e') ⇓ raised(ℤ) holds where:
 - [σ] ⊢ e ⇓ _ℤ holds
 - [σ] ⊢ e' ⇓ raised(ℤ) holds
 
-//Statements
 Signature: [σ] ⊢ {ss} ⇓ Outcome [σ'] holds
 
 Notation: [σ] ⊢ {} ⇓ ok [σ] holds
@@ -140,7 +135,7 @@ A fact [σ] ⊢ {ss} ⇓ Outcome' [σ''] holds
 B require Outcome = Outcome'
 B require [σ'] = [σ'']
 
-Story: //the assignment before the throw is kept
+Story:
 A fact ss = try {count := 3; throw (count + 1); count := 9;} catch error {skip;}
 B require [] ⊢ {ss} ⇓ ok [count ↦ 3 error ↦ 4] holds
 

@@ -1,5 +1,3 @@
-//Commits, their parents, and reachability.
-
 Characters: ◂, declares, reaches, history, bases
 
 NonTerminals: Hash, Hashes, Commit, Graph
@@ -45,7 +43,6 @@ Notation: dangling(Commits) holds where:
 - _Hash ◂ [_Hashes Hash _Hashes] ∈ Commits holds
 - not(Commits declares Hash holds)
 
-//One step from a commit to one of its parents, then the transitive closure.
 Signature Edge: Commits : Hash → Hash' holds
 
 Notation: Commits : Hash → Hash' holds where:
@@ -67,14 +64,12 @@ Signature: cyclic(Commits) holds
 Notation: cyclic(Commits) holds where:
 - Commits : Hash reaches Hash holds
 
-//The history of a commit contains the commit.
 Signature: Hash ∈ history(Graph,Hash') holds
 
 Notation: Hash ∈ history(Graph,Hash') holds where:
 - Graph declares Hash' holds
 - Hash = Hash' or Graph : Hash' reaches Hash holds
 
-//A merge base is a common ancestor with no better common ancestor.
 Characters: common
 
 Signature: Hash ∈ common(Graph,Hash',Hash'') holds
@@ -90,13 +85,13 @@ Notation: Hash ∈ bases(Graph,Hash',Hash'') holds where:
 - @common(Graph,Hash',Hash'') ≡ Set
 - forall Hash''' ∈ Set, Hash''' ∈ history(Graph,Hash) holds or not(Hash ∈ history(Graph,Hash''') holds)
 
-Story: //a diamond
+Story:
 A fact Graph = {a ◂ [],b ◂ [a],c ◂ [a],d ◂ [b c]}
 B require @history(Graph,d) ≡ {a,b,c,d}
 B require @bases(Graph,b,c) ≡ {a}
 B require not(Graph : a reaches d holds)
 
-Story: //an older common ancestor is not a merge base
+Story:
 A fact Graph = {a ◂ [],b ◂ [a],c ◂ [b],d ◂ [b]}
 B require @common(Graph,c,d) ≡ {a,b}
 B require @bases(Graph,c,d) ≡ {b}

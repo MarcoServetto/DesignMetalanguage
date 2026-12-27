@@ -7,8 +7,6 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-///Questions that depend on each other: every question starts with the answer start, until no answer changes.
-///A solved question only depends on solved questions, so its answer is final.
 final class Fixpoint<Q,A>{
   private final A start;
   private final Supplier<Function<Q,A>> round;
@@ -25,7 +23,6 @@ final class Fixpoint<Q,A>{
     }
     return answers.get(question);
   }
-  ///The first questions open the last ones, so the last ones are answered first.
   private void solve(){
     var changed= true;
     while (changed){

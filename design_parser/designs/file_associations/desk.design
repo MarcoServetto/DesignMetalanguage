@@ -1,5 +1,3 @@
-//A desk is an operating system with its file systems, its screen and its mouse.
-
 Modules: desk, screen, person, os
 
 NonTerminals: Desk, Answer, Question, Questions, Icon, Content, Metadata, Error
@@ -13,17 +11,15 @@ Desk ::= linux | macOS | windows
 Answer ::= yes | no
 Question ::= Objectives
 Questions ::= Question1 .. Questionn
-Icon ::= picture(Path) | noProgram //noProgram is the icon of a file with no program
+Icon ::= picture(Path) | noProgram
 Content ::= [Bytes] | absent
 Error ::= refused | notAble | reservedExtension | noPicture | noScreen | noOpener
-
-//The files
 
 Characters: .kind, .uses, .file, .utf8, .utf16, .lower, $write, $delete, $run
 
 Todo: desk.kind returns Desk
 
-Todo: desk.uses(Str) //the desk has a program, for example "GNOME Files 46"
+Todo: desk.uses(Str)
 
 Todo: desk.file(Path) returns Content
 
@@ -84,8 +80,6 @@ A fact desk.kind returns windows
 A fact Path = path(x5C x00 x5C x00 _Bytes)
 B action desk$run(Path) returns done
 
-//The person and the screen
-
 Characters: $click, $ask, .questions, .icon, .covered, .openWith, .available, .opener, entry
 
 Todo: person$click(Path) returns started(Path',[Path''])
@@ -94,7 +88,7 @@ Todo: person$click(Path) returns noProgram
 
 Todo: person$ask(Question) returns Answer
 
-Todo: person.questions returns [Questions] //all the questions that the library asked
+Todo: person.questions returns [Questions]
 
 Todo: screen.icon(Path) returns Icon
 
@@ -111,19 +105,17 @@ A fact person.questions returns [Questions]
 B action person$ask(Question) returns Answer
 C after person.questions returns [Questions Question]
 
-//The metadata of the desk
-
 Characters: .metadata, .stores, .clean, .canChange, .signed, .associations, $setAssociations, .hidden, $refresh
 
 Todo: desk.metadata returns Metadata
 
-Todo: desk.clean(FamilyId) //the desk stores nothing under this name
+Todo: desk.clean(FamilyId)
 
 Todo: desk.stores(FamilyId,(Extension ↦ Program,Path),FamilyId') //the extension is declared under FamilyId'
 
 Todo: desk.canChange(FamilyId)
 
-Todo: desk.signed(FamilyId) //a bundle of macOS signed by a developer
+Todo: desk.signed(FamilyId)
 
 Todo: os.associations returns Associations
 

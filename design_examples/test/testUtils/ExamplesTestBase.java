@@ -16,13 +16,10 @@ import model.Source;
 import parser.Parser;
 
 public abstract class ExamplesTestBase{
-  ///Fewer rounds than in a normal run, so the tests are fast.
   private static final int rounds= 6;
   protected static void ok(String expected, String design){ assertEquals(expected.strip(), report(List.of(Source.of("a.design", design)))); }
-  ///The number of examples depends on how the search works.
   protected static String report(List<Source> sources){ return CheckStories.of(Parser.written(sources), rounds).replaceAll("holds in [0-9]+ examples?(, not decided in [0-9]+)?\\.", "holds.").strip(); }
   protected static void fail(String expected, String design){ fail(expected, List.of(Source.of("a.design", design))); }
-  ///The error of a design of the folder "designs", after replacing in one file each text with the next one.
   protected static void failChanged(String design, String file, String expected, String... changes){
     fail(expected, sources(design).stream().map(s -> s.name().equals(file) ? changed(s, List.of(changes)) : s).toList());
   }

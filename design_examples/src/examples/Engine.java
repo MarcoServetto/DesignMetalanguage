@@ -23,19 +23,14 @@ import model.Section;
 
 import examples.Premise.*;
 
-///Finds the texts of the relations. An answer is always right; when there is no doubt there are no other answers.
 final class Engine implements Guide{
-  ///The arguments with no value are Txt.unknown.
   record Goal(Relation relation, List<Txt> arguments){}
   static final class Entry{
     final Goal goal;
     final LinkedHashSet<List<Txt>> answers= new LinkedHashSet<>();
     int doubt= 0;
-    ///The smallest goal with known arguments that the search could not decide.
     Goal why= null;
-    ///The first open goal that this goal depends on: itself when it is open, or "last" when its answers are final.
     private int depth;
-    ///The first open goal that this open goal used.
     private int low= last;
     Entry(Goal goal, int depth){
       this.goal = goal;
@@ -43,11 +38,8 @@ final class Engine implements Guide{
     }
   }
   private static final int last= Integer.MAX_VALUE;
-  ///The answers depend on their own negation.
   static final int paradox= 1;
-  ///The search gave up, so other answers can exist.
   static final int blind= 2;
-  ///The search takes too long.
   static final class Tired extends RuntimeException{
     private static final long serialVersionUID= 1L;
     Tired(){ super(null, null, false, false); }
@@ -56,16 +48,12 @@ final class Engine implements Guide{
   final Compiler design;
   final Values values;
   final Interchange interchange;
-  ///Then two results of the same operation are not equal texts.
   private final boolean isPlain;
-  ///The open goals, and the goals with a final answer.
   private Map<Goal,Entry> table= new HashMap<>();
-  ///Used to find the goals that depend on their own negation. At an odd level a negation is true when the level before has no answer, at an even level when the level before also has no doubt.
   private final List<Map<Goal,Entry>> levels= new ArrayList<>(List.of(table));
   private int level= 0;
   private void at(int level){ this.level = level; table = levels.get(level); }
   private final List<Entry> open= new ArrayList<>(List.of(new Entry(nothing, 0)));
-  ///The goals that depend on their own negation.
   final Set<Goal> paradoxes= new LinkedHashSet<>();
   long fuel= Long.MAX_VALUE;
   Engine(Compiler design, Random random, boolean isPlain){
@@ -78,7 +66,6 @@ final class Engine implements Guide{
     fuel -= 1;
     if (fuel < 0){ throw new Tired(); }
   }
-  ///Runs the search with a limited number of steps, unless a smaller limit is already there. After too many steps the open goals are forgotten.
   boolean within(long steps, Runnable search){
     var rest= Math.max(0, fuel - steps);
     var size= open.size();
@@ -103,30 +90,24 @@ final class Engine implements Guide{
     top().low = Math.min(top().low, e.depth);
     if (e.doubt == blind && top().why == null){ top().why = e.why; }
   }
-  ///The reason of the last search with no answer.
   Optional<Goal> why= Optional.empty();
   boolean isMember(String nonTerminal, Txt t){
     var r= design.nonTerminals.get(nonTerminal);
     return r == null || nonTerminal.equals("Symbol") ? values.isMember(nonTerminal, t) : !solve(new Goal(r, List.of(t))).answers.isEmpty();
   }
-  ///The answers found by the Sampler, using all the equal texts known now.
   private final Map<Goal,Entry> learned= new HashMap<>();
-  ///The next answers use all the equal texts known now.
   void forget(){
     table.clear();
     table.putAll(learned);
   }
-  ///Remembers an answer found by the Sampler.
   void learn(Goal g){
     var e= new Entry(g, last);
     e.answers.add(g.arguments);
     table.put(g, e);
     learned.put(g, e);
   }
-  ///The answers of the operations with many results.
   final Map<Relation,Set<List<Txt>>> many= new HashMap<>();
   private final Map<Txt,Txt> group= new HashMap<>();
-  ///Two results of the same operation are in the same group: "≡" is symmetric and transitive.
   private Txt group(Txt t){
     var res= Builtin.sorted(t);
     return group.containsKey(res) ? group(group.get(res)) : res;
@@ -137,7 +118,6 @@ final class Engine implements Guide{
     inherit(e);
     return e;
   }
-  ///Collects the doubts of the search in a new entry.
   Entry search(Goal g, Consumer<Entry> search){
     step();
     var e= new Entry(g, open.size());
@@ -164,7 +144,6 @@ final class Engine implements Guide{
     if (e.doubt == blind && e.why == null && (unknown == -1 || isOperation)){ e.why = e.goal; }
     if (isOperation && level % 2 == 0){ equal(e.goal.relation, List.copyOf(e.answers)); }
   }
-  ///These answers have the same arguments, so their results are equal texts.
   void equal(Relation r, List<List<Txt>> answers){
     if (answers.size() < 2 || isPlain){ return; }
     if (many.isEmpty()){ levels.forEach(l -> l.values().removeIf(x -> x.depth == last)); }
@@ -181,11 +160,9 @@ final class Engine implements Guide{
     if (!Builtin.isComputed(r) || (r.name.equals(Builtin.spelling) && isSpelled(r, arguments.getFirst()))){ return; }
     Builtin.answers(this, r, arguments).stream().filter(a -> isAnswer(arguments, a)).forEach(e.answers::add);
   }
-  ///The design has a Notation for this character.
   private boolean isSpelled(Relation r, Txt character){ return r.rules.stream().anyMatch(rule -> !matching(rule, List.of(character, Txt.unknown)).isEmpty()); }
   private static boolean isAnswer(List<Txt> given, List<Txt> answer){ return IntStream.range(0, given.size()).allMatch(i -> given.get(i) == Txt.unknown || given.get(i).equals(answer.get(i))); }
   private boolean isAnswered(Entry e){ return !e.answers.isEmpty() && !e.goal.arguments.contains(Txt.unknown); }
-  ///The rules that gave an answer.
   final Set<Relation.Rule> used= Collections.newSetFromMap(new IdentityHashMap<>());
   private void conclude(Entry e, Relation.Rule r, Env env){
     if (!r.indexes().arePositions(env)){ return; }
@@ -211,7 +188,6 @@ final class Engine implements Guide{
     search.accept(_ -> res[0] = true);
     return res[0];
   }
-  ///An argument can give the length of a sequence of another one.
   private void known(List<List<Pat>> patterns, List<Txt> arguments, List<Indexes.Selection> selections, Env env, Consumer<Env> out){
     select(selections, env, false, e -> next(patterns, arguments, selections, e, out));
   }
@@ -223,7 +199,6 @@ final class Engine implements Guide{
     rest.set(next, Txt.unknown);
     match(patterns.get(next), arguments.get(next), env, e -> known(patterns, rest, selections, e, out));
   }
-  ///Gives a value to the indexes that select an element, as soon as the elements are known. At the end all of them must be known.
   private void select(List<Indexes.Selection> selections, Env env, boolean isEnd, Consumer<Env> out){
     if (selections.isEmpty()){ out.accept(env); return; }
     var s= selections.getFirst();
@@ -251,7 +226,6 @@ final class Engine implements Guide{
     if (old != null){ if (old.isAt(t, i)){ match(ps, k + 1, t, i + old.size(), env, out); } return; }
     ends(ps, k, v.nonTerminal(), t, i, j -> match(ps, k + 1, t, j, env.with(name, t.sub(i, j)), out));
   }
-  ///The ends of the parts of the text from i that have the nonterminal, and leave place for the next characters.
   private void ends(List<Pat> ps, int k, String nonTerminal, Txt t, int i, Consumer<Integer> out){
     var next= k + 1 < ps.size() && ps.get(k + 1) instanceof Pat.Lit l ? Optional.of(l.text()) : Optional.<String>empty();
     for (int j= k + 1 == ps.size() ? t.size() : i; j <= t.size(); j += 1){
@@ -273,7 +247,6 @@ final class Engine implements Guide{
       elements(s, from, at + 1, ps, k, t, j, e, out);
     }));
   }
-  ///Solves the premises in any order: first the ones with more known parts. A premise with no known answer waits for the other ones.
   void premises(List<Premise> todo, Env env, Guide guide, Consumer<Env> out){
     step();
     if (todo.isEmpty()){ out.accept(env); return; }
@@ -297,7 +270,6 @@ final class Engine implements Guide{
   @Override public List<Premise> ready(List<Premise> all, Env env){ return all; }
   @Override public long steps(){ return Long.MAX_VALUE; }
   @Override public <T> List<T> some(List<T> all){ return all; }
-  ///All the texts of a metavariable, or a few characters.
   @Override public List<Env> guess(List<Premise> todo, Env env){
     var unknown= todo.stream().flatMap(p -> p.unknown(env).stream()).distinct().toList();
     var small= unknown.stream().filter(v -> values.all(v.nonTerminal()).isPresent()).findFirst();
@@ -331,7 +303,6 @@ final class Engine implements Guide{
     };
   }
   private static int rankSide(Text t, Env env){ return rank(t.calls().stream().map(c -> c.with(List.of(new Pat.Wild("")))), env); }
-  ///The number of unknown arguments of the best call.
   private static int rank(Stream<Call> calls, Env env){
     return calls.mapToInt(c -> {
       var arguments= arguments(c.arguments(), env);
@@ -366,7 +337,6 @@ final class Engine implements Guide{
       case Or _, Each _ -> throw new AssertionError();
     }
   }
-  ///The result has the form of the right side: no other text is read.
   private void direct(Equal e, Env env, Consumer<Env> out){
     var left= Pat.build(e.left().text(), env);
     var right= Pat.build(e.right().text(), env).orElse(Txt.unknown);
@@ -374,10 +344,7 @@ final class Engine implements Guide{
     if (e.left().isCut() || e.left().calls().isEmpty()){ doubt(blind); }
     e.left().calls().stream().filter(c -> c.relation().isDirect).forEach(c -> answers(c, Stream.concat(arguments(c.arguments(), env).stream(), Stream.of(right)).toList(), env, (a, x) -> match(e.right().text(), a.getLast(), x, out)));
   }
-  ///Two different numbers, or two different strings, are never equal.
   private boolean isAtom(Optional<Txt> t){ return t.stream().flatMap(this::reached).anyMatch(x -> Builtin.isInteger(x) || Builtin.isString(x)); }
-  ///The texts that the side of an equality is equal to. The expected text is Txt.unknown when any text is good.
-  ///The results of an expected operation are other expected texts.
   private void forms(Text side, Txt expected, Env env, BiConsumer<Txt,Env> out){
     if (!Pat.isKnown(side.text(), env) && (side.isCut() || Builtin.isSet(expected) && side.text().size() > 1)){ doubt(blind); }
     if (expected != Txt.unknown){ match(side.text(), expected, env, e -> out.accept(expected, e)); }
@@ -386,7 +353,6 @@ final class Engine implements Guide{
     calls.forEach(c -> answers(c, Stream.concat(arguments(c.arguments(), env).stream(), Stream.of(expected)).toList(), env, (a, e) -> reached(a.getLast()).forEach(x -> out.accept(x, e))));
   }
   private Set<Txt> groups(Txt t){ return reached(t).map(this::group).collect(Collectors.toSet()); }
-  ///The text, its results, and their results.
   private Stream<Txt> reached(Txt t){
     if (!Builtin.isSymbol(t)){ doubt(blind); return Stream.of(); }
     var res= new ArrayList<>(List.of(t));
@@ -395,9 +361,7 @@ final class Engine implements Guide{
     return res.stream().filter(Builtin::isSymbol);
   }
   private static List<String> wilds(Same s){ return Stream.of(s.left(), s.right()).flatMap(List::stream).flatMap(p -> p instanceof Pat.Wild w ? Stream.of(w.nonTerminal()) : Stream.of()).toList(); }
-  ///Then the wildcard can be a text that makes the two sides different.
   private boolean hasTwoTexts(String nonTerminal){ return !values.hasGrammar(nonTerminal) || design.nonTerminals.get(nonTerminal).rules.stream().filter(r -> r.premises().isEmpty()).count() > 1; }
-  ///No answer: the text does not hold when there is no doubt, else nothing is known.
   private boolean isFalse(Premise body, Env env){
     var found= new boolean[1];
     var here= level;
@@ -413,7 +377,6 @@ final class Engine implements Guide{
     doubt(paradox);
     return false;
   }
-  ///Nothing when the search has doubts.
   Optional<Boolean> decide(long steps, BooleanSupplier question){
     var res= new ArrayList<Boolean>();
     within(steps, () -> {
@@ -423,7 +386,6 @@ final class Engine implements Guide{
     return res.stream().findFirst();
   }
   Optional<Boolean> decide(long steps, Premise p, Env env){ return decide(steps, () -> finds(out -> premises(List.of(p), env, this, out))); }
-  ///An operation is decided when all its results are known.
   boolean isDecided(Goal g){
     return decide(1_000_000, () -> {
       var e= solve(g);
@@ -431,7 +393,6 @@ final class Engine implements Guide{
     }).isPresent();
   }
   private Map<Goal,Set<List<Txt>>> answers(int level){ return levels.get(level).entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().answers)); }
-  ///The goal has no answer, because it depends on its own negation.
   boolean isParadox(Goal g){
     var res= new boolean[1];
     within(20000, () -> {
@@ -449,7 +410,6 @@ final class Engine implements Guide{
     levels.subList(1, levels.size()).clear();
     return res[0];
   }
-  ///The texts x such that "x ∈ set holds". Nothing when they are not all known.
   Optional<List<Txt>> membersOf(Txt set){
     var res= new ArrayList<Txt>();
     var in= new Pat.Lit("∈");
@@ -460,7 +420,6 @@ final class Engine implements Guide{
     doubt(blind);
     return Optional.empty();
   }
-  ///The answers of the relation when its text, starting from a position, is this text with no metavariables.
   private void read(Relation r, int from, Txt t, Consumer<List<Txt>> out){ match(r.open.subList(from, r.open.size()), t, Env.empty, env -> answers(r, arguments(r.openHoles, env), out)); }
   private void answers(Call c, List<Txt> given, Env env, BiConsumer<List<Txt>,Env> out){
     answers(c.relation(), given, a -> known(c.arguments(), IntStream.range(0, a.size()).mapToObj(i -> given.get(i) == Txt.unknown ? a.get(i) : Txt.unknown).toList(), List.of(), env, e -> out.accept(a, e)));
@@ -469,29 +428,24 @@ final class Engine implements Guide{
     if (areHoles(r, given)){ List.copyOf(solve(new Goal(r, given)).answers).forEach(out); return; }
     if (given.stream().anyMatch(t -> t != Txt.unknown && hasOperation(t))){ doubt(blind); }
   }
-  ///The results of a text, for an error message.
   Optional<List<Txt>> allResults(Txt t){
     var res= new ArrayList<Txt>();
     return decide(100_000, () -> res.addAll(results(t))).map(_ -> res.stream().distinct().toList());
   }
-  ///The right sides of the equalities having the text as left side.
   private List<Txt> results(Txt t){
     step();
     var res= new ArrayList<Txt>();
     operations(t).forEach(r -> read(r, 0, t, a -> res.add(a.getLast())));
     return res;
   }
-  ///The results that the Notations give to this input. The expected result is Txt.unknown when any result is good.
   private List<Txt> results(Txt input, Txt expected){
     var res= new ArrayList<Txt>();
     conclusions(input, expected, true, (r, arguments) -> answers(r, arguments, a -> res.add(a.getLast())));
     return res;
   }
-  ///The arguments of the equalities that can conclude this fact: with "≝" when it is direct, with "≡" when it is not.
   private void conclusions(Txt input, Txt result, boolean isDirect, BiConsumer<Relation,List<Txt>> out){
     operations(input).stream().filter(r -> r.isDirect == isDirect).forEach(r -> match(r.open, input, Env.empty, env -> out.accept(r, Stream.concat(arguments(r.openHoles.subList(0, r.holes.size() - 1), env).stream(), Stream.of(result)).toList())));
   }
-  ///The Notation that concludes this fact.
   Optional<Section> source(Txt input, Txt result, boolean isDirect){
     var res= new ArrayList<Section>();
     decide(100_000, () -> { conclusions(input, result, isDirect, (r, arguments) -> source(r, arguments, res::add)); return true; });
@@ -500,11 +454,9 @@ final class Engine implements Guide{
   private void source(Relation r, List<Txt> arguments, Consumer<Section> out){
     r.rules.forEach(rule -> matching(rule, arguments).stream().filter(env -> finds(x -> premises(rule.premises(), env, this, x))).forEach(_ -> out.accept(rule.section())));
   }
-  ///The answers of the relation when a part of its text is known.
   void others(Relation r, int from, int to, Txt part, Consumer<List<Txt>> out){ match(r.open.subList(from, to), part, Env.empty, env -> answers(r, arguments(r.openHoles, env), out)); }
   private boolean isOperation(Txt t){ return operations(t).stream().anyMatch(r -> finds(out -> match(r.open, t, Env.empty, out))); }
   boolean isLeft(Txt t){ return !operations(t).isEmpty(); }
-  ///A part of the text has the form of an operation.
   private boolean hasOperation(Txt t){ return operations(t).stream().anyMatch(r -> IntStream.range(0, t.size()).anyMatch(i -> finds(out -> starts(r, t, i, out)))); }
   private void starts(Relation r, Txt t, int from, Consumer<Env> out){
     var end= IntStream.rangeClosed(from, t.size()).filter(i -> Builtin.isBalanced(t, from, i)).max().getAsInt();
@@ -512,6 +464,5 @@ final class Engine implements Guide{
     match(part, t.sub(from, end), Env.empty, env -> { if (areHoles(r, arguments(r.openHoles, env))){ out.accept(env); } });
   }
   private final Map<Txt,List<Relation>> operations= new HashMap<>();
-  ///The equalities that can have the text as left side: all the characters of the left side are in the text.
   private List<Relation> operations(Txt t){ return operations.computeIfAbsent(t, _ -> design.relations.stream().filter(r -> r.isEquality && t.characters.containsAll(r.characters)).toList()); }
 }

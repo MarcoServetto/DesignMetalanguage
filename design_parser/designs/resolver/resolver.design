@@ -1,5 +1,3 @@
-//A registry of releases, and the choice of one version for each needed package.
-
 Characters: needs, twice, solves, unneeded, prefers
 
 NonTerminals: Package, Pin, Dep, Release, Registry, Solution, Deps
@@ -25,7 +23,6 @@ Signature: twice([Pins]) holds
 
 Notation: twice([Pins Package@Version Pins' Package@Version' Pins'']) holds
 
-//A dependency is met when the solution holds an accepted version.
 Characters: meets
 
 Signature: Solution meets Dep holds
@@ -53,7 +50,6 @@ Notation: Registry : Solution solves [Dep1 .. Depn] holds where:
 - forall Pin ∈ Solution, Registry : Solution meets Pin holds
 - not(Registry : Solution unneeded [Dep1 .. Depn] holds)
 
-//A solution holds only what the dependencies reach.
 Signature: Registry : Solution unneeded [Deps] holds
 
 Notation: Registry : Solution unneeded [Deps] holds where:
@@ -72,8 +68,6 @@ Notation: Registry : Solution : [Deps] reaches Pin' holds where:
 - Pin needs [Deps'] ∈ Registry holds
 - Registry : Solution : [Deps'] reaches Pin' holds
 
-//The best solution: no other solution has a newer version of a direct dependency
-//before having an older one.
 Signature: [Deps] : Solution prefers Solution' holds
 
 Notation: [Package Range Deps] : Solution prefers Solution' holds where:
@@ -110,7 +104,6 @@ A fact Registry = {app@1.0.0 needs [http ^2.0.0],http@2.1.0 needs [],http@2.4.0 
 B require {app@1.0.0,http@2.4.0,zip@0.1.0} ∈ best(Registry,[app any]) holds
 B require not({app@1.0.0,http@2.1.0} ∈ best(Registry,[app any]) holds)
 
-//The lock file keeps the solution until somebody asks for an update.
 Modules: project, web
 
 Characters: .needs, .lock, $lock, .registry, $update, ←, noSolution, offline
@@ -144,7 +137,7 @@ Story:
 A action project$update returns Solution
 B after project.lock returns Solution
 
-Story: //a failed update keeps the lock
+Story:
 A fact project.lock returns Solution
 B action project$update throws _Symbol
 C after project.lock returns Solution

@@ -58,7 +58,7 @@ Todo: fs$write(Path,Str) throws diskFull
 Define $save(Path,Str) returns done:
 A action fs$write(Path,Str) returns done
 
-Story: //the disk is never full
+Story:
 A fact fs$write(Path,Str) throws diskFull
 B action $none
 C after not(hasOutcome($save(Path,Str)))

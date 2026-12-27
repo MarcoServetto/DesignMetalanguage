@@ -1,5 +1,3 @@
-//The imperative shell: two folders of the file system and the memory of the synchronizer.
-
 Modules: fs, sync
 
 NonTerminals: Folder, Name, Error, Path
@@ -46,7 +44,7 @@ Story:
 A action fs$delete(Path) returns done
 B after fs$read(Path) returns absent
 
-Story: //a failed write leaves the old content
+Story:
 A fact fs$read(Path) returns Entry
 B action fs$write(Path,Str) throws Error
 C after fs$read(Path) returns Entry

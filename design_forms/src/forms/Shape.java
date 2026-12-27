@@ -7,7 +7,6 @@ import message.Message;
 import model.Block;
 import model.Token;
 
-///The form that a Signature, a Todo, a Terminology or a Define gives to its texts.
 record Shape(Block block, List<Token> tokens, List<Item> form, List<Token> name){
   Shape(Block block, List<Token> tokens){ this(block, tokens, Item.of(tokens), CheckForms.name(tokens)); }
   String where(){
@@ -15,7 +14,6 @@ record Shape(Block block, List<Token> tokens, List<Item> form, List<Token> name)
     var place= at.predefined() ? "of the common preface" : "at "+Message.disp(at.source().name())+" line "+(at.line() + 1);
     return Message.disp(block.kind().keyword)+" "+Message.disp(text())+" "+place;
   }
-  ///The error of an "action propagate" is written in another line.
   private String text(){
     var error= IntStream.range(0, tokens.size()).filter(i -> tokens.get(i).is("throws") && !tokens.get(i).at().text().equals("throws")).findFirst();
     if (error.isEmpty()){ return text(tokens); }

@@ -11,14 +11,12 @@ import model.Section;
 import model.Section.*;
 import model.Token;
 
-///An index selects a metavariable that a sequence, or an index that is a number, already introduces.
 final class Indexes{
   static void check(Design d){
     var errors= new Collector();
     d.files().stream().flatMap(f -> f.sections().stream()).forEach(s -> scopes(s).forEach(rows -> errors.attempt(s.block(), () -> check(rows))));
     errors.endRound();
   }
-  ///The texts sharing their metavariables. A line ".." has no tokens.
   private static Stream<List<List<Token>>> scopes(Section s){
     return switch(s){
       case Grammar g -> g.rules().stream().flatMap(r -> r instanceof Productions p ? p.alternatives().stream() : Stream.of()).map(List::of);

@@ -1,6 +1,3 @@
-//A path starts at the root $ and applies its steps from left to right.
-//.Str enters a member, [ℕ] an element, .* any child, .** any descendant or self.
-
 Characters: $, ., .*, .**, selects
 
 NonTerminals: Step, Path
@@ -40,7 +37,6 @@ Notation: Json'' ∈ lookup(Json,$ Step Step1 .. Stepn) holds where:
 
 Characters: definite
 
-//A definite path has no wildcard steps, so it finds at most one value.
 Signature: definite(Path) holds
 
 Notation: definite($ Step1 .. Stepn) holds where:
@@ -54,7 +50,7 @@ A fact Json' ∈ lookup(Json,Path) holds
 A fact Json'' ∈ lookup(Json,Path) holds
 B require Json' = Json''
 
-Story: //an example
+Story:
 A fact {"a" : [1,{"b" : null}],"c" : "d"} = Json
 B require null ∈ lookup(Json,$ ."a" [1] ."b") holds
 B require @lookup(Json,$ .*) ≡ {[1,{"b" : null}],"d"}

@@ -8,12 +8,12 @@ Story:
 A action sync$one(Name) returns done
 B after sameContent(Name)
 
-Story: //a conflict never loses data
+Story:
 A invariant fact fs$read(left/Name) returns Entry
 A invariant fact fs$read(right/Name) returns Entry'
 B action sync$one(Name) throws conflictOn(Name)
 
-Story: //every name of the two folders is synchronized
+Story:
 A action sync$all({Name1 ,.., Namen}) returns done
 B after sameContent(Name1)
 B ..
@@ -23,7 +23,6 @@ Todo: sync$all({Name1 ,.., Namen}) returns done
 
 Todo: sync$all({Name1 ,.., Namen}) throws Error
 
-//A copy looks as old as its original.
 Aim Story:
 Rejected because fragile: change the clock of the computer before writing the copy
 Rejected because slow: run an external archive tool for each file

@@ -10,16 +10,12 @@ import java.util.stream.Stream;
 import model.Token;
 import parser.Sequences;
 
-///A piece of a text: a character, any text of a nonterminal, or a sequence.
 sealed interface Item{
-  ///The items of a sequence, or the item itself.
   default Stream<Item> parts(){ return this instanceof Repeat r ? Stream.concat(r.element.stream().flatMap(Item::parts), r.separator.isEmpty() ? Stream.of() : Stream.of(new Lit(r.separator))) : Stream.of(this); }
   record Lit(String text) implements Item{}
-  ///The characters except are the ones that a Well formedness line excludes.
   record Form(String nonTerminal, Set<Lit> except) implements Item{ Form(String nonTerminal){ this(nonTerminal, Set.of()); } }
   record Repeat(List<Item> element, String separator, boolean canBeEmpty) implements Item{
     Repeat notEmpty(){ return new Repeat(element, separator, false); }
-    ///The element, or two shorter sequences. With isText the first one is a single element, so every sequence is written in one way.
     List<List<Item>> productions(boolean isText){
       var part= separator.isEmpty() ? this : notEmpty();
       var two= new ArrayList<>(isText ? element : List.of(part));

@@ -2,19 +2,18 @@ package forms;
 
 import org.junit.jupiter.api.Test;
 
-///Correct designs with one subtle mistake.
 public final class WrongDesignsTest extends testUtils.FormsTestBase{
   @Test void computedArgumentInTheWrongPlace(){ failChanged("bank", "bank.design", """
 In file: bank.design
 
-056| Define bank$deposit(Account,ℕ) returns done:
-057| A action propagate[closed] bank.balance(Account) returns ℕ'
-058| B action propagate bank$replace(Account,ℕ' + ℕ) returns done
+052| Define bank$deposit(Account,ℕ) returns done:
+053| A action propagate[closed] bank.balance(Account) returns ℕ'
+054| B action propagate bank$replace(Account,ℕ' + ℕ) returns done
    |                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~
 
 While inspecting the Define section
 This text does not have the form of any "Todo" or "Define".
-The closest is the "Todo" "bank$replace(Account,ℕ,ℕ') returns done" at "bank.design" line 40.
+The closest is the "Todo" "bank$replace(Account,ℕ,ℕ') returns done" at "bank.design" line 36.
 After "bank$replace(Account,ℕ' + ℕ" that form needs ",", but there is ")".
 Error NoForm
 """, """
@@ -23,11 +22,11 @@ B action propagate bank$replace(Account,ℕ' + ℕ) returns done"""); }
   @Test void emptyListWithoutBrackets(){ failChanged("bank", "bank.design", """
 In file: bank.design
 
-022| Notation: total() ≝ 0
+019| Notation: total() ≝ 0
    |           ~~~~~~^~~~~
 
 While inspecting the Notation section
-This text does not have the form of its "Signature" "total([Events]) ≝ ℤ" at "bank.design" line 20.
+This text does not have the form of its "Signature" "total([Events]) ≝ ℤ" at "bank.design" line 17.
 After "total(" that form needs "[", but there is ")".
 Error NoForm
 """, """
@@ -36,15 +35,15 @@ Notation: total() ≝ 0"""); }
   @Test void listWithoutBrackets(){ failChanged("bank", "bank.design", """
 In file: bank.design
 
-034| Story:
+031| Story:
    | ... 2 lines ...
-037| B require total(Events) ≡ ℕ
+034| B require total(Events) ≡ ℕ
    |           ^^^^^^^^^^^^^^^^^
 
 While inspecting the Story section
 This equality never holds.
 No text can be both "total(Events)" and "ℕ", and no "Signature:" containing "≝" can make them equal.
-The closest is the "Signature" "total([Events]) ≝ ℤ" at "bank.design" line 20.
+The closest is the "Signature" "total([Events]) ≝ ℤ" at "bank.design" line 17.
 After "total(" that form needs "[", but there is "Events".
 Error NeverEqual
 """, """
@@ -53,11 +52,11 @@ B require total(Events) ≡ ℕ"""); }
   @Test void otherSignature(){ failChanged("bank", "bank.design", """
 In file: bank.design
 
-022| Notation: ℤ1 + 1 * ℤ2 ≝ ℤ2 + ℤ1 * ℤ2
+019| Notation: ℤ1 + 1 * ℤ2 ≝ ℤ2 + ℤ1 * ℤ2
    |           ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Notation section
-This text does not have the form of its "Signature" "total([Events]) ≝ ℤ" at "bank.design" line 20.
+This text does not have the form of its "Signature" "total([Events]) ≝ ℤ" at "bank.design" line 17.
 It has the form of the "Signature" "ℤ1 + ℤ2 ≝ ℤ3" of the common preface.
 A "Notation:" defines the last "Signature:" before it.
 Error NoForm
@@ -67,9 +66,9 @@ Notation: ℤ1 + 1 * ℤ2 ≝ ℤ2 + ℤ1 * ℤ2"""); }
   @Test void factWithoutHolds(){ failChanged("bank", "bank.design", """
 In file: bank.design
 
-065| Define bank$withdraw(Account,ℕ) throws insufficient(ℕ'):
-066| A action bank.balance(Account) returns ℕ'
-067| B fact ℕ' < ℕ
+061| Define bank$withdraw(Account,ℕ) throws insufficient(ℕ'):
+062| A action bank.balance(Account) returns ℕ'
+063| B fact ℕ' < ℕ
    |        ~~~~~~^
 
 While inspecting the Define section
@@ -83,13 +82,13 @@ B fact ℕ' < ℕ"""); }
   @Test void functionAsAction(){ failChanged("bank", "bank.design", """
 In file: bank.design
 
-065| Define bank$withdraw(Account,ℕ) throws insufficient(ℕ'):
-066| A action total([Events]) ≝ ℕ'
+061| Define bank$withdraw(Account,ℕ) throws insufficient(ℕ'):
+062| A action total([Events]) ≝ ℕ'
    |          ^^^^^^^^^^^^^^^^^^^^
 
 While inspecting the Define section
 This text does not have the form of any "Todo" or "Define".
-It has the form of the "Signature" "total([Events]) ≝ ℤ" at "bank.design" line 20.
+It has the form of the "Signature" "total([Events]) ≝ ℤ" at "bank.design" line 17.
 The text of an "action" must have the form of a "Todo" or of the head of a "Define".
 Error NoForm
 """, """

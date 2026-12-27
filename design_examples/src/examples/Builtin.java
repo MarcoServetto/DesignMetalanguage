@@ -12,17 +12,14 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-///The computed relations of the common preface.
 final class Builtin{
   private static final Set<String> forbidden= Set.of("≝", "≡", "holds");
-  ///The relations with computed answers, and the arguments that must be known: the Notations of the preface are not used.
   private static final Map<String,Pattern> computed= Map.ofEntries(
     entry("succ ( ℤ , ℤ ) holds", Pattern.compile("k.|.k")), entry("ℤ < ℤ holds", Pattern.compile("kk")),
     entry("ℤ + ℤ ≝ ℤ", Pattern.compile("kk.|k.k|.kk")), entry("ℤ * ℤ ≝ ℤ", Pattern.compile("kk.")), entry("ℤ / ℤ ≝ ℤ", Pattern.compile("kk.")),
     entry("Set ⊆ Set holds", Pattern.compile("kk")), entry("interchangeable ( Symbol , Symbol ) holds", Pattern.compile("kk")),
     entry("Set ∖ Set ≝ Set", Pattern.compile("kk.")), entry("@ Symbol ≝ Set", Pattern.compile("k.")),
     entry("Character .chars ≝ [ TypedStr ]", Pattern.compile("k.")), entry("[ TypedStr ] .str ≝ Str", Pattern.compile("k.|.k")), entry("[ TypedStr ] .ℤ ≝ ℤ", Pattern.compile("k.|.k")));
-  ///The design can choose the spelling of its characters.
   static final String spelling= "Character .chars ≝ [ TypedStr ]";
   static boolean isComputed(Relation r){ return computed.containsKey(r.name); }
   private static final Pattern integer= Pattern.compile("0|-?[1-9][0-9]*");
@@ -45,7 +42,6 @@ final class Builtin{
     return depth == 0;
   }
   static boolean isSymbol(Txt t){ return t.size() > 0 && isBalanced(t, 0, t.size()) && split(t, ",;").size() == 1 && t.characters.stream().noneMatch(forbidden::contains); }
-  ///The parts of the text between the separators that are outside of the brackets.
   private static List<Txt> split(Txt t, String separators){
     var res= new ArrayList<Txt>();
     var depth= 0;
@@ -58,9 +54,7 @@ final class Builtin{
     return res;
   }
   static boolean isSet(Txt t){ return t.size() > 1 && t.get(0).equals("{") && t.get(t.size() - 1).equals("}") && isBalanced(t, 1, t.size() - 1) && elements(t).stream().allMatch(Builtin::isSymbol); }
-  ///The same text for all the sets with the same elements.
   static Txt sorted(Txt t){ return isSet(t) ? set(elements(t).stream().sorted(Comparator.comparing(Txt::toString))) : t; }
-  ///The same text for all the texts that differ only in the order and in the repetitions inside their sets.
   static Txt normal(Txt t){
     var res= new ArrayList<String>();
     for (int i= 0; i < t.size();){
@@ -76,9 +70,7 @@ final class Builtin{
     var res= elements.distinct().flatMap(e -> Stream.concat(Stream.of(","), e.characters.stream())).skip(1);
     return new Txt(Stream.of(Stream.of("{"), res, Stream.of("}")).flatMap(s -> s).toList());
   }
-  ///The search can start with these arguments.
   static boolean isReady(Relation r, List<Txt> as){ return !isComputed(r) || computed.get(r.name).matcher(as.stream().map(a -> a == Txt.unknown ? "?" : "k").collect(Collectors.joining())).matches(); }
-  ///The answers for some known arguments. The answers with other arguments are ignored.
   static List<List<Txt>> answers(Engine engine, Relation r, List<Txt> as){
     var x= as.get(0);
     var y= as.get(1);
@@ -103,9 +95,7 @@ final class Builtin{
     };
   }
   private static List<List<Txt>> as(boolean isTrue, List<Txt> as){ return isTrue ? List.of(as) : List.of(); }
-  ///Two sets are equal when they have the same elements, in any order.
   private static Txt sameSet(Txt expected, Txt set){ return sorted(expected).equals(sorted(set)) ? expected : set; }
-  ///The inverse of the characters of a Str, or of a number.
   private static List<List<Txt>> read(Txt x, Txt y, String quote){
     if (x == Txt.unknown){ return List.of(List.of(characters(y).sub(1, characters(y).size() - 1), y)); }
     var res= Txt.of(quote+x.characters.stream().map(c -> c.substring(1, c.length() - 1)).collect(Collectors.joining())+quote);

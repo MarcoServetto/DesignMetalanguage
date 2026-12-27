@@ -19,7 +19,6 @@ import model.Table;
 import model.Token;
 
 final class FormErr{
-  ///The longest start of the form that is the form of a start of the text ends before the item i, and leaves the rest of the form.
   private record Near(Shape shape, List<Item> rest, int i){}
   static DesignError ambiguous(Text text, Shape shape, Ways ways){
     var shared= ways.sets().stream().reduce((a, b) -> a.stream().filter(b::contains).collect(Collectors.toSet())).get();
@@ -64,7 +63,6 @@ final class FormErr{
     var production= disp(whole(c.production()).text());
     return new DesignError(Code.Circular, whole(ts), "This condition is circular.\nIt has the form of the "+shape.where()+" only when "+production+" has the form "+disp(c.nonTerminal())+", but this line decides when that text has the form "+disp(c.nonTerminal())+".\nWrite a \"Signature\" about the parts of "+production+".");
   }
-  ///The conclusion of a Notation has the form of the only Signature that it can define.
   private static boolean isOwn(List<Shape> shapes){ return shapes.size() == 1 && shapes.getFirst().block().kind() == Kind.Signature; }
   private static String noForm(List<Shape> shapes){
     if (isOwn(shapes)){ return "This text does not have the form of its "+shapes.getFirst().where(); }
@@ -74,7 +72,6 @@ final class FormErr{
   private static final Set<String> common= Set.of("holds", "returns", "throws", "≝", "≡", "done");
   private static Stream<String> words(Shape s){ return s.form().stream().flatMap(i -> i instanceof Item.Lit l && !"()[]{},".contains(l.text()) ? Stream.of(l.text()) : Stream.of()); }
   private static boolean has(Text text, String word){ return text.tokens().stream().anyMatch(t -> t.is(word)); }
-  ///Characters of the form that are in the text, minus the ones that are not.
   static int similar(Shape s, Text text){ return words(s).mapToInt(w -> has(text, w) ? 1 : -1).sum(); }
   private static Near near(Text text, Shape s){
     var all= IntStream.iterate(s.form().size(), n -> n - 1).filter(n -> ends(text, text.maybe(), s.form().subList(0, n)).findFirst().isPresent()).findFirst().getAsInt();
@@ -101,14 +98,12 @@ final class FormErr{
       case Item.Repeat r -> "a sequence with elements of form "+disp(Item.show(r.element()))+", but "+found;
     };
   }
-  ///The part can be a wrong use of an operation.
   private static String inside(Text text, Near n, String nonTerminal){
     var ts= text.tokens().subList(n.i, n.i == text.tokens().size() ? n.i : partEnd(text.tokens(), n));
     if (ts.size() == text.tokens().size()){ return text.language().alternatives(nonTerminal); }
     var part= Text.of(text.language(), ts, true);
     return closest(part, text.language().operations()).map(o -> "\nThe closest operation is the "+o.shape.where()+".\n"+why(part, o)).orElseGet(() -> text.language().alternatives(nonTerminal));
   }
-  ///The end of the balanced part that starts at the item n.i.
   private static int partEnd(List<Token> ts, Near n){
     var next= n.rest.size() > 1 ? n.rest.get(1) : new Item.Lit(")");
     var ends= Set.of(",", ")", "]", "}");

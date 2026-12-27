@@ -1,5 +1,3 @@
-//Dates, and events that repeat. A day is the number of days after Monday 1 January 2001.
-
 Characters: monday, tuesday, wednesday, thursday, friday, saturday, sunday
 
 Characters: once, every, days, weeks, on, until, forever, except, weekday, hits
@@ -62,7 +60,6 @@ Notation: weekday(ℕ) ≝ saturday where:
 Notation: weekday(ℕ) ≝ sunday where:
 - ℕ mod 7 ≡ 6
 
-//Rule hits Day from Day': a rule that starts at Day' has an occurrence at Day.
 Characters: from
 
 Signature: Rule hits Day from Day' holds
@@ -74,7 +71,6 @@ Notation: every ℕ days hits Day from Day' holds where:
 - Day - Day' ≡ ℕ1
 - ℕ1 mod ℕ ≡ 0
 
-//Weeks start on Monday, also the week of the start of the event.
 Notation: every ℕ weeks on Weekdays hits Day from Day' holds where:
 - Day' ≤ Day holds
 - weekday(Day) ≡ Weekday
@@ -100,11 +96,11 @@ Notation: Rule End except Set hits Day from Day' holds where:
 - End allows Day holds
 - Day ∉ Set holds
 
-Story: //a rule never hits before its start
+Story:
 A fact Series hits Day from Day' holds
 B require Day ≥ Day' holds
 
-Story: //every two weeks on monday and friday, from a wednesday
+Story:
 A fact Series = every 2 weeks on {monday,friday} until 30 except {18}
 B require Series hits 4 from 2 holds
 B require not(Series hits 7 from 2 holds)

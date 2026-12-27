@@ -1,5 +1,3 @@
-//A bank account service. Many clients act on the same accounts at the same time.
-
 Modules: bank
 
 Characters: .balance, .history, $replace, $deposit, $withdraw, $transfer
@@ -14,7 +12,6 @@ Event ::= deposited(ℕ) | withdrawn(ℕ)
 Events ::= Event1 .. Eventn
 Error ::= changed | closed | insufficient(ℕ)
 
-//The balance is the sum of the history.
 Characters: total
 
 Signature: total([Events]) ≝ ℤ
@@ -36,7 +33,6 @@ A fact bank.balance(Account) returns ℕ
 A fact bank.history(Account) returns [Events]
 B require total([Events]) ≡ ℕ
 
-//$replace writes the new balance only if nobody changed the old one.
 Todo: bank$replace(Account,ℕ,ℕ') returns done
 
 Todo: bank$replace(Account,ℕ,ℕ') throws changed

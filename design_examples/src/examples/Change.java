@@ -10,7 +10,6 @@ import model.Kind;
 import model.Section.Notation;
 import printer.Printer;
 
-///A design that loses one Notation, or one premise of it. The three lines of a sequence are one premise.
 record Change(Notation old, Notation now, int from, int to){
   static List<Change> of(Design d){ return d.files().stream().flatMap(f -> f.sections().stream()).flatMap(s -> s instanceof Notation n && n.block().kind() == Kind.Notation ? of(n) : Stream.of()).toList(); }
   private static Stream<Change> of(Notation n){

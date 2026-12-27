@@ -15,40 +15,26 @@ import model.Section;
 import model.Token;
 import parser.Brackets;
 
-///One way a Story can go, with metavariables: what is known in each state, and the conditions on the metavariables.
 final class RunWorld{
-  ///The kind is "returns", "throws", "holds" for a text with no outcome, or "none" for an operation that has no outcome.
   record Known(List<Token> call, String kind, List<Token> value){}
-  ///The state after an action, or a state that comes from nothing known when the parent is -1.
   record State(int parent, List<Token> action, List<Known> known, List<List<Token>> negations){}
-  ///A line of the run: the section is the case of the Define that is applied, or the Story that is used.
   record Move(int depth, String keyword, List<Token> text, Section section){}
   private final Language language;
   final Map<String,List<Token>> values= new HashMap<>();
-  ///Each fact is one line, or the three lines of a sequence.
   final List<List<List<Token>>> facts= new ArrayList<>();
-  ///The metavariables replaced by a text that must have their form.
   private final Map<Token.Meta,List<Token>> kept= new LinkedHashMap<>();
   final List<State> states= new ArrayList<>();
   final List<Move> trail= new ArrayList<>();
-  ///The metavariables of the sequences and of their indexes are never replaced.
   private final Set<String> blocked= new HashSet<>();
   private final Map<String,Integer> primes= new HashMap<>();
-  ///The metavariables that existed when the world was frozen are never replaced.
   private Map<String,Integer> frozen= Map.of();
   int frozenStates= 0;
   int at= 0;
-  ///A Define was used.
   boolean isUsed= false;
-  ///Why some facts were not read.
   String unread= "";
-  ///What is read as unchanged after an action, when no Story says it.
   String guess= "";
-  ///The outcome of the operations that can return and throw, when nothing is known.
   String outcome= "returns";
-  ///The operation that has the chosen outcome.
   String choice= "";
-  ///The next line says what holds now.
   boolean isNew= false;
   private final Map<String,Boolean> ones;
   RunWorld(Language language){ this(language, new HashMap<>()); states.add(new State(-1, List.of(), new ArrayList<>(), new ArrayList<>())); }
@@ -79,7 +65,6 @@ final class RunWorld{
   }
   int root(int s){ return states.get(s).parent == -1 ? s : root(states.get(s).parent); }
   void unread(String why){ unread = unread.isEmpty() ? why : unread; }
-  ///Why a line that is false here is not an error.
   String doubt(){ return guess.isEmpty() && outcome.equals("throws") ? choice : guess; }
   RunWorld frozen(){
     var res= copy();
@@ -93,30 +78,25 @@ final class RunWorld{
   static boolean same(List<Token> a, List<Token> b){ return a.size() == b.size() && IntStream.range(0, a.size()).allMatch(i -> a.get(i).is(b.get(i).text())); }
   static Token character(String text){ return new Token.Char(text, null); }
   static List<Token> join(List<Token> a, String middle, List<Token> b){ return Stream.of(a, middle.isEmpty() ? List.<Token>of() : List.of(character(middle)), b).flatMap(List::stream).toList(); }
-  ///The text with the known metavariables replaced.
   List<Token> on(List<Token> ts){
     if (ts.stream().noneMatch(t -> values.containsKey(t.text()))){ return ts; }
     return ts.stream().flatMap(t -> values.containsKey(t.text()) ? on(values.get(t.text())).stream() : Stream.of(t)).toList();
   }
   List<List<Token>> rows(List<List<Token>> rows){ return rows.stream().map(this::on).toList(); }
-  ///The facts, and the forms of the replaced metavariables.
   List<List<List<Token>>> all(){
     var done= new HashSet<String>();
     var forms= kept.keySet().stream().filter(m -> done.add(m.nonTerminal()+" "+on(kept.get(m)).stream().map(Token::text).toList())).map(m -> List.of(join(List.of(m), "=", on(kept.get(m)))));
     return Stream.concat(forms, facts.stream().map(this::rows)).map(rows -> rows.stream().map(RunWorld::closed).toList()).distinct().toList();
   }
-  ///No line has an empty side: "[] = [X]" instead.
   private static List<Token> closed(List<Token> ts){
     var sign= Stream.of("=", "≠").filter(c -> !ts.isEmpty() && (ts.getFirst().is(c) || ts.getLast().is(c))).findFirst();
     if (sign.isEmpty()){ return ts; }
     var sides= split(ts, sign.get()).stream().map(s -> Stream.of(List.of(character("[")), s, List.of(character("]"))).flatMap(List::stream).toList()).toList();
     return join(sides.getFirst(), sign.get(), sides.getLast());
   }
-  ///No fact says that a text is different from itself.
   boolean isPossible(){ return all().stream().map(rows -> split(rows.getFirst(), "≠")).noneMatch(s -> s.size() == 2 && same(s.getFirst(), s.getLast())); }
   void fact(List<Token> ts){ facts.add(List.of(ts)); }
   Token.Meta fresh(String nonTerminal){ return new Token.Meta(nonTerminal, primes.merge(nonTerminal, 1, Integer::sum) - 1, "", null); }
-  ///Keeps the names of these metavariables.
   void declare(List<List<Token>> rows){
     rows.stream().flatMap(List::stream).forEach(t -> { if (t instanceof Token.Meta m){
       primes.merge(m.nonTerminal(), m.primes() + 1, Math::max);
@@ -125,7 +105,6 @@ final class RunWorld{
       Stream.of(m.index().split("[+-]")).filter(n -> !n.matches("[0-9]*")).forEach(n -> { blocked.add(n); primes.merge(n.replace("'", ""), n.length(), Math::max); });
     } });
   }
-  ///The same rows with new metavariables: the names already renamed are in the map.
   List<List<Token>> renamed(List<List<Token>> rows, Map<String,Integer> names){
     var res= rows.stream().map(ts -> ts.stream().map(t -> t instanceof Token.Meta m ? new Token.Meta(m.nonTerminal(), rename(m.nonTerminal(), m.primes(), names), index(m.index(), names), m.at()) : t).toList()).toList();
     declare(res);
@@ -154,12 +133,9 @@ final class RunWorld{
   private static boolean hasSequence(List<Token> ts){ return outside(ts).stream().anyMatch(i -> ts.get(i) instanceof Token.Seq); }
   private static boolean isVariable(Token t){ return t instanceof Token.Meta || t instanceof Token.Wild; }
   private static final Token any= new Token.Meta("Symbols", 0, "", null);
-  ///Some text of the metavariable has the character outside of brackets.
   private boolean hides(Token t, String character){ return t instanceof Token.Seq || isVariable(t) && Compiler.around(character).anyMatch(part -> language.canBe(part, Compiler.nonTerminal(t))); }
   private boolean hides(List<Token> ts, String character){ return outside(ts).stream().anyMatch(i -> hides(ts.get(i), character)); }
-  ///A character, a text in brackets, or a metavariable for only one of them.
   private boolean isOne(Token t){ return !isVariable(t) || ones.computeIfAbsent(Compiler.nonTerminal(t), n -> !language.canBe(List.of(), n) && !language.canBe(List.of(any, any), n)); }
-  ///Makes the two texts equal: false when no choice of the metavariables can.
   boolean equal(List<Token> x, List<Token> y){
     var a= on(x);
     var b= on(y);
@@ -178,10 +154,8 @@ final class RunWorld{
     if (once.isEmpty()){ return equation(a, b); }
     return equal(split(a, once.get()).getFirst(), split(b, once.get()).getFirst()) && equal(split(a, once.get()).getLast(), split(b, once.get()).getLast());
   }
-  ///Each character of a can be in b.
   private boolean isPossible(List<Token> a, List<Token> b){ return outside(a).stream().map(a::get).filter(t -> t instanceof Token.Char && depth(t) == 0).map(Token::text).allMatch(c -> outside(b).stream().anyMatch(i -> b.get(i).is(c)) || hides(b, c)); }
   private boolean equation(List<Token> a, List<Token> b){ fact(join(a, "=", b)); return true; }
-  ///The first or the last characters of both texts, or the first or the last brackets.
   private boolean edge(List<Token> a, List<Token> b, boolean isFirst){
     var x= edge(a, isFirst);
     var y= edge(b, isFirst);

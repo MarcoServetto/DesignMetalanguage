@@ -1,6 +1,3 @@
-//The functional core: what to do with one file name.
-//The three entries are: the last synchronized one, the left one, the right one.
-
 Characters: absent, keep, copyLeftToRight, copyRightToLeft, conflict, decide
 
 NonTerminals: Entry, Decision
@@ -24,7 +21,7 @@ Notation: decide(Entry,Entry',Entry'') ≝ conflict where:
 - Entry ≠ Entry''
 - Entry' ≠ Entry''
 
-Story: //exactly one decision
+Story:
 A fact decide(Entry,Entry',Entry'') ≡ Decision
 A fact decide(Entry,Entry',Entry'') ≡ Decision'
 B require Decision = Decision'

@@ -28,7 +28,6 @@ public final class NameSuggester{
     if (a.length() <= shortName){ return isExtension(a, b) ? 0.9 : 0; }
     return 1.0 - distance(a, b) / (double)Math.max(a.length(), b.length());
   }
-  ///A short name is similar only to itself with one more letter or a leading symbol.
   private static boolean isExtension(String a, String b){
     return a.length() > 1 && b.length() == a.length() + 1 && (b.startsWith(a) || (b.endsWith(a) && !Character.isLetter(b.charAt(0))));
   }

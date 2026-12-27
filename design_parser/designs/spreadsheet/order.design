@@ -1,6 +1,3 @@
-//The cells to recompute after a cell changes.
-//The sheet is the one after the change.
-
 Characters: affected, misordered, repeated, recomputes
 
 Signature: Cell ∈ affected(Sheet,Cell') holds
@@ -14,7 +11,6 @@ Signature: repeated(Cells) holds
 
 Notation: repeated(Cells Cell Cells' Cell Cells'') holds
 
-//A cell is listed before a cell that it depends on, or depends on itself.
 Signature: misordered(Sheet,[Cells]) holds
 
 Notation: misordered(Sheet,[Cells Cell Cells' Cell' Cells'']) holds where:

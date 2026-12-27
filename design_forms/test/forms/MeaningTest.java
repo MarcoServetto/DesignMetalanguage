@@ -737,7 +737,7 @@ Terminology exists2Rev(xs'):
 A fact rev(xs') ≡ xs'''
 A fact store is xs'''
 
-Story: //sums in the arguments
+Story:
 A fact store is xs
 A fact rev([ℤ]) ≡ xs
 A fact size([ℤ1 .. ℤn]) ≡ ℕ
@@ -841,7 +841,7 @@ Todo: store$push(T) throws Symbol
 
 Todo: store$clear
 
-Story: //sums in the arguments
+Story:
 A fact store is rev([ℤ])
 B action store$push(item(ℤ + 1)) returns size([ℤ1 .. ℤn]) + 1
 C after store is rev([ℤ1 .. ℤn])

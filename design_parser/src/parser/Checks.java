@@ -18,7 +18,6 @@ import model.Table;
 import model.Table.Role;
 import model.Token;
 
-///The checks that need the texts of the whole design.
 record Checks(Table table, List<Productions> grammar, List<Section> sections, Collector errors){
   void all(){
     var afters= new Afters(sections.stream().<Story>flatMap(s -> s instanceof Story t && t.block().kind() == Kind.Terminology ? Stream.of(t) : Stream.of()).toList());
@@ -50,7 +49,6 @@ record Checks(Table table, List<Productions> grammar, List<Section> sections, Co
   private Signature signature(Notation n){
     return (Signature)sections.subList(0, sections.indexOf(n)).reversed().stream().filter(s -> s instanceof Signature).findFirst().get();
   }
-  ///The texts that give a formal meaning to their characters.
   private Stream<List<Token>> defining(Section s){
     return switch(s){
       case Signature _, Grammar _ -> texts(s);
@@ -63,7 +61,6 @@ record Checks(Table table, List<Productions> grammar, List<Section> sections, Co
     if (s instanceof Story t){ Stories.check(t); }
     if (s instanceof Notation n){ Sequences.lines(n.premises().stream().map(p -> new Sequences.Row(p.line().code(), "-", "", p.tokens())).toList()); }
   }
-  ///The nonterminals defined with no production.
   private static Stream<Slice> defined(Section s){
     return switch(s){
       case Signature _ -> Stream.of(s.block().name()).filter(n -> !n.isEmpty());
@@ -112,7 +109,6 @@ record Checks(Table table, List<Productions> grammar, List<Section> sections, Co
   }
   private static Stream<Token> characters(List<Token> ts){ return ts.stream().filter(t -> t instanceof Token.Char); }
   private static List<String> names(List<Token> ts){ return characters(ts).map(Token::text).toList(); }
-  ///The nonterminals of the design that can contain an unmatched bracket.
   private Set<String> open(){
     var res= new HashSet<>(Set.of("Character"));
     var user= grammar.stream().filter(p -> !table.names().get(p.nonTerminal()).at().predefined()).toList();

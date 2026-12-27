@@ -1,6 +1,3 @@
-//A stack machine with integers and booleans.
-//The top of the stack is the leftmost value.
-
 Characters: push, add, mul, lessThan, dup, drop, swap, branch, run
 
 Characters: Int, Bool, true, false
