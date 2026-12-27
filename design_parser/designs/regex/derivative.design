@@ -1,5 +1,3 @@
-//The matching algorithm: Brzozowski derivatives.
-
 Characters: nullable, derive
 
 Signature: nullable(R) holds
@@ -44,7 +42,7 @@ Notation: derive(repeat(R,0),UnicodeC) ≝ ∅
 Notation: derive(repeat(R,ℕ),UnicodeC) ≝ seq(derive(R,UnicodeC),repeat(R,ℕ')) where:
 - succ(ℕ',ℕ) holds
 
-Story: //the algorithm agrees with the specification
+Story:
 A fact derive(R,UnicodeC) ≡ R'
 A fact R' matches [TypedStr] holds
 B require R matches [UnicodeC TypedStr] holds

@@ -1,6 +1,5 @@
 Characters: ⊢, :, ⇒, final, canStep
 
-//A value has one type.
 Signature: ⊢ V : T holds
 
 Notation: ⊢ ℤ : Int holds
@@ -8,7 +7,6 @@ Notation: ⊢ ℤ : Int holds
 Notation: ⊢ V : Bool holds where:
 - V = true or V = false
 
-//An instruction maps the types of a stack into the types of the next stack.
 Signature: ⊢ I : [Ts] ⇒ [Ts'] holds
 
 Notation: ⊢ push(V) : [Ts] ⇒ [T Ts] holds where:
@@ -37,7 +35,6 @@ Notation: ⊢ [I Is] : [Ts] ⇒ [Ts''] holds where:
 - ⊢ I : [Ts] ⇒ [Ts'] holds
 - ⊢ [Is] : [Ts'] ⇒ [Ts''] holds
 
-//A state is well typed when its stack fits its program.
 Signature: ⊢ State : [Ts] holds
 
 Notation: ⊢ run([V1 .. Vn],[Is]) : [Ts] holds where:

@@ -17,7 +17,6 @@ import model.Design;
 import model.Source;
 import parser.Parser;
 
-///Every folder inside the "designs" of the parser is a design with no errors, and so is the common preface.
 public final class DesignsTest extends testUtils.FormsTestBase{
   @TestFactory Stream<DynamicTest> designs() throws Exception{ return folders(f -> CheckForms.of(Parser.of(Folder.sources(f)))); }
   @TestFactory Stream<DynamicTest> desugared() throws Exception{

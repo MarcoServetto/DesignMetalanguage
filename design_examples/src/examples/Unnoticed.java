@@ -18,15 +18,11 @@ import java.util.stream.Stream;
 import model.Design;
 import model.Source;
 
-///Loses the Notations and their premises one at a time, and searches a Story that has another answer.
-///A loss that no Story notices gets the smallest text that has another answer.
 public final class Unnoticed{
   static void main(String[] args){ main.Folder.run(args, Unnoticed::of); }
   public static String of(Design d){ return of(d, 6); }
   static String of(Design d, int rounds){ return CheckStories.deep(() -> new Unnoticed(d).check(rounds)); }
-  ///The steps of one round to search the examples of all the Stories.
   private static final long steps= 3_000_000;
-  ///The most steps for one change.
   private final long most;
   record Finding(Change change, Relation relation, List<Txt> example){}
   private final Design design;
@@ -34,7 +30,6 @@ public final class Unnoticed{
   private final LostLines lost;
   private final World world;
   private final World.Run base;
-  ///The Stories of the design that depend on each relation.
   private final Map<Relation,List<Search>> users;
   private final List<Finding> findings= new ArrayList<>();
   private Unnoticed(Design design){
@@ -62,7 +57,6 @@ public final class Unnoticed{
     var end= "The Stories notice "+(noticed == changes.size() ? "all " : noticed+" of the ")+changes.size()+" lines of the Notations."+(unknown == 0 ? "" : "\nNo text was found that depends on "+(unknown == 1 ? "one" : unknown)+" of the other lines.");
     return (new Report(design, world, base, users).of(findings)+"\n\n"+end).strip();
   }
-  ///First the relations with no decided Story: their changes need no search.
   private int rank(Relation r){ return users.get(r).isEmpty() ? 0 : users.get(r).stream().allMatch(Search::isUndecided) ? 1 : 2; }
   private int noticed= 0;
   private void check(Change c){
@@ -79,7 +73,6 @@ public final class Unnoticed{
     findings.add(new Finding(c, r, old.orElseGet(() -> simple(run, c, r, found.getFirst()))));
   }
   private void limited(World.Run run, Runnable search){ base.engine.within(most, () -> run.engine.within(most, search)); }
-  ///The smallest texts first.
   private List<List<Txt>> news(Change c, Relation r){
     base.on();
     var broken= lost.stories.get(c).stream().map(base::search).filter(Search::isRead).flatMap(s -> s.all().stream()).flatMap(b -> arguments(r, b).stream()).distinct();
@@ -126,7 +119,6 @@ public final class Unnoticed{
     return false;
   }
   private static Stream<Premise.Call> calls(Premise p){ return p instanceof Premise.Not n ? calls(n.body()) : Sampler.calls(p).stream(); }
-  ///Adds the texts where the two designs differ because a premise differs.
   private void propagate(World.Run run, Relation r, Map<Relation,Set<List<Txt>>> news, Set<Engine.Goal> tried){
     for (var from : List.of(run, base)){
       from.on();
@@ -137,13 +129,11 @@ public final class Unnoticed{
       texts.stream().filter(a -> isFormed(r, a) && other.holds(r, a).equals(Optional.of(false))).forEach(news.computeIfAbsent(r, _ -> new LinkedHashSet<>())::add);
     }
   }
-  ///Then a Story of the common preface does not hold.
   private static boolean isAmbiguous(World.Run run, Relation r, List<Txt> a){
     if (!r.isDirect){ return false; }
     var goal= new Engine.Goal(r, withLast(a, Txt.unknown));
     return run.decide(100_000, () -> run.engine.solve(goal).answers.stream().map(List::getLast).anyMatch(x -> run.engine.decide(50_000, () -> run.engine.interchange.holds(x, a.getLast())).equals(Optional.of(false)))).orElse(false);
   }
-  ///A known example of the Story has another answer in the changed design. When a Story has only one example, that answer can also be not decided.
   private boolean isBroken(World.Run run, Search old, Search now){
     if (old.examples.size() != 1){ return known(old, now).anyMatch(e -> now.afters.stream().anyMatch(p -> now.engine().decide(50_000, p, e).equals(Optional.of(false)))); }
     var only= old.examples.iterator().next();
@@ -153,12 +143,10 @@ public final class Unnoticed{
     return known(old, now).findAny().isEmpty() || holding.stream().anyMatch(p -> !now.engine().decide(50_000, p, only).orElse(false));
   }
   private static boolean isEmpty(Search old, Search now){ return !old.examples.isEmpty() && now.examples.isEmpty() && known(old, now).findAny().isEmpty(); }
-  ///The examples of the Story that satisfy its facts in the changed design too.
   private static Stream<Env> known(Search old, Search now){
     return old.examples.stream().sorted(Comparator.comparingInt(Env::size).thenComparing(e -> new TreeMap<>(e.values()).toString())).filter(e -> now.facts.stream().allMatch(p -> now.engine().decide(50_000, p, e).orElse(false)));
   }
   private boolean isDifferent(World.Run run, Change c, Relation r, List<Txt> a){ return base.holds(r, a).equals(Optional.of(c.isLoss())) && run.holds(r, a).equals(Optional.of(!c.isLoss())); }
-  ///The same text with different small numbers, and with the characters that the design names.
   private List<Txt> simple(World.Run run, Change c, Relation r, List<Txt> a){
     var isResult= r.isDirect && c.isLoss();
     var res= a;
@@ -175,7 +163,6 @@ public final class Unnoticed{
     var kind= Suggested.kind(x);
     return Stream.concat(world.design.named.getOrDefault(kind, Set.of()).stream().sorted(), IntStream.range(1, 5).mapToObj(i -> kind+i)).takeWhile(y -> !y.equals(x));
   }
-  ///The arguments are texts of their nonterminals, also for the Well formedness lines.
   private boolean isFormed(Relation r, List<Txt> a){ return r.isNonTerminal() || base.decide(200_000, () -> base.engine.areHoles(r, a)).orElse(false); }
   private Optional<List<Txt>> renamed(Relation r, List<Txt> a, String from, String to, boolean isResult){
     var res= a.stream().map(t -> new Txt(t.characters.stream().map(y -> y.equals(from) ? to : y).toList())).toList();
@@ -183,7 +170,6 @@ public final class Unnoticed{
     return isResult ? Suggested.result(base, r, res).map(x -> withLast(res, x)) : Optional.of(res);
   }
   static List<Txt> withLast(List<Txt> a, Txt last){ return Stream.concat(a.stream().limit(a.size() - 1), Stream.of(last)).toList(); }
-  ///Half of them are the smallest ones, and half are spread over the other ones.
   private static List<List<Txt>> pick(Collection<List<Txt>> all, int size){
     var sorted= all.stream().sorted(smallest).toList();
     if (sorted.size() <= size){ return sorted; }

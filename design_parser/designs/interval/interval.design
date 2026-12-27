@@ -1,5 +1,3 @@
-//Interval arithmetic: the values of an expression when its variables are known only roughly.
-
 Characters: ↦, ⊢, ⇓, ⇝, ⊔, ⊓, ⊑, ?, :, low, high, inside, canMeet
 
 NonTerminals: I, x, e, S, A
@@ -50,7 +48,6 @@ Signature: I - I' ≝ I''
 
 Notation: [ℤ1,ℤ2] - [ℤ3,ℤ4] ≝ [ℤ1 - ℤ4,ℤ2 - ℤ3]
 
-//The smallest and the biggest product are products of two ends.
 Signature: I * I' ≝ I''
 
 Notation: [ℤ1,ℤ2] * [ℤ3,ℤ4] ≝ [low(low(ℤ5,ℤ6),low(ℤ7,ℤ8)),high(high(ℤ5,ℤ6),high(ℤ7,ℤ8))] where:
@@ -63,12 +60,10 @@ Signature: I ⊔ I' ≝ I''
 
 Notation: [ℤ1,ℤ2] ⊔ [ℤ3,ℤ4] ≝ [low(ℤ1,ℤ3),high(ℤ2,ℤ4)]
 
-//Two intervals with no common number have no ⊓.
 Signature: I ⊓ I' ≝ I''
 
 Notation: [ℤ1,ℤ2] ⊓ [ℤ3,ℤ4] ≝ [high(ℤ1,ℤ3),low(ℤ2,ℤ4)]
 
-//Evaluation; (e ? e' : e'') is e' if e is not zero.
 Signature: [S] ⊢ e ⇓ ℤ holds
 
 Notation: [S] ⊢ ℤ ⇓ ℤ holds
@@ -97,7 +92,6 @@ Notation: [S] ⊢ (e ? _e : e') ⇓ ℤ holds where:
 - [S] ⊢ e ⇓ 0 holds
 - [S] ⊢ e' ⇓ ℤ holds
 
-//The same evaluation with intervals
 Signature: [A] ⊢ e ⇝ I holds
 
 Notation: [A] ⊢ ℤ ⇝ [ℤ,ℤ] holds
@@ -142,7 +136,7 @@ Notation: [x1 ↦ ℤ1 .. xn ↦ ℤn] inside [x1 ↦ I1 .. xn ↦ In] holds whe
 - ..
 - ℤn ∈ In holds
 
-Story: //the intervals hold every result
+Story:
 A fact [S] inside [A] holds
 A fact [S] ⊢ e ⇓ ℤ holds
 A fact [A] ⊢ e ⇝ I holds
@@ -155,7 +149,7 @@ B require ℤ + ℤ' ∈ I + I' holds
 B require ℤ - ℤ' ∈ I - I' holds
 B require ℤ * ℤ' ∈ I * I' holds
 
-Story: //⊔ is the smallest interval over both
+Story:
 A fact I ⊔ I' ≡ I''
 B require I ⊑ I'' holds
 B require I' ⊑ I'' holds
@@ -165,7 +159,7 @@ A fact I1 ⊑ I holds
 A fact I2 ⊑ I holds
 B require I1 ⊔ I2 ⊑ I holds
 
-Story: //⊓ holds exactly the common numbers
+Story:
 A fact I ⊓ I' ≡ I''
 A fact ℤ ∈ I'' holds
 B require ℤ ∈ I holds
@@ -179,7 +173,7 @@ A fact ℤ ∈ I holds
 A fact ℤ ∈ I' holds
 B require canMeet(I,I')
 
-Story: //smaller arguments give a smaller result
+Story:
 A fact I ⊑ I' holds
 B require I * I'' ⊑ I' * I'' holds
 B require I'' - I ⊑ I'' - I' holds

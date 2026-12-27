@@ -1,5 +1,3 @@
-//The mutable part: the graph only grows, the branches move.
-
 Modules: repo
 
 NonTerminals: Branch
@@ -45,7 +43,6 @@ C fact Graph' extends Graph with Hash' ◂ [Hash] holds
 D action repo$graph ← Graph'
 E action repo$head(Branch) ← Hash'
 
-//Fast forward: the target already contains the history of the branch.
 Define repo$merge(Branch,Hash) returns done:
 A action propagate[unknownBranch] repo.head(Branch) returns Hash'
 B fact repo.graph returns Graph
@@ -61,7 +58,7 @@ Terminology Hash isBefore Hash':
 A fact repo.graph returns Graph
 A fact Hash ∈ history(Graph,Hash') holds
 
-Story: //no operation loses history
+Story:
 A fact repo.head(Branch) returns Hash
 B action repo$commit(Branch,Str) returns Hash'
 C after Hash isBefore Hash'

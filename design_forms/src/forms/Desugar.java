@@ -13,15 +13,12 @@ import java.util.stream.Stream;
 import model.Token;
 import parser.Sequences;
 
-///Replaces parts of a text with new metavariables, and collects the equalities defining the new metavariables.
 final class Desugar{
-  ///The tokens between from and to become a new text with the metavariables of result. A wildcard needs no equality.
   record Part(int from, int to, List<Token> result, boolean isWild){
     boolean inside(Part p){ return p.from <= from && to <= p.to && p.to - p.from > to - from; }
     boolean isAt(int from, int to){ return this.from == from && this.to == to; }
     Part shift(int n){ return new Part(from + n, to + n, result, isWild); }
   }
-  ///The part is in the first element of the sequence, and the same part of the last element is some tokens after it.
   private record Twin(int distance, String start, String bound){}
   private final Scope scope;
   private final List<Token> ts;
@@ -38,13 +35,11 @@ final class Desugar{
     parts.forEach(this::define);
     result = build(0, ts.size(), parts);
   }
-  ///A result with a sequence has no name. A part across the border of an element is replaced by a different metavariable in each element, and a part inside two sequences needs two indexes: this can not be written.
   private boolean isPossible(Part p){
     if (p.result.stream().anyMatch(t -> t instanceof Token.Seq)){ return false; }
     var dots= IntStream.range(0, ts.size()).filter(i -> ts.get(i) instanceof Token.Seq).boxed().toList();
     return dots.stream().filter(i -> isInElement(p, i)).count() <= 1 && dots.stream().allMatch(i -> isInElement(p, i) || isOutside(p, i));
   }
-  ///The same part of the other element is replaced too.
   private boolean hasTwin(Part p, List<Part> all){
     return IntStream.range(0, ts.size()).filter(i -> ts.get(i) instanceof Token.Seq && isInElement(p, i)).map(i -> p.to <= i ? size(i) + 1 : -size(i) - 1).allMatch(d -> all.stream().anyMatch(q -> q.isAt(p.from + d, p.to + d)));
   }
@@ -84,7 +79,6 @@ final class Desugar{
     }
     return List.copyOf(res);
   }
-  ///The metavariables of the text before the replacements. The elements of a sequence are one text in brackets.
   List<List<Token>> arguments(){
     var all= IntStream.range(0, ts.size()).mapToObj(i -> parts.stream().filter(p -> p.isWild && p.from == i).findFirst().map(p -> replaced.get(p).getFirst()).orElse(ts.get(i))).toList();
     return IntStream.range(0, ts.size()).filter(i -> all.get(i) instanceof Token.Meta).mapToObj(i -> argument(all, i)).toList();
@@ -99,7 +93,6 @@ final class Desugar{
     return IntStream.range(p.to, ts.size()).filter(i -> ts.get(i) instanceof Token.Seq && i - size(i) <= p.from).mapToObj(this::twin).findFirst();
   }
   private int size(int at){ return line.equals(OptionalInt.of(at)) ? at : Sequences.size(ts.subList(from(at), to(at)), at - from(at)); }
-  ///A sequence inside a repeated line.
   private int from(int at){ return line.isPresent() && line.getAsInt() < at ? line.getAsInt() + 1 : 0; }
   private int to(int at){ return line.isPresent() && at < line.getAsInt() ? line.getAsInt() : ts.size(); }
   private Twin twin(int at){

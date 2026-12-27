@@ -18,7 +18,6 @@ import model.Kind;
 import model.Section;
 import model.Section.*;
 
-///All the changes in one design, compiled only once. Only the rules of one of them are active at a time.
 final class World{
   final Compiler design;
   final Map<Section,Section> origin;
@@ -37,7 +36,6 @@ final class World{
   }
   List<Relation.Rule> rules(Relation r, Notation n){ return all.get(r).stream().filter(x -> origin.get(x.section()) == n).toList(); }
   Relation of(Notation n){ return all.keySet().stream().filter(r -> !rules(r, n).isEmpty()).findFirst().orElseThrow(); }
-  ///The design with one change, or with none.
   final class Run{
     private final Map<Relation,List<Relation.Rule>> rules= new LinkedHashMap<>();
     private final Map<Section,Search> searches= new HashMap<>();
@@ -48,7 +46,6 @@ final class World{
       var off= changes.stream().filter(c -> !c.isLoss()).map(Change::now).collect(Collectors.toSet());
       change.filter(c -> !c.isLoss()).ifPresent(c -> { off.remove(c.now()); off.add(c.old()); });
       var lost= change.filter(Change::isLoss).map(Change::old);
-      ///The rules with no section are the ones of Symbol.
       all.forEach((r, rs) -> rules.put(r, rs.stream().filter(x -> !off.contains(origin.get(x.section()))).map(x -> lost.filter(n -> n == origin.get(x.section())).isPresent() ? never(x) : x).toList()));
       on();
       var random= new Random(0);
@@ -62,7 +59,6 @@ final class World{
       active = this;
       rules.forEach((r, rs) -> { r.rules.clear(); r.rules.addAll(rs); });
     }
-    ///Nothing is known about a relation with no rules, so a lost one never applies.
     private Relation.Rule never(Relation.Rule r){ return new Relation.Rule(r.section(), r.arguments(), List.of(new examples.Premise.Same(List.of(new Pat.Lit("0")), List.of(new Pat.Lit("1")))), r.indexes()); }
     Optional<Boolean> decide(long steps, BooleanSupplier question){
       on();
@@ -70,7 +66,6 @@ final class World{
     }
     Optional<Boolean> holds(Relation r, List<Txt> arguments){ return decide(200_000, () -> !engine.solve(new Engine.Goal(r, arguments)).answers.isEmpty()); }
   }
-  ///All the relations that the Story depends on.
   Set<Relation> uses(Search s){
     var res= new LinkedHashSet<Relation>();
     if (s.isPredefined()){ design.relations.stream().filter(r -> r.isEquality).forEach(r -> uses(r, res)); }
@@ -94,7 +89,6 @@ final class World{
       default -> {}
     } });
   }
-  ///An "@" collects the texts of a relation with "∈".
   private void uses(List<Pat> ps, Set<Relation> res){
     if (ps.contains(new Pat.Lit("@"))){ design.relations.stream().filter(r -> r.characters.contains("∈")).forEach(r -> uses(r, res)); }
     ps.forEach(p -> { switch(p){

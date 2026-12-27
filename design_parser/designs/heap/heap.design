@@ -1,5 +1,3 @@
-//A priority queue of numbers: a leftist heap, whose only real operation is the merge.
-
 Characters: leaf, node, rank, size, merge, make, insert, pop, drain, min, times
 
 Characters: isHeap, isLeftist, under, sorted, power
@@ -11,7 +9,6 @@ H ::= leaf | node(ℕ,H,H')
 Ns ::= ℕ1 .. ℕn
 L ::= [Ns]
 
-//ℕ under H: no number of H is smaller than ℕ.
 Signature: ℕ under H holds
 
 Notation: ℕ under leaf holds
@@ -31,7 +28,6 @@ Notation: isHeap(node(ℕ,H,H')) holds where:
 - isHeap(H) holds
 - isHeap(H') holds
 
-//The rank is the length of the path that always goes right.
 Signature: rank(H) ≝ ℕ
 
 Notation: rank(leaf) ≝ 0
@@ -47,7 +43,6 @@ Notation: isLeftist(node(ℕ,H,H')) holds where:
 - isLeftist(H) holds
 - isLeftist(H') holds
 
-//make swaps the two children if needed, so the shorter path is on the right.
 Signature: make(ℕ,H,H') ≝ H''
 
 Notation: make(ℕ,H,H') ≝ node(ℕ,H,H') where:
@@ -80,7 +75,6 @@ Signature: pop(H) ≝ H'
 
 Notation: pop(node(ℕ,H,H')) ≝ merge(H,H')
 
-//The content of a heap
 Signature: times(ℕ,H) ≝ ℕ'
 
 Notation: times(ℕ,leaf) ≝ 0
@@ -109,24 +103,24 @@ Notation: sorted([ℕ ℕ' Ns]) holds where:
 - ℕ ≤ ℕ' holds
 - sorted([ℕ' Ns]) holds
 
-Story: //the merge keeps the order of the heap
+Story:
 A fact isHeap(H) holds
 A fact isHeap(H') holds
 A fact merge(H,H') ≡ H''
 B require isHeap(H'') holds
 
-Story: //the merge keeps the shape, also of heaps in the wrong order
+Story:
 A fact isLeftist(H) holds
 A fact isLeftist(H') holds
 A fact merge(H,H') ≡ H''
 B require isLeftist(H'') holds
 
-Story: //the merge keeps every number
+Story:
 A fact merge(H,H') ≡ H''
 A fact times(ℕ,H) + times(ℕ,H') ≡ ℕ'
 B require times(ℕ,H'') ≡ ℕ'
 
-Story: //the merge is a total function
+Story:
 A fact merge(H,H') ≡ H1
 A fact merge(H,H') ≡ H2
 B require H1 = H2
@@ -139,18 +133,17 @@ Characters: canMerge
 Story:
 A require canMerge(H,H')
 
-Story: //the root is the smallest number
+Story:
 A fact isHeap(H) holds
 A fact min(H) ≡ ℕ
 A fact times(ℕ',H) > 0 holds
 B require ℕ ≤ ℕ' holds
 
-Story: //a heap sorts
+Story:
 A fact isHeap(H) holds
 A fact drain(H) ≡ L
 B require sorted(L) holds
 
-//The right path is short: a leftist heap of rank ℕ has at least 2^ℕ - 1 numbers.
 Signature: power(ℕ) ≝ ℕ'
 
 Notation: power(0) ≝ 1
@@ -169,7 +162,7 @@ A fact isLeftist(H) holds
 A fact power(rank(H)) ≡ ℕ
 B require ℕ ≤ size(H) + 1 holds
 
-Story: //an example
+Story:
 A fact insert(3,insert(1,insert(2,leaf))) ≡ H
 B require drain(H) ≡ [1 2 3]
 B require min(H) ≡ 1

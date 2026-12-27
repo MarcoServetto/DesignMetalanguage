@@ -6,7 +6,7 @@ public final class StoriesTest extends testUtils.ExamplesTestBase{
   @Test void aWrongFunction(){ fail("""
 In file: a.design
 
-010| Story: //wrong for the other numbers
+010| Story:
 011| A fact double(ℤ) ≡ ℤ'
 012| B require ℤ' > ℤ holds
    | ^^^^^^^^^^^^^^^^^^^^^^
@@ -27,7 +27,7 @@ Notation: double(ℤ) ≝ ℤ * 2
 Story:
 A require double(ℤ) ≡ ℤ + ℤ
 
-Story: //wrong for the other numbers
+Story:
 A fact double(ℤ) ≡ ℤ'
 B require ℤ' > ℤ holds
 """); }
@@ -226,7 +226,7 @@ B require not(small(ℕ + 1) holds)
   @Test void aSequenceWithRepeatedElements(){ fail("""
 In file: a.design
 
-017| Story: //only if the item is there once
+017| Story:
 018| A fact [List] without Item ≡ [List']
 019| B require not(Item isIn List' holds)
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -255,7 +255,7 @@ Signature: [List] without Item ≝ [List']
 
 Notation: [List Item List'] without Item ≝ [List List']
 
-Story: //only if the item is there once
+Story:
 A fact [List] without Item ≡ [List']
 B require not(Item isIn List' holds)
 """); }

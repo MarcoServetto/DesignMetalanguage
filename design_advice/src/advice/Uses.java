@@ -23,18 +23,14 @@ import model.Token;
 import parser.Brackets;
 import printer.Printer;
 
-///What a design defines, and what uses it. A name is a nonterminal, the text of a Signature, or the characters of an operation or of a Terminology.
 final class Uses{
   final Map<String,LinkedHashSet<Section>> names= new LinkedHashMap<>();
-  ///The Todos and the Defines that are in no Story, when the Stories use their name, and the sections they come from.
   final Map<Section,Section> untold;
-  ///The operations just before a line "after" or "require" about something.
   final Set<String> observed;
   private final Map<String,Set<String>> used= new HashMap<>();
   private final Set<String> byStories= new LinkedHashSet<>();
   private final Set<String> bySaying= new LinkedHashSet<>();
   private final Map<Block,String> owners= new HashMap<>();
-  ///The characters that the design declares, in the name of each Signature, operation and Terminology.
   private final Map<String,List<String>> words= new HashMap<>();
   final CheckForms forms;
   private final Printer printer;
@@ -68,17 +64,14 @@ final class Uses{
     var recursive= plain.origin().keySet().stream().filter(s -> owners.containsKey(s.block()) && uses(s).anyMatch(owners.get(s.block())::equals)).map(s -> owners.get(s.block())).collect(Collectors.toSet());
     untold = cases.stream().filter(e -> !heads.contains(e.getKey().block()) && (isError(e.getKey()) || !recursive.contains(name(e.getKey()))) && (!isPropagated(e) || failing.add(name(e.getKey())))).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, _) -> a, LinkedHashMap::new));
   }
-  ///An "action propagate" gives this error to its Define.
   boolean isPropagated(Map.Entry<Section,Section> e){ return isError(e.getKey()) && !isError(e.getValue()); }
   private Set<String> user(Section s){ return owners.containsKey(s.block()) ? used.computeIfAbsent(owners.get(s.block()), _ -> new LinkedHashSet<>()) : byStories; }
   private static boolean isOperation(Section s){ return s instanceof Todo || s.block().kind() == Kind.Define; }
   static List<Token> tokens(Section s){ return s instanceof Todo t ? t.text() : s instanceof Story t ? t.head() : List.of(); }
-  ///The facts and the first action only say when the Story applies, but the other actions have to happen. A requirement as "0 = 0" says nothing.
   boolean isRequiring(Story s){
     var steps= s.steps().stream().filter(p -> !p.keyword().equals("fact")).toList();
     return steps.stream().anyMatch(p -> (p != steps.getFirst() || !p.keyword().equals("action")) && p.tokens().stream().anyMatch(this::isSaying));
   }
-  ///The outcome of a text inside "not(..)" is not shown.
   private static Section shown(Section s){ return s instanceof Story t ? new Story(t.block(), t.head(), t.rejected(), t.steps().stream().filter(p -> !(p.condition() instanceof Cond.Not(Cond.Text x) && Brackets.outcome(x.tokens()) < x.tokens().size())).toList()) : s; }
   private Stream<Block> observed(Story s){
     var steps= s.steps();
@@ -99,7 +92,6 @@ final class Uses{
       default -> Stream.of();
     };
   }
-  ///The text, and the elements of "oneOf {..}".
   private static Stream<List<Token>> choices(List<Token> ts){
     if (!ts.getFirst().is("oneOf")){ return Stream.of(ts); }
     var ends= IntStream.range(1, ts.size()).filter(i -> i == 1 || i == ts.size() - 1 || ts.get(i).is(",") && Brackets.unmatched(ts.subList(2, i)).isEmpty()).boxed().toList();
@@ -110,7 +102,6 @@ final class Uses{
     var own= s instanceof Signature g ? g.text() : s instanceof Notation n ? n.conclusion() : tokens(s);
     return Stream.of(nonTerminals(own), texts(s).flatMap(t -> nonTerminals(t.tokens)), texts(s).flatMap(t -> elements(t.tokens)), heads(s).filter(owners::containsKey).map(owners::get)).flatMap(n -> n);
   }
-  ///"@fv(e)" uses the Signature "x ∈ fv(e) holds", and "hasOutcome(os$save(Str))" uses the operation "os$save".
   private Stream<String> elements(List<Token> ts){
     var isSet= ts.stream().anyMatch(t -> t.is("@"));
     var written= IntStream.range(0, ts.size()).filter(i -> isSet || Brackets.unmatched(ts.subList(0, i)).isPresent()).mapToObj(ts::get).toList();
@@ -123,7 +114,6 @@ final class Uses{
       case Token.Char _, Token.Seq _, Token.Reserved _ -> Stream.of();
     });
   }
-  ///The names, and what they use directly or through other names.
   Set<String> reached(Stream<String> from){
     var res= new LinkedHashSet<String>();
     var next= new ArrayList<>(from.toList());
@@ -134,9 +124,7 @@ final class Uses{
     return res;
   }
   Set<String> reachedByStories(){ return reached(byStories.stream()); }
-  ///What the Stories with a requirement use directly, or through a Terminology.
   Set<String> told(){ return opened(bySaying); }
-  ///What a name uses directly, or through a Terminology.
   Set<String> direct(String name){ return opened(of(name)); }
   private Set<String> opened(Set<String> from){
     var res= new LinkedHashSet<>(from);

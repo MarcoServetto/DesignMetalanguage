@@ -1,5 +1,3 @@
-//Type inference for the lambda calculus: generate constraints, then unify.
-
 Characters: λ, ., :, ⊢, ⊣, ⇒, ≐, ←, ↦, Int
 
 NonTerminals: x, e, α, αs, τ, c, cs, Γ, θ
@@ -32,8 +30,6 @@ Signature: repeated(αs) holds
 
 Notation: repeated(αs α αs' α αs'') holds
 
-//Γ ⊢ e : τ ⊣ [αs] [cs]: e has type τ if cs has a solution.
-//αs are the type variables introduced by e, so they are all different.
 Signature: Γ ⊢ e : τ ⊣ [αs] [cs] holds
 
 Notation: Γ ⊢ ℤ : Int ⊣ [] [] holds
@@ -50,7 +46,6 @@ Notation: Γ ⊢ e(e') : α ⊣ [α αs αs'] [cs cs' τ ≐ (τ' ⇒ α)] holds
 - Γ ⊢ e' : τ' ⊣ [αs'] [cs'] holds
 - not(repeated(α αs αs') holds)
 
-//Substitution
 Signature: τ[α←τ'] ≝ τ''
 
 Notation: Int[α←τ] ≝ Int
@@ -72,7 +67,6 @@ Notation: τ[] ≝ τ
 
 Notation: τ[α ↦ τ' θ] ≝ τ[α←τ'][θ]
 
-//Unification
 Characters: unify, failed
 
 NonTerminals: State
@@ -117,7 +111,7 @@ Notation: infer(e) : τ[θ] holds where:
 - ⊢ e : τ ⊣ [_αs] [cs] holds
 - unify([cs],[]) ⇝ unify([],[θ]) holds
 
-Story: //the principal type of the identity
+Story:
 A fact infer(λ y.y.) : τ holds
 A fact τ = (τ' ⇒ τ'')
 B require τ' = τ''
@@ -135,6 +129,6 @@ A fact State ⇝ failed holds
 Terminology ends(State):
 A fact State ⇝ unify([],[_θ]) holds
 
-Story: //unification always ends with a solution or a failure
+Story:
 A action $none
 B after ends(State)

@@ -9,13 +9,11 @@ import java.util.stream.Stream;
 import model.Token;
 import parser.Sequences;
 
-///The parts of a text with metavariables. The index "#" is the position inside a sequence.
 sealed interface Pat{
   record Lit(String text) implements Pat{}
   record Var(String nonTerminal, int primes, String index) implements Pat{}
   record Wild(String nonTerminal) implements Pat{}
   record Seq(List<Pat> element, String separator, String from, String to) implements Pat{
-    ///The text of each element after the first one.
     List<Pat> next(){ return separator.isEmpty() ? element : Stream.concat(Stream.of(new Lit(separator)), element.stream()).toList(); }
   }
   static List<Pat> of(List<Token> ts){
@@ -35,7 +33,6 @@ sealed interface Pat{
     var at= IntStream.range(0, first.size()).filter(i -> !first.get(i).is(last.get(i).text())).findFirst().getAsInt();
     return new Seq(of(running(first, last)), separator, ((Token.Meta)first.get(at)).index(), ((Token.Meta)last.get(at)).index());
   }
-  ///The metavariables that change have the index "#". A sequence inside the element does not change.
   static List<Token> running(List<Token> first, List<Token> last){
     return IntStream.range(0, first.size()).<Token>mapToObj(i -> first.get(i).is(last.get(i).text()) ? first.get(i) : running((Token.Meta)first.get(i))).toList();
   }
@@ -48,16 +45,13 @@ sealed interface Pat{
       case Token.Seq _ -> throw new AssertionError();
     };
   }
-  ///Any character, also one bracket.
   static boolean isCharacter(List<Pat> ps){ return ps.size() == 1 && (ps.getFirst() instanceof Var v && v.nonTerminal.equals("Character") || ps.getFirst() instanceof Wild w && w.nonTerminal.equals("Character")); }
   static List<Pat> at(List<Pat> ps, int position){ return ps.stream().map(p -> p instanceof Var v && v.index.equals("#") ? new Var(v.nonTerminal, v.primes, ""+position) : p).toList(); }
-  ///Each sequence has a known length, or a length given by its text. Each metavariable has a known index.
   static boolean hasLength(List<Pat> ps, Env env){ return ps.stream().allMatch(p -> switch(p){
     case Seq s -> env.index(s.from).isPresent() && env.unknown(s.to).size() <= 1;
     case Var v -> env.unknown(v.index).isEmpty();
     case Lit _, Wild _ -> true;
   }); }
-  ///The text, when every metavariable has a value.
   static Optional<Txt> build(List<Pat> ps, Env env){
     var res= new ArrayList<String>();
     return build(ps, env, res) ? Optional.of(new Txt(List.copyOf(res))) : Optional.empty();
@@ -78,7 +72,6 @@ sealed interface Pat{
     if (from.isEmpty() || to.isEmpty()){ return false; }
     return IntStream.rangeClosed(from.getAsInt(), to.getAsInt()).allMatch(i -> build(at(i > from.getAsInt() ? s.next() : s.element(), i), env, res));
   }
-  ///The metavariables with no value.
   static Stream<Var> unknown(List<Pat> ps, Env env){
     return ps.stream().flatMap(p -> switch(p){
       case Lit _, Wild _ -> Stream.<Var>of();

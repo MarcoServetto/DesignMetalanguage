@@ -17,7 +17,6 @@ import model.Section.*;
 import parser.Lexer;
 import printer.Printer;
 
-///Explains the changes that no Story notices, together for each Signature or for each Story that is not decided.
 final class Report{
   private final Printer printer;
   private final World world;
@@ -64,12 +63,10 @@ final class Report{
     return file(signature)+" \"Signature: "+printer.text(signature.text())+"\"";
   }
   private static String file(Section s){ return s.block().head().code().source().name(); }
-  ///The file is written only when it is another one.
   private static String places(List<Search> all, String file){
     var lines= all.stream().collect(Collectors.groupingBy(s -> file(s.origin), LinkedHashMap::new, Collectors.mapping(s -> ""+(s.origin.block().head().code().line() + 1), Collectors.toList())));
     return (all.size() == 1 ? "Story at " : "Stories at ")+lines.entrySet().stream().map(e -> (e.getValue().size() == 1 ? "line " : "lines ")+String.join(", ", e.getValue())+(e.getKey().equals(file) ? "" : " of "+e.getKey())).collect(Collectors.joining(" and "));
   }
-  ///Also by the Stories and the Defines about the state.
   private boolean isUsed(Relation r){
     var defines= world.design.relations.stream().filter(d -> d.section.block().kind() == Kind.Define).map(world::uses);
     return Stream.concat(world.stories.keySet().stream().map(base::search).filter(s -> s.usesState).map(world::uses), defines).anyMatch(all -> all.contains(r));

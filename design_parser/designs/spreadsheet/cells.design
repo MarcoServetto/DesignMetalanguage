@@ -1,5 +1,3 @@
-//A sheet binds cells to formulas. A cell with no binding is empty.
-
 Characters: ↦, add, mul, total, ifz, cycle, error
 
 NonTerminals: Cell, Cells, Formula, Binding, Bindings, Sheet, Result, Value
@@ -14,7 +12,6 @@ Sheet ::= [Bindings]
 Result ::= ℤ | error
 Value ::= Result | cycle
 
-//A cell is bound at most once.
 Well formedness:
 in Sheet ::= [Bindings] : not(rebound(Bindings) holds)
 
@@ -28,7 +25,6 @@ Signature: bound(Sheet,Cell) holds
 
 Notation: bound([Bindings Cell ↦ Formula Bindings'],Cell) holds
 
-//The formula of a cell. An empty cell has the formula 0.
 Characters: at, bound
 
 Signature: at(Sheet,Cell) ≝ Formula
@@ -38,7 +34,6 @@ Notation: at([Bindings Cell ↦ Formula Bindings'],Cell) ≝ Formula
 Notation: at(Sheet,Cell) ≝ 0 where:
 - not(bound(Sheet,Cell) holds)
 
-//The sheet after setting or clearing one cell.
 Characters: with, without
 
 Signature: without(Sheet,Cell) ≝ Sheet'

@@ -37,11 +37,9 @@ import parser.Brackets;
 import parser.Lexer;
 import printer.Printer;
 
-///Searches small examples of the Stories with no operations: an example that breaks a Story is an error of the design.
 public final class CheckStories{
   static void main(String[] args){ main.Folder.run(args, CheckStories::of); }
   public static String of(Design d){ return of(d, 18); }
-  ///More rounds find more examples. The search is recursive on the size of the texts.
   public static String of(Design d, int rounds){ return deep(() -> check(d, rounds)); }
   static String deep(Callable<String> check){
     var res= new FutureTask<String>(check);
@@ -82,14 +80,11 @@ public final class CheckStories{
     if (!self.unread.isEmpty()){ self.report.add((self.unread.size() == 1 ? "1 Story is" : self.unread.size()+" Stories are")+" not checked here: examples.Runs checks the Stories with actions."); }
     return (String.join("\n", self.report)+"\n\n"+self.warnings.text()).strip();
   }
-  ///The steps of one round to search the examples of all the Stories.
   private static final long steps= 3_000_000;
   private final Engine engine;
-  ///It finds what holds with no broken Story.
   private final Engine plain;
   private final Sampler sampler;
   private final Lexer lexer;
-  ///The section that each section with no sugar comes from.
   private final Map<Section,Section> origin;
   private final Collector errors= new Collector();
   private Collector warnings= new Collector();
@@ -117,7 +112,6 @@ public final class CheckStories{
     if (decided == 0){ return "not decided."+why(s); }
     return "holds in "+decided+(decided == 1 ? " example" : " examples")+(s.unknown() == 0 ? "" : ", not decided in "+s.unknown())+".";
   }
-  ///The smallest text that a long search can not decide.
   private String why(Search s){
     var sizes= s.why.stream().collect(Collectors.groupingBy(g -> g.arguments().stream().mapToInt(Txt::size).sum(), TreeMap::new, Collectors.toList()));
     var smallest= sizes.values().stream().flatMap(l -> l.stream().sorted(Comparator.comparing(g -> text(g.relation().with(g.arguments()))))).limit(10);
@@ -169,7 +163,6 @@ public final class CheckStories{
     var kind= t instanceof Token.Meta m ? m.nonTerminal() : ((Token.Wild)t).nonTerminal();
     warnings.attempt(s.block(), () -> { throw new DesignError(Code.AnyText, t.at(), disp(t.text())+" "+why.formatted(disp(kind), disp("_"+kind))); });
   }
-  ///The metavariables that the token uses, also the ones of its index.
   static Stream<String> names(Token t){ return Stream.concat(Stream.of(t.text()), t instanceof Token.Meta m ? Stream.of(m.index().split("[+-]")) : Stream.of()); }
   private static Stream<String> name(Token t){ return t instanceof Token.Meta m ? Stream.of(m.nonTerminal()+"'".repeat(m.primes())) : Stream.of(); }
   private void paradox(Relation r, Block b){
@@ -177,7 +170,6 @@ public final class CheckStories{
     smallest.filter(engine::isParadox).map(g -> r.with(g.arguments())).findFirst().ifPresent(t -> errors.attempt(b, () -> { throw new DesignError(Code.Paradox, b.head().code(), (r.isNonTerminal() ? "That "+disp(text(t))+" is of form "+disp(r.name) : disp(text(t)))+" depends on its own negation, so it is neither true nor false."); }));
   }
   private void noExample(Block b){ warnings.attempt(b, () -> { throw new DesignError(Code.NoExample, b.head().code(), "No example of this "+disp(b.kind().keyword)+" was found."); }); }
-  ///One mistake breaks the Stories of the common preface in many ways: only the example that explains it best is reported. A mistake is often between two Notations.
   private void checkPreface(List<Search> stories){
     var best= Comparator.<Search.Broken,Long>comparing(b -> b.search().unexplained(b, plain)).thenComparing(b -> -facts(b).flatMap(f -> source(f).stream()).filter(origin::containsKey).distinct().count()).thenComparing(b -> facts(b).mapToInt(Txt::size).sum());
     stories.stream().flatMap(s -> s.all().stream()).min(best).ifPresent(b -> errors.attempt(b.search().origin.block(), () -> { throw brokenPreface(b); }));
@@ -250,7 +242,6 @@ public final class CheckStories{
     }
     return String.join("", res);
   }
-  ///A Terminology that comes from the replacements in a line of a Story.
   private boolean isNew(Relation r){ return r.section.block().kind() == Kind.Terminology && origin.getOrDefault(r.section, r.section).block().kind() != Kind.Terminology; }
   private String reason(Txt side){
     var results= engine.allResults(side).map(all -> all.isEmpty() ? " has no result: no \"Notation\" gives one." : " is equal to "+all.stream().limit(3).map(t -> disp(text(t))).collect(Collectors.joining(" and to "))+".");

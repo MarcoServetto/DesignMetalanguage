@@ -1,5 +1,3 @@
-//Dependencies. Both branches of an "ifz" are dependencies.
-
 Characters: deps, uses, dependsOn, cyclic
 
 Signature: Cell ∈ deps(Formula) holds
@@ -29,7 +27,6 @@ Notation: Cell ∈ deps(ifz(Formula,Formula',Formula'')) holds where:
 Notation: Cell ∈ deps(ifz(Formula,Formula',Formula'')) holds where:
 - Cell ∈ deps(Formula'') holds
 
-//Cell uses Cell' when the formula of Cell has Cell' among its dependencies.
 Signature: uses(Sheet,Cell,Cell') holds
 
 Notation: uses(Sheet,Cell,Cell') holds where:

@@ -7,8 +7,6 @@ import java.util.Set;
 import java.util.function.IntFunction;
 import java.util.stream.IntStream;
 
-///All the forms of all the parts of one text. The metavariables of the text stand for any text of their nonterminal.
-///With maybe, a form is given also when only some instances of the metavariables may have it.
 final class Fit{
   private final Language language;
   private final List<Item> text;
@@ -26,7 +24,6 @@ final class Fit{
     var size= text.size() + 1;
     parts = IntStream.range(0, size * size).mapToObj(n -> new Fixpoint<Chunk,Ways>(Ways.none, () -> f -> compute(f, n / size, n % size))).toList();
   }
-  ///Most of the forms have a character that the text can not have: they are not compared with each part of the text.
   Ways ways(List<Item> form){ return ways(language.chunk(form)); }
   Ways ways(Chunk form){ return IntStream.range(0, form.size()).allMatch(i -> !(form.items.get(i) instanceof Item.Lit c) || canWrite(c.text()) || replace && language.isReplaced(form, i)) ? ways(form, 0, text.size()) : Ways.none; }
   private boolean canWrite(String character){ return canWrite.computeIfAbsent(character, _ -> text.stream().anyMatch(i -> language.canWrite(i, character))); }
@@ -44,7 +41,6 @@ final class Fit{
     }
     return res;
   }
-  ///An item of the text is a text of the form.
   private boolean is(Chunk item, Chunk form){ return item == form || !(item.items.getFirst() instanceof Item.Lit) && (maybe ? language.canBe(item, form) : language.isAlways(item, form)); }
   private Ways join(int i, int j, Chunk form, int e, IntFunction<Ways> start){
     var rest= form.end(e);
@@ -55,7 +51,6 @@ final class Fit{
     }
     return res;
   }
-  ///The text between i and j is a Symbol that can be replaced by the right side of an equality, and that side has the form.
   private Ways replaced(Chunk form, int i, int j){
     var res= language.equalities(form).stream().map(q -> ways(q.left().form(), i, j).replacing(i, j, q.result(), form.items)).reduce(Ways.none, Ways::or);
     return res.isNone() || ways(language.symbol, i, j).isNone() ? Ways.none : res;
@@ -69,7 +64,6 @@ final class Fit{
       default -> productions(item, i, j).stream().map(p -> ways(p, i, j)).reduce(Ways.none, Ways::or);
     };
   }
-  ///A sequence of characters is read one element at a time, when no replacement gives many elements.
   private List<List<Item>> productions(Item item, int i, int j){
     if (!(item instanceof Item.Repeat r) || !text.subList(i, j).stream().allMatch(t -> t instanceof Item.Lit)){ return language.productions(item); }
     return replace && !language.equalities(language.chunk(r.productions(true).getLast())).isEmpty() ? r.productions(false) : r.productions(true);

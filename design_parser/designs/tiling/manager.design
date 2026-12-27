@@ -1,5 +1,3 @@
-//The window manager applies the layout to the screen.
-
 Modules: wm, screen
 
 Characters: .tree, $tree, .focus, $focus, .area, $open, $close, $click, $arrange, $drawAll, ←, none, noWindow
@@ -99,7 +97,7 @@ A fact layout(Tree,Rect) ≡ [_Tiles Window ↦ Rect' _Tiles]
 A fact Rect' contains (ℤ,ℤ') holds
 B action wm$focus ← Window
 
-Story: //a click gives the focus to the window under the pointer
+Story:
 A fact Window isOpen
 A fact screen.place(Window) returns Rect
 A fact Rect contains (ℤ,ℤ') holds

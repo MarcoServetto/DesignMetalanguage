@@ -1,5 +1,3 @@
-//The text a user types, for example "(a|b)*c", and its R.
-
 Characters: .regex
 
 NonTerminals: AltText, SeqText, PostText, AtomText, Plain

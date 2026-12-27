@@ -12,7 +12,6 @@ import model.Source;
 import parser.Parser;
 
 public final class RunsTest extends testUtils.ExamplesTestBase{
-  ///Two operations store a number, and "$twice" uses "$add".
   private static final String box= """
 Modules: box
 
@@ -615,21 +614,21 @@ A action box$fill(Key)
 B after not(box.get(Key) returns 3)
 """); }
   @Test void bank3(){ broken("""
-transfer.design line 4: does not hold.
-transfer.design line 4: does not hold.
+transfer.design line 3: does not hold.
+transfer.design line 3: does not hold.
 
 In file: transfer.design
 
-004| Story:
+003| Story:
    | ^^^^^^
 
 While inspecting the Story section
 This Story does not hold in this run:
   fact bank.balance(Account) returns 10
-  action bank$withdraw(Account,4) returns done   //Define at bank.design line 60
+  action bank$withdraw(Account,4) returns done   //Define at bank.design line 56
     action bank.balance(Account) returns 10
     action bank$replace(Account,10,14) returns done
-    (bank.balance(Account) returns 14, by the Story at bank.design line 44)
+    (bank.balance(Account) returns 14, by the Story at bank.design line 40)
 "bank.balance(Account) returns 6" does not hold.
 Error BrokenRun
 """, Parser.written(sources("bank").stream().map(s -> Source.of(s.name(), String.join("\n", s.lines()).replace("ℕ',ℕ' - ℕ)", "ℕ',ℕ' + ℕ)"))).toList())); }

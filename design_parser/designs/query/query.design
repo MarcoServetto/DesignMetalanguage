@@ -1,5 +1,3 @@
-//Queries over tables with null, in the style of SQL. Tables are bags: rows can repeat.
-
 Characters: ↦, null, true, false, unknown, ∧, ∨, ¬, eq, isNull
 
 Characters: select, from, where, join, on, count, by, as
@@ -26,7 +24,6 @@ Truth ::= true | false | unknown
 
 Characters: twice
 
-//The columns of a row and the tables of a database are all different.
 Well formedness:
 in Row ::= {Col0 ↦ Val0 ,.., Coln ↦ Valn} : not(twice([Col0 .. Coln]) holds)
 in Db ::= {Table1 ↦ [Rows1] ,.., Tablen ↦ [Rowsn]} : not(twice([Table1 .. Tablen]) holds)
@@ -39,7 +36,6 @@ Signature: twice([Table1 .. Tablen]) holds
 
 Notation: twice([Table1 .. Tablen Table Table'1 .. Table'm Table Table''1 .. Table''k]) holds
 
-//The value of a term in a row.
 Signature: Row(Term) ≝ Val
 
 Notation: Row(Val) ≝ Val
@@ -113,7 +109,6 @@ Notation: unknown ∧ Truth ≝ unknown where:
 
 Notation: unknown ∧ false ≝ false
 
-//Queries
 Characters: eval, filter, project, pairs, groups, size
 
 Signature: eval(Db,Query) ≝ [Rows]
@@ -137,7 +132,6 @@ Signature: project(Row,[Cols]) ≝ Row'
 
 Notation: project(Row,[Col0 ,.., Coln]) ≝ {Col0 ↦ Row(Col0) ,.., Coln ↦ Row(Coln)}
 
-//A row stays only when the condition is true: unknown is not enough.
 Signature: filter([Rows],Cond) ≝ [Rows']
 
 Notation: filter([],Cond) ≝ []
@@ -161,7 +155,6 @@ Notation: pairs([],[Rows]) ≝ []
 Notation: pairs([Row Rows],[Row1 .. Rown]) ≝ [Row + Row1 .. Row + Rown Rows'] where:
 - pairs([Rows],[Row1 .. Rown]) ≡ [Rows']
 
-//Grouping: one row for each different value, in the order of the first occurrences.
 Signature: groups([Rows],Col,Col') ≝ [Rows']
 
 Notation: groups([],Col,Col') ≝ []
@@ -189,12 +182,12 @@ Signature: size([Rows],Col,Val) ≝ ℕ
 Notation: size([Row1 .. Rown],Col,Val) ≝ n - m where:
 - others([Row1 .. Rown],Col,Val) ≡ [Row'1 .. Row'm]
 
-Story: //filtering twice, when each condition has a value for each row
+Story:
 A fact filter(filter([Rows],Cond),Cond') ≡ [Rows']
 A fact filter([Rows],Cond') ≡ [_Rows]
 B require filter([Rows],(Cond ∧ Cond')) ≡ [Rows']
 
-Story: //null is not equal to null
+Story:
 A fact Db = {people ↦ [{name ↦ "k1",age ↦ null} {name ↦ "k2",age ↦ 30}]}
 B require eval(Db,(people where age eq null)) ≡ []
 B require eval(Db,(select name from (people where isNull(age)))) ≡ [{name ↦ "k1"}]

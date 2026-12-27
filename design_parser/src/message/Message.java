@@ -12,7 +12,6 @@ import model.Slice;
 import model.Source;
 
 public final class Message{
-  ///The other ones of the same kind are only counted, so one kind never hides another one.
   private static final int maxSameCode= 5;
   private static final int maxPlaces= 6;
   public static final Pattern invisible= Pattern.compile("[\\p{C}\\p{Z}\u034F\u115F\u1160\u17B4\u17B5\u180B-\u180F\u3164\uFE00-\uFE0F\uFFA0&&[^ ]]");

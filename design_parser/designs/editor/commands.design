@@ -2,7 +2,6 @@ Characters: $edit, $type, $backspace, $moveLeft, $moveRight, $undo, $redo
 
 Characters: nothingToUndo, nothingToRedo
 
-//Every change of the text goes through $edit.
 Define editor$edit(Buffer):
 A fact editor.buffer returns Buffer'
 A fact editor.undoStack returns [Buffers]
@@ -23,7 +22,6 @@ Define editor$backspace:
 A fact editor.buffer returns [▮ TypedStr]
 B action $none
 
-//Moving the cursor is not an edit.
 Define editor$moveLeft:
 A fact editor.buffer returns [TypedStr UnicodeC ▮ TypedStr']
 B action editor$buffer ← [TypedStr ▮ UnicodeC TypedStr']
@@ -54,13 +52,13 @@ D action editor$buffer ← Buffer'
 Define editor$redo throws nothingToRedo:
 A fact editor.redoStack returns []
 
-Story: //undo goes back to the text before the last edit
+Story:
 A fact editor.buffer returns Buffer
 B action editor$type(Str)
 C action require editor$undo returns done
 D after editor.buffer returns Buffer
 
-Story: //redo cancels undo
+Story:
 A fact editor.buffer returns Buffer
 A fact editor.undoStack returns [Buffer1 .. Buffern]
 A fact n > 0 holds
@@ -69,7 +67,7 @@ C action require editor$redo returns done
 D after editor.buffer returns Buffer
 D after editor.undoStack returns [Buffer1 .. Buffern]
 
-Story: //an edit forgets what was undone
+Story:
 A action editor$undo returns done
 B action editor$type(Str)
 C after editor.redoStack returns []

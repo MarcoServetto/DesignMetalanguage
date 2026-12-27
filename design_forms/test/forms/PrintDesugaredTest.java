@@ -276,7 +276,7 @@ Characters: pickReturns
 Terminology pickReturns([Str1 .. Strn]):
 A fact user$pick returns Strk
 
-Story: //one of the names
+Story:
 A fact fs$names returns [Str1 .. Strn]
 B action user$pick returns Strk
 
@@ -290,7 +290,7 @@ Characters: pick2Returns
 Terminology pick2Returns([Str1 .. Strn]):
 A fact user$pick returns Str2
 
-Story: //the second name
+Story:
 A fact fs$names returns [Str1 .. Strn]
 B action user$pick returns Str2
 
@@ -304,7 +304,7 @@ Characters: namesReturns
 Terminology namesReturns(n):
 A fact fs$names returns [Str1 .. Strn]
 
-Story: //the length is known
+Story:
 A fact fs$count returns n
 B action fs$names returns [Str1 .. Strn]
 
@@ -318,7 +318,7 @@ Characters: firstReturns
 Terminology firstReturns(Str):
 A fact fs$first(Str) returns pair(Str',1)
 
-Story: //the wildcard before the outcome is not new
+Story:
 A action fs$first(Str) returns pair(Str',1)
 
 Story:
@@ -330,14 +330,14 @@ Characters: first2Returns
 Terminology first2Returns(Str):
 A fact fs$first(Str) returns pair(Str,ℕ)
 
-Story: //only the number is new
+Story:
 A action fs$first(Str) returns pair(Str,ℕ)
 
 Story:
 A action $none
 B after first2Returns(Str)
 
-Story: //nothing is new
+Story:
 A fact fs$names returns xs
 A fact size(xs) ≡ ℕ
 B action fs$len("a") returns ℕ
@@ -359,7 +359,7 @@ Terminology lenReturns:
 A fact size(xs) ≡ ℕ
 A fact fs$len("a") returns ℕ
 
-Story: //the replaced text is new
+Story:
 A fact size(xs) ≡ ℕ
 B action fs$len("a") returns ℕ
 
@@ -378,7 +378,7 @@ Characters: withSizeReturns
 Terminology withSizeReturns(xs):
 A fact $withSize(xs) returns pair(Str,ℕ)
 
-Story: //a replacement before the outcome
+Story:
 A action $withSize(xs) returns pair(Str,ℕ)
 
 Story:
@@ -395,7 +395,7 @@ Characters: names2Returns
 Terminology names2Returns(n):
 A fact fs$names returns [Str1 .. Strn]
 
-Story: //two outcomes
+Story:
 A action fs$count returns n
 B action fs$names returns [Str1 .. Strn]
 C action user$choose([Str1 .. Strn]) returns Strn
@@ -445,35 +445,35 @@ Todo: fs$len(Str) returns ℕ
 Story: //one of the arguments
 A action require user$choose([Str1 .. Strn]) returns Strk
 
-Story: //one of the names
+Story:
 A fact fs$names returns [Str1 .. Strn]
 B action require user$pick returns Strk
 
-Story: //the second name
+Story:
 A fact fs$names returns [Str1 .. Strn]
 B action require user$pick returns Str2
 
-Story: //the length is known
+Story:
 A fact fs$count returns n
 B action require fs$names returns [Str1 .. Strn]
 
-Story: //the wildcard before the outcome is not new
+Story:
 A action require fs$first(_Str) returns pair(_Str,1)
 
-Story: //only the number is new
+Story:
 A action require fs$first(Str) returns pair(Str,ℕ)
 
-Story: //nothing is new
+Story:
 A fact fs$names returns xs
 B action require fs$len("a") returns size(xs)
 
-Story: //the replaced text is new
+Story:
 A action require fs$len("a") returns size(xs)
 
-Story: //a replacement before the outcome
+Story:
 A action require fs$at(size(xs)) returns pair(Str,ℕ)
 
-Story: //two outcomes
+Story:
 A action require fs$count returns n
 B action require fs$names returns [Str1 .. Strn]
 C action require user$choose([Str1 .. Strn]) returns Strn
@@ -498,7 +498,7 @@ Characters: moveReturns
 Terminology moveReturns(Strn,[Str1 .. Strn]):
 A fact u$move(Strn) returns moved([Str1 .. Strn],ℕ)
 
-Story: //the last one, and a new number
+Story:
 A fact u.list returns [Str1 .. Strn]
 B action u$move(Strn) returns moved([Str1 .. Strn],ℕ)
 
@@ -512,7 +512,7 @@ Characters: askReturns
 Terminology askReturns(n,[Str1 .. Strn]):
 A fact u$ask returns Str(n-k)
 
-Story: //the new index has a known part
+Story:
 A fact u.list returns [Str1 .. Strn]
 B action u$ask returns Str(n-k)
 
@@ -533,7 +533,7 @@ Aim Story:
 A action $none
 B after u$ask returns "a"
 
-Accept Story: //any error
+Accept Story:
 A action u$ask throws Str
 
 Accept Story:
@@ -554,18 +554,18 @@ Todo: u$ask returns Str
 
 Todo: u$ask throws Symbol
 
-Story: //the last one, and a new number
+Story:
 A fact u.list returns [Str1 .. Strn]
 B action require u$move(Strn) returns moved([Str1 .. Strn],ℕ)
 
-Story: //the new index has a known part
+Story:
 A fact u.list returns [Str1 .. Strn]
 B action require u$ask returns Str(n-k)
 
 Aim Story:
 A action require u$ask returns "a"
 
-Accept Story: //any error
+Accept Story:
 A action require u$ask throws _Str
 """); }
   @Test void duringWithRequire(){ desugared("""

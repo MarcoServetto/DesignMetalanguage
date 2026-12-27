@@ -1,5 +1,3 @@
-//Versions and the ranges that accept them.
-
 Characters: ., ^, ~, exactly, any, both, accepts
 
 NonTerminals: Version, Range
@@ -26,13 +24,11 @@ Notation: any accepts Version holds
 
 Notation: exactly Version accepts Version holds
 
-//^ allows every change that keeps the first number.
 Notation: ^Version accepts Version' holds where:
 - Version = ℕ.ℕ1.ℕ2
 - Version' = ℕ.ℕ'1.ℕ'2
 - Version = Version' or Version < Version' holds
 
-//~ allows only a different third number.
 Notation: ~ℕ1.ℕ2.ℕ accepts ℕ1.ℕ2.ℕ' holds where:
 - ℕ ≤ ℕ' holds
 
@@ -44,7 +40,7 @@ Notation: both(Range,Range') accepts Version holds where:
 - Range accepts Version holds
 - Range' accepts Version holds
 
-Story: //the order is total
+Story:
 A fact Version ≠ Version'
 A fact not(Version < Version' holds)
 B require Version' < Version holds

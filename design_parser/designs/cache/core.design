@@ -1,6 +1,3 @@
-//A cache of texts read from a slow origin.
-//The entries go from the most recently used to the least recently used.
-
 Characters: ↦, until, without, take, live, repeated
 
 NonTerminals: Key, Entry, Entries
@@ -10,7 +7,6 @@ Key ::= Str
 Entry ::= Key ↦ Str until ℕ
 Entries ::= Entry1 .. Entryn
 
-//A key has at most one entry.
 Well formedness:
 in Entries ::= Entry1 .. Entryn : not(repeated(Entry1 .. Entryn) holds)
 
@@ -35,7 +31,6 @@ Notation: take(n,[Entry1 .. Entry(n+m)]) ≝ [Entry1 .. Entryn]
 Notation: take(ℕ,[Entry1 .. Entryn]) ≝ [Entry1 .. Entryn] where:
 - n < ℕ holds
 
-//The entry of a key is live at a time before its end.
 Signature: live([Entries],Key,ℕ) ≝ Str
 
 Notation: live([_Entries Key ↦ Str until ℕ _Entries],Key,ℕ') ≝ Str where:

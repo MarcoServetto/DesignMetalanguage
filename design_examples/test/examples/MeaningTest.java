@@ -1102,7 +1102,7 @@ Signature: two(xs,xs',a) holds
 
 Notation: two([a1 .. an],[a'1 .. a'm],a'k) holds
 
-Story: //exactly the elements
+Story:
 A require f([5 6 7],5) holds
 A require f([5 6 7],7) holds
 A require not(f([5 6 7],8) holds)

@@ -1,6 +1,3 @@
-//Two-phase commit: one coordinator and many nodes agree to commit or to abort.
-//Messages can be lost, delayed and delivered many times, so a sent message stays in the network.
-
 Characters: collecting, decided, working, prepared, commit, abort
 
 Characters: prepare, vote, yes, no, is, world, isDuplicated
@@ -34,7 +31,6 @@ Signature: Msg inside [Msgs] holds
 
 Notation: Msg inside [Msgs Msg Msgs'] holds
 
-//The steps of the nodes.
 Signature: World → World' holds
 
 Notation: world(Coord,[Parts Node is working Parts'],[Msgs]) → world(Coord,[Parts Node is prepared Parts'],[Msgs vote(Node,yes)]) holds where:
@@ -45,7 +41,6 @@ Notation: world(Coord,[Parts Node is working Parts'],[Msgs]) → world(Coord,[Pa
 Notation: world(Coord,[Parts Node is prepared Parts'],[Msgs]) → world(Coord,[Parts Node is decided(Decision) Parts'],[Msgs]) holds where:
 - Decision inside [Msgs] holds
 
-//The steps of the coordinator. It can abort at any time: this models its timeout.
 Notation: world(collecting,[Node1 is Phase1 .. Noden is Phasen],[Msgs]) → world(decided(commit),[Node1 is Phase1 .. Noden is Phasen],[Msgs commit]) holds where:
 - vote(Node1,yes) inside [Msgs] holds
 - ..
@@ -76,14 +71,13 @@ A fact reachable(world(_Coord,[Parts],_Symbol)) holds
 A fact Parts = _Parts _Node is decided(Decision) _Parts _Node is decided(Decision') _Parts
 B require Decision = Decision'
 
-Story: //a node commits only when every node voted yes
+Story:
 A fact reachable(world(Coord,[Parts],[Msgs])) holds
 A fact Node is decided(commit) ∈ {Part1 ,.., Partn} holds
 A fact Parts = Part1 .. Partn
 A fact Parts = _Parts Node' is _Phase _Parts
 B require vote(Node',yes) inside [Msgs] holds
 
-//A prepared node without the coordinator is blocked.
 Characters: blocked
 
 Signature: blocked(World,Node) holds
@@ -96,11 +90,10 @@ A fact World → world(decided(abort),_Symbol,_Symbol) holds
 
 Characters: canAbort
 
-Story: //the coordinator can always unblock the nodes
+Story:
 A fact blocked(World,_Node) holds
 B require canAbort(World)
 
-//One real node: the vote is on the disk before the message leaves.
 Modules: disk, net, db
 
 Characters: $append, $send, $canCommit, $apply, $onPrepare, $onDecision, full
