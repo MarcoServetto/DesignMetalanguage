@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 import message.DesignError;
 import model.Design;
 import model.Design.File;
+import model.Kind;
 import model.Section;
 import model.Section.*;
 import model.Slice;
@@ -37,7 +38,7 @@ public record Latex(Lexer lexer, Set<String> names){
     return "\\designfile{"+f.source().name().replace(".design", "")+"}{%\n"+f.sections().stream().map(this::section).collect(Collectors.joining())+"}";
   }
   private String section(Section s){
-    var above= s.block().head().above();
+    var above= Stream.concat(s.block().head().above().stream(), Stream.of(s.block().head().comment())).toList();
     var name= above.stream().map(named::matcher).filter(m -> m.matches()).map(m -> m.group(1)).findFirst().orElse("");
     var body= switch(s){
       case Plain p -> comments(Stream.concat(Stream.of(p.block().head()), p.block().lines().stream()).map(l -> l.code().text()).toList());
@@ -48,7 +49,8 @@ public record Latex(Lexer lexer, Set<String> names){
       case Notation n -> macro((n.conclusion().stream().anyMatch(t -> t.is("≝")) ? "operation{" : "metarule{")+name+"}{"+text(n.conclusion())+"}", n.premises().stream().map(p -> p.tokens().isEmpty() ? "\\premisedots" : "\\premise{"+text(p.tokens())+"}"));
       case Story t -> macro("story{"+t.block().kind().keyword+"}{"+name+"}{"+text(t.head())+"}", t.steps().stream().map(p -> comments(p.line().above())+"\\step{"+p.stage()+"}{"+p.keyword()+"}{"+p.undefinedError().map(this::text).orElse("")+"}{"+(p.tokens().isEmpty() ? "\\seq{}" : text(p.tokens()))+"}"));
     };
-    return comments(above)+body;
+    var part= s.block().kind() == Kind.Comments && !name.isEmpty() ? "}\n\\designfile{"+name+"}{%\n" : "";
+    return part+comments(above)+body;
   }
   private static String macro(String start, Stream<String> rows){ return "\\"+start+"{%\n"+rows.map(r -> r+"%\n").collect(Collectors.joining())+"}\n"; }
   private String rule(Rule r){
