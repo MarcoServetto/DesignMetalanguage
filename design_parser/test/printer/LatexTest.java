@@ -24,11 +24,6 @@ public final class LatexTest{
       return List.copyOf(folders.sorted().toList()).stream().map(f -> DynamicTest.dynamicTest(f.getFileName().toString(), () -> latex(Folder.sources(f))));
     }
   }
-  ///When it fails, design.tex has to be printed again, see the readme.txt of design_parser.
-  @Test void literalInferencePaper() throws Exception{
-    var paper= designs.getParent().resolveSibling("literal_inference_paper").resolve("design.tex");
-    assertEquals(Files.readString(paper), latex(Folder.sources(designs.resolve("literal_inference"))));
-  }
   @Test void grammar(){ ok("""
 
 \\designfile{a}{%

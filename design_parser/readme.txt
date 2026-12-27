@@ -48,7 +48,7 @@ The LaTeX of a design
 ---------------------
 A paper can show a design without writing it again: main.PrintLatex prints the design as calls of LaTeX macros,
 and the paper defines those macros. ../literal_inference_paper is an example: design_macros.tex defines the macros,
-and test/printer/LatexTest.java checks that design.tex is what main.PrintLatex prints. To print design.tex again:
+and this command prints design.tex:
   java -ea --module-path out/DesignParser.jar -m DesignParser/main.PrintLatex /abs/designs/literal_inference > ../literal_inference_paper/design.tex
 Each file x.design is a macro \designfile{x}{..}, with the macros below inside, in the order of the design.
 A comment //(y) text with an empty line above and below is the title of a part of the file: \designfile{y}{..} has the macros from that title to the next one.
