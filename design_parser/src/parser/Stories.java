@@ -18,22 +18,29 @@ import model.Slice;
 import model.Token;
 
 record Stories(Lexer lexer){
-  static final String rejected= "Rejected because";
+  private static final String rejected= "Rejected because";
+  private static final Pattern during= Pattern.compile("[A-Z] +during(?![\\p{L}\\p{Nd}_]).*");
+  static boolean isEnglish(Kind kind, String line){ return kind != Kind.Grammar && (line.startsWith(rejected) || during.matcher(line).matches()); }
+  private static boolean isDuring(Line line){ return during.matcher(line.code().text()).matches(); }
   private static List<String> keywords(Kind kind){
     var sugar= kind == Kind.Define ? "action propagate" : "action require";
-    return Stream.of("fact", "invariant fact", "action", "after", "require", sugar).filter(k -> kind != Kind.Terminology || !k.equals(sugar)).toList();
+    return Stream.of("fact", "invariant fact", "action", "during:", "after", "require", sugar).filter(k -> kind != Kind.Terminology || !k.equals(sugar)).toList();
   }
   private static final Pattern keywordStart= Pattern.compile("(invariant +fact|fact|action +require|action +propagate|action|after|require)(?![\\p{L}\\p{Nd}_]).*");
   Story story(Block b, Collector errors){
     var head= errors.each(b, List.of(b.name()), n -> Conditions.checkedText(lexer.of(n))).stream().findFirst().orElse(List.of());
     var rejectedLines= b.lines().stream().takeWhile(l -> l.code().text().startsWith(rejected)).toList();
     rejectedLines.forEach(l -> checkRejected(b.kind(), l.code()));
-    var steps= errors.each(b, b.lines().subList(rejectedLines.size(), b.lines().size()), l -> step(b.kind(), head, l));
+    var lines= b.lines().subList(rejectedLines.size(), b.lines().size());
+    lines.stream().filter(Stories::isDuring).forEach(l -> errors.attempt(b, () -> checkDuring(l.code())));
+    var starts= IntStream.range(0, lines.size()).filter(i -> i == 0 || !isDuring(lines.get(i))).boxed().toList();
+    var steps= errors.each(b, starts, i -> step(b.kind(), head, lines.get(i), lines.stream().skip(i + 1).takeWhile(Stories::isDuring).toList()));
     return new Story(b, head, rejectedLines, steps);
   }
   static void check(Story s){
     var steps= s.steps();
     if (steps.isEmpty()){ throw Err.noSteps(s.block().lines().getLast().code()); }
+    steps.forEach(p -> p.during().forEach(l -> checkAction(p, l.code())));
     Sequences.lines(steps.stream().map(p -> new Sequences.Row(p.line().code(), ""+p.stage(), p.keyword(), p.tokens())).toList());
     checkStages(steps.stream().filter(p -> !p.tokens().isEmpty()).toList());
   }
@@ -41,13 +48,22 @@ record Stories(Lexer lexer){
     if (kind != Kind.AimStory){ throw Err.rejectedOutsideAim(line, kind); }
     if (!line.text().matches(rejected+"(?! *: ).*: .*")){ throw Err.badRejected(line); }
   }
-  private Step step(Kind kind, List<Token> head, Line line){
+  private static void checkDuring(Slice line){
+    var rest= line.sub(1).strip();
+    if (!rest.text().startsWith("during:")){ throw Err.duringWithoutColon(line, rest.sub(0, 6)); }
+    if (rest.text().equals("during:")){ throw Err.emptyStep(rest); }
+  }
+  private static void checkAction(Step step, Slice during){
+    if (!group(step.keyword()).equals("action") || during.text().charAt(0) != step.stage()){ throw Err.duringWithoutAction(during); }
+  }
+  private Step step(Kind kind, List<Token> head, Line line, List<Line> during){
     var code= line.code();
+    if (isDuring(line)){ throw Err.duringWithoutAction(code); }
     if (code.text().startsWith(rejected)){ throw Err.rejectedAfterSteps(code); }
     if (!code.text().matches("[A-Z] .*")){ throw Err.noStage(code); }
     var stage= code.text().charAt(0);
     var rest= code.sub(1).strip();
-    if (rest.text().equals("..")){ return new Step(line, stage, "..", Optional.empty(), List.of(), new Cond.Dots()); }
+    if (rest.text().equals("..")){ return new Step(line, stage, "..", Optional.empty(), List.of(), new Cond.Dots(), during); }
     var match= keywordStart.matcher(rest.text());
     if (!match.matches()){ throw Err.unknownKeyword(code, rest, keywords(kind)); }
     var at= rest.sub(0, match.end(1));
@@ -67,7 +83,7 @@ record Stories(Lexer lexer){
     var returns= has(tokens, "returns");
     if (keyword.equals("action propagate") && !(returns && (head.isEmpty() || has(head, "returns")))){ throw Err.propagateWithoutReturns(at, tokens, head, returns, has(head, "returns")); }
     if (keyword.equals("action require") && !returns && !has(tokens, "throws")){ throw Err.requireWithoutOutcome(at, tokens); }
-    return new Step(line, stage, keyword, error, tokens, condition);
+    return new Step(line, stage, keyword, error, tokens, condition, during);
   }
   private static boolean has(List<Token> ts, String outcome){ return Brackets.outside(ts, outcome).isPresent(); }
   private static String group(String keyword){

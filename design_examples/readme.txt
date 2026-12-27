@@ -201,6 +201,7 @@ How a design is read
 What is not found
 -----------------
 - A mistake that no Story talks about. Unnoticed finds some of the lines that no Story talks about.
+- A mistake in a "during:" line, because its text is English.
 - An example that needs large texts, many different numbers, or the same name used in a special way:
   for example a substitution that captures a variable under two binders.
 

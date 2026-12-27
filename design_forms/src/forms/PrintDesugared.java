@@ -198,6 +198,10 @@ public final class PrintDesugared{
   private String line(Row r, String start){
     return r.above().stream().map(l -> l+"\n").collect(Collectors.joining())+(start+" "+(r.isDots() ? ".." : printer.text(r.tokens()))+" "+r.comment()).strip();
   }
+  private Stream<String> lines(Row r, char stage){
+    var during= r.during().stream().flatMap(l -> Stream.concat(l.above().stream(), Stream.of(Printer.during(l, stage))));
+    return Stream.concat(Stream.of(line(r, stage+(r.isDots() ? "" : " "+r.keyword()))), during);
+  }
   private record Tale(List<Token> head, List<Row> rows){}
   private void stories(List<String> res, Story t){
     var scope= new Scope(lexer, Stream.concat(Stream.of(t.head()), t.steps().stream().map(Step::tokens)).flatMap(List::stream));
@@ -293,7 +297,7 @@ public final class PrintDesugared{
     }
     rows.addAll((int)rows.stream().filter(r -> r.stage() == start).count(), facts);
     var stages= rows.stream().map(Row::stage).distinct().toList();
-    return rows.stream().map(r -> line(r, (char)('A' + stages.indexOf(r.stage()))+(r.isDots() ? "" : " "+r.keyword())));
+    return rows.stream().flatMap(r -> lines(r, (char)('A' + stages.indexOf(r.stage()))));
   }
   ///A line that needs replacements holds if some texts satisfy all the equalities and the line.
   private List<Token> terminology(List<String> res, Scope scope, List<Row> rows, Desugar old){

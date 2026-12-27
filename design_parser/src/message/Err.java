@@ -70,7 +70,7 @@ public final class Err{
   }
   private static String headerProblem(String t){
     if (t.startsWith("- ")){ return "It looks like a premise, and premises must directly follow the first line of their \"Notation:\"."; }
-    if (t.matches("[A-Z] (invariant fact|fact|action|after|require|\\.\\.).*|Rejected because.*")){ return "It looks like a line of a Story, and these lines must directly follow the header of their section."; }
+    if (t.matches("[A-Z] (invariant fact|fact|action|during|after|require|\\.\\.).*|Rejected because.*")){ return "It looks like a line of a Story, and these lines must directly follow the header of their section."; }
     if (t.startsWith("|")){ return "It looks like an alternative of a \"Grammar:\" line, and alternatives must directly follow that line."; }
     if (t.matches("[^\"]*::=.*") || t.replaceAll(", +", ",").matches("[^ ]+ in [^ ]+")){ return "It looks like a line of a \"Grammar:\" or \"Well formedness:\" section, and these lines must directly follow the header."; }
     var kinds= Stream.of(Kind.values()).filter(k -> k != Kind.Comments).toList();
@@ -288,6 +288,12 @@ public final class Err{
   public static DesignError keywordOnlyIn(Slice at, String where){ return of(Code.BadStoryLine, at, "%s is syntax only in %s.".formatted(disp(at.text()), where)); }
   public static DesignError unclosedPropagate(Slice at){ return of(Code.BadStoryLine, at, "This \"[\" has no \"]\" that closes it after a balanced text.\nThe form must be \"action propagate[error] text\"."); }
   public static DesignError emptyStep(Slice keyword){ return of(Code.MissingContent, keyword, "No text follows "+disp(keyword.text())+"."); }
+  public static DesignError duringWithoutColon(Slice line, Slice during){
+    return new DesignError(Code.BadStoryLine, during, line, "The word \"during\" must be directly followed by the colon.\nThe form is \"%s during: text\", where the text is plain English.".formatted(line.text().charAt(0)));
+  }
+  public static DesignError duringWithoutAction(Slice line){
+    return of(Code.BadStage, line.sub(0, 1), "No action of stage \"%s\" comes directly before this \"during:\".\nA \"during:\" line must directly follow its action, with the letter of that action.".formatted(line.text().charAt(0)));
+  }
   public static DesignError requireWithoutOutcome(Slice keyword, List<Token> tokens){
     return new DesignError(Code.BadStoryLine, keyword, keyword.upTo(tokens.getLast().at()), "The text of this \"action require\" has neither the form \"text returns text\" nor \"text throws text\".\n\"action require\" is sugar that rewrites the outcome of the action.");
   }

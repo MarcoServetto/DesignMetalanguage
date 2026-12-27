@@ -25,13 +25,14 @@ public record Printer(Lexer lexer){
       case Notation n -> n.premises().forEach(p -> line(out, p.line(), "- "+(p.tokens().isEmpty() ? ".." : text(p.tokens()))));
       case Story t -> {
         t.rejected().forEach(l -> line(out, l, l.code().text()));
-        t.steps().forEach(p -> line(out, p.line(), p.stage()+" "+p.keyword()+p.undefinedError().map(e -> "["+text(e)+"]").orElse("")+" "+text(p.tokens())));
+        t.steps().forEach(p -> step(out, p));
       }
       case Declaration _, Signature _, Todo _ -> {}
     }
     out.addAll(b.below());
     return String.join("\n", out);
   }
+  public static String during(Line line, char stage){ return line.code().text().replaceFirst("[A-Z] +during: *", stage+" during: "); }
   private static void line(ArrayList<String> out, Line line, String text){
     out.addAll(line.above());
     out.add(commented(text, line.comment()));
@@ -50,6 +51,10 @@ public record Printer(Lexer lexer){
     };
   }
   private static String names(List<Slice> names){ return names.stream().map(Slice::text).collect(Collectors.joining(",")); }
+  private void step(ArrayList<String> out, Step p){
+    line(out, p.line(), p.stage()+" "+p.keyword()+p.undefinedError().map(e -> "["+text(e)+"]").orElse("")+" "+text(p.tokens()));
+    p.during().forEach(l -> line(out, l, during(l, p.stage())));
+  }
   private void rule(ArrayList<String> out, Rule r){
     switch(r){
       case Naming n -> line(out, n.line(), names(n.names())+" in "+n.nonTerminal().text());

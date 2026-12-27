@@ -568,4 +568,145 @@ A action require u$ask returns "a"
 Accept Story: //any error
 A action require u$ask throws _Str
 """); }
+  @Test void duringWithRequire(){ desugared("""
+Modules: fs
+
+Characters: $save,saved
+
+Todo: fs$save(Str) returns done
+
+Todo: fs saved Str
+
+Story:
+A fact fs saved "a"
+B action fs$save("a") returns done
+//about the dialog
+B during: The user is shown a dialog, and accepts.
+B during: The dialog closes.
+C action $none
+D after fs saved "a"
+E action fs$save("b") returns done
+E during: The user accepts.
+F action fs$save("c") returns done
+F during: The user is shown "c" //twice
+G after fs saved "c"
+
+Story:
+A fact fs saved "a"
+B action fs$save("a") returns done
+B during: The user is shown a dialog, and accepts.
+B during: The dialog closes.
+C action $none
+D after fs saved "a"
+E action fs$save("b") returns done
+E during: The user accepts.
+F action $none
+G after fs$save("c") returns done
+
+Story:
+A fact fs saved "a"
+B action fs$save("a") returns done
+B during: The user is shown a dialog, and accepts.
+B during: The dialog closes.
+C action $none
+D after fs saved "a"
+E action $none
+F after fs$save("b") returns done
+""", """
+Modules: fs
+
+Characters: $save,saved
+
+Todo: fs$save(Str) returns done
+
+Todo: fs saved Str
+
+Story:
+A fact fs saved "a"
+B action fs$save("a") returns done
+//about the dialog
+B during: The user is shown a dialog, and accepts.
+B during: The dialog closes.
+C require fs saved "a"
+D action require fs$save("b") returns done
+D during: The user accepts.
+E action require fs$save("c") returns done
+E during: The user is shown "c" //twice
+F after fs saved "c"
+"""); }
+  @Test void duringWithPropagate(){ desugared("""
+Characters: $readFile,$writeFile,$copy,missing
+
+Modules: fs
+
+Todo: fs$readFile(Str) returns Str'
+
+Todo: fs$readFile(Str) throws Symbol
+
+Todo: fs$writeFile(Str,Str') returns done
+
+Todo: fs$writeFile(Str,Str') throws Symbol
+
+Define fs$copy(Str,Str') returns done:
+A action fs$readFile(Str) returns Str''
+A during: The light is on.
+B action fs$writeFile(Str',Str'') returns done
+B during: The light blinks.
+
+Define fs$copy(Str,Str') throws Symbol:
+A action fs$readFile(Str) throws Symbol
+
+Define fs$copy(Str,Str') throws missing:
+A fact not(hasOutcome(fs$readFile(Str)))
+
+Define fs$copy(Str,Str') throws Symbol':
+A action fs$readFile(Str) returns Str''
+A during: The light is on.
+B action fs$writeFile(Str',Str'') throws Symbol'
+""", """
+Characters: $readFile,$writeFile,$copy,missing
+
+Modules: fs
+
+Todo: fs$readFile(Str) returns Str'
+
+Todo: fs$readFile(Str) throws Symbol
+
+Todo: fs$writeFile(Str,Str') returns done
+
+Todo: fs$writeFile(Str,Str') throws Symbol
+
+Define fs$copy(Str,Str') returns done:
+A action propagate[missing] fs$readFile(Str) returns Str''
+A during: The light is on.
+B action propagate fs$writeFile(Str',Str'') returns done
+B during: The light blinks.
+"""); }
+  @Test void duringWithAReplacementInTheAction(){ desugared("""
+Modules: fs
+
+Characters: $save
+
+Todo: fs$save(ℕ) returns done
+
+Characters: $withResult
+
+Define $withResult returns Symbol:
+A fact 1 + 1 ≡ ℕ
+B action fs$save(ℕ) returns Symbol
+
+Story:
+A action $withResult returns done
+A during: The user waits.
+""", """
+Modules: fs
+
+Characters: $save
+
+Todo: fs$save(ℕ) returns done
+
+Story:
+A action fs$save(1 + 1) returns done
+A during: The user waits.
+"""); }
 }

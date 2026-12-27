@@ -292,7 +292,7 @@ final class Cases{
     var added= user.stream().filter(s -> s instanceof Story t && isDefine(t) && text(call(t.head())).equals(call)).map(s -> ((Story)s).steps()).findFirst();
     if (added.isEmpty()){ return Stream.of(p); }
     var last= added.get().getLast();
-    return Stream.concat(added.get().stream().limit(added.get().size() - 1), Stream.of(new Step(p.line(), p.stage(), p.keyword(), p.undefinedError(), Stream.concat(call(last.tokens()).stream(), outcome(p.tokens()).stream()).toList(), last.condition())));
+    return Stream.concat(added.get().stream().limit(added.get().size() - 1), Stream.of(new Step(p.line(), p.stage(), p.keyword(), p.undefinedError(), Stream.concat(call(last.tokens()).stream(), outcome(p.tokens()).stream()).toList(), last.condition(), p.during())));
   }
   private Case of(Story t, List<Token> head){
     var rows= new ArrayList<Row>();

@@ -52,7 +52,7 @@ final class Blocks{
     var above= new ArrayList<Slice>();
     for (var l : raw.subList(headerAt + 1, raw.size())){
       if (!english && isComment(l)){ above.add(l); continue; }
-      lines.add(line(above, l, english || l.text().startsWith(Stories.rejected)));
+      lines.add(line(above, l, english || Stories.isEnglish(kind, l.text())));
       above.clear();
     }
     return new Block(kind, head, part(head, parts, 1), part(head, parts, 2), List.copyOf(lines), texts(above));
