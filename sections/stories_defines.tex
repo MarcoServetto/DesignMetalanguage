@@ -1038,7 +1038,7 @@ Most of the syntax of the metalanguage is recognized only in a particular positi
 \begin{itemize}
 \item Section headers at the start of a section: \Q@Characters:@, \Q@NonTerminals:@, \Q@Grammar:@, \Q@Well formedness:@, \Q@Signature:@ (possibly with a name before the colon), \Q@Notation:@, \Q@Notation noReplacement:@, \Q@Modules:@, \Q@Todo:@, \Q@Terminology@ and \Q@Define@ (with a head and colon), \Q@Story:@, \Q@Aim Story:@, \Q@Accept Story:@, \Q@Axiom:@ and \Q@Implementation Notes:@.
 \item Commas in declaration lists, \Q@::=@ after a nonterminal and \Q@in@ before the final nonterminal in a character naming line, and the initial \Q@in@ and spaced colon in a Well formedness line.
-\item \Q@where:@ at the end of a Notation's conclusion when followed by premises or side conditions; \Q@-@ at the beginning of each such line; a backslash at the end of a continued grammar line.
+\item \Q@where:@ at the end of a Notation's conclusion when followed by premises or side conditions; \Q@-@ at the beginning of each such line; a backslash as the last character of a line, escaping the new line.
 \item Stage letters at the beginning of Story, Define and Terminology lines, then \Q@fact@, \Q@invariant fact@, \Q@action@, \Q@after@ or \Q@require@; \Q@require@, \Q@propagate@ and \Q@propagate[...]@ also in the action forms described above.
 \item \Q@during:@ following the stage letter of an action, followed by plain English.
 \item \Q@Rejected because@ at the start of the explanatory line of an Aim Story.

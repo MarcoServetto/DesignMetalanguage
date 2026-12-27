@@ -32,8 +32,8 @@ In file: a.design
    |   ^
 
 While inspecting the Grammar section
-This line starts with "|" to continue a definition, but the line before does not end with " \\".
-A definition continues on the next line only when its line ends with a space and "\\".
+This line starts with "|", but it does not continue a definition.
+A line continues on the next line only when its last character is "\\".
 Error BadGrammarLine
 """, """
 NonTerminals: e
@@ -45,15 +45,13 @@ e ::= 1
   @Test void continuationComment(){ fail("""
 In file: a.design
 
-003| Grammar:
 004| e ::= 1 // one \\
-005|   | 2
-   |   ^
+   |         ^^^^^^^^
 
-While inspecting the Grammar section
-This line starts with "|" to continue a definition, but the "\\" at the end of line 4 is inside a comment.
-A definition continues on the next line only when its line ends with a space and "\\".
-Error BadGrammarLine
+While inspecting the file
+This comment ends with "\\".
+A comment can not continue on the next line.
+Error EscapedNewLine
 """, """
 NonTerminals: e
 
@@ -64,14 +62,12 @@ e ::= 1 // one \\
   @Test void continuationDangling(){ fail("""
 In file: a.design
 
-003| Grammar:
-004| e ::= 1 \\
 005|   | 2 \\
    |       ^
 
-While inspecting the Grammar section
-This "\\" continues the definition on the next line, but no line of this section follows.
-Error BadGrammarLine
+While inspecting the file
+This "\\" escapes the new line, but the next line is empty.
+Error EscapedNewLine
 """, """
 NonTerminals: e
 
@@ -85,11 +81,13 @@ In file: a.design
 003| Grammar:
    | ... 2 lines ...
 006| v ::= 3
-   | ^^^^^^^
+   |   ^^^
 
 While inspecting the Grammar section
-This line contains "::=", but the line before ends with "\\", so this line continues the definition before.
-Error BadGrammarLine
+"::=" is not declared.
+"::=" is syntax only after the first nonterminal of a "Grammar:" or "Well formedness:" line.
+Inside a text, "::=" is a character like any other, and "Characters:" sections declare characters.
+Error Undeclared
 """, """
 NonTerminals: e, v
 
@@ -325,7 +323,7 @@ In file: a.design
 
 While inspecting the Grammar section
 This line is neither a definition "X ::= text | text" nor a list of names "a,b,c in X".
-A definition continues on the next line only when its line ends with a space and "\\".
+A line continues on the next line only when its last character is "\\".
 Error BadGrammarLine
 """, """
 NonTerminals: e

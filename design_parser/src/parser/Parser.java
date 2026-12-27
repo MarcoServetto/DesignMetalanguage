@@ -49,7 +49,7 @@ public final class Parser{
   private final Grammars grammars;
   private final Collector errors;
   private Parser(Grammars grammars, Collector errors){ this.grammars = grammars; this.errors = errors; }
-  private List<Rule> rules(Block b){ return errors.each(b, Grammars.logicalLines(b.lines()), grammars::rule); }
+  private List<Rule> rules(Block b){ return errors.each(b, b.lines(), grammars::rule); }
   private List<Section> sections(List<Block> file, List<Productions> grammar){
     var res= new ArrayList<Section>();
     IntStream.range(0, file.size()).forEach(i -> errors.attempt(file.get(i), () -> {

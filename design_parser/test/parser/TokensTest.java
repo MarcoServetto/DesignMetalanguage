@@ -82,32 +82,26 @@ Story:
 A action requires returns done
 """); }
   @Test void characterEndingInABackslash(){ ok("""
-Characters: /\\
+Characters: /\\,a
 
 NonTerminals: F
 
 Grammar:
-F ::= "a" | F /\\
+F ::= F /\\ | a
 """, """
-Characters: /\\
+Characters: /\\, a
 
 NonTerminals: F
 
 Grammar:
-F ::= "a" | F /\\
+F ::= F /\\ | a
 """); }
-  @Test void backslashWithNoSpace(){ fail("""
-In file: a.design
+  @Test void backslashWithNoSpace(){ ok("""
+NonTerminals: F
 
-003| Grammar:
-004| F ::= "a"\\
-005|   | "b"
-   |   ^
-
-While inspecting the Grammar section
-This line starts with "|" to continue a definition, but the line before does not end with " \\".
-A definition continues on the next line only when its line ends with a space and "\\".
-Error BadGrammarLine
+Grammar:
+F ::= "a" \\
+  | "b"
 """, """
 NonTerminals: F
 
@@ -345,7 +339,7 @@ In file: a.design
 
 While inspecting the Grammar section
 This line is neither a definition "X ::= text | text" nor a list of names "a,b,c in X".
-A definition continues on the next line only when its line ends with a space and "\\".
+A line continues on the next line only when its last character is "\\".
 Error BadGrammarLine
 
 In file: a.design
@@ -357,7 +351,7 @@ In file: a.design
 
 While inspecting the Grammar section
 This line is neither a definition "X ::= text | text" nor a list of names "a,b,c in X".
-A definition continues on the next line only when its line ends with a space and "\\".
+A line continues on the next line only when its last character is "\\".
 Error BadGrammarLine
 
 In file: a.design

@@ -294,9 +294,8 @@ NonTerminals: e
 
 Grammar:
 //first
-e ::= 1 \\ //one
-  | 2 | 3 \\ //two three
-//between
+e ::= 1 \\
+  | 2 | 3 \\
   | 4 //four
 //second
 a1,b1,c1 in Q
@@ -321,9 +320,8 @@ NonTerminals: e
 
 Grammar:
 //first
-e ::= 1 \\ //one
-  | 2 | 3 \\ //two three
-  //between
+e ::= 1 \\
+  | 2 | 3 \\
   | 4 //four
 //second
 a1,b1,c1 in Q
