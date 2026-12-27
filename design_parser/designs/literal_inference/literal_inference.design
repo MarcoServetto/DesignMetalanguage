@@ -3,8 +3,8 @@ Characters: ., :, ?, ->, ↦, twice, wrong, ←
 NonTerminals:\
 C, X, x, meth, Xs, Γ,\
 ce, ces, cL, cM, cH, cT, cTs, v, vs, σ,\
-e, es, b, sel, L, M, Ms, H, T, Ts,\
-se, ses, ssel, sL, sM, sMs, sH, sT, sTs,\
+e, es, b, L, M, Ms, H, T, Ts,\
+se, ses, sL, sM, sMs, sH, sT, sTs,\
 P, dLs, dL, dM
 
 Grammar:
@@ -32,14 +32,12 @@ cTs ::= cT1 .. cTn
 v ::= C[cTs](σ)
 σ ::= x1:cT1↦v1 .. xn:cTn↦vn
 e ::= b:T
-b ::= x | L | e.sel(es)
-sel ::= meth | meth[Ts]
+b ::= x | L | e.meth(es) | e.meth[Ts](es)
 L ::= C[Xs]:cTs{Ms} | {Ms}
 M ::= H | H->e
 H ::= meth[Xs](x1:T1 .. xn:Tn):T
 T ::= ? | X | C[Ts]
-se ::= x | sL | se.ssel(ses)
-ssel ::= meth | meth[sTs]
+se ::= x | sL | se.meth(ses) | se.meth[sTs](ses)
 sL ::= C[Xs]:cTs{sMs} | {sMs}
 sM ::= sH | sH->se
 sH ::= meth[Xs](x1:sT1 .. xn:sTn):sT
@@ -78,7 +76,10 @@ Signature: sL ∈ literals(ses) holds
 
 Notation: C[Xs]:cTs{sMs} ∈ literals(_ses C[Xs]:cTs{sMs} _ses) holds
 
-Notation: sL ∈ literals(_ses se.ssel(ses) _ses) holds where:
+Notation: sL ∈ literals(_ses se.meth(ses) _ses) holds where:
+- sL ∈ literals(se ses) holds
+
+Notation: sL ∈ literals(_ses se.meth[_sTs](ses) _ses) holds where:
 - sL ∈ literals(se ses) holds
 
 Notation: sL ∈ literals(_ses C[_Xs]:_cTs{sMs} _ses) holds where:
@@ -487,8 +488,12 @@ Signature: P; Γ ⊢ e ==> Γ' ⊢ e' holds
 Notation: P; Γ x:T Γ' ⊢ x:T' ==> Γ x:T'' Γ' ⊢ x:T'' holds where:
 - T ⊓ T' ≡ T''
 
-//(call?)
-Notation: P; Γ ⊢ e.sel(es):T ==> Γ' ⊢ b:?.sel(es'):T holds where:
+//(callI?)
+Notation: P; Γ ⊢ e.meth(es):T ==> Γ' ⊢ b:?.meth(es'):T holds where:
+- P; Γ ⊢ [e es] ==>* Γ' ⊢ [b:? es'] holds
+
+//(callR?)
+Notation: P; Γ ⊢ e.meth[Ts](es):T ==> Γ' ⊢ b:?.meth[Ts](es'):T holds where:
 - P; Γ ⊢ [e es] ==>* Γ' ⊢ [b:? es'] holds
 
 //(callI)
@@ -609,7 +614,9 @@ Signature: inferenceOf(se,T) ≝ e
 
 Notation: inferenceOf(x,T) ≝ x:T
 
-Notation: inferenceOf(se0.ssel(se1 .. sen),T) ≝ inferenceOf(se0,?).ssel(inferenceOf(se1,?) .. inferenceOf(sen,?)):T
+Notation: inferenceOf(se0.meth(se1 .. sen),T) ≝ inferenceOf(se0,?).meth(inferenceOf(se1,?) .. inferenceOf(sen,?)):T
+
+Notation: inferenceOf(se0.meth[sTs](se1 .. sen),T) ≝ inferenceOf(se0,?).meth[sTs](inferenceOf(se1,?) .. inferenceOf(sen,?)):T
 
 Notation: inferenceOf(C[Xs]:cTs{sM1 ;..; sMn},T) ≝ C[Xs]:cTs{inferenceOf(sM1) ;..; inferenceOf(sMn)}:T
 
@@ -719,8 +726,22 @@ Signature: e ⊑ e' holds
 Notation: x:T ⊑ x:T' holds where:
 - T ⊑ T' holds
 
-Notation: e0.sel(e1 .. en):T ⊑ e'0.sel'(e'1 .. e'n):T' holds where:
-- sel ⊑ sel' holds
+Notation: e0.meth(e1 .. en):T ⊑ e'0.meth(e'1 .. e'n):T' holds where:
+- T ⊑ T' holds
+- e0 ⊑ e'0 holds
+- ..
+- en ⊑ e'n holds
+
+Notation: e0.meth[_Ts](e1 .. en):T ⊑ e'0.meth(e'1 .. e'n):T' holds where:
+- T ⊑ T' holds
+- e0 ⊑ e'0 holds
+- ..
+- en ⊑ e'n holds
+
+Notation: e0.meth[T1 .. Tk](e1 .. en):T ⊑ e'0.meth[T'1 .. T'k](e'1 .. e'n):T' holds where:
+- T1 ⊑ T'1 holds
+- ..
+- Tk ⊑ T'k holds
 - T ⊑ T' holds
 - e0 ⊑ e'0 holds
 - ..
@@ -737,17 +758,6 @@ Notation: {M1 ;..; Mn}:T ⊑ {M'1 ;..; M'n}:T' holds where:
 - M1 ⊑ M'1 holds
 - ..
 - Mn ⊑ M'n holds
-
-Signature: sel ⊑ sel' holds
-
-Notation: sel ⊑ sel holds
-
-Notation: meth[_Ts] ⊑ meth holds
-
-Notation: meth[T1 .. Tn] ⊑ meth[T'1 .. T'n] holds where:
-- T1 ⊑ T'1 holds
-- ..
-- Tn ⊑ T'n holds
 
 Signature: M ⊑ M' holds
 
