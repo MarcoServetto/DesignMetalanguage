@@ -52,6 +52,45 @@ E ::= {F} | F1 ,.., Fn //many
 Well formedness:
 in E ::= {F} : F ≠ one
 """); }
+  @Test void parts(){ ok("""
+
+\\designfile{a}{%
+\\explain{About the file}
+}
+\\designfile{terms}{%
+\\explain{First line}
+\\explain{and last line}
+\\explain{All of them}
+\\grammar{%
+\\production{\\meta{E}}{\\word{one}}{}%
+}
+}
+\\designfile{sizes}{%
+\\explain{One line}
+\\signature{\\word{size}\\sym{(}\\meta{E}\\sym{)}\\sp \\sym{≝}\\sp \\meta{ℕ}}
+\\operation{}{\\word{size}\\sym{(}\\meta{E}\\sym{)}\\sp \\sym{≝}\\sp \\sym{1}}{%
+}
+}
+""", """
+//About the file
+
+//(terms) First line
+//and last line
+
+NonTerminals: E
+
+Characters: one, size
+
+//All of them
+Grammar:
+E ::= one
+
+//(sizes) One line
+
+Signature: size(E) ≝ ℕ
+
+Notation: size(E) ≝ 1
+"""); }
   @Test void notations(){ ok("""
 
 \\designfile{a}{%

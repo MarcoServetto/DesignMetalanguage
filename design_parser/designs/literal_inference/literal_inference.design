@@ -1,0 +1,874 @@
+//(syntax) A nominal language where every expression is a variable, a call or an object literal.
+//The core has all the types: ce, cL, cM, cT.
+//A person writes se, sL, sM, sT, where some types are missing: they are ?.
+//The inference works on e, L, M, T: there every expression has its type after ":".
+
+Characters: ., :, ?, ->, ↦
+
+NonTerminals: C, X, x, meth, Names, Name, Xs, Γ
+
+NonTerminals: ce, ces, cL, cM, cH, cT, cTs, v, vs, σ
+
+NonTerminals: e, es, b, sel, L, M, Ms, H, T, Ts
+
+NonTerminals: se, ses, ssel, sL, sM, sMs, sH, sT, sTs
+
+NonTerminals: P, dLs, dL, dM
+
+Grammar:
+this in x
+Name ::= X | x
+Names ::= Name1 .. Namen
+Xs ::= X1 .. Xn
+Γ ::= x1:T1 .. xn:Tn
+
+//The core. An object v is a literal of a program, with the values σ of the variables that the literal can use.
+Grammar:
+ce ::= x | cL | ce.meth[cTs](ces) | v
+ces ::= ce1 .. cen
+cL ::= C[Xs]:cTs{cM1 ;..; cMn}
+cM ::= cH | cH->ce
+cH ::= meth[Xs](x1:cT1 .. xn:cTn):cT
+cT ::= X | C[cTs]
+cTs ::= cT1 .. cTn
+v ::= C[cTs](σ)
+vs ::= v1 .. vn
+σ ::= x1:cT1↦v1 .. xn:cTn↦vn
+
+//The inference layer
+Grammar:
+e ::= b:T
+es ::= e1 .. en
+b ::= x | L | e.sel(es)
+sel ::= meth | meth[Ts]
+L ::= C[Xs]:cTs{Ms} | {Ms}
+Ms ::= M1 ;..; Mn
+M ::= H | H->e
+H ::= meth[Xs](x1:T1 .. xn:Tn):T
+T ::= ? | X | C[Ts]
+Ts ::= T1 .. Tn
+
+//What a person writes
+Grammar:
+se ::= x | sL | se.ssel(ses)
+ses ::= se1 .. sen
+ssel ::= meth | meth[sTs]
+sL ::= C[Xs]:cTs{sMs} | {sMs}
+sMs ::= sM1 ;..; sMn
+sM ::= sH | sH->se
+sH ::= meth[Xs](x1:sT1 .. xn:sTn):sT
+sT ::= ? | cT
+sTs ::= sT1 .. sTn
+
+//A program. The literals directly in a program have a name, and their methods have no ? in the signature.
+Grammar:
+P ::= dLs
+dLs ::= dL1 .. dLn
+dL ::= C[Xs]:cTs{dM1 ;..; dMn}
+dM ::= cH | cH->se
+
+Well formedness:
+in Xs ::= X1 .. Xn : not(twice(X1 .. Xn) holds)
+in Γ ::= x1:T1 .. xn:Tn : not(twice(x1 .. xn) holds)
+in σ ::= x1:cT1↦v1 .. xn:cTn↦vn : not(twice(x1 .. xn) holds)
+in P ::= dLs : not(dLs wrong holds)
+
+Characters: twice, wrong
+
+Signature: twice(Names) holds
+
+Notation: twice(Names Name Names' Name Names'') holds
+
+Characters: ←
+
+Signature: cT[Xs←Ts] ≝ T
+
+Notation: X[X1 .. Xk X Xs←T1 .. Tk T Ts] ≝ T
+
+Notation: C[cT1 .. cTn][Xs←Ts] ≝ C[cT1[Xs←Ts] .. cTn[Xs←Ts]]
+
+//(lookup) The methods of the literals of a program
+
+Characters: ⊢, literals, contains, declares, implements, inherits, takes, from, lacks, accepts, repeats
+
+//The literals with a name are the declarations of a program, also the ones inside of the methods
+Signature: sL ∈ literals(ses) holds
+
+Notation: C[Xs]:cTs{sMs} ∈ literals(_ses C[Xs]:cTs{sMs} _ses) holds
+
+Notation: sL ∈ literals(_ses se.ssel(ses) _ses) holds where:
+- sL ∈ literals(se ses) holds
+
+Notation: sL ∈ literals(_ses C[_Xs]:_cTs{sMs} _ses) holds where:
+- sL ∈ literals({sMs}) holds
+
+Notation: sL ∈ literals(_ses {sM1 ;..; sMn} _ses) holds where:
+- sMi = _sH->se
+- sL ∈ literals(se) holds
+
+Signature: {sMs} contains sM holds
+
+Notation: {sM1 ;..; sMn} contains sMi holds
+
+//A signature with a ? is not a declaration
+Signature: dLs ⊢ C[Xs] declares cH holds
+
+Notation: dLs ⊢ C[Xs] declares cH holds where:
+- C[Xs]:_cTs{sMs} ∈ literals(dLs) holds
+- {sMs} contains cH holds
+
+Notation: dLs ⊢ C[Xs] declares cH holds where:
+- dLs ⊢ C[Xs] implements cH->_se holds
+
+Signature: dLs ⊢ C[Xs] implements cH->se holds
+
+Notation: dLs ⊢ C[Xs] implements cH->se holds where:
+- C[Xs]:_cTs{sMs} ∈ literals(dLs) holds
+- {sMs} contains cH->se holds
+
+Signature: dLs ⊢ C declares meth holds
+
+Notation: dLs ⊢ C declares meth holds where:
+- dLs ⊢ C[_Xs] declares cH holds
+- cH = meth _
+
+//The method meth of C[Xs] is the one that the literal of cT declares
+Signature: dLs ⊢ C[Xs] takes meth from cT holds
+
+Notation: dLs ⊢ C[Xs] takes meth from C[Xs] holds where:
+- dLs ⊢ C[Xs] declares cH holds
+- cH = meth _
+
+Notation: dLs ⊢ C[Xs] takes meth from cT' holds where:
+- C[Xs]:_cTs C'[cTs] _cTs{_sMs} ∈ literals(dLs) holds
+- dLs ⊢ C'[Xs'] takes meth from cT holds
+- not(dLs ⊢ C declares meth holds)
+- cT[Xs'←cTs] ≡ cT'
+
+//C has no body for meth
+Signature: dLs ⊢ C lacks meth holds
+
+Notation: dLs ⊢ C lacks meth holds where:
+- dLs ⊢ C[_Xs] takes meth from C'[_cTs] holds
+- dLs ⊢ C'[_Xs] declares cH holds
+- cH = meth _
+- not(dLs ⊢ C'[_Xs] implements cH->_se holds)
+
+//The method of C[cTs] has the signature cH, up to the names of the type variables of the method
+Signature: dLs ⊢ C[cTs] accepts cH holds
+
+Notation: dLs ⊢ C[cTs] accepts meth[X'1 .. X'k](x'1:cT'1 .. x'n:cT'n):cT'0 holds where:
+- dLs ⊢ C[Xs] takes meth from cT holds
+- cT[Xs←cTs] ≡ C'[cTs']
+- dLs ⊢ C'[Xs'] declares meth[X1 .. Xk](x1:cT1 .. xn:cTn):cT0 holds
+- cT0[Xs' X1 .. Xk←cTs' X'1 .. X'k] ≡ cT'0
+- ..
+- cTn[Xs' X1 .. Xk←cTs' X'1 .. X'k] ≡ cT'n
+
+Signature: dLs ⊢ C inherits C' holds
+
+Notation: dLs ⊢ C inherits C' holds where:
+- C[_Xs]:_cTs C'[_cTs] _cTs{_sMs} ∈ literals(dLs) holds
+
+Notation: dLs ⊢ C inherits C'' holds where:
+- C[_Xs]:_cTs C'[_cTs] _cTs{_sMs} ∈ literals(dLs) holds
+- dLs ⊢ C' inherits C'' holds
+
+Signature: {sMs} repeats meth holds
+
+Notation: {sM1 ;..; sMn} repeats meth holds where:
+- sMi = meth _
+- sMj = meth _
+- i < j holds
+
+Signature: dLs wrong holds
+
+//The name of a literal has one meaning
+Notation: dLs wrong holds where:
+- C[Xs]:cTs{sMs} ∈ literals(dLs) holds
+- C[Xs']:cTs'{sMs'} ∈ literals(dLs) holds
+- [Xs]:cTs{sMs} ≠ [Xs']:cTs'{sMs'}
+
+//The name of a method selects one method of a literal
+Notation: dLs wrong holds where:
+- _C[_Xs]:_cTs{sMs} ∈ literals(dLs) holds
+- {sMs} repeats _meth holds
+
+Notation: dLs wrong holds where:
+- dLs ⊢ C inherits C holds
+
+//A literal inside of a method can use the variables of that method, so no other literal inherits from it
+Notation: dLs wrong holds where:
+- dLs ⊢ _C inherits C holds
+- C[_Xs]:_cTs{_sMs} ∈ literals(dLs) holds
+- not(dLs = _dLs C[_Xs]:_cTs{_sMs} _dLs)
+
+//The type variables of a method are different from the ones of the literal
+Notation: dLs wrong holds where:
+- dLs ⊢ _C[Xs] declares cH holds
+- cH = _meth[Xs'] _
+- twice(Xs Xs') holds
+
+//A method keeps the signature of the supertypes
+Notation: dLs wrong holds where:
+- C[Xs]:_cTs C'[cTs] _cTs{_sMs} ∈ literals(dLs) holds
+- dLs ⊢ C[Xs] declares cH holds
+- cH = meth _
+- dLs ⊢ C'[_Xs] takes meth from _cT holds
+- not(dLs ⊢ C'[cTs] accepts cH holds)
+
+//Two supertypes give the same method from two literals: C has to declare that method
+Notation: dLs wrong holds where:
+- dLs ⊢ C[Xs] takes meth from cT holds
+- dLs ⊢ C[Xs] takes meth from cT' holds
+- cT ≠ cT'
+
+//(examples_programs) Some programs
+
+Grammar:
+Nat, Box, Fun, User, K, J, N, One, Two in C
+A, B in X
+get, of, map, one, two in meth
+a, f in x
+
+//(wrong-programs)
+Story:
+A require Box[]:{} Box[]:Nat[]{} wrong holds
+A require Two[]:{one[]():Nat[]; one[]():Nat[]} wrong holds
+A require Box[]:Two[]{} Two[]:Box[]{} wrong holds
+A require User[]:{of[]():User[]->K[]:User[]{}} Two[]:K[]{} wrong holds
+A require Box[A]:{of[A](a:A):A} wrong holds
+A require Box[A]:{get[]():A} Two[]:Box[Nat[]]{get[]():User[]} wrong holds
+A require Box[]:{get[]():Nat[]; of[A]():A} Two[]:Box[]{of[]():Nat[]} wrong holds
+A require Box[A]:{of[B]():A} Two[B]:Box[B]{of[A]():A} wrong holds
+A require Box[]:{of[](a:Nat[]):Nat[]} Two[]:{of[](a:Nat[]):Nat[]->a} User[]:Box[] Two[]{} wrong holds
+
+//(right-programs)
+Story:
+A require not(Box[A]:{of[B](a:A f:B):A} Two[]:Box[Nat[]]{of[A](f:Nat[] a:A):Nat[]} wrong holds)
+A require not(Box[]:{of[](a:Nat[]):Nat[]->a} Two[]:Box[]{} One[]:Box[]{} User[]:Two[] One[]{} wrong holds)
+A require not(Box[A]:{map[B](f:Fun[A B]):Box[B]->K[A B]:Box[B]{}} wrong holds)
+A require not(Box[A]:{of[B]():A} Two[B]:Box[B]{of[A]():B} wrong holds)
+A require not(Box[]:{of[](a:Nat[]):Nat[]->a} Two[]:{of[](a:Nat[]):Nat[]->a} User[]:Box[] Two[]{of[](a:Nat[]):Nat[]->a} wrong holds)
+
+//(typing) The types of the core. A core program is a P without ?: all its literals have a name, and all its calls have type arguments.
+
+Characters: ok, <:
+
+Signature: P; Xs ⊢ cT ok holds
+
+Notation: P; Xs X Xs' ⊢ X ok holds
+
+Notation: P; Xs ⊢ C[cT1 .. cTn] ok holds where:
+- C[X1 .. Xn]:_cTs{_sMs} ∈ literals(P) holds
+- P; Xs ⊢ cT1 ok holds
+- ..
+- P; Xs ⊢ cTn ok holds
+
+Signature: P ⊢ cT <: cT' holds
+
+Notation: P ⊢ cT <: cT holds
+
+Notation: P ⊢ C[cTs] <: cT' holds where:
+- C[Xs]:_cTs cT _cTs{_sMs} ∈ literals(P) holds
+- P ⊢ cT[Xs←cTs] <: cT' holds
+
+//The least type of an expression
+Signature: P; Xs; Γ ⊢ ce : cT holds
+
+//(var-t)
+Notation: P; Xs; Γ x:cT Γ' ⊢ x : cT holds where:
+- P; Xs ⊢ cT ok holds
+
+//(lit-t) A literal inside of a method has all the type variables in scope
+Notation: P; Xs; Γ ⊢ C[Xs]:cTs{cM1 ;..; cMk} : C[Xs] holds where:
+- C[Xs]:cTs{cM1 ;..; cMk} ∈ literals(P) holds
+- P; Γ ⊢ C[Xs]:cTs{cM1 ;..; cMk} ok holds
+- not(P ⊢ C lacks _meth holds)
+
+//(obj-t) An object is well typed when its literal is well typed in the scope σ
+Notation: P; ; ⊢ C[cTs](x1:cT1↦v1 .. xn:cTn↦vn) : C[cTs] holds where:
+- C[Xs]:cTs'{cM1 ;..; cMk} ∈ literals(P) holds
+- P; Xs; x1:cT1 .. xn:cTn ⊢ C[Xs]:cTs'{cM1 ;..; cMk} : C[Xs] holds
+- P; ⊢ C[cTs] ok holds
+- P; ; ⊢ v1 fits cT1[Xs←cTs] holds
+- ..
+- P; ; ⊢ vn fits cTn[Xs←cTs] holds
+
+//(call-t)
+Notation: P; Xs; Γ ⊢ ce0.meth[cT'1 .. cT'k](ce1 .. cen) : cT holds where:
+- P; Xs; Γ ⊢ ce0 : C[cTs] holds
+- P ⊢ C[Xs''] takes meth from cT' holds
+- cT'[Xs''←cTs] ≡ C'[cTs']
+- P ⊢ C'[Xs'] declares meth[X1 .. Xk](x1:cT1 .. xn:cTn):cT0 holds
+- P; Xs ⊢ cT'1 ok holds
+- ..
+- P; Xs ⊢ cT'k ok holds
+- cT0[Xs' X1 .. Xk←cTs' cT'1 .. cT'k] ≡ cT
+- P; Xs; Γ ⊢ ce1 fits cT1[Xs' X1 .. Xk←cTs' cT'1 .. cT'k] holds
+- ..
+- P; Xs; Γ ⊢ cen fits cTn[Xs' X1 .. Xk←cTs' cT'1 .. cT'k] holds
+
+Characters: fits
+
+Signature: P; Xs; Γ ⊢ ce fits cT holds
+
+Notation: P; Xs; Γ ⊢ ce fits cT holds where:
+- P; Xs; Γ ⊢ ce : cT' holds
+- P ⊢ cT' <: cT holds
+- P; Xs ⊢ cT ok holds
+
+Signature: P; Γ ⊢ cL ok holds
+
+//(Lit-ok)
+Notation: P; Γ ⊢ _C[Xs]:C1[cTs1] .. Cn[cTsn]{cM1 ;..; cMk} ok holds where:
+- P; Xs ⊢ C1[cTs1] ok holds
+- ..
+- P; Xs ⊢ Cn[cTsn] ok holds
+- P; Xs; Γ ⊢ cM1 ok holds
+- ..
+- P; Xs; Γ ⊢ cMk ok holds
+
+Signature: P; Xs; Γ ⊢ cM ok holds
+
+//(abs-ok)
+Notation: P; Xs; Γ ⊢ meth[Xs'](x1:cT1 .. xn:cTn):cT0 ok holds where:
+- P; Xs Xs' ⊢ cT0 ok holds
+- ..
+- P; Xs Xs' ⊢ cTn ok holds
+
+//(body-ok)
+Notation: P; Xs; Γ ⊢ meth[Xs'](x1:cT1 .. xn:cTn):cT0->ce ok holds where:
+- P; Xs; Γ ⊢ meth[Xs'](x1:cT1 .. xn:cTn):cT0 ok holds
+- P; Xs Xs'; Γ x1:cT1 .. xn:cTn ⊢ ce fits cT0 holds
+
+Signature: P ok holds
+
+//(all-ok)
+Notation: P ok holds where:
+- P = cL1 .. cLn
+- cL1 = C1[Xs1]:_
+- ..
+- cLn = Cn[Xsn]:_
+- P; this:C1[Xs1] ⊢ cL1 ok holds
+- ..
+- P; this:Cn[Xsn] ⊢ cLn ok holds
+
+//(examples_typing) The types of some programs
+
+//(box-types) K is a Box[B], and its body can use the variables f and this of the method around it
+Story:
+A fact P = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->K[A B]:Box[B]{get[]():B->f.of[](this.get[]())}}
+B require P ok holds
+B require P; A B ⊢ K[A B] ok holds
+B require not(P; A B ⊢ Box[A B] ok holds)
+B require P ⊢ K[Nat[] User[]] <: Box[User[]] holds
+B require not(P ⊢ K[Nat[] User[]] <: Box[Nat[]] holds)
+B require P; ; a:K[Nat[] Nat[]] ⊢ a.get[]() : Nat[] holds
+
+//(type-arguments) The type arguments of a call are types, one for each type variable of the method
+Story:
+A fact P = Nat[]:{} User[]:{map[A](a:Nat[]):Nat[]}
+B require P; ; f:User[] a:Nat[] ⊢ f.map[Nat[]](a) : Nat[] holds
+B require not(P; ; f:User[] a:Nat[] ⊢ f.map[Box[]](a) : _cT holds)
+B require not(P; ; f:User[] a:Nat[] ⊢ f.map[](a) : _cT holds)
+
+//(wrong-types) Not well typed: a supertype that is a type variable, and a literal inside of a method that does not have the type variable B of its scope
+Story:
+A fact P = Two[A]:A{}
+A fact P' = Box[A]:{} User[]:{of[B](a:B):Box[Nat[]]->K[]:Box[Nat[]]{}} Nat[]:{}
+A fact P'' = Box[A]:{} User[]:{of[B](a:B):Box[Nat[]]->K[B]:Box[Nat[]]{}} Nat[]:{}
+B require not(P ok holds)
+B require not(P' ok holds)
+B require P'' ok holds
+
+//(reduction) The reduction of a core program
+
+//The body ce of a method, with the types cTs for its type variables and the values σ for its variables
+Signature: ce[Xs←cTs;σ] ≝ ce'
+
+Notation: x[Xs←cTs;_σ x:_cT↦v _σ] ≝ v
+
+Notation: C[Xs]:_cTs{cM1 ;..; cMn}[Xs←cTs;σ] ≝ C[cTs](σ)
+
+Notation: ce0.meth[cT1 .. cTk](ce1 .. cen)[Xs←cTs;σ] ≝ ce0[Xs←cTs;σ].meth[cT1[Xs←cTs] .. cTk[Xs←cTs]](ce1[Xs←cTs;σ] .. cen[Xs←cTs;σ])
+
+Signature: P ⊢ ce → ce' holds
+
+//(lit)
+Notation: P ⊢ C[]:_cTs{cM1 ;..; cMn} → C[]() holds
+
+//(own) The method is in the literal of the object
+Notation: P ⊢ C[cTs](σ).meth[cTs'](v1 .. vn) → ce' holds where:
+- P ⊢ C[Xs] implements meth[Xs'](x1:cT1 .. xn:cTn):_cT->ce holds
+- ce[Xs Xs'←cTs cTs';σ x1:cT1↦v1 .. xn:cTn↦vn] ≡ ce'
+
+//(inherited) The method is in the literal of C', directly in the program
+Notation: P ⊢ C[cTs](σ).meth[cTs'](v1 .. vn) → ce' holds where:
+- P ⊢ C[Xs] takes meth from cT holds
+- cT[Xs←cTs] ≡ C'[cTs'']
+- C ≠ C'
+- P ⊢ C'[Xs'] implements meth[Xs''](x1:cT1 .. xn:cTn):_cT->ce holds
+- ce[Xs' Xs''←cTs'' cTs';this:C'[Xs']↦C[cTs](σ) x1:cT1↦v1 .. xn:cTn↦vn] ≡ ce'
+
+//(rec)
+Notation: P ⊢ ce.meth[cTs](ces) → ce'.meth[cTs](ces) holds where:
+- P ⊢ ce → ce' holds
+
+//(arg)
+Notation: P ⊢ v.meth[cTs](vs ce ces) → v.meth[cTs](vs ce' ces) holds where:
+- P ⊢ ce → ce' holds
+
+//(examples_reduction) The reduction of some programs
+
+//(create) An object has the variables that its literal can use
+Story:
+A fact P = Nat[]:{} User[]:{one[]():Nat[]->N[]:Nat[]{}; two[](a:Nat[]):Nat[]->J[]:Nat[]{get[]():Nat[]->a}} One[]:User[]{}
+B require P ok holds
+B require P ⊢ One[]:User[]{} → One[]() holds
+B require P ⊢ One[]().one[]() → N[](this:User[]↦One[]()) holds
+B require P ⊢ One[]().two[](One[]().one[]()) → One[]().two[](N[](this:User[]↦One[]())) holds
+B require P ⊢ One[]().two[](N[]()) → J[](this:User[]↦One[]() a:Nat[]↦N[]()) holds
+B require P ⊢ J[](this:User[]↦One[]() a:Nat[]↦N[]()).get[]() → N[]() holds
+B require not(P ⊢ One[]().get[]() safe holds)
+
+//(use) In a literal inside of a method, the variable this is the outer object
+Story:
+A fact P = Nat[]:{} Box[A]:{of[](a:A):Box[A]->K[A]:Box[A]{get[]():Box[A]->this}} One[]:Box[Nat[]]{}
+A fact v = K[Nat[]](this:Box[A]↦One[]() a:A↦Nat[]())
+B require P ok holds
+B require P; ; ⊢ v : K[Nat[]] holds
+B require P ⊢ One[]().of[](Nat[]()) → v holds
+B require P ⊢ v.get[]() → One[]() holds
+B require P ⊢ v.of[](Nat[]()) → K[Nat[]](this:Box[A]↦v a:A↦Nat[]()) holds
+B require P ⊢ v.of[](Nat[]()).get[]() → K[Nat[]](this:Box[A]↦v a:A↦Nat[]()).get[]() holds
+B require P ⊢ K[Nat[]](this:Box[A]↦v a:A↦Nat[]()).get[]() → v holds
+
+//(soundness) What the type system guarantees
+
+Characters: safe
+
+//A program does not go wrong: ce is an object, or it has a next step
+Signature: P ⊢ ce safe holds
+
+Notation: P ⊢ v safe holds
+
+Notation: P ⊢ ce safe holds where:
+- P ⊢ ce → _ce holds
+
+//(reduction-deterministic) The reduction is deterministic
+Story:
+A fact P ⊢ ce → ce' holds
+A fact P ⊢ ce → ce'' holds
+B require ce' = ce''
+
+//(preservation) A step keeps the type
+Story:
+A fact P ok holds
+A fact P; ; ⊢ ce : cT holds
+A fact P ⊢ ce → ce' holds
+B require P; ; ⊢ ce' fits cT holds
+
+//(progress)
+Story:
+A fact P ok holds
+A fact P; ; ⊢ ce : cT holds
+B require P ⊢ ce safe holds
+
+//(inference) The inference replaces the ? of an expression, and writes the missing type arguments of its calls. It never replaces anything else.
+
+Characters: ⊓, refine, ==>, ==>*
+
+//The meet of two types has all that the two types know
+Signature: T ⊓ T' ≝ T''
+
+Notation: ? ⊓ T ≝ T
+
+Notation: T ⊓ ? ≝ T
+
+Notation: X ⊓ X ≝ X
+
+Notation: C[T1 .. Tn] ⊓ C[T'1 .. T'n] ≝ C[T1 ⊓ T'1 .. Tn ⊓ T'n]
+
+//The types cTs are written with the variables Xs, and the types Ts' are the same types where they are used.
+//The result is what Ts knows about Xs, and what Ts' knows about them.
+Signature: refine([Xs←Ts],[cTs],[Ts']) ≝ [Ts'']
+
+Notation: refine([Xs←Ts],[],[]) ≝ [Ts]
+
+Notation: refine([X1 .. Xk X Xs←T1 .. Tk T Ts],[X cTs],[T' Ts']) ≝ refine([X1 .. Xk X Xs←T1 .. Tk T'' Ts],[cTs],[Ts']) where:
+- T ⊓ T' ≡ T''
+
+Notation: refine([Xs←Ts],[C[cT1 .. cTn] cTs],[C[T1 .. Tn] Ts']) ≝ refine([Xs←Ts],[cT1 .. cTn cTs],[T1 .. Tn Ts'])
+
+Notation: refine([Xs←Ts],[C[_cTs] cTs],[? Ts']) ≝ refine([Xs←Ts],[cTs],[Ts'])
+
+//The use of a method on a C[Ts], where the arguments have types T1 .. Tn, and the result has type T0
+Signature: P ⊢ C[Ts].meth[Ts1](Ts2):T ==> C[Ts'].meth[Ts'1](Ts'2):T' holds
+
+Notation: P ⊢ C[Ts].meth[Ts'](T1 .. Tn):T0 ==> C[Ts''].meth[Ts'''](T'1 .. T'n):T'0 holds where:
+- P ⊢ C[Xs] takes meth from C'[cTs] holds
+- P ⊢ C'[X1 .. Xk] declares meth[Xs'](x1:cT1 .. xn:cTn):cT0 holds
+- C'[cTs][Xs←Ts] ≡ C'[Ts0]
+- refine([X1 .. Xk Xs'←Ts0 Ts'],[cT0 .. cTn],[T0 .. Tn]) ≡ [T''1 .. T''k Ts''']
+- refine([Xs←Ts],[cTs],[T''1 .. T''k]) ≡ [Ts'']
+- cT0[X1 .. Xk Xs'←T''1 .. T''k Ts'''] ⊓ T0 ≡ T'0
+- ..
+- cTn[X1 .. Xk Xs'←T''1 .. T''k Ts'''] ⊓ Tn ≡ T'n
+
+//One step for an expression. Γ is what is known about the variables.
+Signature: P; Γ ⊢ e ==> Γ' ⊢ e' holds
+
+//(x)
+Notation: P; Γ x:T Γ' ⊢ x:T' ==> Γ x:T'' Γ' ⊢ x:T'' holds where:
+- T ⊓ T' ≡ T''
+
+//(call?) The type of the receiver is still unknown
+Notation: P; Γ ⊢ e.sel(es):T ==> Γ' ⊢ b:?.sel(es'):T holds where:
+- P; Γ ⊢ [e es] ==>* Γ' ⊢ [b:? es'] holds
+
+//(callI) The call has no type arguments: there is one ? for each of them
+Notation: P; Γ ⊢ e.meth(es):T ==> Γ' ⊢ b:C[Ts].meth[T1 .. Tn](es'):T holds where:
+- P; Γ ⊢ [e es] ==>* Γ' ⊢ [b:C[Ts] es'] holds
+- P ⊢ C[_Xs] takes meth from C'[_cTs] holds
+- P ⊢ C'[_Xs] declares cH holds
+- cH = meth[X1 .. Xn] _
+- T1 = ?
+- ..
+- Tn = ?
+
+//(callR)
+Notation: P; Γ ⊢ e.meth[Ts](es):T ==> Γ' ⊢ b0:C[Ts''].meth[Ts'''](b1:T'1 .. bn:T'n):T' holds where:
+- P; Γ ⊢ [e es] ==>* Γ' ⊢ [b0:C[Ts'] b1:T1 .. bn:Tn] holds
+- P ⊢ C[Ts'].meth[Ts](T1 .. Tn):T ==> C[Ts''].meth[Ts'''](T'1 .. T'n):T' holds
+
+//(anon?) The methods of a literal are not visited before the type of the literal is known
+Notation: P; Γ ⊢ {Ms}:? ==> Γ ⊢ {Ms}:? holds
+
+//(anon)
+Notation: P; Γ ⊢ {Ms}:C[Ts] ==> Γ' ⊢ {Ms'}:C[Ts'] holds where:
+- P; Γ; C[Ts] ⊢ [Ms] ==> Γ'; C[Ts'] ⊢ [Ms'] holds
+
+//(named)
+Notation: P; Γ ⊢ C[Xs]:cTs{Ms}:T ==> Γ' ⊢ C[Xs]:cTs{Ms'}:C[Xs] holds where:
+- T ⊓ C[Xs] ≡ C[Xs]
+- P; Γ; C[Xs] ⊢ [Ms] ==> Γ'; C[Xs] ⊢ [Ms'] holds
+
+//Steps until nothing changes. An inference that is stuck, or that has always another step, has no result.
+Signature: P; Γ ⊢ e ==>* Γ' ⊢ e' holds
+
+Notation: P; Γ ⊢ e ==>* Γ ⊢ e holds where:
+- P; Γ ⊢ e ==> Γ ⊢ e holds
+
+Notation: P; Γ ⊢ e ==>* Γ'' ⊢ e'' holds where:
+- P; Γ ⊢ e ==> Γ' ⊢ e' holds
+- Γ ⊢ e ≠ Γ' ⊢ e'
+- P; Γ' ⊢ e' ==>* Γ'' ⊢ e'' holds
+
+Signature: P; Γ ⊢ [es] ==>* Γ' ⊢ [es'] holds
+
+Notation: P; Γ ⊢ [] ==>* Γ ⊢ [] holds
+
+Notation: P; Γ ⊢ [e es] ==>* Γ'' ⊢ [e' es'] holds where:
+- P; Γ ⊢ e ==>* Γ' ⊢ e' holds
+- P; Γ' ⊢ [es] ==>* Γ'' ⊢ [es'] holds
+
+//One step for the methods of a literal of type T. A method can also say more about T.
+Signature: P; Γ; T ⊢ [Ms] ==> Γ'; T' ⊢ [Ms'] holds
+
+Notation: P; Γ; T ⊢ [] ==> Γ; T ⊢ [] holds
+
+Notation: P; Γ; T ⊢ [M] ==> Γ'; T' ⊢ [M'] holds where:
+- P; Γ; T ⊢ M ==> Γ'; T' ⊢ M' holds
+
+Notation: P; Γ; T ⊢ [M ; Ms] ==> Γ''; T'' ⊢ [M' ; Ms'] holds where:
+- P; Γ; T ⊢ M ==> Γ'; T' ⊢ M' holds
+- P; Γ'; T' ⊢ [Ms] ==> Γ''; T'' ⊢ [Ms'] holds
+
+Signature: P; Γ; T ⊢ M ==> Γ'; T' ⊢ M' holds
+
+//(abs)
+Notation: P; Γ; T ⊢ H ==> Γ; T' ⊢ H' holds where:
+- P; T ⊢ H ==> T' ⊢ H' holds
+
+//(meth)
+Notation: P; Γ; T ⊢ H->b:T'' ==> Γ'; T' ⊢ meth[Xs](x1:T'1 .. xn:T'n):T'0->b':T'0 holds where:
+- P; T ⊢ H ==> T' ⊢ meth[Xs](x1:T1 .. xn:Tn):T0 holds
+- T'' ⊓ T0 ≡ T'''
+- P; Γ x1:T1 .. xn:Tn ⊢ b:T''' ==>* Γ' x1:T'1 .. xn:T'n ⊢ b':T'0 holds
+
+//One step for a signature in a literal of type T
+Signature: P; T ⊢ H ==> T' ⊢ H' holds
+
+//The type T has the method: writing the method is one more use of it
+Notation: P; C[Ts] ⊢ meth[Xs](x1:T1 .. xn:Tn):T0 ==> C[Ts'] ⊢ meth[Xs](x1:T'1 .. xn:T'n):T'0 holds where:
+- P ⊢ C[Ts].meth[Xs](T1 .. Tn):T0 ==> C[Ts'].meth[Xs](T'1 .. T'n):T'0 holds
+
+//A new method has no ? in its signature
+Notation: P; C[Ts] ⊢ cH ==> C[Ts] ⊢ cH holds where:
+- cH = meth _
+- not(P ⊢ C[_Xs] takes meth from _cT holds)
+
+//(examples_inference) Some steps of the inference
+
+//(literals) The type of a literal gives the types of its methods, and its methods can say more about its type
+Story:
+A fact P = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->{get[]():?->f.of(this.get())}}
+B require P; a:Nat[] ⊢ {get[]():?->a:?}:Box[Nat[]] ==>* a:Nat[] ⊢ {get[]():Nat[]->a:Nat[]}:Box[Nat[]] holds
+B require P; a:Nat[] ⊢ {get[]():?->a:?}:Box[?] ==>* a:Nat[] ⊢ {get[]():Nat[]->a:Nat[]}:Box[Nat[]] holds
+//The use of a variable says more about its type
+B require P; a:? ⊢ {get[]():?->a:?}:Box[Nat[]] ==>* a:Nat[] ⊢ {get[]():Nat[]->a:Nat[]}:Box[Nat[]] holds
+//Nothing is known about the type of this literal, so nothing is known about its method
+B require P; a:Nat[] ⊢ {get[]():?->a:?}:?.get():Nat[] ==> a:Nat[] ⊢ {get[]():?->a:?}:?.get():Nat[] holds
+//A literal can have new methods, with no ? in the signature
+B require P; a:? ⊢ {get[]():?->a:?; of[](f:Nat[]):Nat[]->a:?}:Box[?] ==>* a:Nat[] ⊢ {get[]():Nat[]->a:Nat[]; of[](f:Nat[]):Nat[]->a:Nat[]}:Box[Nat[]] holds
+B require not(P; a:Nat[] ⊢ {of[]():?->a:?}:Box[Nat[]] ==> _Γ ⊢ _e holds)
+
+//(calls) The arguments and the result give the type arguments of a call
+Story:
+A fact P = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->{get[]():?->f.of(this.get())}}
+B require P; a:Box[Nat[]] f:Fun[Nat[] A] ⊢ a:?.map(f:?):? ==>* a:Box[Nat[]] f:Fun[Nat[] A] ⊢ a:Box[Nat[]].map[A](f:Fun[Nat[] A]):Box[A] holds
+B require P; a:Box[Nat[]] ⊢ a:?.map({of[](f:?):?->f:?}:?):? ==>* a:Box[Nat[]] ⊢ a:Box[Nat[]].map[Nat[]]({of[](f:Nat[]):Nat[]->f:Nat[]}:Fun[Nat[] Nat[]]):Box[Nat[]] holds
+//The arguments are visited with or without the type of the receiver
+B require P; f:? a:Nat[] ⊢ f:?.of(a:?):? ==> f:? a:Nat[] ⊢ f:?.of(a:Nat[]):? holds
+B require P; f:Fun[? ?] a:Nat[] ⊢ f:?.of(a:?):? ==> f:Fun[? ?] a:Nat[] ⊢ f:Fun[? ?].of[](a:Nat[]):? holds
+//The type of a variable is not the type that its context needs
+B require not(P; a:Nat[] ⊢ a:Box[Nat[]] ==> _Γ ⊢ _e holds)
+
+//(supertypes) A method of a supertype says more about the type arguments of the receiver
+Story:
+A fact P = Nat[]:{} Box[A]:{get[]():A} Two[B]:Box[Box[B]]{}
+B require P; a:Two[?] ⊢ a:Two[?].get[]():Box[Nat[]] ==> a:Two[?] ⊢ a:Two[Nat[]].get[]():Box[Nat[]] holds
+B require P; a:Two[Nat[]] ⊢ a:?.get():? ==>* a:Two[Nat[]] ⊢ a:Two[Nat[]].get[]():Box[Nat[]] holds
+
+//(endless) This inference has always another step, because the type of a should contain itself
+Story:
+A fact P = Box[A]:{of[](a:A):Box[A]}
+B require P; a:Box[?] ⊢ a:Box[?].of[](a:Box[?]):? ==> a:Box[?] ⊢ a:Box[Box[?]].of[](a:Box[?]):Box[Box[?]] holds
+B require P; a:Box[?] ⊢ a:Box[Box[?]].of[](a:Box[?]):Box[Box[?]] ==> a:Box[Box[?]] ⊢ a:Box[Box[Box[?]]].of[](a:Box[Box[?]]):Box[Box[Box[?]]] holds
+
+//(elaboration) From what a person writes to the inference layer, and from the inference layer to the core
+
+Characters: inferenceOf, lowers, to, infers
+
+Signature: inferenceOf(se,T) ≝ e
+
+Notation: inferenceOf(x,T) ≝ x:T
+
+Notation: inferenceOf(se0.ssel(se1 .. sen),T) ≝ inferenceOf(se0,?).ssel(inferenceOf(se1,?) .. inferenceOf(sen,?)):T
+
+Notation: inferenceOf(C[Xs]:cTs{sM1 ;..; sMn},T) ≝ C[Xs]:cTs{inferenceOf(sM1) ;..; inferenceOf(sMn)}:T
+
+Notation: inferenceOf({sM1 ;..; sMn},T) ≝ {inferenceOf(sM1) ;..; inferenceOf(sMn)}:T
+
+Signature: inferenceOf(sM) ≝ M
+
+Notation: inferenceOf(sH) ≝ sH
+
+Notation: inferenceOf(sH->se) ≝ sH->inferenceOf(se,?)
+
+//From the inference layer to the core: it is possible only when no ? is left.
+//Xs are the type variables in scope. A literal without a name gets a name C.
+Signature: Xs ⊢ e lowers to ce holds
+
+Notation: Xs ⊢ x:_cT lowers to x holds
+
+Notation: Xs ⊢ e0.meth[cTs](e1 .. en):_cT lowers to ce0.meth[cTs](ce1 .. cen) holds where:
+- Xs ⊢ e0 lowers to ce0 holds
+- ..
+- Xs ⊢ en lowers to cen holds
+
+Notation: Xs ⊢ C[Xs']:cTs{M1 ;..; Mn}:_cT lowers to C[Xs']:cTs{cM1 ;..; cMn} holds where:
+- Xs' ⊢ M1 lowers to cM1 holds
+- ..
+- Xs' ⊢ Mn lowers to cMn holds
+
+Notation: Xs ⊢ {M1 ;..; Mn}:cT lowers to C[Xs]:cT{cM1 ;..; cMn} holds where:
+- Xs ⊢ M1 lowers to cM1 holds
+- ..
+- Xs ⊢ Mn lowers to cMn holds
+
+Signature: Xs ⊢ M lowers to cM holds
+
+Notation: Xs ⊢ cH lowers to cH holds
+
+Notation: Xs ⊢ cH->e lowers to cH->ce holds where:
+- cH = _meth[Xs'] _
+- Xs Xs' ⊢ e lowers to ce holds
+
+//The inference of a method, of a literal and of a program
+Signature: P; C[Xs] ⊢ dM infers cM holds
+
+Notation: P; C[Xs] ⊢ cH infers cH holds
+
+Notation: P; C[Xs] ⊢ cH->se infers cH->ce holds where:
+- cH = _meth[Xs'](x1:cT1 .. xn:cTn):cT0
+- P; this:C[Xs] x1:cT1 .. xn:cTn ⊢ inferenceOf(se,cT0) ==>* _Γ ⊢ e holds
+- Xs Xs' ⊢ e lowers to ce holds
+
+Signature: P ⊢ dL infers cL holds
+
+Notation: P ⊢ C[Xs]:cTs{dM1 ;..; dMn} infers C[Xs]:cTs{cM1 ;..; cMn} holds where:
+- P; C[Xs] ⊢ dM1 infers cM1 holds
+- ..
+- P; C[Xs] ⊢ dMn infers cMn holds
+
+//P' is a P: the new names are different from each other and from the names in P
+Signature: P infers P' holds
+
+Notation: P infers P' holds where:
+- P = dL1 .. dLn
+- P' = cL1 .. cLn
+- P ⊢ dL1 infers cL1 holds
+- ..
+- P ⊢ dLn infers cLn holds
+
+//(examples_elaboration) The inference of some programs
+
+//(map) From what a person writes to a program of the core
+Story:
+A fact P = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->{get[]():?->f.of(this.get())}}
+A fact P' = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->K[A B]:Box[B]{get[]():B->f.of[](this.get[]())}}
+B require P infers P' holds
+B require not(P ok holds)
+B require P' ok holds
+//The inference has no subtyping: K has type K[A B], and the method map returns a Box[B]
+B require not(P' infers P' holds)
+
+//(unchecked) The inference does not check the program that it returns: this literal has no method two
+Story:
+A fact P = Nat[]:{} Two[]:{one[]():Nat[]; two[]():Nat[]} User[]:{of[](a:Nat[]):Two[]->{one[]():?->a}}
+A fact P' = Nat[]:{} Two[]:{one[]():Nat[]; two[]():Nat[]} User[]:{of[](a:Nat[]):Two[]->K[]:Two[]{one[]():Nat[]->a}}
+B require P infers P' holds
+B require not(P' ok holds)
+B require P' ⊢ K lacks two holds
+
+//(properties) What the inference does and does not do. e ⊑ e' : e is e' with some ? replaced.
+
+Characters: ⊑
+
+Signature: T ⊑ T' holds
+
+Notation: T ⊑ ? holds
+
+Notation: X ⊑ X holds
+
+Notation: C[T1 .. Tn] ⊑ C[T'1 .. T'n] holds where:
+- T1 ⊑ T'1 holds
+- ..
+- Tn ⊑ T'n holds
+
+Signature: Γ ⊑ Γ' holds
+
+Notation: x1:T1 .. xn:Tn ⊑ x1:T'1 .. xn:T'n holds where:
+- T1 ⊑ T'1 holds
+- ..
+- Tn ⊑ T'n holds
+
+Signature: e ⊑ e' holds
+
+Notation: x:T ⊑ x:T' holds where:
+- T ⊑ T' holds
+
+Notation: e0.sel(e1 .. en):T ⊑ e'0.sel'(e'1 .. e'n):T' holds where:
+- sel ⊑ sel' holds
+- T ⊑ T' holds
+- e0 ⊑ e'0 holds
+- ..
+- en ⊑ e'n holds
+
+Notation: C[Xs]:cTs{M1 ;..; Mn}:T ⊑ C[Xs]:cTs{M'1 ;..; M'n}:T' holds where:
+- T ⊑ T' holds
+- M1 ⊑ M'1 holds
+- ..
+- Mn ⊑ M'n holds
+
+Notation: {M1 ;..; Mn}:T ⊑ {M'1 ;..; M'n}:T' holds where:
+- T ⊑ T' holds
+- M1 ⊑ M'1 holds
+- ..
+- Mn ⊑ M'n holds
+
+Signature: sel ⊑ sel' holds
+
+Notation: sel ⊑ sel holds
+
+Notation: meth[_Ts] ⊑ meth holds
+
+Notation: meth[T1 .. Tn] ⊑ meth[T'1 .. T'n] holds where:
+- T1 ⊑ T'1 holds
+- ..
+- Tn ⊑ T'n holds
+
+Signature: M ⊑ M' holds
+
+Notation: meth[Xs](x1:T1 .. xn:Tn):T0 ⊑ meth[Xs](x1:T'1 .. xn:T'n):T'0 holds where:
+- T0 ⊑ T'0 holds
+- ..
+- Tn ⊑ T'n holds
+
+Notation: H->e ⊑ H'->e' holds where:
+- H ⊑ H' holds
+- e ⊑ e' holds
+
+//(reflexive) ⊑ is an order
+Story:
+A require e ⊑ e holds
+
+//(antisymmetric)
+Story:
+A fact e ⊑ e' holds
+A fact e' ⊑ e holds
+B require e = e'
+
+//(shapes)
+Story:
+A require a:? ⊑ a:? holds
+A require a:Box[A].get[A]():A ⊑ a:?.get():? holds
+A require a:?.get[A]():A ⊑ a:?.get[?]():? holds
+A require not(a:?.get[A]():A ⊑ a:?.get[B]():A holds)
+A require not(a:? ⊑ a:A holds)
+A require not(a:?.get():? ⊑ a:?.get():A holds)
+A require not(Box[A] ⊑ Box[B] holds)
+A require not(get[]():A ⊑ get[]():B holds)
+A require not(get[A]():?->a:A ⊑ get[]():A->a:? holds)
+A require not(get[]():A->a:? ⊑ get[]():A->f:? holds)
+
+//(symmetric-meet) The order of the two types is irrelevant
+Story:
+A fact T ⊓ T' ≡ T''
+B require T' ⊓ T ≡ T''
+
+//(lower-meet)
+Story:
+A fact T ⊓ T' ≡ T''
+B require T'' ⊑ T holds
+B require T'' ⊑ T' holds
+
+//(greatest-meet) Nothing is lost or invented
+Story:
+A fact T ⊓ T' ≡ T''
+A fact T0 ⊑ T holds
+A fact T0 ⊑ T' holds
+B require T0 ⊑ T'' holds
+
+//(only-replaces) A step only replaces ?
+Story:
+A fact P; Γ ⊢ e ==> Γ' ⊢ e' holds
+B require e' ⊑ e holds
+B require Γ' ⊑ Γ holds
+
+//(deterministic) There is at most one next step
+Story:
+A fact P; Γ ⊢ e ==> Γ' ⊢ e' holds
+A fact P; Γ ⊢ e ==> Γ'' ⊢ e'' holds
+B require Γ' ⊢ e' = Γ'' ⊢ e''
+
+//(monotone) More information before a step gives more information after the step
+Story:
+A fact P; Γ ⊢ e ==> Γ' ⊢ e' holds
+A fact P; Γ0 ⊢ e0 ==> Γ1 ⊢ e1 holds
+A fact Γ0 ⊑ Γ holds
+A fact e0 ⊑ e holds
+B require Γ1 ⊑ Γ' holds
+B require e1 ⊑ e' holds
