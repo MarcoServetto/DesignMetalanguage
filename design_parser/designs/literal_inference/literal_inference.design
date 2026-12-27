@@ -54,14 +54,14 @@ in σ ::= x1:cT1↦v1 .. xn:cTn↦vn : not(twice(x1 .. xn) holds)
 in P ::= dLs : not(dLs wrong holds)
 
 
-Signature: twice(Xs) holds
+Signature: twice(X1 .. Xn) holds
 
-Notation: twice(Xs X Xs' X Xs'') holds
+Notation: twice(X1 .. Xn X X'1 .. X'm X X''1 .. X''k) holds
 
 
-Signature: twice(xs) holds
+Signature: twice(x1 .. xn) holds
 
-Notation: twice(xs x xs' x xs'') holds
+Notation: twice(x1 .. xn x x'1 .. x'm x x''1 .. x''k) holds
 
 
 Signature: cT[Xs←Ts] ≝ T
