@@ -4,8 +4,7 @@ NonTerminals:\
 C, X, x, meth, Xs, Γ,\
 ce, ces, cL, cM, cH, cT, cTs, v, vs, σ,\
 e, es, b, L, M, Ms, H, T, Ts,\
-se, ses, sL, sM, sMs, sH, sT, sTs,\
-P, dLs, dL, dM
+se, ses, sL, sLs, sM, sMs, sH, sT, sTs
 
 Grammar:
 Xs ::= X1 .. Xn
@@ -15,9 +14,8 @@ es ::= e1 .. en
 Ms ::= M1 ;..; Mn
 Ts ::= T1 .. Tn
 ses ::= se1 .. sen
-P ::= dLs
 sTs ::= sT1 .. sTn
-dLs ::= dL1 .. dLn
+sLs ::= sL1 .. sLn
 sMs ::= sM1 ;..; sMn
 this in x
 
@@ -42,14 +40,11 @@ sL ::= C[Xs]:cTs{sMs} | {sMs}
 sM ::= sH | sH->se
 sH ::= meth[Xs](x1:sT1 .. xn:sTn):sT
 sT ::= ? | cT
-dL ::= C[Xs]:cTs{dM1 ;..; dMn}
-dM ::= cH | cH->se
 
 Well formedness:
 in Xs ::= X1 .. Xn : not(twice(X1 .. Xn) holds)
 in Γ ::= x1:T1 .. xn:Tn : not(twice(x1 .. xn) holds)
 in σ ::= x1:cT1↦v1 .. xn:cTn↦vn : not(twice(x1 .. xn) holds)
-in P ::= dLs : not(dLs wrong holds)
 
 
 Signature: twice(X1 .. Xn) holds
@@ -93,65 +88,65 @@ Signature: {sMs} contains sM holds
 
 Notation: {sM1 ;..; sMn} contains sMi holds
 
-Signature: dLs ⊢ C[Xs] declares cH holds
+Signature: sLs ⊢ C[Xs] declares cH holds
 
-Notation: dLs ⊢ C[Xs] declares cH holds where:
-- C[Xs]:_cTs{sMs} ∈ literals(dLs) holds
+Notation: sLs ⊢ C[Xs] declares cH holds where:
+- C[Xs]:_cTs{sMs} ∈ literals(sLs) holds
 - {sMs} contains cH holds
 
-Notation: dLs ⊢ C[Xs] declares cH holds where:
-- dLs ⊢ C[Xs] implements cH->_se holds
+Notation: sLs ⊢ C[Xs] declares cH holds where:
+- sLs ⊢ C[Xs] implements cH->_se holds
 
-Signature: dLs ⊢ C[Xs] implements cH->se holds
+Signature: sLs ⊢ C[Xs] implements cH->se holds
 
-Notation: dLs ⊢ C[Xs] implements cH->se holds where:
-- C[Xs]:_cTs{sMs} ∈ literals(dLs) holds
+Notation: sLs ⊢ C[Xs] implements cH->se holds where:
+- C[Xs]:_cTs{sMs} ∈ literals(sLs) holds
 - {sMs} contains cH->se holds
 
-Signature: dLs ⊢ C declares meth holds
+Signature: sLs ⊢ C declares meth holds
 
-Notation: dLs ⊢ C declares meth holds where:
-- dLs ⊢ C[_Xs] declares cH holds
+Notation: sLs ⊢ C declares meth holds where:
+- sLs ⊢ C[_Xs] declares cH holds
 - cH = meth _
 
-Signature: dLs ⊢ C[Xs] takes meth from cT holds
+Signature: sLs ⊢ C[Xs] takes meth from cT holds
 
-Notation: dLs ⊢ C[Xs] takes meth from C[Xs] holds where:
-- dLs ⊢ C[Xs] declares cH holds
+Notation: sLs ⊢ C[Xs] takes meth from C[Xs] holds where:
+- sLs ⊢ C[Xs] declares cH holds
 - cH = meth _
 
-Notation: dLs ⊢ C[Xs] takes meth from cT' holds where:
-- C[Xs]:_cTs C'[cTs] _cTs{_sMs} ∈ literals(dLs) holds
-- dLs ⊢ C'[Xs'] takes meth from cT holds
-- not(dLs ⊢ C declares meth holds)
+Notation: sLs ⊢ C[Xs] takes meth from cT' holds where:
+- C[Xs]:_cTs C'[cTs] _cTs{_sMs} ∈ literals(sLs) holds
+- sLs ⊢ C'[Xs'] takes meth from cT holds
+- not(sLs ⊢ C declares meth holds)
 - cT[Xs'←cTs] ≡ cT'
 
-Signature: dLs ⊢ C lacks meth holds
+Signature: sLs ⊢ C lacks meth holds
 
-Notation: dLs ⊢ C lacks meth holds where:
-- dLs ⊢ C[_Xs] takes meth from C'[_cTs] holds
-- dLs ⊢ C'[_Xs] declares cH holds
+Notation: sLs ⊢ C lacks meth holds where:
+- sLs ⊢ C[_Xs] takes meth from C'[_cTs] holds
+- sLs ⊢ C'[_Xs] declares cH holds
 - cH = meth _
-- not(dLs ⊢ C'[_Xs] implements cH->_se holds)
+- not(sLs ⊢ C'[_Xs] implements cH->_se holds)
 
-Signature: dLs ⊢ C[cTs] accepts cH holds
+Signature: sLs ⊢ C[cTs] accepts cH holds
 
-Notation: dLs ⊢ C[cTs] accepts meth[X'1 .. X'k](x'1:cT'1 .. x'n:cT'n):cT'0 holds where:
-- dLs ⊢ C[Xs] takes meth from cT holds
+Notation: sLs ⊢ C[cTs] accepts meth[X'1 .. X'k](x'1:cT'1 .. x'n:cT'n):cT'0 holds where:
+- sLs ⊢ C[Xs] takes meth from cT holds
 - cT[Xs←cTs] ≡ C'[cTs']
-- dLs ⊢ C'[Xs'] declares meth[X1 .. Xk](x1:cT1 .. xn:cTn):cT0 holds
+- sLs ⊢ C'[Xs'] declares meth[X1 .. Xk](x1:cT1 .. xn:cTn):cT0 holds
 - cT0[Xs' X1 .. Xk←cTs' X'1 .. X'k] ≡ cT'0
 - ..
 - cTn[Xs' X1 .. Xk←cTs' X'1 .. X'k] ≡ cT'n
 
-Signature: dLs ⊢ C inherits C' holds
+Signature: sLs ⊢ C inherits C' holds
 
-Notation: dLs ⊢ C inherits C' holds where:
-- C[_Xs]:_cTs C'[_cTs] _cTs{_sMs} ∈ literals(dLs) holds
+Notation: sLs ⊢ C inherits C' holds where:
+- C[_Xs]:_cTs C'[_cTs] _cTs{_sMs} ∈ literals(sLs) holds
 
-Notation: dLs ⊢ C inherits C'' holds where:
-- C[_Xs]:_cTs C'[_cTs] _cTs{_sMs} ∈ literals(dLs) holds
-- dLs ⊢ C' inherits C'' holds
+Notation: sLs ⊢ C inherits C'' holds where:
+- C[_Xs]:_cTs C'[_cTs] _cTs{_sMs} ∈ literals(sLs) holds
+- sLs ⊢ C' inherits C'' holds
 
 Signature: {sMs} repeats meth holds
 
@@ -160,40 +155,40 @@ Notation: {sM1 ;..; sMn} repeats meth holds where:
 - sMj = meth _
 - i < j holds
 
-Signature: dLs wrong holds
+Signature: sLs wrong holds
 
-Notation: dLs wrong holds where:
-- C[Xs]:cTs{sMs} ∈ literals(dLs) holds
-- C[Xs']:cTs'{sMs'} ∈ literals(dLs) holds
+Notation: sLs wrong holds where:
+- C[Xs]:cTs{sMs} ∈ literals(sLs) holds
+- C[Xs']:cTs'{sMs'} ∈ literals(sLs) holds
 - [Xs]:cTs{sMs} ≠ [Xs']:cTs'{sMs'}
 
-Notation: dLs wrong holds where:
-- _C[_Xs]:_cTs{sMs} ∈ literals(dLs) holds
+Notation: sLs wrong holds where:
+- _C[_Xs]:_cTs{sMs} ∈ literals(sLs) holds
 - {sMs} repeats _meth holds
 
-Notation: dLs wrong holds where:
-- dLs ⊢ C inherits C holds
+Notation: sLs wrong holds where:
+- sLs ⊢ C inherits C holds
 
-Notation: dLs wrong holds where:
-- dLs ⊢ _C inherits C holds
-- C[_Xs]:_cTs{_sMs} ∈ literals(dLs) holds
-- not(dLs = _dLs C[_Xs]:_cTs{_sMs} _dLs)
+Notation: sLs wrong holds where:
+- sLs ⊢ _C inherits C holds
+- C[_Xs]:_cTs{_sMs} ∈ literals(sLs) holds
+- not(sLs = _sLs C[_Xs]:_cTs{_sMs} _sLs)
 
-Notation: dLs wrong holds where:
-- dLs ⊢ _C[Xs] declares cH holds
+Notation: sLs wrong holds where:
+- sLs ⊢ _C[Xs] declares cH holds
 - cH = _meth[Xs'] _
 - twice(Xs Xs') holds
 
-Notation: dLs wrong holds where:
-- C[Xs]:_cTs C'[cTs] _cTs{_sMs} ∈ literals(dLs) holds
-- dLs ⊢ C[Xs] declares cH holds
+Notation: sLs wrong holds where:
+- C[Xs]:_cTs C'[cTs] _cTs{_sMs} ∈ literals(sLs) holds
+- sLs ⊢ C[Xs] declares cH holds
 - cH = meth _
-- dLs ⊢ C'[_Xs] takes meth from _cT holds
-- not(dLs ⊢ C'[cTs] accepts cH holds)
+- sLs ⊢ C'[_Xs] takes meth from _cT holds
+- not(sLs ⊢ C'[cTs] accepts cH holds)
 
-Notation: dLs wrong holds where:
-- dLs ⊢ C[Xs] takes meth from cT holds
-- dLs ⊢ C[Xs] takes meth from cT' holds
+Notation: sLs wrong holds where:
+- sLs ⊢ C[Xs] takes meth from cT holds
+- sLs ⊢ C[Xs] takes meth from cT' holds
 - cT ≠ cT'
 
 //(examples_programs)
@@ -228,131 +223,132 @@ A require not(Box[]:{of[](a:Nat[]):Nat[]->a} Two[]:{of[](a:Nat[]):Nat[]->a} User
 
 Characters: ok, <:
 
-Signature: P; Xs ⊢ cT ok holds
+Signature: sLs; Xs ⊢ cT ok holds
 
-Notation: P; Xs X Xs' ⊢ X ok holds
+Notation: sLs; Xs X Xs' ⊢ X ok holds
 
-Notation: P; Xs ⊢ C[cT1 .. cTn] ok holds where:
-- C[X1 .. Xn]:_cTs{_sMs} ∈ literals(P) holds
-- P; Xs ⊢ cT1 ok holds
+Notation: sLs; Xs ⊢ C[cT1 .. cTn] ok holds where:
+- C[X1 .. Xn]:_cTs{_sMs} ∈ literals(sLs) holds
+- sLs; Xs ⊢ cT1 ok holds
 - ..
-- P; Xs ⊢ cTn ok holds
+- sLs; Xs ⊢ cTn ok holds
 
-Signature: P ⊢ cT <: cT' holds
+Signature: sLs ⊢ cT <: cT' holds
 
-Notation: P ⊢ cT <: cT holds
+Notation: sLs ⊢ cT <: cT holds
 
-Notation: P ⊢ C[cTs] <: cT' holds where:
-- C[Xs]:_cTs cT _cTs{_sMs} ∈ literals(P) holds
-- P ⊢ cT[Xs←cTs] <: cT' holds
+Notation: sLs ⊢ C[cTs] <: cT' holds where:
+- C[Xs]:_cTs cT _cTs{_sMs} ∈ literals(sLs) holds
+- sLs ⊢ cT[Xs←cTs] <: cT' holds
 
-Signature: P; Xs; Γ ⊢ ce : cT holds
+Signature: sLs; Xs; Γ ⊢ ce : cT holds
 
 //(var-t)
-Notation: P; Xs; Γ x:cT Γ' ⊢ x : cT holds where:
-- P; Xs ⊢ cT ok holds
+Notation: sLs; Xs; Γ x:cT Γ' ⊢ x : cT holds where:
+- sLs; Xs ⊢ cT ok holds
 
 //(lit-t)
-Notation: P; Xs; Γ ⊢ C[Xs]:cTs{cM1 ;..; cMk} : C[Xs] holds where:
-- C[Xs]:cTs{cM1 ;..; cMk} ∈ literals(P) holds
-- P; Γ ⊢ C[Xs]:cTs{cM1 ;..; cMk} ok holds
-- not(P ⊢ C lacks _meth holds)
+Notation: sLs; Xs; Γ ⊢ C[Xs]:cTs{cM1 ;..; cMk} : C[Xs] holds where:
+- C[Xs]:cTs{cM1 ;..; cMk} ∈ literals(sLs) holds
+- sLs; Γ ⊢ C[Xs]:cTs{cM1 ;..; cMk} ok holds
+- not(sLs ⊢ C lacks _meth holds)
 
 //(obj-t)
-Notation: P; ; ⊢ C[cTs](x1:cT1↦v1 .. xn:cTn↦vn) : C[cTs] holds where:
-- C[Xs]:cTs'{cM1 ;..; cMk} ∈ literals(P) holds
-- P; Xs; x1:cT1 .. xn:cTn ⊢ C[Xs]:cTs'{cM1 ;..; cMk} : C[Xs] holds
-- P; ⊢ C[cTs] ok holds
-- P; ; ⊢ v1 fits cT1[Xs←cTs] holds
+Notation: sLs; ; ⊢ C[cTs](x1:cT1↦v1 .. xn:cTn↦vn) : C[cTs] holds where:
+- C[Xs]:cTs'{cM1 ;..; cMk} ∈ literals(sLs) holds
+- sLs; Xs; x1:cT1 .. xn:cTn ⊢ C[Xs]:cTs'{cM1 ;..; cMk} : C[Xs] holds
+- sLs; ⊢ C[cTs] ok holds
+- sLs; ; ⊢ v1 fits cT1[Xs←cTs] holds
 - ..
-- P; ; ⊢ vn fits cTn[Xs←cTs] holds
+- sLs; ; ⊢ vn fits cTn[Xs←cTs] holds
 
 //(call-t)
-Notation: P; Xs; Γ ⊢ ce0.meth[cT'1 .. cT'k](ce1 .. cen) : cT holds where:
-- P; Xs; Γ ⊢ ce0 : C[cTs] holds
-- P ⊢ C[Xs''] takes meth from cT' holds
+Notation: sLs; Xs; Γ ⊢ ce0.meth[cT'1 .. cT'k](ce1 .. cen) : cT holds where:
+- sLs; Xs; Γ ⊢ ce0 : C[cTs] holds
+- sLs ⊢ C[Xs''] takes meth from cT' holds
 - cT'[Xs''←cTs] ≡ C'[cTs']
-- P ⊢ C'[Xs'] declares meth[X1 .. Xk](x1:cT1 .. xn:cTn):cT0 holds
-- P; Xs ⊢ cT'1 ok holds
+- sLs ⊢ C'[Xs'] declares meth[X1 .. Xk](x1:cT1 .. xn:cTn):cT0 holds
+- sLs; Xs ⊢ cT'1 ok holds
 - ..
-- P; Xs ⊢ cT'k ok holds
+- sLs; Xs ⊢ cT'k ok holds
 - cT0[Xs' X1 .. Xk←cTs' cT'1 .. cT'k] ≡ cT
-- P; Xs; Γ ⊢ ce1 fits cT1[Xs' X1 .. Xk←cTs' cT'1 .. cT'k] holds
+- sLs; Xs; Γ ⊢ ce1 fits cT1[Xs' X1 .. Xk←cTs' cT'1 .. cT'k] holds
 - ..
-- P; Xs; Γ ⊢ cen fits cTn[Xs' X1 .. Xk←cTs' cT'1 .. cT'k] holds
+- sLs; Xs; Γ ⊢ cen fits cTn[Xs' X1 .. Xk←cTs' cT'1 .. cT'k] holds
 
 Characters: fits
 
-Signature: P; Xs; Γ ⊢ ce fits cT holds
+Signature: sLs; Xs; Γ ⊢ ce fits cT holds
 
-Notation: P; Xs; Γ ⊢ ce fits cT holds where:
-- P; Xs; Γ ⊢ ce : cT' holds
-- P ⊢ cT' <: cT holds
-- P; Xs ⊢ cT ok holds
+Notation: sLs; Xs; Γ ⊢ ce fits cT holds where:
+- sLs; Xs; Γ ⊢ ce : cT' holds
+- sLs ⊢ cT' <: cT holds
+- sLs; Xs ⊢ cT ok holds
 
-Signature: P; Γ ⊢ cL ok holds
+Signature: sLs; Γ ⊢ cL ok holds
 
 //(Lit-ok)
-Notation: P; Γ ⊢ _C[Xs]:C1[cTs1] .. Cn[cTsn]{cM1 ;..; cMk} ok holds where:
-- P; Xs ⊢ C1[cTs1] ok holds
+Notation: sLs; Γ ⊢ _C[Xs]:C1[cTs1] .. Cn[cTsn]{cM1 ;..; cMk} ok holds where:
+- sLs; Xs ⊢ C1[cTs1] ok holds
 - ..
-- P; Xs ⊢ Cn[cTsn] ok holds
-- P; Xs; Γ ⊢ cM1 ok holds
+- sLs; Xs ⊢ Cn[cTsn] ok holds
+- sLs; Xs; Γ ⊢ cM1 ok holds
 - ..
-- P; Xs; Γ ⊢ cMk ok holds
+- sLs; Xs; Γ ⊢ cMk ok holds
 
-Signature: P; Xs; Γ ⊢ cM ok holds
+Signature: sLs; Xs; Γ ⊢ cM ok holds
 
 //(abs-ok)
-Notation: P; Xs; Γ ⊢ meth[Xs'](x1:cT1 .. xn:cTn):cT0 ok holds where:
-- P; Xs Xs' ⊢ cT0 ok holds
+Notation: sLs; Xs; Γ ⊢ meth[Xs'](x1:cT1 .. xn:cTn):cT0 ok holds where:
+- sLs; Xs Xs' ⊢ cT0 ok holds
 - ..
-- P; Xs Xs' ⊢ cTn ok holds
+- sLs; Xs Xs' ⊢ cTn ok holds
 
 //(body-ok)
-Notation: P; Xs; Γ ⊢ meth[Xs'](x1:cT1 .. xn:cTn):cT0->ce ok holds where:
-- P; Xs; Γ ⊢ meth[Xs'](x1:cT1 .. xn:cTn):cT0 ok holds
-- P; Xs Xs'; Γ x1:cT1 .. xn:cTn ⊢ ce fits cT0 holds
+Notation: sLs; Xs; Γ ⊢ meth[Xs'](x1:cT1 .. xn:cTn):cT0->ce ok holds where:
+- sLs; Xs; Γ ⊢ meth[Xs'](x1:cT1 .. xn:cTn):cT0 ok holds
+- sLs; Xs Xs'; Γ x1:cT1 .. xn:cTn ⊢ ce fits cT0 holds
 
-Signature: P ok holds
+Signature: sLs ok holds
 
 //(all-ok)
-Notation: P ok holds where:
-- P = cL1 .. cLn
+Notation: sLs ok holds where:
+- not(sLs wrong holds)
+- sLs = cL1 .. cLn
 - cL1 = C1[Xs1]:_
 - ..
 - cLn = Cn[Xsn]:_
-- P; this:C1[Xs1] ⊢ cL1 ok holds
+- sLs; this:C1[Xs1] ⊢ cL1 ok holds
 - ..
-- P; this:Cn[Xsn] ⊢ cLn ok holds
+- sLs; this:Cn[Xsn] ⊢ cLn ok holds
 
 //(examples_typing)
 
 //(box-types)
 Story:
-A fact P = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->K[A B]:Box[B]{get[]():B->f.of[](this.get[]())}}
-B require P ok holds
-B require P; A B ⊢ K[A B] ok holds
-B require not(P; A B ⊢ Box[A B] ok holds)
-B require P ⊢ K[Nat[] User[]] <: Box[User[]] holds
-B require not(P ⊢ K[Nat[] User[]] <: Box[Nat[]] holds)
-B require P; ; a:K[Nat[] Nat[]] ⊢ a.get[]() : Nat[] holds
+A fact sLs = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->K[A B]:Box[B]{get[]():B->f.of[](this.get[]())}}
+B require sLs ok holds
+B require sLs; A B ⊢ K[A B] ok holds
+B require not(sLs; A B ⊢ Box[A B] ok holds)
+B require sLs ⊢ K[Nat[] User[]] <: Box[User[]] holds
+B require not(sLs ⊢ K[Nat[] User[]] <: Box[Nat[]] holds)
+B require sLs; ; a:K[Nat[] Nat[]] ⊢ a.get[]() : Nat[] holds
 
 //(type-arguments)
 Story:
-A fact P = Nat[]:{} User[]:{map[A](a:Nat[]):Nat[]}
-B require P; ; f:User[] a:Nat[] ⊢ f.map[Nat[]](a) : Nat[] holds
-B require not(P; ; f:User[] a:Nat[] ⊢ f.map[Box[]](a) : _cT holds)
-B require not(P; ; f:User[] a:Nat[] ⊢ f.map[](a) : _cT holds)
+A fact sLs = Nat[]:{} User[]:{map[A](a:Nat[]):Nat[]}
+B require sLs; ; f:User[] a:Nat[] ⊢ f.map[Nat[]](a) : Nat[] holds
+B require not(sLs; ; f:User[] a:Nat[] ⊢ f.map[Box[]](a) : _cT holds)
+B require not(sLs; ; f:User[] a:Nat[] ⊢ f.map[](a) : _cT holds)
 
 //(wrong-types)
 Story:
-A fact P = Two[A]:A{}
-A fact P' = Box[A]:{} User[]:{of[B](a:B):Box[Nat[]]->K[]:Box[Nat[]]{}} Nat[]:{}
-A fact P'' = Box[A]:{} User[]:{of[B](a:B):Box[Nat[]]->K[B]:Box[Nat[]]{}} Nat[]:{}
-B require not(P ok holds)
-B require not(P' ok holds)
-B require P'' ok holds
+A fact sLs = Two[A]:A{}
+A fact sLs' = Box[A]:{} User[]:{of[B](a:B):Box[Nat[]]->K[]:Box[Nat[]]{}} Nat[]:{}
+A fact sLs'' = Box[A]:{} User[]:{of[B](a:B):Box[Nat[]]->K[B]:Box[Nat[]]{}} Nat[]:{}
+B require not(sLs ok holds)
+B require not(sLs' ok holds)
+B require sLs'' ok holds
 
 //(reduction)
 
@@ -364,86 +360,86 @@ Notation: C[Xs]:_cTs{cM1 ;..; cMn}[Xs←cTs;σ] ≝ C[cTs](σ)
 
 Notation: ce0.meth[cT1 .. cTk](ce1 .. cen)[Xs←cTs;σ] ≝ ce0[Xs←cTs;σ].meth[cT1[Xs←cTs] .. cTk[Xs←cTs]](ce1[Xs←cTs;σ] .. cen[Xs←cTs;σ])
 
-Signature: P ⊢ ce → ce' holds
+Signature: sLs ⊢ ce → ce' holds
 
 //(lit)
-Notation: P ⊢ C[]:_cTs{cM1 ;..; cMn} → C[]() holds
+Notation: sLs ⊢ C[]:_cTs{cM1 ;..; cMn} → C[]() holds
 
 //(own)
-Notation: P ⊢ C[cTs](σ).meth[cTs'](v1 .. vn) → ce' holds where:
-- P ⊢ C[Xs] implements meth[Xs'](x1:cT1 .. xn:cTn):_cT->ce holds
+Notation: sLs ⊢ C[cTs](σ).meth[cTs'](v1 .. vn) → ce' holds where:
+- sLs ⊢ C[Xs] implements meth[Xs'](x1:cT1 .. xn:cTn):_cT->ce holds
 - ce[Xs Xs'←cTs cTs';σ x1:cT1↦v1 .. xn:cTn↦vn] ≡ ce'
 
 //(inherited)
-Notation: P ⊢ C[cTs](σ).meth[cTs'](v1 .. vn) → ce' holds where:
-- P ⊢ C[Xs] takes meth from cT holds
+Notation: sLs ⊢ C[cTs](σ).meth[cTs'](v1 .. vn) → ce' holds where:
+- sLs ⊢ C[Xs] takes meth from cT holds
 - cT[Xs←cTs] ≡ C'[cTs'']
 - C ≠ C'
-- P ⊢ C'[Xs'] implements meth[Xs''](x1:cT1 .. xn:cTn):_cT->ce holds
+- sLs ⊢ C'[Xs'] implements meth[Xs''](x1:cT1 .. xn:cTn):_cT->ce holds
 - ce[Xs' Xs''←cTs'' cTs';this:C'[Xs']↦C[cTs](σ) x1:cT1↦v1 .. xn:cTn↦vn] ≡ ce'
 
 //(rec)
-Notation: P ⊢ ce.meth[cTs](ces) → ce'.meth[cTs](ces) holds where:
-- P ⊢ ce → ce' holds
+Notation: sLs ⊢ ce.meth[cTs](ces) → ce'.meth[cTs](ces) holds where:
+- sLs ⊢ ce → ce' holds
 
 //(arg)
-Notation: P ⊢ v.meth[cTs](vs ce ces) → v.meth[cTs](vs ce' ces) holds where:
-- P ⊢ ce → ce' holds
+Notation: sLs ⊢ v.meth[cTs](vs ce ces) → v.meth[cTs](vs ce' ces) holds where:
+- sLs ⊢ ce → ce' holds
 
 //(examples_reduction)
 
 //(create)
 Story:
-A fact P = Nat[]:{} User[]:{one[]():Nat[]->N[]:Nat[]{}; two[](a:Nat[]):Nat[]->J[]:Nat[]{get[]():Nat[]->a}} One[]:User[]{}
-B require P ok holds
-B require P ⊢ One[]:User[]{} → One[]() holds
-B require P ⊢ One[]().one[]() → N[](this:User[]↦One[]()) holds
-B require P ⊢ One[]().two[](One[]().one[]()) → One[]().two[](N[](this:User[]↦One[]())) holds
-B require P ⊢ One[]().two[](N[]()) → J[](this:User[]↦One[]() a:Nat[]↦N[]()) holds
-B require P ⊢ J[](this:User[]↦One[]() a:Nat[]↦N[]()).get[]() → N[]() holds
-B require not(P ⊢ One[]().get[]() safe holds)
+A fact sLs = Nat[]:{} User[]:{one[]():Nat[]->N[]:Nat[]{}; two[](a:Nat[]):Nat[]->J[]:Nat[]{get[]():Nat[]->a}} One[]:User[]{}
+B require sLs ok holds
+B require sLs ⊢ One[]:User[]{} → One[]() holds
+B require sLs ⊢ One[]().one[]() → N[](this:User[]↦One[]()) holds
+B require sLs ⊢ One[]().two[](One[]().one[]()) → One[]().two[](N[](this:User[]↦One[]())) holds
+B require sLs ⊢ One[]().two[](N[]()) → J[](this:User[]↦One[]() a:Nat[]↦N[]()) holds
+B require sLs ⊢ J[](this:User[]↦One[]() a:Nat[]↦N[]()).get[]() → N[]() holds
+B require not(sLs ⊢ One[]().get[]() safe holds)
 
 //(use)
 Story:
-A fact P = Nat[]:{} Box[A]:{of[](a:A):Box[A]->K[A]:Box[A]{get[]():Box[A]->this}} One[]:Box[Nat[]]{}
+A fact sLs = Nat[]:{} Box[A]:{of[](a:A):Box[A]->K[A]:Box[A]{get[]():Box[A]->this}} One[]:Box[Nat[]]{}
 A fact v = K[Nat[]](this:Box[A]↦One[]() a:A↦Nat[]())
-B require P ok holds
-B require P; ; ⊢ v : K[Nat[]] holds
-B require P ⊢ One[]().of[](Nat[]()) → v holds
-B require P ⊢ v.get[]() → One[]() holds
-B require P ⊢ v.of[](Nat[]()) → K[Nat[]](this:Box[A]↦v a:A↦Nat[]()) holds
-B require P ⊢ v.of[](Nat[]()).get[]() → K[Nat[]](this:Box[A]↦v a:A↦Nat[]()).get[]() holds
-B require P ⊢ K[Nat[]](this:Box[A]↦v a:A↦Nat[]()).get[]() → v holds
+B require sLs ok holds
+B require sLs; ; ⊢ v : K[Nat[]] holds
+B require sLs ⊢ One[]().of[](Nat[]()) → v holds
+B require sLs ⊢ v.get[]() → One[]() holds
+B require sLs ⊢ v.of[](Nat[]()) → K[Nat[]](this:Box[A]↦v a:A↦Nat[]()) holds
+B require sLs ⊢ v.of[](Nat[]()).get[]() → K[Nat[]](this:Box[A]↦v a:A↦Nat[]()).get[]() holds
+B require sLs ⊢ K[Nat[]](this:Box[A]↦v a:A↦Nat[]()).get[]() → v holds
 
 //(soundness)
 
 Characters: safe
 
-Signature: P ⊢ ce safe holds
+Signature: sLs ⊢ ce safe holds
 
-Notation: P ⊢ v safe holds
+Notation: sLs ⊢ v safe holds
 
-Notation: P ⊢ ce safe holds where:
-- P ⊢ ce → _ce holds
+Notation: sLs ⊢ ce safe holds where:
+- sLs ⊢ ce → _ce holds
 
 //(reduction-deterministic)
 Story:
-A fact P ⊢ ce → ce' holds
-A fact P ⊢ ce → ce'' holds
+A fact sLs ⊢ ce → ce' holds
+A fact sLs ⊢ ce → ce'' holds
 B require ce' = ce''
 
 //(preservation)
 Story:
-A fact P ok holds
-A fact P; ; ⊢ ce : cT holds
-A fact P ⊢ ce → ce' holds
-B require P; ; ⊢ ce' fits cT holds
+A fact sLs ok holds
+A fact sLs; ; ⊢ ce : cT holds
+A fact sLs ⊢ ce → ce' holds
+B require sLs; ; ⊢ ce' fits cT holds
 
 //(progress)
 Story:
-A fact P ok holds
-A fact P; ; ⊢ ce : cT holds
-B require P ⊢ ce safe holds
+A fact sLs ok holds
+A fact sLs; ; ⊢ ce : cT holds
+B require sLs ⊢ ce safe holds
 
 //(inference)
 
@@ -470,11 +466,11 @@ Notation: refine([Xs←Ts],[C[cT1 .. cTn] cTs],[C[T1 .. Tn] Ts']) ≝ refine([Xs
 
 Notation: refine([Xs←Ts],[C[_cTs] cTs],[? Ts']) ≝ refine([Xs←Ts],[cTs],[Ts'])
 
-Signature: P ⊢ C[Ts].meth[Ts1](Ts2):T ==> C[Ts'].meth[Ts'1](Ts'2):T' holds
+Signature: sLs ⊢ C[Ts].meth[Ts1](Ts2):T ==> C[Ts'].meth[Ts'1](Ts'2):T' holds
 
-Notation: P ⊢ C[Ts].meth[Ts'](T1 .. Tn):T0 ==> C[Ts''].meth[Ts'''](T'1 .. T'n):T'0 holds where:
-- P ⊢ C[Xs] takes meth from C'[cTs] holds
-- P ⊢ C'[X1 .. Xk] declares meth[Xs'](x1:cT1 .. xn:cTn):cT0 holds
+Notation: sLs ⊢ C[Ts].meth[Ts'](T1 .. Tn):T0 ==> C[Ts''].meth[Ts'''](T'1 .. T'n):T'0 holds where:
+- sLs ⊢ C[Xs] takes meth from C'[cTs] holds
+- sLs ⊢ C'[X1 .. Xk] declares meth[Xs'](x1:cT1 .. xn:cTn):cT0 holds
 - C'[cTs][Xs←Ts] ≡ C'[Ts0]
 - refine([X1 .. Xk Xs'←Ts0 Ts'],[cT0 .. cTn],[T0 .. Tn]) ≡ [T''1 .. T''k Ts''']
 - refine([Xs←Ts],[cTs],[T''1 .. T''k]) ≡ [Ts'']
@@ -482,129 +478,129 @@ Notation: P ⊢ C[Ts].meth[Ts'](T1 .. Tn):T0 ==> C[Ts''].meth[Ts'''](T'1 .. T'n)
 - ..
 - cTn[X1 .. Xk Xs'←T''1 .. T''k Ts'''] ⊓ Tn ≡ T'n
 
-Signature: P; Γ ⊢ e ==> Γ' ⊢ e' holds
+Signature: sLs; Γ ⊢ e ==> Γ' ⊢ e' holds
 
 //(x)
-Notation: P; Γ x:T Γ' ⊢ x:T' ==> Γ x:T'' Γ' ⊢ x:T'' holds where:
+Notation: sLs; Γ x:T Γ' ⊢ x:T' ==> Γ x:T'' Γ' ⊢ x:T'' holds where:
 - T ⊓ T' ≡ T''
 
 //(callI?)
-Notation: P; Γ ⊢ e.meth(es):T ==> Γ' ⊢ b:?.meth(es'):T holds where:
-- P; Γ ⊢ [e es] ==>* Γ' ⊢ [b:? es'] holds
+Notation: sLs; Γ ⊢ e.meth(es):T ==> Γ' ⊢ b:?.meth(es'):T holds where:
+- sLs; Γ ⊢ [e es] ==>* Γ' ⊢ [b:? es'] holds
 
 //(callR?)
-Notation: P; Γ ⊢ e.meth[Ts](es):T ==> Γ' ⊢ b:?.meth[Ts](es'):T holds where:
-- P; Γ ⊢ [e es] ==>* Γ' ⊢ [b:? es'] holds
+Notation: sLs; Γ ⊢ e.meth[Ts](es):T ==> Γ' ⊢ b:?.meth[Ts](es'):T holds where:
+- sLs; Γ ⊢ [e es] ==>* Γ' ⊢ [b:? es'] holds
 
 //(callI)
-Notation: P; Γ ⊢ e.meth(es):T ==> Γ' ⊢ b:C[Ts].meth[T1 .. Tn](es'):T holds where:
-- P; Γ ⊢ [e es] ==>* Γ' ⊢ [b:C[Ts] es'] holds
-- P ⊢ C[_Xs] takes meth from C'[_cTs] holds
-- P ⊢ C'[_Xs] declares cH holds
+Notation: sLs; Γ ⊢ e.meth(es):T ==> Γ' ⊢ b:C[Ts].meth[T1 .. Tn](es'):T holds where:
+- sLs; Γ ⊢ [e es] ==>* Γ' ⊢ [b:C[Ts] es'] holds
+- sLs ⊢ C[_Xs] takes meth from C'[_cTs] holds
+- sLs ⊢ C'[_Xs] declares cH holds
 - cH = meth[X1 .. Xn] _
 - T1 = ?
 - ..
 - Tn = ?
 
 //(callR)
-Notation: P; Γ ⊢ e.meth[Ts](es):T ==> Γ' ⊢ b0:C[Ts''].meth[Ts'''](b1:T'1 .. bn:T'n):T' holds where:
-- P; Γ ⊢ [e es] ==>* Γ' ⊢ [b0:C[Ts'] b1:T1 .. bn:Tn] holds
-- P ⊢ C[Ts'].meth[Ts](T1 .. Tn):T ==> C[Ts''].meth[Ts'''](T'1 .. T'n):T' holds
+Notation: sLs; Γ ⊢ e.meth[Ts](es):T ==> Γ' ⊢ b0:C[Ts''].meth[Ts'''](b1:T'1 .. bn:T'n):T' holds where:
+- sLs; Γ ⊢ [e es] ==>* Γ' ⊢ [b0:C[Ts'] b1:T1 .. bn:Tn] holds
+- sLs ⊢ C[Ts'].meth[Ts](T1 .. Tn):T ==> C[Ts''].meth[Ts'''](T'1 .. T'n):T' holds
 
 //(anon?)
-Notation: P; Γ ⊢ {Ms}:? ==> Γ ⊢ {Ms}:? holds
+Notation: sLs; Γ ⊢ {Ms}:? ==> Γ ⊢ {Ms}:? holds
 
 //(anon)
-Notation: P; Γ ⊢ {Ms}:C[Ts] ==> Γ' ⊢ {Ms'}:C[Ts'] holds where:
-- P; Γ; C[Ts] ⊢ [Ms] ==> Γ'; C[Ts'] ⊢ [Ms'] holds
+Notation: sLs; Γ ⊢ {Ms}:C[Ts] ==> Γ' ⊢ {Ms'}:C[Ts'] holds where:
+- sLs; Γ; C[Ts] ⊢ [Ms] ==> Γ'; C[Ts'] ⊢ [Ms'] holds
 
 //(named)
-Notation: P; Γ ⊢ C[Xs]:cTs{Ms}:T ==> Γ' ⊢ C[Xs]:cTs{Ms'}:C[Xs] holds where:
+Notation: sLs; Γ ⊢ C[Xs]:cTs{Ms}:T ==> Γ' ⊢ C[Xs]:cTs{Ms'}:C[Xs] holds where:
 - T ⊓ C[Xs] ≡ C[Xs]
-- P; Γ; C[Xs] ⊢ [Ms] ==> Γ'; C[Xs] ⊢ [Ms'] holds
+- sLs; Γ; C[Xs] ⊢ [Ms] ==> Γ'; C[Xs] ⊢ [Ms'] holds
 
-Signature: P; Γ ⊢ e ==>* Γ' ⊢ e' holds
+Signature: sLs; Γ ⊢ e ==>* Γ' ⊢ e' holds
 
-Notation: P; Γ ⊢ e ==>* Γ ⊢ e holds where:
-- P; Γ ⊢ e ==> Γ ⊢ e holds
+Notation: sLs; Γ ⊢ e ==>* Γ ⊢ e holds where:
+- sLs; Γ ⊢ e ==> Γ ⊢ e holds
 
-Notation: P; Γ ⊢ e ==>* Γ'' ⊢ e'' holds where:
-- P; Γ ⊢ e ==> Γ' ⊢ e' holds
+Notation: sLs; Γ ⊢ e ==>* Γ'' ⊢ e'' holds where:
+- sLs; Γ ⊢ e ==> Γ' ⊢ e' holds
 - Γ ⊢ e ≠ Γ' ⊢ e'
-- P; Γ' ⊢ e' ==>* Γ'' ⊢ e'' holds
+- sLs; Γ' ⊢ e' ==>* Γ'' ⊢ e'' holds
 
-Signature: P; Γ ⊢ [es] ==>* Γ' ⊢ [es'] holds
+Signature: sLs; Γ ⊢ [es] ==>* Γ' ⊢ [es'] holds
 
-Notation: P; Γ ⊢ [] ==>* Γ ⊢ [] holds
+Notation: sLs; Γ ⊢ [] ==>* Γ ⊢ [] holds
 
-Notation: P; Γ ⊢ [e es] ==>* Γ'' ⊢ [e' es'] holds where:
-- P; Γ ⊢ e ==>* Γ' ⊢ e' holds
-- P; Γ' ⊢ [es] ==>* Γ'' ⊢ [es'] holds
+Notation: sLs; Γ ⊢ [e es] ==>* Γ'' ⊢ [e' es'] holds where:
+- sLs; Γ ⊢ e ==>* Γ' ⊢ e' holds
+- sLs; Γ' ⊢ [es] ==>* Γ'' ⊢ [es'] holds
 
-Signature: P; Γ; T ⊢ [Ms] ==> Γ'; T' ⊢ [Ms'] holds
+Signature: sLs; Γ; T ⊢ [Ms] ==> Γ'; T' ⊢ [Ms'] holds
 
-Notation: P; Γ; T ⊢ [] ==> Γ; T ⊢ [] holds
+Notation: sLs; Γ; T ⊢ [] ==> Γ; T ⊢ [] holds
 
-Notation: P; Γ; T ⊢ [M] ==> Γ'; T' ⊢ [M'] holds where:
-- P; Γ; T ⊢ M ==> Γ'; T' ⊢ M' holds
+Notation: sLs; Γ; T ⊢ [M] ==> Γ'; T' ⊢ [M'] holds where:
+- sLs; Γ; T ⊢ M ==> Γ'; T' ⊢ M' holds
 
-Notation: P; Γ; T ⊢ [M ; Ms] ==> Γ''; T'' ⊢ [M' ; Ms'] holds where:
-- P; Γ; T ⊢ M ==> Γ'; T' ⊢ M' holds
-- P; Γ'; T' ⊢ [Ms] ==> Γ''; T'' ⊢ [Ms'] holds
+Notation: sLs; Γ; T ⊢ [M ; Ms] ==> Γ''; T'' ⊢ [M' ; Ms'] holds where:
+- sLs; Γ; T ⊢ M ==> Γ'; T' ⊢ M' holds
+- sLs; Γ'; T' ⊢ [Ms] ==> Γ''; T'' ⊢ [Ms'] holds
 
-Signature: P; Γ; T ⊢ M ==> Γ'; T' ⊢ M' holds
+Signature: sLs; Γ; T ⊢ M ==> Γ'; T' ⊢ M' holds
 
 //(abs)
-Notation: P; Γ; T ⊢ H ==> Γ; T' ⊢ H' holds where:
-- P; T ⊢ H ==> T' ⊢ H' holds
+Notation: sLs; Γ; T ⊢ H ==> Γ; T' ⊢ H' holds where:
+- sLs; T ⊢ H ==> T' ⊢ H' holds
 
 //(meth)
-Notation: P; Γ; T ⊢ H->b:T'' ==> Γ'; T' ⊢ meth[Xs](x1:T'1 .. xn:T'n):T'0->b':T'0 holds where:
-- P; T ⊢ H ==> T' ⊢ meth[Xs](x1:T1 .. xn:Tn):T0 holds
+Notation: sLs; Γ; T ⊢ H->b:T'' ==> Γ'; T' ⊢ meth[Xs](x1:T'1 .. xn:T'n):T'0->b':T'0 holds where:
+- sLs; T ⊢ H ==> T' ⊢ meth[Xs](x1:T1 .. xn:Tn):T0 holds
 - T'' ⊓ T0 ≡ T'''
-- P; Γ x1:T1 .. xn:Tn ⊢ b:T''' ==>* Γ' x1:T'1 .. xn:T'n ⊢ b':T'0 holds
+- sLs; Γ x1:T1 .. xn:Tn ⊢ b:T''' ==>* Γ' x1:T'1 .. xn:T'n ⊢ b':T'0 holds
 
-Signature: P; T ⊢ H ==> T' ⊢ H' holds
+Signature: sLs; T ⊢ H ==> T' ⊢ H' holds
 
-Notation: P; C[Ts] ⊢ meth[Xs](x1:T1 .. xn:Tn):T0 ==> C[Ts'] ⊢ meth[Xs](x1:T'1 .. xn:T'n):T'0 holds where:
-- P ⊢ C[Ts].meth[Xs](T1 .. Tn):T0 ==> C[Ts'].meth[Xs](T'1 .. T'n):T'0 holds
+Notation: sLs; C[Ts] ⊢ meth[Xs](x1:T1 .. xn:Tn):T0 ==> C[Ts'] ⊢ meth[Xs](x1:T'1 .. xn:T'n):T'0 holds where:
+- sLs ⊢ C[Ts].meth[Xs](T1 .. Tn):T0 ==> C[Ts'].meth[Xs](T'1 .. T'n):T'0 holds
 
-Notation: P; C[Ts] ⊢ cH ==> C[Ts] ⊢ cH holds where:
+Notation: sLs; C[Ts] ⊢ cH ==> C[Ts] ⊢ cH holds where:
 - cH = meth _
-- not(P ⊢ C[_Xs] takes meth from _cT holds)
+- not(sLs ⊢ C[_Xs] takes meth from _cT holds)
 
 //(examples_inference)
 
 //(literals)
 Story:
-A fact P = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->{get[]():?->f.of(this.get())}}
-B require P; a:Nat[] ⊢ {get[]():?->a:?}:Box[Nat[]] ==>* a:Nat[] ⊢ {get[]():Nat[]->a:Nat[]}:Box[Nat[]] holds
-B require P; a:Nat[] ⊢ {get[]():?->a:?}:Box[?] ==>* a:Nat[] ⊢ {get[]():Nat[]->a:Nat[]}:Box[Nat[]] holds
-B require P; a:? ⊢ {get[]():?->a:?}:Box[Nat[]] ==>* a:Nat[] ⊢ {get[]():Nat[]->a:Nat[]}:Box[Nat[]] holds
-B require P; a:Nat[] ⊢ {get[]():?->a:?}:?.get():Nat[] ==> a:Nat[] ⊢ {get[]():?->a:?}:?.get():Nat[] holds
-B require P; a:? ⊢ {get[]():?->a:?; of[](f:Nat[]):Nat[]->a:?}:Box[?] ==>* a:Nat[] ⊢ {get[]():Nat[]->a:Nat[]; of[](f:Nat[]):Nat[]->a:Nat[]}:Box[Nat[]] holds
-B require not(P; a:Nat[] ⊢ {of[]():?->a:?}:Box[Nat[]] ==> _Γ ⊢ _e holds)
+A fact sLs = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->{get[]():?->f.of(this.get())}}
+B require sLs; a:Nat[] ⊢ {get[]():?->a:?}:Box[Nat[]] ==>* a:Nat[] ⊢ {get[]():Nat[]->a:Nat[]}:Box[Nat[]] holds
+B require sLs; a:Nat[] ⊢ {get[]():?->a:?}:Box[?] ==>* a:Nat[] ⊢ {get[]():Nat[]->a:Nat[]}:Box[Nat[]] holds
+B require sLs; a:? ⊢ {get[]():?->a:?}:Box[Nat[]] ==>* a:Nat[] ⊢ {get[]():Nat[]->a:Nat[]}:Box[Nat[]] holds
+B require sLs; a:Nat[] ⊢ {get[]():?->a:?}:?.get():Nat[] ==> a:Nat[] ⊢ {get[]():?->a:?}:?.get():Nat[] holds
+B require sLs; a:? ⊢ {get[]():?->a:?; of[](f:Nat[]):Nat[]->a:?}:Box[?] ==>* a:Nat[] ⊢ {get[]():Nat[]->a:Nat[]; of[](f:Nat[]):Nat[]->a:Nat[]}:Box[Nat[]] holds
+B require not(sLs; a:Nat[] ⊢ {of[]():?->a:?}:Box[Nat[]] ==> _Γ ⊢ _e holds)
 
 //(calls)
 Story:
-A fact P = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->{get[]():?->f.of(this.get())}}
-B require P; a:Box[Nat[]] f:Fun[Nat[] A] ⊢ a:?.map(f:?):? ==>* a:Box[Nat[]] f:Fun[Nat[] A] ⊢ a:Box[Nat[]].map[A](f:Fun[Nat[] A]):Box[A] holds
-B require P; a:Box[Nat[]] ⊢ a:?.map({of[](f:?):?->f:?}:?):? ==>* a:Box[Nat[]] ⊢ a:Box[Nat[]].map[Nat[]]({of[](f:Nat[]):Nat[]->f:Nat[]}:Fun[Nat[] Nat[]]):Box[Nat[]] holds
-B require P; f:? a:Nat[] ⊢ f:?.of(a:?):? ==> f:? a:Nat[] ⊢ f:?.of(a:Nat[]):? holds
-B require P; f:Fun[? ?] a:Nat[] ⊢ f:?.of(a:?):? ==> f:Fun[? ?] a:Nat[] ⊢ f:Fun[? ?].of[](a:Nat[]):? holds
-B require not(P; a:Nat[] ⊢ a:Box[Nat[]] ==> _Γ ⊢ _e holds)
+A fact sLs = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->{get[]():?->f.of(this.get())}}
+B require sLs; a:Box[Nat[]] f:Fun[Nat[] A] ⊢ a:?.map(f:?):? ==>* a:Box[Nat[]] f:Fun[Nat[] A] ⊢ a:Box[Nat[]].map[A](f:Fun[Nat[] A]):Box[A] holds
+B require sLs; a:Box[Nat[]] ⊢ a:?.map({of[](f:?):?->f:?}:?):? ==>* a:Box[Nat[]] ⊢ a:Box[Nat[]].map[Nat[]]({of[](f:Nat[]):Nat[]->f:Nat[]}:Fun[Nat[] Nat[]]):Box[Nat[]] holds
+B require sLs; f:? a:Nat[] ⊢ f:?.of(a:?):? ==> f:? a:Nat[] ⊢ f:?.of(a:Nat[]):? holds
+B require sLs; f:Fun[? ?] a:Nat[] ⊢ f:?.of(a:?):? ==> f:Fun[? ?] a:Nat[] ⊢ f:Fun[? ?].of[](a:Nat[]):? holds
+B require not(sLs; a:Nat[] ⊢ a:Box[Nat[]] ==> _Γ ⊢ _e holds)
 
 //(supertypes)
 Story:
-A fact P = Nat[]:{} Box[A]:{get[]():A} Two[B]:Box[Box[B]]{}
-B require P; a:Two[?] ⊢ a:Two[?].get[]():Box[Nat[]] ==> a:Two[?] ⊢ a:Two[Nat[]].get[]():Box[Nat[]] holds
-B require P; a:Two[Nat[]] ⊢ a:?.get():? ==>* a:Two[Nat[]] ⊢ a:Two[Nat[]].get[]():Box[Nat[]] holds
+A fact sLs = Nat[]:{} Box[A]:{get[]():A} Two[B]:Box[Box[B]]{}
+B require sLs; a:Two[?] ⊢ a:Two[?].get[]():Box[Nat[]] ==> a:Two[?] ⊢ a:Two[Nat[]].get[]():Box[Nat[]] holds
+B require sLs; a:Two[Nat[]] ⊢ a:?.get():? ==>* a:Two[Nat[]] ⊢ a:Two[Nat[]].get[]():Box[Nat[]] holds
 
 //(endless)
 Story:
-A fact P = Box[A]:{of[](a:A):Box[A]}
-B require P; a:Box[?] ⊢ a:Box[?].of[](a:Box[?]):? ==> a:Box[?] ⊢ a:Box[Box[?]].of[](a:Box[?]):Box[Box[?]] holds
-B require P; a:Box[?] ⊢ a:Box[Box[?]].of[](a:Box[?]):Box[Box[?]] ==> a:Box[Box[?]] ⊢ a:Box[Box[Box[?]]].of[](a:Box[Box[?]]):Box[Box[Box[?]]] holds
+A fact sLs = Box[A]:{of[](a:A):Box[A]}
+B require sLs; a:Box[?] ⊢ a:Box[?].of[](a:Box[?]):? ==> a:Box[?] ⊢ a:Box[Box[?]].of[](a:Box[?]):Box[Box[?]] holds
+B require sLs; a:Box[?] ⊢ a:Box[Box[?]].of[](a:Box[?]):Box[Box[?]] ==> a:Box[Box[?]] ⊢ a:Box[Box[Box[?]]].of[](a:Box[Box[?]]):Box[Box[Box[?]]] holds
 
 //(elaboration)
 
@@ -655,49 +651,50 @@ Notation: Xs ⊢ cH->e lowers to cH->ce holds where:
 - cH = _meth[Xs'] _
 - Xs Xs' ⊢ e lowers to ce holds
 
-Signature: P; C[Xs] ⊢ dM infers cM holds
+Signature: sLs; C[Xs] ⊢ sM infers cM holds
 
-Notation: P; C[Xs] ⊢ cH infers cH holds
+Notation: sLs; C[Xs] ⊢ cH infers cH holds
 
-Notation: P; C[Xs] ⊢ cH->se infers cH->ce holds where:
+Notation: sLs; C[Xs] ⊢ cH->se infers cH->ce holds where:
 - cH = _meth[Xs'](x1:cT1 .. xn:cTn):cT0
-- P; this:C[Xs] x1:cT1 .. xn:cTn ⊢ inferenceOf(se,cT0) ==>* _Γ ⊢ e holds
+- sLs; this:C[Xs] x1:cT1 .. xn:cTn ⊢ inferenceOf(se,cT0) ==>* _Γ ⊢ e holds
 - Xs Xs' ⊢ e lowers to ce holds
 
-Signature: P ⊢ dL infers cL holds
+Signature: sLs ⊢ sL infers cL holds
 
-Notation: P ⊢ C[Xs]:cTs{dM1 ;..; dMn} infers C[Xs]:cTs{cM1 ;..; cMn} holds where:
-- P; C[Xs] ⊢ dM1 infers cM1 holds
+Notation: sLs ⊢ C[Xs]:cTs{sM1 ;..; sMn} infers C[Xs]:cTs{cM1 ;..; cMn} holds where:
+- sLs; C[Xs] ⊢ sM1 infers cM1 holds
 - ..
-- P; C[Xs] ⊢ dMn infers cMn holds
+- sLs; C[Xs] ⊢ sMn infers cMn holds
 
-Signature: P infers P' holds
+Signature: sLs infers sLs' holds
 
-Notation: P infers P' holds where:
-- P = dL1 .. dLn
-- P' = cL1 .. cLn
-- P ⊢ dL1 infers cL1 holds
+Notation: sLs infers sLs' holds where:
+- sLs = sL1 .. sLn
+- sLs' = cL1 .. cLn
+- not(sLs' wrong holds)
+- sLs ⊢ sL1 infers cL1 holds
 - ..
-- P ⊢ dLn infers cLn holds
+- sLs ⊢ sLn infers cLn holds
 
 //(examples_elaboration)
 
 //(map)
 Story:
-A fact P = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->{get[]():?->f.of(this.get())}}
-A fact P' = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->K[A B]:Box[B]{get[]():B->f.of[](this.get[]())}}
-B require P infers P' holds
-B require not(P ok holds)
-B require P' ok holds
-B require not(P' infers P' holds)
+A fact sLs = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->{get[]():?->f.of(this.get())}}
+A fact sLs' = Nat[]:{} Fun[A B]:{of[](a:A):B} Box[A]:{get[]():A; map[B](f:Fun[A B]):Box[B]->K[A B]:Box[B]{get[]():B->f.of[](this.get[]())}}
+B require sLs infers sLs' holds
+B require not(sLs ok holds)
+B require sLs' ok holds
+B require not(sLs' infers sLs' holds)
 
 //(unchecked)
 Story:
-A fact P = Nat[]:{} Two[]:{one[]():Nat[]; two[]():Nat[]} User[]:{of[](a:Nat[]):Two[]->{one[]():?->a}}
-A fact P' = Nat[]:{} Two[]:{one[]():Nat[]; two[]():Nat[]} User[]:{of[](a:Nat[]):Two[]->K[]:Two[]{one[]():Nat[]->a}}
-B require P infers P' holds
-B require not(P' ok holds)
-B require P' ⊢ K lacks two holds
+A fact sLs = Nat[]:{} Two[]:{one[]():Nat[]; two[]():Nat[]} User[]:{of[](a:Nat[]):Two[]->{one[]():?->a}}
+A fact sLs' = Nat[]:{} Two[]:{one[]():Nat[]; two[]():Nat[]} User[]:{of[](a:Nat[]):Two[]->K[]:Two[]{one[]():Nat[]->a}}
+B require sLs infers sLs' holds
+B require not(sLs' ok holds)
+B require sLs' ⊢ K lacks two holds
 
 //(properties)
 
@@ -813,20 +810,22 @@ B require T0 ⊑ T'' holds
 
 //(only-replaces)
 Story:
-A fact P; Γ ⊢ e ==> Γ' ⊢ e' holds
+A fact sLs; Γ ⊢ e ==> Γ' ⊢ e' holds
 B require e' ⊑ e holds
 B require Γ' ⊑ Γ holds
 
 //(deterministic)
 Story:
-A fact P; Γ ⊢ e ==> Γ' ⊢ e' holds
-A fact P; Γ ⊢ e ==> Γ'' ⊢ e'' holds
+A fact not(sLs wrong holds)
+A fact sLs; Γ ⊢ e ==> Γ' ⊢ e' holds
+A fact sLs; Γ ⊢ e ==> Γ'' ⊢ e'' holds
 B require Γ' ⊢ e' = Γ'' ⊢ e''
 
 //(monotone)
 Story:
-A fact P; Γ ⊢ e ==> Γ' ⊢ e' holds
-A fact P; Γ0 ⊢ e0 ==> Γ1 ⊢ e1 holds
+A fact not(sLs wrong holds)
+A fact sLs; Γ ⊢ e ==> Γ' ⊢ e' holds
+A fact sLs; Γ0 ⊢ e0 ==> Γ1 ⊢ e1 holds
 A fact Γ0 ⊑ Γ holds
 A fact e0 ⊑ e holds
 B require Γ1 ⊑ Γ' holds
