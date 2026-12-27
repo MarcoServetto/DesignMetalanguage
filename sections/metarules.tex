@@ -877,6 +877,25 @@ defines that those symbols correspond to a single character each, all different.
 Here \Q@x@ has no grammar production: each variable is a single character. The line \Q@a,b,c in x@ names three of these characters.
 We experimented allowing plurals such as \Q@xs@ and \Q@es@ to be implicitly defined, but this caused more harm than good. We decided that explicitly defining those rules was clearer for the LLM and has minimal cost.
 The notation for \Q@duplicate@ detects a repeated variable anywhere in the sequence.
+Note that we constrain the abstraction, not the grammar of \Q@xs@.
+If we instead wanted \Q@xs@ itself to contain only distinct variables, we would write:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Well formedness:
+in xs ::= x1 .. xn : not(duplicate(x1 .. xn) holds)
+
+Signature: duplicate(x1 .. xn) holds
+
+Notation: duplicate(x1 .. xn x x'1 .. x'm x x''1 .. x''k) holds
+\end{lstlisting}
+\end{nolinenumbers}
+
+Here \Q@Signature: duplicate(xs) holds@ would be ill-founded:
+to derive \Q@duplicate(a a) holds@, we would need \Q@a a@ to be of form \Q@xs@,
+which requires that very text not to be derivable.
+The signature and notation above range over sequences of variables without requiring that they are of form \Q@xs@.
+
 The relation \Q@x ∈ fv(e) holds@ says that \Q@x@ occurs free in \Q@e@.
 We evaluate closed programs, but the grammar allows abstractions with free variables inside a larger expression.
 Only the substitution rule that inserts the replacement value requires it to be closed, by using \Q|@fv(v) ≡ {}|.
