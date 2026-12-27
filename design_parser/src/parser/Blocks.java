@@ -61,7 +61,6 @@ final class Blocks{
   private static boolean isComment(Slice line){ return line.text().startsWith("//"); }
   private static List<String> texts(List<Slice> lines){ return lines.stream().map(Slice::text).toList(); }
   private static Stream<Kind> kinds(Slice code){ return Stream.of(Kind.values()).filter(k -> !code.text().matches("[^ ]+ *::=.*") && parts(k, code).isPresent()); }
-  ///The name before the colon and the content after the colon.
   private static Optional<MatchResult> parts(Kind kind, Slice code){
     var form= switch(kind){
       case Terminology, Define -> "( .*):()";
@@ -79,7 +78,6 @@ final class Blocks{
   private static Slice code(Slice line){
     return stringOrComment.matcher(line.text()).results().filter(m -> m.group().startsWith("//")).findFirst().map(m -> line.sub(0, m.start()).strip()).orElse(line);
   }
-  ///In an English section, a line like "Define the order as follows:" is not a header.
   private static List<Slice> headers(Block b){
     var isEnglish= b.kind().content == Content.English;
     return b.lines().stream().map(Line::code).filter(l -> kinds(l).anyMatch(k -> !isEnglish || k.content != Content.Head)).toList();

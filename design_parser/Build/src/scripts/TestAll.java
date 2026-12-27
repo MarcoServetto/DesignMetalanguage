@@ -1,4 +1,3 @@
-// java -ea scripts/TestAll.java
 package scripts;
 
 public final class TestAll{

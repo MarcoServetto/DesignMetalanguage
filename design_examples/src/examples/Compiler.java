@@ -24,13 +24,11 @@ import model.Token;
 import parser.Conditions;
 import parser.Sequences;
 
-///The relations of a design with no sugar.
 final class Compiler{
   private final Map<String,Relation> signatures= new LinkedHashMap<>();
   final Collection<Relation> relations= signatures.values();
   final Map<String,Relation> nonTerminals= new HashMap<>();
   final Map<String,Set<String>> named= new HashMap<>();
-  ///The numbers and the strings that the design uses.
   final Set<String> literals= new TreeSet<>();
   private final Language language;
   Compiler(Design design){
@@ -67,14 +65,12 @@ final class Compiler{
   }
   private static boolean isDefinition(Section s){ return s.block().kind() == Kind.Terminology || s.block().kind() == Kind.Define; }
   private static boolean isJudgment(Signature g){ return !(g.text().size() == 3 && g.text().get(1) instanceof Token.Seq); }
-  ///The definitions of "≡" and "≝" for all the texts.
   private static boolean isAny(Signature g){ return g.block().head().code().predefined() && equality(g.text()) == 1; }
   private static String name(List<Token> ts){ return String.join(" ", ts.stream().map(t -> t instanceof Token.Meta m ? m.nonTerminal()+(m.index().matches("[1-9]?") ? "" : m.index()) : t.text()).toList()); }
   private Relation relation(Section s, List<Token> ts){ return signatures.computeIfAbsent(name(ts), n -> new Relation(s, n, Pat.of(left(ts)), right(ts))); }
   private static List<Token> left(List<Token> ts){ return equality(ts) == -1 ? ts : ts.subList(0, equality(ts)); }
   private static List<List<Pat>> right(List<Token> ts){ return equality(ts) == -1 ? List.of() : List.of(Pat.of(ts.subList(equality(ts) + 1, ts.size()))); }
   private static int equality(List<Token> ts){ return IntStream.range(1, ts.size()).filter(i -> (ts.get(i).is("≝") || ts.get(i).is("≡")) && depth(ts, 0, i) == 0).findFirst().orElse(-1); }
-  ///The bracket of "(.chars" is only a character.
   private static int depth(List<Token> ts, int from, int to){ return IntStream.range(from, to).filter(i -> i + 1 == ts.size() || !ts.get(i + 1).is(".chars")).map(i -> Builtin.depth(ts.get(i).text())).sum(); }
   private void rule(Section section, Rule r){
     switch(r){
@@ -92,7 +88,6 @@ final class Compiler{
     if (!g.block().name().isEmpty()){ production(n, g.block().name().text(), n.conclusion(), premises); }
     if (isJudgment(g) && !isAny(g)){ rule(n, relation(g, g.text()), n.conclusion(), premises); }
   }
-  ///The computed relations do not use the Notations of the preface.
   private void rule(Section section, Relation r, List<Token> conclusion, List<List<Token>> premises){
     if (section.block().head().code().predefined() && Builtin.isComputed(r)){ return; }
     var calls= align(r, left(conclusion));
@@ -100,7 +95,6 @@ final class Compiler{
     calls.forEach(c -> r.rules.add(new Relation.Rule(section, Stream.concat(c.arguments().stream(), right(conclusion).stream()).toList(), lines(premises), indexes(conclusion, premises))));
   }
   List<Premise> steps(List<Step> steps){ return lines(steps.stream().map(s -> s.tokens()).toList()); }
-  ///A line ".." has no tokens.
   private List<Premise> lines(List<List<Token>> rows){
     var res= new ArrayList<Premise>();
     for (int i= 0; i < rows.size(); i += 1){
@@ -143,13 +137,11 @@ final class Compiler{
     var isOperation= calls.stream().map(c -> c.relation().holes.getLast()).anyMatch(this::canBeOperation);
     return new Premise.Text(Pat.of(ts), calls, isOperation || relations.stream().anyMatch(r -> r.isEquality && isCut(r, ts)));
   }
-  ///Each way to split the text so that every character of the pattern is in its place, and the holes are balanced.
   private List<Call> align(Relation r, List<Token> ts){
     var res= new ArrayList<Call>();
     align(r.left, 0, ts, 0, new ArrayList<>(), as -> res.add(new Call(r, as)));
     return List.copyOf(res);
   }
-  ///The part can be a text of the hole, or it can be replaced by one.
   private boolean canBe(List<Token> part, Pat hole){ return !(hole instanceof Pat.Var v) || language.canBe(part, v.nonTerminal()); }
   private void align(List<Pat> pattern, int k, List<Token> ts, int i, List<List<Pat>> done, Consumer<List<List<Pat>>> out){
     if (k == pattern.size()){ if (i == ts.size()){ out.accept(List.copyOf(done)); } return; }
@@ -162,15 +154,12 @@ final class Compiler{
       done.removeLast();
     }
   }
-  ///A text of the nonterminal can be the left side of an equality.
   private boolean canBeOperation(List<Pat> text){ return text.size() == 1 && text.getFirst() instanceof Pat.Var v && relations.stream().anyMatch(r -> r.isEquality && language.canBe(left(((Signature)r.section).text()), v.nonTerminal())); }
   private static final Token any= new Token.Meta("Symbols", 0, "", null);
-  ///Maybe a metavariable has a part in two holes, or a character of the relation: align does not find these ways to read the text.
   private boolean isCut(Relation r, List<Token> ts){
     var size= r.left.size();
     return canMeet(r.left, 0, size, ts, 0, ts.size()) && IntStream.range(0, ts.size()).filter(i -> !(ts.get(i) instanceof Token.Char)).anyMatch(i -> IntStream.range(0, size).anyMatch(from -> IntStream.rangeClosed(from + 1, size).anyMatch(to -> isCut(r.left, from, to, ts, i))));
   }
-  ///The metavariable is all this part of the pattern, that is not only a hole. A hole at an end can have more text than the metavariable.
   private boolean isCut(List<Pat> pattern, int from, int to, List<Token> ts, int i){
     var depth= depth(pattern, from);
     if (to == from + 1 && isHole(pattern.get(from)) || depth(pattern, to) != depth || depth(ts, 0, i) > depth){ return false; }
@@ -179,7 +168,6 @@ final class Compiler{
       return (Stream.concat(part.stream(), Stream.of(ts.get(i))).anyMatch(t -> t instanceof Token.Seq) || canBe(ts.get(i), part)) && canMeet(pattern, 0, s, ts, 0, i) && canMeet(pattern, e, pattern.size(), ts, i + 1, ts.size());
     }));
   }
-  ///The hole can have two parts.
   private boolean isLong(Pat p){ return isHole(p) && canBe(List.of(any, any), p); }
   private static Token token(Pat p){
     return switch(p){
@@ -189,7 +177,6 @@ final class Compiler{
       case Pat.Seq s -> new Token.Seq(s.separator(), null);
     };
   }
-  ///Each character of the text has a place in the pattern, and each character of the pattern has a place in the text, in the same order.
   private boolean canMeet(List<Pat> pattern, int from, int to, List<Token> ts, int start, int end){
     var res= new boolean[to - from + 1][end - start + 1];
     for (int k= 0; k < res.length; k += 1){
@@ -204,7 +191,6 @@ final class Compiler{
     }
     return res[to - from][end - start];
   }
-  ///The character on one side can be the same character, or inside of a hole or of a metavariable, on the other side.
   private boolean canMeet(List<Pat> pattern, int k, List<Token> ts, int i){
     var p= pattern.get(k);
     var t= ts.get(i);
@@ -212,7 +198,6 @@ final class Compiler{
     if (t instanceof Token.Char c){ return p instanceof Pat.Lit l ? deeper == 0 && c.is(l.text()) : deeper < 0 || deeper == 0 && around(c.text()).anyMatch(a -> canBe(a, p)); }
     return p instanceof Pat.Lit l && (deeper > 0 || deeper == 0 && (t instanceof Token.Seq || around(l.text()).anyMatch(a -> canBe(t, a))));
   }
-  ///The parts that have this character outside of brackets. An open bracket is together with its closed one, and no part starts inside of a bracket.
   static Stream<List<Token>> around(String character){
     var c= new Token.Char(character, null);
     if (Builtin.depth(character) == 0){ return around(List.of(c)); }

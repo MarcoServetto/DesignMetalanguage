@@ -20,7 +20,6 @@ import parser.Brackets;
 import parser.Lexer;
 import printer.Printer;
 
-///Reads the shape of a design with no errors: what the Stories do not say, and where the design reads like an implementation plan.
 public final class Advise{
   static void main(String[] args){ main.Folder.run(args, Advise::of); }
   public static String of(Design d){
@@ -31,7 +30,6 @@ public final class Advise{
     return String.join("\n", self.report).strip();
   }
   private static final int most= 8;
-  ///A third level is rare in a good design, so a fourth one is reported.
   private static final int deep= 4;
   private final Design design;
   private final List<Section> sections;
@@ -65,7 +63,6 @@ public final class Advise{
   }
   private static String at(Section s){ return ", at "+disp(s.block().head().code().source().name())+" line "+(s.block().head().code().line() + 1); }
   private String named(String name){ return disp(name)+at(uses.names.get(name).getFirst()); }
-  ///The largest part of a head that a Signature would compute. The whole head is not such a part.
   private Stream<String> computed(Section s){
     var ts= Uses.tokens(s);
     var spans= IntStream.range(1, ts.size()).boxed().flatMap(i -> IntStream.iterate(ts.size(), j -> j > i, j -> j - 1).mapToObj(j -> ts.subList(i, j))).filter(p -> Brackets.unmatched(p).isEmpty());
@@ -86,7 +83,6 @@ public final class Advise{
     warn("NoRequirement", "These Stories require nothing:", empty.map(s -> disp(s.block().kind().keyword)+at(s)).toList(), "The lines \"fact\" and the first \"action\" only say when a Story applies.\nAdd a line \"after\", \"require\" or \"action require\", about something that the design defines.");
     warn("UntoldAlternative", "Only the grammar mentions these alternatives, but other alternatives of the same nonterminal are used:", sections.stream().flatMap(s -> s instanceof Grammar g ? alternatives(g) : Stream.of()).toList(), "Write a Story about the ones that need a behaviour of their own, and remove the ones that nothing can give.");
   }
-  ///An operation "os$x" with no value as a result, when some "os.y" tells something about the state.
   private boolean canBeSeen(String name){
     var hasValue= uses.names.get(name).stream().map(Uses::tokens).anyMatch(ts -> Brackets.outside(ts, "returns").stream().anyMatch(i -> ts.subList(i, ts.size()).stream().anyMatch(t -> t instanceof Token.Meta)));
     return name.contains("$") && !hasValue && uses.names.keySet().stream().anyMatch(n -> uses.is(n, Kind.Todo) && n.startsWith(name.substring(0, name.indexOf("$"))+"."));

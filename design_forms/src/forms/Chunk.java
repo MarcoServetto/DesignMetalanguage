@@ -3,7 +3,6 @@ package forms;
 import java.util.List;
 import java.util.function.Function;
 
-///Some items of a form. Two equal chunks of a language are the same object, so finding an answer about a chunk is fast.
 final class Chunk{
   final List<Item> items;
   private final Function<List<Item>,Chunk> unique;

@@ -26,7 +26,6 @@ public abstract class FormsTestBase{
     return PrintDesugared.of(Parser.of(files));
   }
   protected static void fail(String expected, String design){ fail(expected, List.of(Source.of("a.design", design))); }
-  ///The error of a design of the folder "designs", after replacing in one file each text with the next one.
   protected static void failChanged(String design, String file, String expected, String... changes){
     fail(expected, Folder.sources(Path.of(System.getProperty("designs"), design)).stream().map(s -> s.name().equals(file) ? changed(s, List.of(changes)) : s).toList());
   }

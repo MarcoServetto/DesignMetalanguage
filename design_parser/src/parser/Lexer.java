@@ -66,7 +66,6 @@ public record Lexer(Table table){
     var m= p.matcher(s.text());
     return m.lookingAt() ? Stream.of(s.sub(0, m.end())) : Stream.empty();
   }
-  ///A name contains no space.
   private Stream<Slice> prefixes(Slice s){
     var longest= table.names().keySet().stream().mapToInt(String::length).max().getAsInt();
     var size= Math.min((s.text()+" ").indexOf(' '), longest);
@@ -97,7 +96,6 @@ public record Lexer(Table table){
     if (rest.text().startsWith(")")){ return Optional.of(new Index(soFar, rest.sub(1))); }
     return match(sign, rest).findFirst().flatMap(op -> sum(rest.sub(1)).map(i -> new Index(soFar+op.text()+i.text, i.rest)));
   }
-  ///The nonterminal of the metavariable written name, if name has an index or apostrophes.
   public Optional<String> indexed(String name){
     return metas(Source.of("", name).line(0)).filter(m -> m.at().size() == name.length()).map(Token.Meta::nonTerminal).filter(n -> !n.equals(name)).findFirst();
   }

@@ -4,23 +4,17 @@ import java.util.List;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-///A condition of a Notation or of a Story.
 sealed interface Premise{
-  ///One way to read a text as a relation. The arguments are the metavariables of its Signature.
   record Call(Relation relation, List<List<Pat>> arguments){
     Call with(List<Pat> last){ return new Call(relation, Stream.concat(arguments.stream(), Stream.of(last)).toList()); }
     private Call at(int i){ return new Call(relation, arguments.stream().map(a -> Pat.at(a, i)).toList()); }
   }
-  ///A text that holds, or a side of an equality. When it is cut, the calls are not all the ways to read it.
   record Text(List<Pat> text, List<Call> calls, boolean isCut) implements Premise{}
-  ///It is direct with "≝": the right side is a result of the left side.
   record Equal(Text left, Text right, boolean isDirect) implements Premise{}
   record Same(List<Pat> left, List<Pat> right) implements Premise{}
-  ///A condition that the search can not decide, such as a text about the state.
   record Unread() implements Premise{}
   record Not(Premise body) implements Premise{}
   record Or(List<Premise> all) implements Premise{}
-  ///All the positions of a sequence of lines, or at least one position of an "or..or".
   record Each(Premise body, String from, String to, boolean isAny) implements Premise{
     List<Premise> positions(Env env){
       var all= IntStream.rangeClosed(env.index(from).getAsInt(), env.index(to).getAsInt()).mapToObj(body::at).toList();
@@ -39,7 +33,6 @@ sealed interface Premise{
     };
   }
   private static Text at(Text t, int i){ return new Text(Pat.at(t.text, i), t.calls.stream().map(c -> c.at(i)).toList(), t.isCut); }
-  ///This condition, or the conditions inside of it.
   default Stream<Premise> parts(){
     return switch(this){
       case Equal e -> Stream.of(e.left, e.right);

@@ -1,4 +1,3 @@
-// java -ea scripts/BuildAdvice.java
 package scripts;
 
 public final class BuildAdvice{

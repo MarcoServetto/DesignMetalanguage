@@ -2,7 +2,6 @@ package examples;
 
 import org.junit.jupiter.api.Test;
 
-///One change makes the design wrong. The holes are the values, that depend on how the search works.
 public final class WrongDesignsTest extends testUtils.ExamplesTestBase{
   @Test void aDivisionInsteadOfAProduct(){ failChanged("stack_machine", "machine.design", """
 In file: typing.design

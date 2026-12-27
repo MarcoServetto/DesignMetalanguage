@@ -12,7 +12,6 @@ import model.Source;
 import parser.Parser;
 
 public final class RunsTest extends testUtils.ExamplesTestBase{
-  ///Two operations store a number, and "$twice" uses "$add".
   private static final String box= """
 Modules: box
 

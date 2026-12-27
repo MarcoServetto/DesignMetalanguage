@@ -14,7 +14,6 @@ import model.Section.Step;
 import model.Section.Story;
 import model.Token;
 
-///The metavariables of a Story are universal, but an operation has only one outcome.
 record Afters(List<Story> terminologies){
   void check(Story s){
     if (s.block().kind().content == Kind.Content.Head){ return; }
@@ -29,7 +28,6 @@ record Afters(List<Story> terminologies){
   }
   private static boolean isAfter(Step p){ return p.keyword().equals("after") || p.keyword().equals("require"); }
   private static Stream<Token.Meta> metas(List<Token> ts){ return ts.stream().<Token.Meta>mapMulti((t, out) -> { if (t instanceof Token.Meta m){ out.accept(m); } }); }
-  ///The wildcards outside of every "not(..)".
   private static Stream<Token.Wild> wildcards(Cond c){
     return switch(c){
       case Cond.Text t -> t.tokens().stream().<Token.Wild>mapMulti((x, out) -> { if (x instanceof Token.Wild w){ out.accept(w); } });
@@ -41,7 +39,6 @@ record Afters(List<Story> terminologies){
     };
   }
   private static List<Token> written(List<Token> ts){ return ts.subList(Brackets.outcome(ts), ts.size()); }
-  ///The outcome of an operation, also when a Terminology hides it.
   private List<Token> outcome(List<Token> ts){
     if (!written(ts).isEmpty()){ return written(ts); }
     var all= terminologies.stream().flatMap(t -> fit(t.head(), ts).map(m -> hidden(t, m)).stream()).toList();
@@ -51,7 +48,6 @@ record Afters(List<Story> terminologies){
     var outcomes= terminology.steps().stream().filter(p -> p.keyword().equals("fact") && p.condition() instanceof Cond.Text).map(p -> written(p.tokens()));
     return outcomes.filter(ts -> ts.stream().allMatch(t -> t instanceof Token.Char || values.containsKey(t.text()))).flatMap(Afters::metas).flatMap(m -> values.get(m.text()).stream()).toList();
   }
-  ///What each metavariable of a head is in a text.
   private static Optional<Map<String,List<Token>>> fit(List<Token> head, List<Token> ts){
     if (head.isEmpty() || ts.isEmpty()){ return head.isEmpty() && ts.isEmpty() ? Optional.of(Map.of()) : Optional.empty(); }
     var rest= head.subList(1, head.size());

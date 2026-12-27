@@ -11,7 +11,6 @@ import model.Source;
 import model.Token;
 import parser.Lexer;
 
-///The metavariables used by one section, and the new ones.
 final class Scope{
   private final Lexer lexer;
   private final Set<String> names;

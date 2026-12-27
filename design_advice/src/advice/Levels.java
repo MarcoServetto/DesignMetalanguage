@@ -11,13 +11,11 @@ import java.util.stream.Stream;
 
 import model.Kind;
 
-///The longest way to reach each operation with a Define, from an operation of a Story: a Story says what that operation is for, so the count starts again from it.
 final class Levels{
   final Map<String,List<String>> chains= new LinkedHashMap<>();
   private final Uses uses;
   private final Set<String> told;
   private final Set<String> seen= new HashSet<>();
-  ///Each operation is after its callers, except the callers that it uses, directly or through other operations.
   private final LinkedList<String> order= new LinkedList<>();
   Levels(Uses uses){
     this.uses = uses;

@@ -2,7 +2,6 @@ package forms;
 
 import org.junit.jupiter.api.Test;
 
-///Correct designs with one subtle mistake.
 public final class WrongDesignsTest extends testUtils.FormsTestBase{
   @Test void computedArgumentInTheWrongPlace(){ failChanged("bank", "bank.design", """
 In file: bank.design

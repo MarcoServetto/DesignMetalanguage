@@ -1,4 +1,3 @@
-// java -ea scripts/BuildParser.java
 package scripts;
 
 public final class BuildParser{

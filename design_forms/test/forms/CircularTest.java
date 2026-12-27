@@ -2,7 +2,6 @@ package forms;
 
 import org.junit.jupiter.api.Test;
 
-///Conditions of the well formedness that need what they define.
 public final class CircularTest extends testUtils.FormsTestBase{
   @Test void aConditionAboutItsOwnNonterminal(){ fail("""
 In file: a.design

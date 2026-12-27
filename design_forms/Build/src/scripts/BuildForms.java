@@ -1,4 +1,3 @@
-// java -ea scripts/BuildForms.java
 package scripts;
 
 public final class BuildForms{

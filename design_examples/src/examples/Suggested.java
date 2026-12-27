@@ -16,7 +16,6 @@ import parser.Brackets;
 import parser.Lexer;
 import printer.Printer;
 
-///The Stories that notice some changes of the Notations of one Signature.
 final class Suggested{
   private final Set<String> names;
   private final World world;
@@ -44,7 +43,6 @@ final class Suggested{
     var others= all.stream().filter(f -> !isTotal || !f.change().isLoss()).toList();
     return Stream.concat(isTotal ? Stream.of(total(r)) : Stream.of(), others.isEmpty() ? Stream.of() : Stream.of(examples(r, others))).toList();
   }
-  ///Every random input of the operation has a result.
   private boolean isTotal(Relation r){
     base.engine.values.height = 3;
     var inputs= IntStream.range(0, 300).mapToObj(_ -> Stream.concat(r.holes.stream().limit(r.holes.size() - 1).map(h -> base.engine.values.random(h, Env.empty)), Stream.of(Txt.unknown)).toList()).distinct().filter(a -> base.decide(50_000, () -> base.engine.areHoles(r, a)).orElse(false)).toList();
@@ -61,7 +59,6 @@ final class Suggested{
     return "Characters: "+name+"\n\nTerminology "+head+":\nA fact "+printer.text(input)+" ≡ "+wild(ts.subList(at + 1, ts.size()))+"\n\nStory: //every input has a result\nA require "+head;
   }
   private String wild(List<Token> ts){ return printer.text(ts.stream().map(t -> t instanceof Token.Meta m ? new Token.Wild(m.nonTerminal(), m.at()) : t).toList()); }
-  ///A character with no name is a metavariable, different from the other ones.
   private String examples(Relation r, List<Finding> all){
     var used= all.stream().flatMap(f -> f.example().stream()).flatMap(x -> x.characters.stream()).distinct().toList();
     var unnamed= used.stream().filter(base.engine.values::isUnnamed).toList();

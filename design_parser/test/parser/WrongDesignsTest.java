@@ -2,7 +2,6 @@ package parser;
 
 import org.junit.jupiter.api.Test;
 
-///Correct designs with one subtle mistake.
 public final class WrongDesignsTest extends testUtils.DesignTestBase{
   @Test void indexesOfTwoSequences(){ failChanged("stack_machine", "typing.design", """
 In file: typing.design

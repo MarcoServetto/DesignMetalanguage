@@ -1,6 +1,5 @@
 package model;
 
-///The common preface. The comments stand for the infinite families that parser.Lexer reads directly.
 public final class Preface{
   public static final Source source= Source.of("common preface", """
 Characters: holds, ≝, ≡, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -, *, /

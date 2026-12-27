@@ -11,7 +11,6 @@ import java.util.stream.Stream;
 
 import model.Section.*;
 
-///Tries the examples of one Story.
 final class Search{
   record Broken(Search search, int line, Premise after, Env env){}
   private static final long steps= 50_000;
@@ -24,9 +23,7 @@ final class Search{
   final List<Premise> afters;
   final Indexes indexes;
   final Set<Env> examples= new HashSet<>();
-  ///The lines with no answer.
   private final List<Broken> undecided= new ArrayList<>();
-  ///The texts that the search could not decide.
   final Set<Engine.Goal> why= new HashSet<>();
   private int known= 0;
   private final List<Broken> all= new ArrayList<>();
@@ -42,7 +39,6 @@ final class Search{
     afters = lines(plain, "require", "after").stream().flatMap(l -> engine.design.steps(l).stream()).toList();
     indexes = Indexes.of(plain.steps().stream().map(p -> p.tokens()).toList());
   }
-  ///Each line with one of the keywords, or the three lines of a sequence.
   static List<List<Step>> lines(Story s, String... keywords){
     var all= s.steps();
     var starts= IntStream.range(0, all.size()).filter(i -> List.of(keywords).contains(all.get(i).keyword()) && (i == 0 || !all.get(i - 1).keyword().equals("..")));
@@ -50,9 +46,7 @@ final class Search{
   }
   boolean isUndecided(){ return examples.size() == unknown(); }
   boolean isPredefined(){ return origin.block().head().code().predefined(); }
-  ///The facts are only about Notations.
   boolean isRead(){ return !usesState && Sampler.isRead(facts); }
-  ///Stops early when the new solutions are all known examples.
   void run(Sampler sampler, long steps){
     if (usesState || !isPredefined() && !all.isEmpty()){ return; }
     known = 0;
@@ -61,11 +55,9 @@ final class Search{
       sampler.solution(facts, afters).filter(indexes::hold).ifPresentOrElse(e -> example(e), () -> engine.why.ifPresent(why::add));
     });
   }
-  ///Tries the examples with these values.
   void run(Sampler sampler, Env known){
     engine.within(100_000, () -> sampler.solution(known, facts, afters).filter(indexes::hold).ifPresent(this::example));
   }
-  ///Decides the broken examples again, and takes more time for the smallest lines with no answer.
   void again(){
     var old= List.copyOf(all);
     var hard= smallest(undecided).limit(few).toList();
@@ -80,7 +72,6 @@ final class Search{
     known = 0;
     IntStream.range(0, afters.size()).forEach(i -> decide(i, env, steps));
   }
-  ///The facts that hold only because of other broken examples.
   long unexplained(Broken b, Engine plain){ return facts.stream().filter(p -> !plain.decide(steps, p, b.env).orElse(false)).count(); }
   private long unnamed(Env env){ return env.values().values().stream().flatMap(t -> t.characters.stream()).filter(engine.values::isUnnamed).count(); }
   private void decide(int i, Env env, long steps){

@@ -31,13 +31,11 @@ import parser.Lexer;
 import parser.Sequences;
 import printer.Printer;
 
-///Prints a design with no syntactic sugar.
 public final class PrintDesugared{
   static void main(String[] args){ main.Folder.run(args, PrintDesugared::of); }
   public static String of(Design d){
     return files(d).entrySet().stream().map(e -> "//file "+e.getKey().source().name()+"\n\n"+e.getValue().stream().map(Piece::text).collect(Collectors.joining("\n\n"))).collect(Collectors.joining("\n\n"));
   }
-  ///One section with no sugar, and the section that it comes from.
   public record Piece(Section origin, String text){}
   public static Map<Design.File,List<Piece>> files(Design d){
     CheckForms.of(d);
@@ -86,7 +84,6 @@ public final class PrintDesugared{
     if (!namings.isEmpty()){ res.add(printer.section(new Grammar(g.block(), namings))); }
     g.rules().forEach(r -> { if (r instanceof Productions p && done.add(p.nonTerminal())){ signature(res, p.nonTerminal()); } });
   }
-  ///The conditions on a grammar of the preface stay.
   private void wellFormedness(List<String> res, WellFormedness w){
     var others= w.constraints().stream().filter(c -> productions(c.nonTerminal()).isEmpty()).toList();
     if (!others.isEmpty()){ res.add(printer.section(new WellFormedness(w.block(), others))); }
@@ -95,7 +92,6 @@ public final class PrintDesugared{
     var rules= all.stream().<Rule>flatMap(s -> s instanceof Grammar g ? g.rules().stream() : Stream.of());
     return rules.<Productions>flatMap(r -> r instanceof Productions p && p.nonTerminal().equals(nonTerminal) ? Stream.of(p) : Stream.of()).toList();
   }
-  ///All the productions of a nonterminal, with the conditions of the Well formedness lines repeating each production.
   private void signature(List<String> res, String nonTerminal){
     res.add("Signature "+nonTerminal+": Character1 .. Charactern");
     var constraints= all.stream().<Constraint>flatMap(s -> s instanceof WellFormedness w ? w.constraints().stream() : Stream.of()).filter(c -> c.nonTerminal().equals(nonTerminal)).toList();
@@ -118,7 +114,6 @@ public final class PrintDesugared{
     lines.set(head.above().size(), (lines.get(head.above().size())+" "+head.comment()).strip());
     return String.join("\n", lines);
   }
-  ///One Notation for each choice of an alternative of every "or".
   private List<String> notations(String keyword, List<Token> conclusion, List<Shape> shapes, List<Row> rows, boolean isReplaced){
     var or= IntStream.range(0, rows.size()).filter(i -> Row.isAlone(rows, i) && isOr(rows.get(i))).boxed().findFirst();
     if (or.isPresent()){
@@ -143,9 +138,7 @@ public final class PrintDesugared{
   private static Optional<Cond.Forall> expanded(List<Row> rows, int i){
     return Row.isAlone(rows, i) && Conditions.premise(rows.get(i).tokens()) instanceof Cond.Forall f ? Optional.of(f) : Optional.empty();
   }
-  ///The element of a "forall" is not used by the other lines.
   private static Stream<Token> free(List<Row> rows, int i){ return rows.get(i).tokens().stream().filter(t -> expanded(rows, i).filter(f -> t.is(f.element().text())).isEmpty()); }
-  ///A "forall" alone becomes the elements of its set and one condition for each element.
   private List<Row> forall(Scope scope, List<Row> rows, int i){
     var row= rows.get(i);
     if (expanded(rows, i).isEmpty()){ return List.of(row); }
@@ -161,7 +154,6 @@ public final class PrintDesugared{
   private static List<Token> instance(Scope scope, List<Token> body, Token.Meta element, String name){
     return body.stream().map(t -> t.is(element.text()) ? scope.tokens(name).getFirst() : t).toList();
   }
-  ///A line, or two lines with a ".." between them.
   private static List<List<Row>> units(List<Row> rows){
     var res= new ArrayList<List<Row>>();
     for (int i= 0; i < rows.size(); i += 1){
@@ -190,7 +182,6 @@ public final class PrintDesugared{
       case Cond.Forall _, Cond.Dots _ -> Stream.of();
     };
   }
-  ///A wildcard inside "not(..)" means every text.
   private static boolean isInNot(List<Token> before){ return before.stream().filter(t -> t.is("not") || t.is("or") || t.is("or..or")).reduce((_, b) -> b).filter(t -> t.is("not")).isPresent(); }
   private static Stream<Desugar.Part> wilds(List<Token> ts){
     return IntStream.range(0, ts.size()).boxed().flatMap(i -> ts.get(i) instanceof Token.Wild w && !isInNot(ts.subList(0, i)) ? Stream.of(new Desugar.Part(i, i + 1, List.of(new Token.Meta(w.nonTerminal(), 0, "", w.at())), true)) : Stream.of());
@@ -222,7 +213,6 @@ public final class PrintDesugared{
   }
   private static Tale propagated(Tale t){ return new Tale(t.head, t.rows.stream().map(r -> r.keyword().equals("action propagate") ? r.as(r.stage(), "action") : r).toList()); }
   private static List<Token> join(List<Token> a, List<Token> b){ return Stream.concat(a.stream(), b.stream()).toList(); }
-  ///One Define for each error that an "action propagate" can give. An action that can not throw gives none.
   private List<Tale> failures(Tale t){
     var res= new ArrayList<Tale>();
     var scope= new Scope(lexer, Stream.concat(Stream.of(t.head), t.rows.stream().map(Row::tokens)).flatMap(List::stream));
@@ -242,7 +232,6 @@ public final class PrintDesugared{
     }
     return res;
   }
-  ///The first "action require" becomes an "action", and one more Story requires the same outcome.
   private void required(List<String> res, List<Tale> tales, int at){
     var t= tales.get(at);
     var i= IntStream.range(0, t.rows.size()).filter(j -> t.rows.get(j).keyword().equals("action require")).findFirst().getAsInt();
@@ -251,7 +240,6 @@ public final class PrintDesugared{
     tales.set(at, new Tale(t.head, Row.set(t.rows, i, r.as(r.stage(), "action"))));
     tales.add(at + 1, new Tale(t.head, Row.add(before, Row.of(r.stage(), "require", outcome(res, t, before, r.tokens())))));
   }
-  ///A new metavariable of the outcome needs only one value, so a Terminology gives a name to the whole line.
   private List<Token> outcome(List<String> res, Tale t, List<Row> before, List<Token> written){
     var scope= new Scope(lexer, t.rows.stream().map(Row::tokens).flatMap(List::stream));
     var ts= written.stream().map(x -> x instanceof Token.Wild w ? scope.tokens(scope.fresh(w.nonTerminal())).getFirst() : x).toList();
@@ -299,7 +287,6 @@ public final class PrintDesugared{
     var stages= rows.stream().map(Row::stage).distinct().toList();
     return rows.stream().flatMap(r -> lines(r, (char)('A' + stages.indexOf(r.stage()))));
   }
-  ///A line that needs replacements holds if some texts satisfy all the equalities and the line.
   private List<Token> terminology(List<String> res, Scope scope, List<Row> rows, Desugar old){
     var names= names(scope, rows);
     var unit= rows.stream().map(r -> r.with(renamed(r.tokens(), names))).toList();
@@ -308,7 +295,6 @@ public final class PrintDesugared{
     res.add("Terminology "+printer.text(head)+":"+facts(d.equalities)+split(unit, d.result).stream().map(r -> "\n"+line(r, r.isDots() ? "A" : "A fact")).collect(Collectors.joining()));
     return selected(scope, head, names);
   }
-  ///The metavariables selected by an index, and a metavariable with no index for each of them: the new section does not have the whole sequence.
   private static Map<String,Token> names(Scope scope, List<Row> rows){
     var changes= Sequences.changes(rows.stream().map(Row::tokens).toList());
     var res= new LinkedHashMap<String,Token>();
@@ -321,7 +307,6 @@ public final class PrintDesugared{
     var old= names.entrySet().stream().collect(Collectors.toMap(e -> e.getValue().text(), e -> scope.tokens(e.getKey()).getFirst()));
     return renamed(head, old);
   }
-  ///An operation that needs replacements has no outcome when a replaced text has no result. Its outcomes are the ones of the replaced operation.
   private Row defined(List<String> res, Story t, Scope scope, Row r){
     var names= names(scope, List.of(r));
     var ts= renamed(r.tokens(), names);
@@ -341,7 +326,6 @@ public final class PrintDesugared{
     return r.with(join(selected(scope, head, names), r.tokens().subList(end, ts.size())));
   }
   private String facts(List<List<Token>> equalities){ return equalities.stream().map(e -> "\n"+(e.isEmpty() ? "A .." : "A fact "+printer.text(e))).collect(Collectors.joining()); }
-  ///A new character, and its arguments.
   private List<Token> head(List<String> res, String prefix, List<Token> named, List<List<Token>> all){
     var word= named.stream().filter(t -> t instanceof Token.Char).map(Token::text).filter(t -> t.matches("[a-zA-Z][a-zA-Z0-9]*")).findFirst().orElse("result");
     var end= word.substring(0, 1).toUpperCase(Locale.ROOT)+word.substring(1);

@@ -28,7 +28,6 @@ public final class DesignErrors extends RuntimeException{
       as.forEach(a -> attempt(b, () -> res.add(f.apply(a))));
       return List.copyOf(res);
     }
-    ///Forgets the errors. False if there was none.
     public boolean clear(){
       var res= !errors.isEmpty();
       errors.clear();
@@ -36,7 +35,6 @@ public final class DesignErrors extends RuntimeException{
     }
     public String text(){ return errors.isEmpty() ? "" : Message.of(errors); }
     public void endRound(){ endRound(""); }
-    ///The report is shown before the errors.
     public void endRound(String report){
       if (!errors.isEmpty()){ throw new DesignErrors((report+"\n\n"+text()).strip()); }
     }

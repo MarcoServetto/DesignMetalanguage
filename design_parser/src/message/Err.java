@@ -54,7 +54,6 @@ public final class Err{
   private static String quoted(List<Token> ts){ return disp(wide(ts.getLast().at(), ts.getFirst().at(), ts.getLast().at()).text()); }
   private static DesignError of(Code code, Slice at, String msg){ return new DesignError(code, at, msg); }
   private static Slice wide(Slice at, Slice first, Slice last){ return first.line() == at.line() && last.line() == at.line() ? first.upTo(last) : at; }
-  //characters
   public static DesignError invisible(Slice at){
     var c= at.text().codePointAt(0);
     return of(Code.InvisibleCharacter, at,
@@ -64,7 +63,6 @@ public final class Err{
     return of(Code.UnclosedString, at, "The string literal starting here is not closed on this line.\nA string literal ends at the next `\"`; there are no escape sequences.");
   }
   public static DesignError singleQuote(Slice at){ return of(Code.Undeclared, at, "This \"'\" does not follow a nonterminal.\n"+quoteRule); }
-  //sections
   public static DesignError missingEmptyLine(Slice header){
     return of(Code.MissingEmptyLine, header, "This header is inside another section.\nAn empty line must separate two sections.");
   }
@@ -111,7 +109,6 @@ public final class Err{
     var move= before.filter(p -> p.kind().content == Kind.Content.List).map(p -> "\nMove the "+disp(p.kind().form())+" section above the "+disp(b.kind().leader().form())+".").orElse("");
     return of(Code.MisplacedSection, b.head().code(), previous+"\n"+rule+move);
   }
-  //names
   public static DesignError badName(Slice at, String problem){
     return of(Code.BadName, at, (at.isEmpty() ? "A name " : "The name "+disp(at.text())+" ")+problem);
   }
@@ -162,7 +159,6 @@ public final class Err{
     var name= at.text().substring(1);
     return of(Code.Undeclared, at, "%s is a wildcard for the nonterminal %s, which is not declared.".formatted(disp(at.text()), disp(name))+NameSuggester.didYouMean(name, nonTerminals));
   }
-  //conditions
   public static DesignError reservedInText(Token t){ return of(Code.ReservedSyntax, t.at(), "This text contains "+disp(t.text())+".\n"+reservedUse(t)); }
   public static DesignError emptyText(Slice at){ return of(Code.MissingContent, at, "A text is missing here."); }
   public static DesignError missingAlternative(Token or){ return of(Code.BadPremise, or.at(), "An alternative is missing next to this "+disp(or.text())+"."); }
@@ -191,7 +187,6 @@ public final class Err{
   public static DesignError premisesWithoutWhere(Slice conclusion, Slice premise){
     return of(Code.BadPremise, conclusion, "This line does not end with \"where:\", but line "+(premise.line() + 1)+" follows it in the same section.\nA conclusion with premises must end with \"where:\", with the colon.");
   }
-  //grammar
   public static DesignError badGrammarLine(Slice line){
     return of(Code.BadGrammarLine, line, "This line is neither a definition \"X ::= text | text\" nor a list of names \"a,b,c in X\".\nA definition continues on the next line only when its line ends with a space and \"\\\".");
   }
@@ -230,7 +225,6 @@ public final class Err{
     return of(Code.UnknownProduction, at, "%s is not one of the alternatives of %s.\nA \"Well formedness:\" line must repeat one alternative exactly, including indexes and apostrophes. The alternatives are:\n".formatted(disp(at.text()), disp(name))
       +known.stream().map(p -> "- "+p.stream().map(Token::text).collect(Collectors.joining(" "))).collect(Collectors.joining("\n")));
   }
-  //sequences
   public static DesignError gluedDots(Slice word, Slice dots, String before){
     var left= word.text().substring(0, dots.from() - word.from());
     var right= word.text().substring(left.length() + 2);
@@ -276,7 +270,6 @@ public final class Err{
     var name= m.nonTerminal()+"'".repeat(m.primes());
     return of(Code.NothingToSelect, m.at(), "%s is the metavariable %s with index %s, but here no sequence of %s gives an element to select.\nSuch a sequence is %s.".formatted(disp(m.text()), disp(name), disp(m.index()), disp(name), disp(name+"1 .. "+name+"n")));
   }
-  //stories
   public static DesignError noStage(Slice line){
     return of(Code.BadStoryLine, line, "This line does not start with the letter of a stage.\nA line must be an uppercase letter, a space, a keyword and a text, as in \"A fact X\".");
   }
@@ -324,7 +317,6 @@ public final class Err{
   public static DesignError afterWithoutAction(Slice line){
     return of(Code.BadStage, line, "No action comes directly before this \"after\".\nAn \"after\" line says what holds immediately after an action.");
   }
-  //whole design
   private static final String formalRule= "Grammar, Well formedness, Signature and Notation sections cannot ";
   public static DesignError moduleInFormal(Token t){
     return of(Code.ImperativeInFormal, t.at(), "%s is a Module.\n".formatted(disp(t.text()))+formalRule+"mention Modules, because the state of a Module changes over time.\nTo name an operation in a Grammar, write it without its Module.");

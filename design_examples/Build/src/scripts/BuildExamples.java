@@ -1,4 +1,3 @@
-// java -ea scripts/BuildExamples.java
 package scripts;
 
 public final class BuildExamples{
