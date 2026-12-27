@@ -13,10 +13,10 @@ public final class DesignError extends RuntimeException{
   String inspecting= "the file";
   public DesignError(Code code, Slice at, Slice wide, String msg){
     super(msg.strip());
-    assert at.line() == wide.line();
+    assert at.start() == wide.start();
     this.code = code;
-    this.at = at;
-    this.wide = wide;
+    this.at = at.physical();
+    this.wide = at.line() == wide.line() ? wide.physical() : this.at;
   }
   public DesignError(Code code, Slice at, String msg){ this(code, at, at, msg); }
   boolean isSame(DesignError e){ return code == e.code && at.equals(e.at) && getMessage().equals(e.getMessage()); }

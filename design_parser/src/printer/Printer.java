@@ -2,6 +2,8 @@ package printer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import model.Design.File;
@@ -42,7 +44,7 @@ public record Printer(Lexer lexer){
     var start= s.block().kind().keyword;
     return switch(s){
       case Plain p -> p.block().head().code().text();
-      case Declaration d -> start+": "+names(d.names());
+      case Declaration d -> start+": "+rows(d.names(), n -> n, Printer::names, ",");
       case Signature g -> (start+" "+g.block().name().text()).strip()+": "+text(g.text());
       case Notation n -> start+": "+text(n.conclusion())+(n.premises().isEmpty() ? "" : " where:");
       case Todo t -> start+": "+text(t.text());
@@ -58,15 +60,12 @@ public record Printer(Lexer lexer){
   private void rule(ArrayList<String> out, Rule r){
     switch(r){
       case Naming n -> line(out, n.line(), names(n.names())+" in "+n.nonTerminal().text());
-      case Productions p -> productions(out, p);
+      case Productions p -> line(out, p.line(), p.nonTerminal()+" ::= "+rows(p.tokens(), Token::at, this::text, " "));
     }
   }
-  private void productions(ArrayList<String> out, Productions p){
-    for (var l : p.lines()){
-      var start= l == p.lines().getFirst() ? p.nonTerminal()+" ::= " : "  ";
-      var end= l == p.lines().getLast() ? "" : " \\";
-      line(out, l, start+text(p.tokens().stream().filter(t -> t.at().line() == l.code().line()).toList())+end);
-    }
+  private static <T> String rows(List<T> ts, Function<T,Slice> at, Function<List<T>,String> text, String separator){
+    var rows= ts.stream().collect(Collectors.groupingBy(t -> at.apply(t).line(), TreeMap::new, Collectors.toList()));
+    return rows.values().stream().map(text).collect(Collectors.joining(separator+"\\\n  "));
   }
   public String text(List<Token> tokens){
     var res= new ArrayList<String>();

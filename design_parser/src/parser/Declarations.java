@@ -28,7 +28,7 @@ final class Declarations{
   private static List<Slice> names(Block b, Collector errors){
     if (b.kind().content == Kind.Content.List){ return split(b.content()); }
     if (b.kind() != Kind.Grammar){ return List.of(); }
-    return errors.each(b, Grammars.logicalLines(b.lines()).stream().filter(Grammars::isNaming).toList(), l -> Grammars.naming(l).names()).stream().flatMap(List::stream).toList();
+    return errors.each(b, b.lines().stream().filter(Grammars::isNaming).toList(), l -> Grammars.naming(l).names()).stream().flatMap(List::stream).toList();
   }
   static List<Slice> split(Slice list){
     var res= new ArrayList<Slice>();

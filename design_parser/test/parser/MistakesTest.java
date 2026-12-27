@@ -1173,8 +1173,8 @@ In file: a.design
    |   ^
 
 While inspecting the Grammar section
-This line starts with "|" to continue a definition, but no definition "X ::= text" comes before it.
-A definition continues on the next line only when its line ends with a space and "\\".
+This line starts with "|", but it does not continue a definition.
+A line continues on the next line only when its last character is "\\".
 Error BadGrammarLine
 """, """
 NonTerminals: e
@@ -1263,7 +1263,7 @@ In file: a.design
 
 While inspecting the Grammar section
 This line is neither a definition "X ::= text | text" nor a list of names "a,b,c in X".
-A definition continues on the next line only when its line ends with a space and "\\".
+A line continues on the next line only when its last character is "\\".
 Error BadGrammarLine
 """, """
 NonTerminals: e

@@ -1,8 +1,6 @@
 package parser;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.IntStream;
 
 import message.Err;
@@ -18,52 +16,31 @@ import model.Token;
 
 record Grammars(Lexer lexer){
   private static final String definition= "[^\"|]*::=.*";
-  static List<List<Line>> logicalLines(List<Line> lines){
-    var res= new ArrayList<List<Line>>();
-    var current= new ArrayList<Line>();
-    for (var line : lines){
-      var starts= current.isEmpty();
-      if (starts && line.code().text().startsWith("|") && !line.code().text().contains(" in ")){ throw Err.missingBackslash(line, res.isEmpty() ? Optional.empty() : Optional.of(res.getLast().getLast())); }
-      if (!starts && line.code().text().matches(definition)){ throw Err.extraBackslash(line); }
-      current.add(line);
-      if (isContinued(line)){ continue; }
-      res.add(List.copyOf(current));
-      current.clear();
-    }
-    if (!current.isEmpty()){ throw Err.danglingBackslash(current.getLast()); }
-    return res;
-  }
-  private static boolean isContinued(Line line){ return (" "+line.code().text()).endsWith(" \\"); }
-  private static Slice content(Line line){
+  static boolean isNaming(Line line){ return !line.code().text().matches(definition); }
+  static Naming naming(Line line){
     var code= line.code();
-    return isContinued(line) ? code.sub(0, code.size() - 1) : code;
-  }
-  static boolean isNaming(List<Line> logical){ return !logical.getFirst().code().text().matches(definition); }
-  static Naming naming(List<Line> logical){
-    var code= logical.getFirst().code();
     var in= code.text().lastIndexOf(" in ");
-    if (in == -1 || logical.size() != 1){ throw Err.badGrammarLine(code); }
-    return new Naming(logical.getFirst(), Declarations.split(code.sub(0, in)), code.sub(in + 4).strip());
+    if (in == -1){ throw code.text().startsWith("|") ? Err.missingBackslash(code) : Err.badGrammarLine(code); }
+    return new Naming(line, Declarations.split(code.sub(0, in)), code.sub(in + 4).strip());
   }
-  Rule rule(List<Line> logical){ return isNaming(logical) ? naming(logical) : productions(logical); }
+  Rule rule(Line line){ return isNaming(line) ? naming(line) : productions(line); }
   static String nonTerminal(Table table, Slice name){
     if (!table.isNonTerminal(name.text())){ throw Err.notANonTerminal(name, table.with(Role.NonTerminal)); }
     return name.text();
   }
-  private Productions productions(List<Line> logical){
-    var first= logical.getFirst().code();
-    var at= first.text().indexOf("::=");
-    var name= nonTerminal(lexer.table(), first.sub(0, at).strip());
-    if (lexer.table().names().get(name).at().predefined() && !first.predefined()){ throw Err.predefinedProduction(first, name); }
-    var tokens= new ArrayList<>(lexer.of(content(logical.getFirst()).sub(at + 3)));
-    logical.stream().skip(1).forEach(l -> tokens.addAll(lexer.of(content(l))));
-    if (tokens.isEmpty()){ throw Err.emptyAlternative(first.sub(at, at + 3), "after"); }
+  private Productions productions(Line line){
+    var code= line.code();
+    var at= code.text().indexOf("::=");
+    var name= nonTerminal(lexer.table(), code.sub(0, at).strip());
+    if (lexer.table().names().get(name).at().predefined() && !code.predefined()){ throw Err.predefinedProduction(code, name); }
+    var tokens= lexer.of(code.sub(at + 3));
+    if (tokens.isEmpty()){ throw Err.emptyAlternative(code.sub(at, at + 3), "after"); }
     var alternatives= Brackets.split(tokens, t -> t.is("|"));
     var empty= alternatives.indexOf(List.<Token>of());
     if (empty == 0){ throw Err.emptyAlternative(tokens.getFirst().at(), "before"); }
     if (empty != -1){ throw Err.emptyAlternative(tokens.stream().filter(t -> t.is("|")).toList().get(empty - 1).at(), "after"); }
     alternatives.forEach(Conditions::checkedText);
-    return new Productions(logical, name, List.copyOf(tokens), alternatives);
+    return new Productions(line, name, tokens, alternatives);
   }
   Constraint constraint(Line line, List<Productions> all){
     var code= line.code();

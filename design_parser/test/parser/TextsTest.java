@@ -345,33 +345,107 @@ A fact f where:
 In file: a.design
 
 005| Notation: f holds where:
-006| - f holds or \\
+006| - f holds or \\ f holds
    |              ^
 
 While inspecting the Notation section
 "\\" is not declared.
-"\\" is syntax only at the end of a "Grammar:" line, after a space: the definition continues on the next line.
+"\\" is syntax only as the last character of a line: it escapes the new line.
 Error Undeclared
-
-In file: a.design
-
-005| Notation: f holds where:
-006| - f holds or \\
-007|   f holds
-   |   ^^^^^^^
-
-While inspecting the Notation section
-This line is inside a "Notation:" section, but it does not start with "- ".
-Every line after the first must be a premise starting with "- ".
-Error UnexpectedLine
 """, """
 Characters: f
 
 Signature: f holds
 
 Notation: f holds where:
-- f holds or \\
+- f holds or \\ f holds
+"""); }
+  @Test void escapedNewLine(){ ok("""
+Characters: f,g,\\
+  h
+
+NonTerminals: X,\\
+  Y,Z
+
+Grammar:
+a,b in X
+
+Signature: f holds
+
+Notation: f holds where:
+- f holds or g h holds
+- g holds //g
+
+Signature: g holds
+
+Signature: g h holds
+
+Story:
+A fact f holds
+B require g holds
+""", """
+Characters:\\
+f, g,\\
+h
+
+NonTerminals: X,\\
+  Y, Z
+
+Grammar:
+a, b\\
+in X
+
+Signature: \\
   f holds
+
+Notation: f holds \\
+where:
+- f holds or \\
+  g h holds
+- g \\
+  holds //g
+
+Signature: g holds
+
+Signature: g h holds
+
+Story:
+A fact \\
+  f holds
+B require g holds
+"""); }
+  @Test void escapedNewLineErrors(){ fail("""
+In file: a.design
+
+003| NonTerminals: X,\\
+004|   Y, f
+   |      ^
+
+While inspecting the NonTerminals section
+The name "f" is already declared as a character in "a.design" line 1.
+A name can be declared only once in the whole design.
+Error AlreadyDeclared
+""", """
+Characters: f
+
+NonTerminals: X,\\
+  Y, f
+"""); }
+  @Test void escapedNewLineInAString(){ fail("""
+In file: a.design
+
+003| Signature: f "a\\
+   |              ^^^
+
+While inspecting the file
+The string literal starting here is not closed on this line.
+A string literal ends at the next `"`; there are no escape sequences.
+Error UnclosedString
+""", """
+Characters: f
+
+Signature: f "a\\
+b" holds
 """); }
   @Test void unbalancedCharacters(){ ok("""
 Characters: isBracket

@@ -12,7 +12,6 @@ import java.util.stream.Stream;
 
 import model.Block;
 import model.Kind;
-import model.Line;
 import model.Section.Step;
 import model.Slice;
 import model.Table;
@@ -22,6 +21,7 @@ import model.Token;
 public final class Err{
   private static final String declareRule= "Characters, nonterminals and modules are declared by \"Characters:\", \"NonTerminals:\" and \"Modules:\" sections.";
   private static final String englishRule= "English is accepted only in comments, \"Axiom:\" and \"Implementation notes:\".";
+  private static final String continueRule= "A line continues on the next line only when its last character is \"\\\".";
   private static final String quoteRule= "A string literal starts and ends with the character `\"`.";
   private static final String apostropheRule= "The apostrophes of a metavariable are the character \"'\".";
   private static final String andRule= "There is no conjunction: each condition is on its own line, and all of them have to hold.";
@@ -30,7 +30,7 @@ public final class Err{
     Map.entry(":", "\":\" is syntax only in headers and \"Well formedness:\" lines.\nInside a text, \":\" is a character like any other, and \"Characters:\" sections declare characters."),
     Map.entry("where:", "\"where:\" is syntax only at the end of the first line of a \"Notation:\"."),
     Map.entry("where", "The premises of a \"Notation:\" are introduced by \"where:\", with the colon."),
-    Map.entry("\\", "\"\\\" is syntax only at the end of a \"Grammar:\" line, after a space: the definition continues on the next line."),
+    Map.entry("\\", "\"\\\" is syntax only as the last character of a line: it escapes the new line."),
     Map.entry("and", andRule), Map.entry("∧", andRule), Map.entry("&&", andRule),
     Map.entry("’", apostropheRule), Map.entry("‘", apostropheRule), Map.entry("′", apostropheRule), Map.entry("“", quoteRule), Map.entry("”", quoteRule));
   private static final Map<String,String> reservedUse= Map.of(
@@ -188,19 +188,17 @@ public final class Err{
     return of(Code.BadPremise, conclusion, "This line does not end with \"where:\", but line "+(premise.line() + 1)+" follows it in the same section.\nA conclusion with premises must end with \"where:\", with the colon.");
   }
   public static DesignError badGrammarLine(Slice line){
-    return of(Code.BadGrammarLine, line, "This line is neither a definition \"X ::= text | text\" nor a list of names \"a,b,c in X\".\nA definition continues on the next line only when its line ends with a space and \"\\\".");
+    return of(Code.BadGrammarLine, line, "This line is neither a definition \"X ::= text | text\" nor a list of names \"a,b,c in X\".\n"+continueRule);
   }
-  public static DesignError missingBackslash(Line line, Optional<Line> before){
-    var why= before.isEmpty() ? "no definition \"X ::= text\" comes before it."
-      : before.get().comment().endsWith("\\") ? "the \"\\\" at the end of line "+(before.get().code().line() + 1)+" is inside a comment."
-      : "the line before does not end with \" \\\".";
-    return of(Code.BadGrammarLine, line.code().sub(0, 1), "This line starts with \"|\" to continue a definition, but "+why+"\nA definition continues on the next line only when its line ends with a space and \"\\\".");
+  public static DesignError missingBackslash(Slice line){
+    return of(Code.BadGrammarLine, line.sub(0, 1), "This line starts with \"|\", but it does not continue a definition.\n"+continueRule);
   }
-  public static DesignError extraBackslash(Line line){
-    return of(Code.BadGrammarLine, line.code(), "This line contains \"::=\", but the line before ends with \"\\\", so this line continues the definition before.");
+  public static DesignError danglingBackslash(Slice line){
+    var at= line.physical().size() - 1;
+    return of(Code.EscapedNewLine, line.sub(at, at + 1), "This \"\\\" escapes the new line, but the next line is empty.");
   }
-  public static DesignError danglingBackslash(Line line){
-    return of(Code.BadGrammarLine, line.code().sub(line.code().size() - 1), "This \"\\\" continues the definition on the next line, but no line of this section follows.");
+  public static DesignError continuedComment(Slice comment){
+    return of(Code.EscapedNewLine, comment, "This comment ends with \"\\\".\nA comment can not continue on the next line.");
   }
   public static DesignError emptyAlternative(Slice near, String side){
     return of(Code.BadGrammarLine, near, "The alternative %s this %s is empty.\nAn alternative must contain a text; a sequence \"X1 .. Xn\" can have no elements.".formatted(side, disp(near.text())));

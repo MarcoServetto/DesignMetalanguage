@@ -38,14 +38,16 @@ final class Blocks{
     return res;
   }
   static void visible(Source source, Collector errors){
+    IntStream.range(1, source.lines().size()).filter(i -> source.isEscaped(i - 1) && source.lines().get(i).isBlank()).forEach(i -> errors.attempt(() -> { throw Err.danglingBackslash(source.line(i - 1)); }));
     lines(source).forEach(l -> errors.attempt(() -> Message.invisible.matcher(l.text()).results().findFirst().ifPresent(m -> { throw Err.invisible(l.sub(m.start(), m.end())); })));
   }
-  private static Stream<Slice> lines(Source source){ return IntStream.range(0, source.lines().size()).mapToObj(source::line); }
+  private static Stream<Slice> lines(Source source){ return IntStream.range(0, source.lines().size()).filter(i -> i == 0 || !source.isEscaped(i - 1)).mapToObj(source::line); }
   private static Block block(List<Slice> raw){
     var headerAt= IntStream.range(0, raw.size()).filter(i -> !isComment(raw.get(i))).findFirst().orElse(raw.size() - 1);
     var header= raw.get(headerAt);
     var kind= kinds(code(header)).findFirst().orElseThrow(() -> Err.unknownHeader(header));
     var english= kind.content == Content.English;
+    raw.stream().filter(l -> !english && !Stories.isEnglish(kind, l.text())).forEach(Blocks::checkContinued);
     var head= line(raw.subList(0, headerAt), header, english);
     var parts= parts(kind, head.code()).get();
     var lines= new ArrayList<Line>();
@@ -56,6 +58,10 @@ final class Blocks{
       above.clear();
     }
     return new Block(kind, head, part(head, parts, 1), part(head, parts, 2), List.copyOf(lines), texts(above));
+  }
+  private static void checkContinued(Slice line){
+    stringOrComment.matcher(line.text()).results().map(m -> line.sub(m.start(), m.end())).filter(Slice::isContinued).findFirst()
+      .ifPresent(s -> { throw s.text().startsWith("//") ? Err.continuedComment(s) : Err.unclosedString(s); });
   }
   private static Slice part(Line head, MatchResult parts, int i){ return head.code().sub(parts.start(i), parts.end(i)).strip(); }
   private static boolean isComment(Slice line){ return line.text().startsWith("//"); }
