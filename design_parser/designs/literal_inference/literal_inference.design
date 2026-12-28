@@ -589,6 +589,7 @@ B require sLs; a:Box[Nat[]] ⊢ a:?.map({of[](f:?):?->f:?}:?):? ==>* a:Box[Nat[]
 B require sLs; f:? a:Nat[] ⊢ f:?.of(a:?):? ==> f:? a:Nat[] ⊢ f:?.of(a:Nat[]):? holds
 B require sLs; f:Fun[? ?] a:Nat[] ⊢ f:?.of(a:?):? ==> f:Fun[? ?] a:Nat[] ⊢ f:Fun[? ?].of[](a:Nat[]):? holds
 B require not(sLs; a:Nat[] ⊢ a:Box[Nat[]] ==> _Γ ⊢ _e holds)
+B require not(sLs; a:Nat[] f:Fun[Nat[] Nat[]] ⊢ f:Fun[Nat[] Nat[]].of[](a:Nat[] a:Nat[]):? ==> _Γ ⊢ _e holds)
 
 //(supertypes)
 Story:
