@@ -251,7 +251,7 @@ Notation: H->e ⊑ H'->e' holds where:
 - e ⊑ e' holds
 
 Characters:\
-., :, ?, ->, ↦, ←, ⊢, <:, ⊓, ==>, ==>*, ⊑\
+., :, ?, ->, ↦, ←, ⊢, <:, ⊓, ==>, ==>*, ⊑,\
 twice, wrong, literals, contains, declares, implements, inherits,\
 takes, from, lacks, accepts, repeats, ok, fits, refine, inferenceOf, lowers, to, infers
 
