@@ -23,13 +23,18 @@ The intended audience of this paper is programming languages (PL) researchers, a
 We guess most of them are now either rolling their eyes or really confused about how anyone could ever propose the language of metarules to be a good design language.
 Indeed, metarules are among the most obscure and least human-friendly fragments of mathematical metalanguage, and the PL researchers who use them agree.
 Most design languages are designed to be `manager friendly'~\cite{UMLReference,Cohn2004,Wynne2012}: they aim to be readable by non-technical stakeholders.
-Metarules are the exact opposite.
+Traditional metarule notation is the exact opposite.
 
 However, `manager friendly' optimizes for a reader that is no longer the main reader of the design document.
 The design document is forged by a human in close supervision with an LLM agent: the LLM agent reads the design document, writes lines of it, and implements software from it.
 Obscurity is a cost paid by human readers.
 For an LLM, metarules are likely not obscure at all: decades of PL papers are part of its training data.
 The human still pays part of this cost, but the LLM agent can explain any metarule on demand.
+
+For readers familiar with a notation, compact mathematical notation is often the most readable choice.
+Our metalanguage supports both compact mathematical notation, such as \Q@e[x←e1] ≝ e2@, and more verbose, sentence-like notation, such as \Q@bus_number BusNum arrived_in_station StationId at_time Time@.
+In the latter, underscores join words into declared characters, making the text readable without prior expertise in the notation.
+Both styles have the same grammatical precision and can coexist in the same design.
 
 Moreover, the formal look of metarules is a benefit, not just something harmless.
 As discussed in \cref{sec:not_english}, LLMs use the ambiguities of English to defend themselves.
