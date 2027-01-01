@@ -1,13 +1,5 @@
-\section{Introduction}
-\label{sec:introduction}
-
-In this paper we focus on software design and modelling using LLM agents.
-A large language model (LLM) is a neural network trained to continue text~\cite{Brown2020}, and then trained further to follow instructions~\cite{Ouyang2022}.
-An \emph{LLM agent} is an LLM run in a loop by a program called the \emph{harness}:
-at each step the LLM chooses an action, such as reading a file, editing a file or running a command;
-the harness performs that action and gives the result back to the LLM~\cite{Yao2023,Wang2024}.
-In this paper we use \emph{LLM} to mean the model alone, and \emph{LLM agent} to mean the model together with the harness.
-
+\section{Designing with LLMs}
+\label{sec:designing_with_llms}
 
 Design is one of the hardest tasks in existence.
 When it comes to software,
@@ -39,7 +31,7 @@ If we can get a good enough version, fix a few things and freeze it before the n
 If the task is too complex for one stretch, or the software will keep changing after it, the design has to survive.
 
 In this work, we focus on the cases where a design is still needed.
-But an honest introduction has to start by asking how to tell when we do not need one.
+To understand those cases, we also need to ask how to tell when we do not need one.
 
 \subsection{When to design/model, when to one-shot}
 Can we give the agent a rough prompt and get a first version worth refining, or should we spend weeks working with the agent on a design and then start the implementation from that design?
