@@ -1,39 +1,30 @@
 \section{Metarules for Agents: Grammars, Well Formedness and Notations}
 \label{sec:pure}
-A design document is a sequence of sections.
-Each section starts with a header. Here we discuss \texttt{Grammar:}, \texttt{Well formedness:}, \texttt{Signature:} and \texttt{Notation:}.
-One or more empty lines separate sections.
+PL papers usually write metarules as inference rules, with premises above a line and the conclusion below.
+Another style common in PL papers starts with the conclusion, followed by \Q@where:@ and a list of premises and side conditions.
+We use this more LLM-friendly style uniformly for metarules and notations.\footnote{ASCII-art inference rules use long rows of hyphens and spaces for alignment. This costs many LLM tokens and produces irregular token sequences despite looking regular to humans.}
 
-\subsection{Metarules as Plain Text}
-PL papers write metarules as inference rules: the premises above a line, the conclusion below the line.
-When we need to represent this two dimensional layout on plain text, we often use ASCII art:
-The line of the metarule is a long sequence of \Q@-@ symbols.
-Text is then aligned using a lot of spaces. This format costs many LLM tokens, and while it looks 'regular' for human eyes, it looks exceptionally irregular from the perspective of an LLM.
-In many papers, it is common to write 'notations' in a different form: A line with \emph{the consequence}, the (key?)word \Q@where@
-and then lines with a mixture of premises and side conditions.
-This format is much more LLM friendly, and can be uniformly used to represent both 'true' metarules and notations.
-
-\subsection{The Formal Model}
-Our metalanguage gives a more formal interpretation of the metarules normally used in papers. Its semantics is based on:
+Our metalanguage gives a more formal interpretation of metarules. Its semantics is based on:
 \begin{itemize}
-\item character: an element of one of finitely many unspecified alphabets, each with the cardinality of the natural numbers.
+\item character: an element of one of finitely many unspecified countably infinite alphabets.
 \item text: a finite sequence of characters.
 \item the set of derivable texts: a single inductively defined set of texts, to which all notations contribute.
-\item notation: a metarule written in the plain text syntax described above.
+\item notation: a metarule written in the plain text syntax above.
 \end{itemize}
 
-A Signature (e.g. \Q@e → e' holds@) defines the grammatical shape of the texts that the Notations directly following it can add to the set of derivable texts.
-A text may satisfy more than one signature; signatures do not partition the set.
-A notation, after expanding any syntactic sugar, stands for the set of all rules obtained by replacing its metavariables with concrete texts satisfying the grammar of their corresponding nonterminals.
+A Signature (e.g. \Q@e → e' holds@) defines the grammatical shape of the conclusions of the Notations directly following it.
+Signatures do not partition the set: a text may satisfy more than one signature.
+After expanding syntactic sugar, each notation stands for all rules obtained by replacing its metavariables with concrete texts of their corresponding grammatical forms.
 
-A rule with no premises or side conditions is a base case: its conclusion is in the set.
-Otherwise, if all its premises are in the set and all its side conditions hold, its conclusion is in the set.
+A rule's conclusion is in the set if all its premises are in the set and all its side conditions hold.
+A rule with neither is a base case.
 
 \subsection{Predefined Characters and Notations}
 \label{sec:predefined-notation}
 
-Here we show the common grammar and notations.
-Every design document will see them as if it was starting with this text as a preface. We split it in pieces and discuss piece by piece.
+A design document is a sequence of sections, each starting with a header and separated by one or more empty lines.
+We present the common grammar and notations, implicitly prepended to every design document, piece by piece.
+Here we discuss \Q@Characters:@, \Q@NonTerminals:@, \Q@Grammar:@, \Q@Well formedness:@, \Q@Signature:@ and \Q@Notation:@.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Characters: holds, ≝, ≡, ∈, ∉, ⊆, ∖, <, >, ≤, ≥, →, succ, @, +, -, *, /
