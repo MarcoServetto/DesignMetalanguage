@@ -1,4 +1,4 @@
-\section{A design metalanguage smoothly navigating between English text and formal statements}
+\section{Design Rationale}
 \subsection{The danger of designing using plain English}
 \label{sec:not_english}
 LLM agents are not very good with English. Arguably the capacity of writing natural-sounding English text peaked at the time of GPT-4~\cite{OpenAI2023,Author2026}.
@@ -13,14 +13,14 @@ When the future shows which `it' was wrong, the LLM sentence would be `retroacti
 
 \subsection{Why not fully formal}
 \label{sec:not_formal}
-A fully formal model is simply not appropriate in many circumstances, and would prevent interaction with informally specified events, interactions and operations. Moreover, in many cases, the person writing the design does not have the needed competence to write the design fully formally. We will see this clearly with our example design `FileAssociations'.
+A fully formal model is simply not appropriate in many circumstances, and would prevent interaction with informally specified events, interactions and operations. Moreover, in many cases, the person writing the design does not have the needed competence to write the design fully formally. We can see this clearly with our example design `FileAssociations'.
 Often, the person using the LLM agent wants software that they could not write on their own without LLM support, because of a lack of specific knowledge.
 We are not just talking about the lack of programming knowledge, we are talking about the lack of OS API details, obscure server configurations, convoluted layers of software interactions, etc. LLMs shine here: they have a level of encyclopedic knowledge that no human can match.
 Arguably, a fully formal design may require the author of the design to also have this encyclopedic knowledge.
 
 \subsection{The sweet spot: Grammars and metarules!}
 The intended audience of this paper is programming languages (PL) researchers, and they know very well what a metarule is\footnote{Readers who are not PL researchers can find an introduction to metarules in~\cite{Pierce2002}.}.
-We guess most of them are now either rolling their eyes or really confused about how anyone could ever propose the language of metarules to be a good design language.
+They may be surprised by our choice of the language of metarules as a design language.
 Indeed, metarules are among the most obscure and least human-friendly fragments of mathematical metalanguage, and the PL researchers who use them agree.
 Most design languages are designed to be `manager friendly'~\cite{UMLReference,Cohn2004,Wynne2012}: they aim to be readable by non-technical stakeholders.
 Traditional metarule notation is the exact opposite.

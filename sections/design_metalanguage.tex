@@ -1,15 +1,17 @@
-\section{The Design Metalanguage}
-\label{sec:design_metalanguage}
+\section{Introduction}
+\label{sec:introduction}
 
-We explain the design metalanguage in four steps, one section each.
-\begin{enumerate}
-\item \cref{sec:pure}, Metarules for Agents: Grammars, Well Formedness and Notations.
-How to write metarules in a form friendly for the LLM agent, without wasting tokens.
-This requires a slightly more formal reading of metarules than the one usually assumed in papers; here we give a fully functional view, defining pure mathematics only, with no side effects.
-\item \cref{sec:stories}, Real World Behaviour: Stories and Defines.
-How the functional view is extended to the real world: `Define' sections describe methods with side effects, changing state and errors, and Stories describe events, actions and their effects by examples.
-\item \cref{sec:english_in_design}, English in Design Work.
-How English should be used in this kind of design work: the formal lines do not rely on English for their meaning; Axioms, Implementation notes and reasons for rejecting an approach are written in English.
-\item \cref{sec:qa}, Questions and Answers.
-Questions and answers as a way to clarify informal facts while keeping them informal.
-\end{enumerate}
+In this paper we focus on software design and modelling using LLM agents.
+A large language model (LLM) is a neural network trained to continue text~\cite{Brown2020}, and then trained further to follow instructions~\cite{Ouyang2022}.
+An \emph{LLM agent} is an LLM run in a loop by a program called the \emph{harness}:
+at each step the LLM chooses an action, such as reading a file, editing a file or running a command;
+the harness performs that action and gives the result back to the LLM~\cite{Yao2023,Wang2024}.
+In this paper we use \emph{LLM} to mean the model alone, and \emph{LLM agent} to mean the model together with the harness.
+
+We present DesignMetalanguage, a textual design language for software developed with LLM agents.
+The aim is to make design decisions explicit in a document that remains useful throughout the editing lifetime of the software, without requiring a fully formal model of the world in which the software operates.
+
+The language has two parts.
+\Cref{sec:pure} presents the functional core: a precise, plain-text interpretation of grammars and metarules as used in PL papers.
+\Cref{sec:stories} extends it with an imperative shell, using Stories and Defines to describe real-world behaviour and side effects.
+We then discuss an example design (\cref{sec:example}), and the experience and design decisions motivating the language.
