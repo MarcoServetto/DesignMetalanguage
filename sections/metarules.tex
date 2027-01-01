@@ -45,16 +45,14 @@ NonTerminals: n,m,k,i,j
 \end{lstlisting}
 \end{nolinenumbers}
 
-Those initial sections are basically a tokenizer.
-Here you can see the predefined tokens. We do standard eager tokenization, so if \Q@ab,a,b@ are tokens, \Q@ba@ is two tokens and \Q@ab@ is one token. Space also separate tokens, so \Q@a b@ is two tokens.
-
-This also means that those non terminals and characters can not be defined by any design document, since they are defined already in the common preface.
+What we showed above is part of the actual preface, in the syntax of our design metalanguage.
+These sections declare the predefined tokens.\footnote{We use standard eager tokenization: if \Q@ab,a,b@ are tokens, \Q@ba@ is two tokens and \Q@ab@ is one. Spaces also separate tokens, so \Q@a b@ is two tokens.}
+These nonterminals and characters cannot be redeclared in a design document.
 
 Nonterminal names are nonempty sequences of Unicode letters, decimal digits and underscores.
 They cannot start with an underscore (reserved for wildcards), or end with a digit.
 After expanding indices and \Q@..@ (discussed below), metavariables are nonterminal names followed by zero or more apostrophes and optionally a decimal index.
 Examples: \Q@E@, \Q@E0@, \Q@E'@, \Q@E'0@.
-Declarations must not give two different meanings to the same token, including the indexed metavariables discussed below.
 
 We can repeat sections, as you can see we use multiple \Q@Characters:@ sections.
 Outside a string literal, \Q@//@ starts a comment extending to the end of the line. Comments have no semantic effect.
