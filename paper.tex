@@ -20,7 +20,16 @@
 \newcommand{\designchar}[2]{%
   \BeginAccSupp{method=hex,unicode,ActualText=#1}#2\EndAccSupp{}%
 }
+% Keep source blank lines, but give them half the normal height in displays.
+\makeatletter
+\lst@Key{halfemptylines}{false}{\lstKV@SetIf{#1}\lst@ifhalfemptylines}
+\lst@AddToHook{OnEmptyLine}{%
+  \lst@ifhalfemptylines
+    \lst@ifdisplaystyle\par\vskip-.5\baselineskip\fi
+  \fi}
+\makeatother
 \lstdefinestyle{designnotation}{
+  halfemptylines=true,
   basicstyle=\small\ttfamily,
   backgroundcolor={},
   columns=fullflexible,
