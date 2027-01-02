@@ -121,24 +121,18 @@ Lines are a crucial concept in this metalanguage. To format a line on multiple l
 Its condition must hold for that production to be active.
 
 We define \Q@Symbol@ as any sequence of characters with balanced parenthesis, with no \Q@≝@, \Q@≡@ or \Q@holds@, and with clear demarcations for comma and semicolon.
-We can now use \Q@_@ to mean 'any \Q@Symbol@'.
-\Q@_@ is sugar for \Q@_Symbol@; we can write \Q@_Foo@ to mean 'any element of form \Q@Foo@'.
-Outside \Q@not(..)@ (introduced below), each wildcard is sugar for a fresh metavariable.
-The use of \Q@_@ greatly simplifies notations.
+We use \Q@_@ to mean 'any \Q@Symbol@'; indeed
+\Q@_@ is sugar for \Q@_Symbol@, and we can write \Q@_Foo@ to mean 'any element of form \Q@Foo@'.
 
-For predicates, we use the character \Q@holds@ at the end of the text: for example, \Q@3 < 1@ is a \Q@Symbol@, while \Q@3 < 1 holds@ would assert the comparison.
-For equalities we will use \Q@≝@ and \Q@≡@ instead, as discussed below.
+We use the character \Q@holds@ to logically express predicates: for example, \Q@3 < 1@ is a \Q@Symbol@, while \Q@3 < 1 holds@ would assert the comparison.
 
-Next we defines some operations on numbers. This is both part of the default design and a useful example to see this metalanguage in action 
-\begin{nolinenumbers}
+Next in the common preface are operations on numbers; they show this metalanguage in action.
+\begin{nolinenumbers}%two columns again?
 \begin{lstlisting}[style=designnotation]
-Signature: succ(ℤ, ℤ') holds
-// The inductively defined set contains the following texts, one for
-// each integer, with the second argument one greater than the first:
-// Integer: 0                 1                 -1
-// Text:    succ(0, 1) holds  succ(1, 2) holds  succ(-1, 0) holds
-// Integer: 2                 -2                  ...
-// Text:    succ(2, 3) holds  succ(-2, -1) holds  ...
+Signature: succ(ℤ, ℤ') holds //succ(0, 1) holds,\
+succ(1, 2) holds,  succ(-1, 0) holds\
+succ(2, 3) holds,  succ(-2, -1) holds,\
+...
 
 Signature: ℤ < ℤ' holds
 
@@ -170,7 +164,7 @@ Notation: ℤ ≤ ℤ holds
 
 \end{lstlisting}
 \end{nolinenumbers}
-
+%here we really need to say someting before jumping to set. Some of the text below that can come up?
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Grammar:
