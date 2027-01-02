@@ -301,4 +301,39 @@ Notation: isBig([Xs]) holds where:
 Story:
 A require isBig([b a a a a b b a a b b b a b a b a b a b]) holds
 """); }
+  @Test void aProductionWithTheSameMetavariableTwice(){ ok("""
+In file: a.design
+
+011| Notation: isMixed(pair(Color,Color')) holds where:
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Notation section
+No example of this "Notation" was found.
+Warning NoExample
+
+In file: a.design
+
+005| Grammar:
+006| red, blue in Color
+007| Pair ::= pair(Color,Color)
+   |                     ^^^^^
+
+While inspecting the Grammar section
+"Color" occurs twice in this production, so both must be the same text.
+If this is on purpose, write "Color'" and a "Well formedness" line with "Color = Color'".
+Warning AnyText
+""", """
+Characters: pair, isMixed
+
+NonTerminals: Color, Pair
+
+Grammar:
+red, blue in Color
+Pair ::= pair(Color,Color)
+
+Signature: isMixed(Pair) holds
+
+Notation: isMixed(pair(Color,Color')) holds where:
+- Color ≠ Color'
+"""); }
 }

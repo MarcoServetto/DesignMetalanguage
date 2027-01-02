@@ -144,9 +144,14 @@ public final class CheckStories{
         anyText(s, n.conclusion().subList(at, n.conclusion().size()), Stream.concat(Stream.of(n.conclusion().subList(0, at)), premises), true, "occurs only in the result, so any %1$s is a result.\nIf this is on purpose, write %2$s.");
         n.premises().forEach(p -> anyText(s, p.tokens(), p.condition(), Stream.concat(Stream.of(n.conclusion()), n.premises().stream().filter(o -> o != p).map(Section.Premise::tokens))));
       }
+      case Grammar g -> g.rules().forEach(r -> { if (r instanceof Productions p){ p.alternatives().forEach(a -> twice(s, a)); } });
       case WellFormedness w -> w.constraints().forEach(c -> anyText(s, c.tokens(), c.condition(), Stream.of(c.production())));
       default -> {}
     }
+  }
+  private void twice(Section s, List<Token> production){
+    var seen= new HashSet<String>();
+    production.stream().filter(t -> t instanceof Token.Meta m && m.index().isEmpty() && !seen.add(t.text())).findFirst().ifPresent(t -> warnings.attempt(s.block(), () -> { throw new DesignError(Code.AnyText, t.at(), disp(t.text())+" occurs twice in this production, so both must be the same text.\nIf this is on purpose, write "+disp(t.text()+"'")+" and a \"Well formedness\" line with "+disp(t.text()+" = "+t.text()+"'")+"."); }));
   }
   private void anyText(Section s, List<Token> condition, Cond cond, Stream<List<Token>> others){
     if (cond instanceof Cond.Not){ anyText(s, condition, others, false, "occurs only inside this \"not(..)\", so one %1$s for which the text does not hold is enough.\nIf the text must hold for no %1$s, write %2$s."); return; }
@@ -231,8 +236,10 @@ public final class CheckStories{
     var res= new LinkedHashSet<String>();
     var env= b.env();
     for (var p : lines){
-      if (!(p instanceof Premise.Equal e)){ continue; }
       var known= env;
+      var forms= p instanceof Premise.Not ? List.<Optional<String>>of() : p.parts().flatMap(x -> x instanceof Premise.Text t ? t.calls().stream() : Stream.of()).map(c -> otherForm(c, known)).toList();
+      if (forms.stream().allMatch(Optional::isPresent)){ forms.stream().limit(1).forEach(f -> res.add(f.get())); }
+      if (!(p instanceof Premise.Equal e)){ continue; }
       Stream.of(e.left(), e.right()).flatMap(s -> Pat.build(s.text(), known).stream()).filter(engine::isLeft).map(this::reason).forEach(res::add);
       var unknown= p.unknown(env);
       if (unknown.isEmpty()){ continue; }
@@ -242,6 +249,17 @@ public final class CheckStories{
     }
     return String.join("", res);
   }
+  private Optional<String> otherForm(Premise.Call c, Env env){
+    var given= Engine.arguments(c.arguments(), env);
+    return IntStream.range(0, given.size()).filter(i -> given.get(i) != Txt.unknown).boxed().flatMap(i -> c.relation().holes.get(i).getFirst() instanceof Pat.Var v ? otherForm(v.nonTerminal(), given.get(i)).stream() : Stream.of()).findFirst();
+  }
+  private Optional<String> otherForm(String nonTerminal, Txt t){
+    if (engine.decide(100_000, () -> engine.isMember(nonTerminal, t)).orElse(true)){ return Optional.empty(); }
+    var productions= engine.values.hasGrammar(nonTerminal) ? engine.design.nonTerminals.get(nonTerminal).rules : List.<Relation.Rule>of();
+    var closest= productions.stream().filter(r -> !engine.matching(List.of(different(r.arguments().getFirst())), List.of(t), Env.empty).isEmpty()).findFirst();
+    return Optional.of("\n"+disp(text(t))+" is not of form "+disp(nonTerminal)+closest.map(r -> where(r.section())+(engine.matching(r, List.of(t)).isEmpty() ? ": a metavariable written twice in a production must be the same text" : ": a \"Well formedness\" line excludes it")).orElse("")+".");
+  }
+  private static List<Pat> different(List<Pat> ps){ return IntStream.range(0, ps.size()).mapToObj(i -> ps.get(i) instanceof Pat.Var v && v.index().isEmpty() ? new Pat.Var(v.nonTerminal(), i, "") : ps.get(i)).toList(); }
   private boolean isNew(Relation r){ return r.section.block().kind() == Kind.Terminology && origin.getOrDefault(r.section, r.section).block().kind() != Kind.Terminology; }
   private String reason(Txt side){
     var results= engine.allResults(side).map(all -> all.isEmpty() ? " has no result: no \"Notation\" gives one." : " is equal to "+all.stream().limit(3).map(t -> disp(text(t))).collect(Collectors.joining(" and to "))+".");

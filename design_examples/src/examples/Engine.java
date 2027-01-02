@@ -310,7 +310,7 @@ final class Engine implements Guide{
       return Builtin.isReady(c.relation(), arguments) && unknown < arguments.size() ? unknown : notReady;
     }).min().orElse(notReady);
   }
-  private static List<Txt> arguments(List<List<Pat>> ps, Env env){ return ps.stream().map(p -> Pat.build(p, env).orElse(Txt.unknown)).toList(); }
+  static List<Txt> arguments(List<List<Pat>> ps, Env env){ return ps.stream().map(p -> Pat.build(p, env).orElse(Txt.unknown)).toList(); }
   private void solve(Premise p, Env env, Consumer<Env> out){
     switch(p){
       case Same s -> {

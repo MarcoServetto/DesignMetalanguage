@@ -177,4 +177,65 @@ Story:
 A require isEven(6000) holds
 A require not(isEven(6001) holds)
 """); }
+  @Test void aTextWithTwoDifferentPartsWrittenWithOneMetavariable(){ fail("""
+In file: a.design
+
+014| Story:
+015| A require isMixed(pair(red,blue)) holds
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Story section
+This Story does not hold.
+"isMixed(pair(red,blue)) holds" does not hold.
+"pair(red,blue)" is not of form "Pair", of "a.design" line 5: a metavariable written twice in a production must be the same text.
+Error BrokenStory
+""", """
+Characters: pair, isMixed
+
+NonTerminals: Color, Pair
+
+Grammar:
+red, blue in Color
+Pair ::= pair(Color,Color)
+
+Signature: isMixed(Pair) holds
+
+Notation: isMixed(pair(Color,Color')) holds where:
+- Color ≠ Color'
+
+Story:
+A require isMixed(pair(red,blue)) holds
+"""); }
+  @Test void aTextThatAWellFormednessExcludes(){ fail("""
+In file: a.design
+
+017| Story:
+018| A require isMixed(pair(red,blue)) holds
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+While inspecting the Story section
+This Story does not hold.
+"isMixed(pair(red,blue)) holds" does not hold.
+"pair(red,blue)" is not of form "Pair", of "a.design" line 5: a "Well formedness" line excludes it.
+Error BrokenStory
+""", """
+Characters: pair, isMixed
+
+NonTerminals: Color, Pair
+
+Grammar:
+red, blue in Color
+Pair ::= pair(Color,Color')
+
+Well formedness:
+in Pair ::= pair(Color,Color') : Color = Color'
+
+Signature: isMixed(Pair) holds
+
+Notation: isMixed(pair(Color,Color')) holds where:
+- Color ≠ Color'
+
+Story:
+A require isMixed(pair(red,blue)) holds
+"""); }
 }
