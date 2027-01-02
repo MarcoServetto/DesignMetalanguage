@@ -58,6 +58,10 @@ final class Report{
     var lines= all.stream().map(f -> "\n- line "+f.change().line()+" "+disp(f.change().text(printer))+".\n  Without it, "+disp(suggested.text(r, f.example()))+(f.change().isLoss() ? " is not true any more." : " is true too."));
     return head(r)+"\n"+why+lines.collect(Collectors.joining())+(other.isEmpty() ? "" : "\nThe "+places(other, file)+(other.size() == 1 ? " uses it too, but is" : " use it too, but are")+" not decided.");
   }
+  String alone(Search s, Notation n){
+    var file= file(s.origin);
+    return "In all the "+s.examples.size()+" examples of the "+places(List.of(s), "")+", what is required holds by line "+(n.block().head().code().line() + 1)+(file(n).equals(file) ? "" : " of "+file(n))+" alone:\n- \"Notation: "+printer.text(n.conclusion())+"\"\nA mistake in the other Notations of that Signature does not make these examples fail.\n\n";
+  }
   private String head(Relation r){
     var signature= (Signature)world.origin.getOrDefault(r.section, r.section);
     return file(signature)+" \"Signature: "+printer.text(signature.text())+"\"";

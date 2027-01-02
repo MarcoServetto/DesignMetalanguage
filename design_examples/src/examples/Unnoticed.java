@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
@@ -16,6 +17,7 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import model.Design;
+import model.Section.Notation;
 import model.Source;
 
 public final class Unnoticed{
@@ -30,6 +32,7 @@ public final class Unnoticed{
   private final LostLines lost;
   private final World world;
   private final World.Run base;
+  private final List<Search> own;
   private final Map<Relation,List<Search>> users;
   private final List<Finding> findings= new ArrayList<>();
   private Unnoticed(Design design){
@@ -41,7 +44,7 @@ public final class Unnoticed{
     joined.add(new Design.File(Source.of("lost", ""), lost.stories.values().stream().flatMap(List::stream).distinct().toList()));
     world = new World(new Design(design.table(), design.preface(), joined), changes);
     base = world.new Run(Optional.empty());
-    var own= design.files().stream().flatMap(f -> f.sections().stream()).filter(world.stories::containsKey).map(base::search).filter(Search::isRead).toList();
+    own = design.files().stream().flatMap(f -> f.sections().stream()).filter(world.stories::containsKey).map(base::search).filter(Search::isRead).toList();
     users = world.design.relations.stream().collect(Collectors.toMap(r -> r, r -> own.stream().filter(s -> world.uses(s).contains(r)).toList()));
   }
   private String check(int rounds){
@@ -55,7 +58,23 @@ public final class Unnoticed{
     base.on();
     var unknown= changes.size() - noticed - findings.size();
     var end= "The Stories notice "+(noticed == changes.size() ? "all " : noticed+" of the ")+changes.size()+" lines of the Notations."+(unknown == 0 ? "" : "\nNo text was found that depends on "+(unknown == 1 ? "one" : unknown)+" of the other lines.");
-    return (new Report(design, world, base, users).of(findings)+"\n\n"+end).strip();
+    var report= new Report(design, world, base, users);
+    var alone= own.stream().filter(s -> !s.isUndecided()).flatMap(s -> alone(s).map(n -> report.alone(s, n))).collect(Collectors.joining());
+    return (report.of(findings)+"\n\n"+alone+end).strip();
+  }
+  private Stream<Notation> alone(Search s){
+    var facts= world.uses(s.facts.stream());
+    return world.uses(s.afters.stream()).stream().filter(r -> facts.contains(r) && !r.isNonTerminal() && !r.isPredefined() && !holds(s, r, List.of())).flatMap(r -> changes.stream().filter(c -> c.isLoss() && world.of(c.old()) == r && world.rules(r, c.old()).size() < r.rules.size() && holds(s, r, world.rules(r, c.old()))).map(Change::old).limit(1));
+  }
+  private boolean holds(Search s, Relation r, List<Relation.Rule> rules){
+    var all= List.copyOf(r.rules);
+    r.rules.retainAll(rules);
+    var engine= new Engine(world.design, new Random(0), false);
+    engine.values.share(base.engine.values);
+    var res= s.examples.stream().allMatch(e -> s.afters.stream().allMatch(p -> engine.decide(50_000, p, e).orElse(false)));
+    r.rules.clear();
+    r.rules.addAll(all);
+    return res;
   }
   private int rank(Relation r){ return users.get(r).isEmpty() ? 0 : users.get(r).stream().allMatch(Search::isUndecided) ? 1 : 2; }
   private int noticed= 0;

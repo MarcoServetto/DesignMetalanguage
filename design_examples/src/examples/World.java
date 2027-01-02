@@ -67,9 +67,13 @@ final class World{
     Optional<Boolean> holds(Relation r, List<Txt> arguments){ return decide(200_000, () -> !engine.solve(new Engine.Goal(r, arguments)).answers.isEmpty()); }
   }
   Set<Relation> uses(Search s){
-    var res= new LinkedHashSet<Relation>();
+    var res= uses(Stream.concat(s.facts.stream(), s.afters.stream()));
     if (s.isPredefined()){ design.relations.stream().filter(r -> r.isEquality).forEach(r -> uses(r, res)); }
-    Stream.concat(s.facts.stream(), s.afters.stream()).forEach(p -> uses(p, res));
+    return res;
+  }
+  Set<Relation> uses(Stream<examples.Premise> all){
+    var res= new LinkedHashSet<Relation>();
+    all.forEach(p -> uses(p, res));
     return res;
   }
   Set<Relation> uses(Relation r){

@@ -10,7 +10,7 @@ import model.Source;
 import parser.Parser;
 
 public final class UnnoticedTest{
-  private static void ok(String expected, String design){ assertEquals(expected.strip(), Unnoticed.of(Parser.written(List.of(Source.of("a.design", design))), 2)); }
+  private static void ok(String expected, String design){ assertEquals(expected.strip(), Unnoticed.of(Parser.written(List.of(Source.of("a.design", design))), 2).replaceAll("In all the [0-9]+ examples", "In all the examples")); }
   private static final String sorted= """
 Characters: sorted
 
@@ -56,6 +56,10 @@ Story:
 A require sorted([]) holds
 A require not(sorted([2 1]) holds)
 A require not(sorted([0 2 0]) holds)
+
+In all the examples of the Story at line 19 of a.design, what is required holds by line 13 alone:
+- "Notation: sorted([ℕ]) holds"
+A mistake in the other Notations of that Signature does not make these examples fail.
 
 The Stories notice 2 of the 5 lines of the Notations.
 """, sorted+"""
@@ -227,5 +231,52 @@ Notation: areDifferent(Var,Var',Var'') holds where:
 - Var ≠ Var'
 - Var ≠ Var''
 - Var' ≠ Var''
+"""); }
+  @Test void aStoryThatOneNotationAloneMakesTrue(){ ok("""
+In all the examples of the Story at line 34 of a.design, what is required holds by line 22 alone:
+- "Notation: Lift → Lift by rings holds"
+A mistake in the other Notations of that Signature does not make these examples fail.
+
+The Stories notice all 7 lines of the Notations.
+""", """
+Characters: lift, by, closed, jammed, up, jams, rings, after, start, canGoOn
+
+NonTerminals: Door, Lift, Move, Moves
+
+//With a jammed door the lift can not go up any more, and its alarm can ring.
+Grammar:
+Door ::= closed | jammed
+Lift ::= lift(ℕ,Door)
+Move ::= up | jams | rings
+Moves ::= Move1 .. Moven
+
+Signature: start ≝ Lift
+
+Notation: start ≝ lift(0,closed)
+
+Signature: Lift → Lift' by Move holds
+
+Notation: lift(ℕ,closed) → lift(ℕ + 1,closed) by up holds
+
+Notation: lift(ℕ,closed) → lift(ℕ,jammed) by jams holds
+
+Notation: Lift → Lift by rings holds
+
+Signature: after(Lift,[Moves]) ≝ Lift'
+
+Notation: after(Lift,[]) ≝ Lift
+
+Notation: after(Lift,[Move Moves]) ≝ after(Lift',[Moves]) where:
+- Lift → Lift' by Move holds
+
+Terminology canGoOn(Lift):
+A fact Lift → _Lift by _Move holds
+
+Story: //the lift is never stuck
+A fact after(start,[_Moves]) ≡ Lift
+B require canGoOn(Lift)
+
+Story:
+A require after(start,[up jams rings]) ≡ lift(1,jammed)
 """); }
 }
