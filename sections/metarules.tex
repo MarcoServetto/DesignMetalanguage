@@ -127,12 +127,14 @@ We use \Q@_@ to mean 'any \Q@Symbol@'; indeed
 We use the character \Q@holds@ to logically express predicates: for example, \Q@3 < 1@ is a \Q@Symbol@, while \Q@3 < 1 holds@ would assert the comparison.
 
 Next in the common preface are operations on numbers; they show this metalanguage in action.
-\begin{nolinenumbers}%two columns again?
+\begin{nolinenumbers}
+\noindent\begin{minipage}[t]{.49\linewidth}
+\vspace{0pt}
 \begin{lstlisting}[style=designnotation]
-Signature: succ(ℤ, ℤ') holds //succ(0, 1) holds,\
-succ(1, 2) holds,  succ(-1, 0) holds\
-succ(2, 3) holds,  succ(-2, -1) holds,\
-...
+Signature: succ(ℤ, ℤ') holds
+// succ(0, 1) holds, succ(1, 2) holds,
+// succ(-1, 0) holds, succ(2, 3) holds,
+// succ(-2, -1) holds, ...
 
 Signature: ℤ < ℤ' holds
 
@@ -142,7 +144,11 @@ Notation: ℤ < ℤ' holds where:
 Notation: ℤ < ℤ'' holds where:
 - ℤ < ℤ' holds
 - succ(ℤ', ℤ'') holds
-
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{.49\linewidth}
+\vspace{0pt}
+\begin{lstlisting}[style=designnotation]
 Signature: ℤ > ℤ' holds
 
 Notation: ℤ > ℤ' holds where:
@@ -161,10 +167,13 @@ Notation: ℤ ≤ ℤ' holds where:
 - ℤ < ℤ' holds
 
 Notation: ℤ ≤ ℤ holds
-
 \end{lstlisting}
+\end{minipage}
 \end{nolinenumbers}
-%here we really need to say someting before jumping to set. Some of the text below that can come up?
+The comment abbreviates infinitely many base cases: each integer is paired with its successor.
+The two notations for \Q@<@ define the transitive closure of successor; the other comparisons build on it.
+
+Next in the common preface is the first use of \Q@..@: we use sequences to define sets.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Grammar:
@@ -172,13 +181,14 @@ Set ::= { Symbol1 ,.., Symboln }
 \end{lstlisting}
 \end{nolinenumbers}
 Here \Q@Symbol1 ,.., Symboln@ is a possibly empty sequence of comma separated \Q@Symbol@. It is empty when \Q@n=0@.
-Similarly, \Q@Symbol0 ,.., Symboln@ would be a non empty sequence, \Q@Symbol0 ;..; Symboln@ and \Q@Symbol0 .. Symboln@ would be separated by semicolon or nothing.
+Similarly, \Q@Symbol0 ,.., Symboln@ would be a non empty sequence, \Q@Symbol0 .. Symboln@ would be separated by nothing.
 
-\Q@Symbol0 5 Symbol'0 ,.., Symboln 5 Symbol'n@
-would be a sequence of pairs separated by the character associated with number 5.\footnote{Is that character the character '5'? not really, the characters do not have a graphical representation nor an intrinsic meaning. We provide both by adding notations, as shown later.}
+\Q@Symbol0 5 Symbol'0 ;..; Symboln 5 Symbol'n@
+would be a sequence of semicolon seperated pairs, with each pair separated by the character associated with number 5.
+%\footnote{Is that character the character '5'? not really, the characters do not have a graphical representation nor an intrinsic meaning. We provide both by adding notations, as shown later.}
 
-The sequence notation (including its separators, if any) is separated from its neighbours by spaces.
-An optional separator is written immediately on both sides of \Q@..@, as in \Q@,..,@.
+%The sequence notation (including its separators, if any) is separated from its neighbours by spaces.
+%An optional separator is written immediately on both sides of \Q@..@, as in \Q@,..,@.
 
 Which part of the line is repeated?
 We look for a suffix of the tokens before the sequence notation and a prefix of the tokens after it that match as follows:
