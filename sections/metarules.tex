@@ -229,10 +229,8 @@ The predefined notation lets us read a \Q@≝@ fact as a \Q@≡@ fact when both 
 Reflexivity, symmetry and transitivity only add \Q@≡@ facts.
 Thus \Q@≝@ keeps a direction: the addition base case gives \Q@2 + 0 ≝ 2@, not \Q@2 ≝ 2 + 0@, while both directions of \Q@≡@ are derivable.
 A \Q@≝@ fact is in the inductively defined set only if a notation concludes that exact fact.
-We call the text on the left of \Q@≝@ the 'input', and the text on the right a 'result' of that input.
-
-We usually do not think of \Q@≝@ as just another character in a text of the inductively defined set.
-Many notations may add texts containing it; adversarial usage of this metalanguage can break modular reasoning. It is not a programming language.
+We call the text on the left of \Q@≝@ the 'input', and the text on the right a 'result' of that input.\footnote{%
+We usually do not think of \Q@≝@ as just another character in a text of the inductively defined set, but this is what this design metalanguage does. This does mean that adversarial usage of this metalanguage can break modular reasoning. We think this is ok since it is not a programming language.}
 
 We can then define subtraction in terms of addition.
 \begin{nolinenumbers}
