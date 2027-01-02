@@ -230,7 +230,7 @@ Reflexivity, symmetry and transitivity only add \Q@≡@ facts.
 Thus \Q@≝@ keeps a direction: the addition base case gives \Q@2 + 0 ≝ 2@, not \Q@2 ≝ 2 + 0@, while both directions of \Q@≡@ are derivable.
 A \Q@≝@ fact is in the inductively defined set only if a notation concludes that exact fact.
 We call the text on the left of \Q@≝@ the 'input', and the text on the right a 'result' of that input.\footnote{%
-We usually do not think of \Q@≝@ as just another character in a text of the inductively defined set, but this is what this design metalanguage does. This does mean that adversarial usage of this metalanguage can break modular reasoning. We think this is ok since it is not a programming language.}
+We usually do not think of ≝ as just another character in a text of the inductively defined set, but this is what this design metalanguage does. This does mean that adversarial usage of this metalanguage can break modular reasoning. We think this is ok since it is not a programming language.}
 
 We can then define subtraction in terms of addition.
 \begin{nolinenumbers}
@@ -747,7 +747,7 @@ We look for a suffix of the tokens before the sequence notation and a prefix of 
 We choose the longest such match and repeat its template, varying the indicated indices up to the value of that upper bound, inserting the separator between instances if present.
 A match cannot extend across another sequence notation, and two matches must not overlap.
 
-For example, using metavariable names from the lambda calculus below, with \Q@n=2@:
+For example, with nonterminals \Q@e@, \Q@x@ and \Q@v@, a character \Q@a@, and \Q@n=2@:
 \begin{itemize}
 \item \Q@e(e1 .. en)@ expands to \Q@e(e1 e2)@.
 \item \Q@e[x1←v1] .. [xn←vn]@ expands to \Q@e[x1←v1][x2←v2]@.
@@ -790,189 +790,53 @@ We also substitute the chosen natural numbers for any occurrences of the same me
 The remaining metavariables are then instantiated to obtain rules over concrete texts.
 This two-step expansion also applies to grammar productions (including their well-formedness conditions) and to the other schematic constructs introduced later.
 
-\subsection{Example: Call-by-Value Lambda Calculus}
-This is the lambda calculus with many parameters and call by value.
-We have chosen a variant with many parameters to display the use of \Q@..@ %this should be a macro for lstlisting inline
-
-\begin{lstlisting}[style=designnotation]
-Characters: λ, ., ←, fv, duplicate
-
-NonTerminals: e, es, x, xs, v, vs
-
-Grammar:
-a, b, c in x
-e  ::= x | v | e(es)
-v  ::= λ xs.e.
-es ::= e1 .. en
-xs ::= x1 .. xn
-vs ::= v1 .. vn
-
-Well formedness:
-in v ::= λ xs.e. : not(duplicate(xs) holds)
-
-Signature: duplicate(xs) holds
-
-Notation: duplicate(xs x xs' x xs'') holds
-
-Signature: x ∈ fv(e) holds
-
-Notation: x ∈ fv(x) holds
-
-Notation: x ∈ fv(λ x1 .. xn.e.) holds where:
-- x ∉ {x1 ,.., xn} holds
-- x ∈ fv(e) holds
-
-Notation: x ∈ fv(e0(e1 .. en)) holds where:
-- x ∈ fv(e0) holds or..or x ∈ fv(en) holds
-
-Signature: e → e' holds
-
-Notation: λ x1 .. xn.e.(v1 .. vn) → e[x1←v1] .. [xn←vn] holds
-
-Notation: e(es) → e'(es) holds where:
-- e → e' holds
-
-Notation: v(vs e es) → v(vs e' es) holds where:
-- e → e' holds
-
-Signature: e[x←v] ≝ e'
-
-Notation: x[x←v] ≝ v where:
-- @fv(v) ≡ {}
-
-Notation: x[x'←v] ≝ x where:
-- x ≠ x'
-
-Notation: e0(e1 .. en)[x←v] ≝ e'0(e'1 .. e'n) where:
-- e0[x←v] ≡ e'0
-- ..
-- en[x←v] ≡ e'n
-
-Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v]. where:
-- x ∉ {x1 ,.., xn} holds
-
-Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e. where:
-- x ∈ {x1 ,.., xn} holds
-\end{lstlisting}
-
-Note how no latex math formatting is used above, just Unicode. That is plain Unicode text, the format the LLMs prefer.
-A couple of year ago I would now be discussing that
-a human can write that by hand by copy-pasting the special Unicode characters around,
-and that a custom editor may help a human wanting to write that by hand. But this is non sense now, just write in any made up notation what you mean and the LLM will insert the correct Unicode for you.
-
-Section \Q@Characters: λ, ., ←, fv, duplicate@
-defines that those symbols correspond to a single character each, all different.
-Here \Q@x@ has no grammar production: each variable is a single character. The line \Q@a, b, c in x@ names three of these characters.
-We experimented allowing plurals such as \Q@xs@ and \Q@es@ to be implicitly defined, but this caused more harm than good. We decided that explicitly defining those rules was clearer for the LLM and has minimal cost.
-The notation for \Q@duplicate@ detects a repeated variable anywhere in the sequence.
-Note that we constrain the abstraction, not the grammar of \Q@xs@.
-If we instead wanted \Q@xs@ itself to contain only distinct variables, we would write:
-
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-Well formedness:
-in xs ::= x1 .. xn : not(duplicate(x1 .. xn) holds)
-
-Signature: duplicate(x1 .. xn) holds
-
-Notation: duplicate(x1 .. xn x x'1 .. x'm x x''1 .. x''k) holds
-\end{lstlisting}
-\end{nolinenumbers}
-
-Here \Q@Signature: duplicate(xs) holds@ would be ill-founded:
-to derive \Q@duplicate(a a) holds@, we would need \Q@a a@ to be of form \Q@xs@,
-which requires that very text not to be derivable.
-The signature and notation above range over sequences of variables without requiring that they are of form \Q@xs@.
-
-The relation \Q@x ∈ fv(e) holds@ says that \Q@x@ occurs free in \Q@e@.
-We evaluate closed programs, but the grammar allows abstractions with free variables inside a larger expression.
-Only the substitution rule that inserts the replacement value requires it to be closed, by using \Q|@fv(v) ≡ {}|.
-For example, we can derive \Q@λ a.a.(λ b.b.) → λ b.b. holds@.
-
-The signature restricts how to instantiate the notation.
-This, in turn, clarify how some syntactic sugar and expansion can be applied.
-Consider
-\begin{lstlisting}[style=designnotation]
-Signature: e[x←v] ≝ e'
-
-Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v]. where:
-- x ∉ {x1 ,.., xn} holds
-\end{lstlisting}
-In this very syntactical model we are proposing
-\Q@Signature: e[x←v] ≝ e'@ means:
-We are adding elements of this syntactical form; where
-\Q@[, ←, ], ≝@ are actual characters.
-There are predefined notations making \Q@_ ≡ _@
-reflexive, transitive and symmetric.
-\Q@λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v].@
-as written is not of shape \Q@e[x←v] ≝ e'@.
-The right hand side physically contains a \Q@[@ and there is no \Q@[@ in an \Q@e@.
-Thanks to the signature, we can interpret that
-\Q@e[x←v]@ is not intended as text containing the square brackets, but as an application of a rewriting via \Q@≝@ and \Q@≡@.
-That is,
-\begin{lstlisting}[style=designnotation]
-Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v]. where:
-- x ∉ {x1 ,.., xn} holds
-\end{lstlisting}
-is sugar for
-\begin{lstlisting}[style=designnotation]
-Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e'. where:
-- x ∉ {x1 ,.., xn} holds
-- e[x←v] ≡ e'
-\end{lstlisting}
-This saves a metavariable and a premise, and thus tokens.
-
 \subsection{Surprise: Grammars Are Notations Too}
 
 So far we have written signatures without naming the grammatical form they define.
-We can also give that form a name, for example (with \Q@Reduction@ declared as a nonterminal):
+We can also give that form a name, for example (with \Q@GreaterThan@ declared as a nonterminal):
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Signature Reduction: e → e' holds
+Signature GreaterThan: ℤ > ℤ' holds
 
-Notation: e(es) → e'(es) holds where:
-- e → e' holds
+Notation: ℤ > ℤ' holds where:
+- ℤ' < ℤ holds
 \end{lstlisting}
 \end{nolinenumbers}
 
-This defines \Q@Reduction@ as a grammatical form whose inhabitants are derived by its notations and must have shape \Q@e → e' holds@.
-A signature with no explicit name, such as \Q@Signature: e → e' holds@, is sugar for a signature defining an anonymous grammatical form.
+This defines \Q@GreaterThan@ as a grammatical form whose inhabitants are derived by its notations and must have shape \Q@ℤ > ℤ' holds@.
+A signature with no explicit name, such as \Q@Signature: ℤ > ℤ' holds@, is sugar for a signature defining an anonymous grammatical form.
 We can thus define a nonterminal without writing any grammar lines for it.
 A nonterminal defined by a named signature does not get the implicit set of characters described earlier.
 
 A named Signature together with its Notations looks suspiciously like a line of a grammar: a new NonTerminal is associated with the forms it can have.
 
-Consider a variant of our lambda calculus where we expand the alternatives of \Q@e@ directly as \Q@e ::= x | λ x1 .. xn.e. | e(e1 .. en)@, still requiring distinct parameters in abstractions.
-We can express this grammar and its well-formedness condition as follows:
+Consider the grammar \Q@E ::= ℕ | E + E'@, with \Q@E@ declared as a nonterminal.
+We can express it as follows:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Signature e: Character1 .. Charactern
+Signature E: Character1 .. Charactern
 
-Notation: x
+Notation: ℕ
 
-Notation: λ x1 .. xn.e. where:
-- not(duplicate(x1 .. xn) holds)
-
-Notation: e(e1 .. en)
+Notation: E + E'
 \end{lstlisting}
 \end{nolinenumbers}
-Here we use \Q@duplicate@ from the lambda calculus example.
 Each alternative of a grammar line becomes a notation under the named Signature, with any additional conditions required by the Well formedness lines.
 % When reviewing this section, clarify how sequence expansion interacts with grammar-to-Notation desugaring.
 
-The notations under \Q@Signature e:@ add the expressions themselves to the set of derivable texts.
-They also determine which texts are of form \Q@e@: a text must be derivable by a notation under that Signature.
+The notations under \Q@Signature E:@ add the expressions themselves to the set of derivable texts.
+They also determine which texts are of form \Q@E@: a text must be derivable by a notation under that Signature.
 
-What texts does \Q@Signature e:@ add to the set that were not derivable before?
-None: every such text is already of form \Q@Symbol@, for example \Q@a(b c)@.
+What texts does \Q@Signature E:@ add to the set that were not derivable before?
+None: every such text is already of form \Q@Symbol@, for example \Q@1+2@.
 However, metavariables are instantiated with texts of their corresponding grammatical forms.
 Thus the side condition
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-- Symbol Symbol' = e
+- Symbol Symbol' = E
 \end{lstlisting}
 \end{nolinenumbers}
-where \Q@e@ is a fresh metavariable, constrains the concatenation of \Q@Symbol@ and \Q@Symbol'@ to be of form \Q@e@.
+where \Q@E@ is a fresh metavariable, constrains the concatenation of \Q@Symbol@ and \Q@Symbol'@ to be of form \Q@E@.
 In practice, grammars are useful precisely because they constrain Symbols to specific grammatical forms.
 
 The grammar of \Q@Symbol@ and \Q@Symbols@ in the common preface can be written as follows:
@@ -1041,9 +905,6 @@ For example, with \Q@E ::= ℕ | E + E'@, the text \Q@1+2+3+4@ is of form \Q@E@.
 Its contiguous subsequences \Q@1+2@, \Q@2+3@ and \Q@3+4@ are all of form \Q@E@ too, while no parse tree of \Q@1+2+3+4@ has both \Q@1+2@ and \Q@2+3@ as nodes.
 We call this 'syntactic subtyping'; and it is a crucial part of what makes the language of metarules, as understood in this paper, very compact and declarative.
 
-Syntactic subtyping is very convenient in a lot of well known cases as follows:
-\begin{itemize}
-\item every \Q@v@ is an \Q@e@, with no constructor turning a \Q@v@ into an \Q@e@;
-\item with \Q@xs ::= x1 .. xn@, the text \Q@x1 .. xn xs@ is an \Q@xs'@: joining two lists needs no definition;
-\item in \Q@v(vs e es)@ above, the arguments of a call are split into the values \Q@vs@, one argument \Q@e@ and the arguments \Q@es@, with no index to find the argument \Q@e@.
-\end{itemize}
+Syntactic subtyping is very convenient: every \Q@ℕ@ is an \Q@E@ without a constructor turning one into the other.
+Similarly, \Q@TypedStr TypedStr'@ is still of form \Q@TypedStr@: joining two sequences needs no definition.
+Appendix~\ref{app:lambda-calculus} gives a complete worked example using the lambda calculus.
