@@ -174,6 +174,77 @@ Notation: ℤ ≤ ℤ holds
 The comment abbreviates infinitely many base cases: each integer is paired with its successor.
 The two notations for \Q@<@ define the transitive closure of successor; the other comparisons build on it.
 
+While comparisons add predicates to the inductively defined set, operations like addition add texts of the form \Q@1 + 2 ≝ 3@.
+We use \Q@≝@ for definitional equality and \Q@≡@ for equivalence.
+
+\begin{nolinenumbers}
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[style=designnotation]
+
+Signature: Symbol ≝ Symbol'
+
+Signature: Symbol ≡ Symbol'
+
+Notation: Symbol ≡ Symbol' where:
+- Symbol ≝ Symbol'
+
+Notation: Symbol ≡ Symbol //reflexivity
+
+Notation: Symbol ≡ Symbol' where: //symmetry
+- Symbol' ≡ Symbol
+
+Notation: Symbol ≡ Symbol'' where: //transitivity
+- Symbol ≡ Symbol'
+- Symbol' ≡ Symbol''
+\end{lstlisting}
+\end{minipage}
+\end{nolinenumbers}
+
+As you can see, we have transitivity, symmetry and reflexivity; thus the user only needs to add direct equalities and all the relevant consequences are added.
+
+Note how we separate \Q@≡@ and \Q@≝@.
+We add definitional equalities by using \Q@≝@ in conclusions, and usually read them by using \Q@≡@ in premises.
+The predefined notation lets us read a \Q@≝@ fact as a \Q@≡@ fact when both texts are of form \Q@Symbol@, but not the other way around.
+Reflexivity, symmetry and transitivity only add \Q@≡@ facts.
+Thus \Q@≝@ keeps a direction: a \Q@≝@ fact is in the inductively defined set only if a notation concludes that exact fact.
+We call the text on the left of \Q@≝@ the 'input', and the text on the right a 'result' of that input.
+
+We usually do not think of \Q@≝@ as just another character in a text of the inductively defined set.
+Many notations may add texts containing it; adversarial usage of this metalanguage can break modular reasoning. It is not a programming language.
+
+We can now define integer addition using the successor relation.
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature: ℤ1 + ℤ2 ≝ ℤ3
+
+Notation: ℤ + 0 ≝ ℤ
+
+Notation: ℤ1 + ℤ4 ≝ ℤ5 where:
+- ℤ1 + ℤ2 ≡ ℤ3
+- succ(ℤ2, ℤ4) holds
+- succ(ℤ3, ℤ5) holds
+
+Notation: ℤ1 + ℤ4 ≝ ℤ5 where:
+- ℤ1 + ℤ2 ≡ ℤ3
+- succ(ℤ4, ℤ2) holds
+- succ(ℤ5, ℤ3) holds
+\end{lstlisting}
+\end{nolinenumbers}
+The two recursive rules move the second operand and the result together, one step up or one step down.
+Starting from the case where the second operand is zero, we can thus derive the sum for any two integers.
+
+We can then define subtraction in terms of addition.
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature: ℤ1 - ℤ2 ≝ ℤ3
+
+Notation: ℤ1 - ℤ2 ≝ ℤ3 where:
+- ℤ3 + ℤ2 ≡ ℤ1
+\end{lstlisting}
+\end{nolinenumbers}
+Spaces matter for tokenization: \Q@5 6@ is different from \Q@56@.
+\Q@1-2@ is the two numerals \Q@1@ and \Q@-2@, while \Q@1 - 2@ is a subtraction.
+
 Next in the common preface is the first use of \Q@..@: we use sequences to define sets.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -219,6 +290,8 @@ When \Q@n=0@ this gives one metarule with no premises or side conditions.
 Lines of form \Q@Symbol ≠ Symbol'@ and \Q@Symbol = Symbol'@ are side conditions and are purely syntactical checks.
 After instantiating the metavariables, \Q@=@ holds exactly when the two texts are the same sequence of characters, and \Q@≠@ holds otherwise.
 Neither side condition looks at the inductively defined set.
+Thus we can have \Q@a ≠ b@ and \Q@a ≡ b@ both hold, but \Q@a ≠ b@ and \Q@a = b@ can never both hold.
+This is why our membership notation uses \Q@=@ rather than \Q@≡@: if \Q@a@ and \Q@b@ are different texts and \Q@a ≡ b@, using \Q@≡@ would derive \Q@a ∈ {b} holds@ while the nonmembership notation derives \Q@a ∉ {b} holds@.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -242,17 +315,7 @@ Notation: @Symbol ≝ {Symbol1 ,.., Symboln} where:
 The premises still look for membership in \Q@Symbol@, but the conclusion equates \Q|@Symbol| with the braced set, not \Q@Symbol@ itself.
 Thus \Q|@3 ≝ {}| and \Q|@4 ≝ {}| do not imply \Q@3 ≡ 4@.
 
-Here we do two very interesting things:
-\begin{itemize}
-\item We add to the inductively defined set something with the character \Q@≝@.
-\item We use the form \Q@not(..)@.
-\end{itemize}
-Adding with \Q@≝@ is scary for two reasons:
-\begin{enumerate}
-\item[(A)] We often do not think about \Q@≝@ as a character like any other that can appear in the inductively defined set. Indeed, we usually do not. But this is what this metalanguage does.
-\item[(B)] If this is how it works, there will be a lot of notations wanting to add to it; would this allow for any kind of modular reasoning? No, adversarial usage of this metalanguage does break modular reasoning. It is ok, it is not a programming language.
-\end{enumerate}
-Now consider \Q@not(..)@.
+The set collection notation introduces the form \Q@not(..)@.
 
 \Q@not(..)@, \Q@=@ and \Q@≠@ are the three kinds of side conditions we support.
 \Q@=@, \Q@≠@ and the form \Q@not(..)@ are not characters of the texts,
@@ -263,6 +326,7 @@ but syntax of the metalanguage like \Q@where:@.
 Inside \Q@not(..)@ we can write either a premise or a side condition of the form \Q@=@ or \Q@≠@.
 The \Q@not(..)@ side condition holds if no instantiation of its wildcards (metavariables starting with \Q@_@) makes its argument hold.
 For a premise this checks whether the resulting text is in the inductively defined set; for \Q@not(=)@ and \Q@not(≠)@ it compares the instantiated texts syntactically.
+Thus \Q@not(a≡b)@ and \Q@a≡b@ cannot both hold.
 
 When used to test the absence of a derivable text, \Q@not(..)@ is quite dangerous, and if misused can make the whole metalanguage ill founded.
 
@@ -401,75 +465,7 @@ This one extends the second \Q@forall@ to lines like this:
 As before, \Q@or@ gives us one metarule with the left alternative and one with the right alternative.
 
 
-We can now add the predefined notations for \Q@≝@ and \Q@≡@.
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-
-Signature: Symbol ≝ Symbol'
-
-Signature: Symbol ≡ Symbol'
-
-Notation: Symbol ≡ Symbol' where:
-- Symbol ≝ Symbol'
-
-Notation: Symbol ≡ Symbol //reflexivity
-
-Notation: Symbol ≡ Symbol' where: //symmetry
-- Symbol' ≡ Symbol
-
-Notation: Symbol ≡ Symbol'' where: //transitivity
-- Symbol ≡ Symbol'
-- Symbol' ≡ Symbol''
-\end{lstlisting}
-\end{nolinenumbers}
-As you can see, we have transitivity, symmetry and reflexivity; thus the user only need to add direct equalities and all the relevant consequences are added.
-
-Note how we separate \Q@≡@ and \Q@≝@.
-We add definitional equalities by using \Q@≝@ in conclusions, and usually read them by using \Q@≡@ in premises.
-The predefined notation lets us read a \Q@≝@ fact as a \Q@≡@ fact when both texts are of form \Q@Symbol@, but not the other way around.
-Reflexivity, symmetry and transitivity only add \Q@≡@ facts.
-Thus \Q@≝@ keeps a direction: a \Q@≝@ fact is in the inductively defined set only if a notation concludes that exact fact.
-We call the text on the left of \Q@≝@ the 'input', and the text on the right a 'result' of that input.
-
-\Q@=@ and \Q@≠@ instead are syntactical side conditions.
-Thus we can have \Q@a ≠ b@ and \Q@a ≡ b@ both hold, but \Q@a ≠ b@ and \Q@a=b@ can never both hold.
-This is why our membership notation uses \Q@=@ rather than \Q@≡@: if \Q@a@ and \Q@b@ are different texts and \Q@a ≡ b@, using \Q@≡@ would derive \Q@a ∈ {b} holds@ while the nonmembership notation derives \Q@a ∉ {b} holds@.
-Similarly, \Q@not(a≡b)@ and \Q@a≡b@ should never both hold.
-
-Now we can define integer addition using the successor relation introduced earlier.
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-Signature: ℤ1 + ℤ2 ≝ ℤ3
-
-Notation: ℤ + 0 ≝ ℤ
-
-Notation: ℤ1 + ℤ4 ≝ ℤ5 where:
-- ℤ1 + ℤ2 ≡ ℤ3
-- succ(ℤ2, ℤ4) holds
-- succ(ℤ3, ℤ5) holds
-
-Notation: ℤ1 + ℤ4 ≝ ℤ5 where:
-- ℤ1 + ℤ2 ≡ ℤ3
-- succ(ℤ4, ℤ2) holds
-- succ(ℤ5, ℤ3) holds
-\end{lstlisting}
-\end{nolinenumbers}
-The two recursive rules move the second operand and the result together, one step up or one step down.
-Starting from the case where the second operand is zero, we can thus derive the sum for any two integers.
-
-We can then define subtraction in terms of addition.
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-Signature: ℤ1 - ℤ2 ≝ ℤ3
-
-Notation: ℤ1 - ℤ2 ≝ ℤ3 where:
-- ℤ3 + ℤ2 ≡ ℤ1
-\end{lstlisting}
-\end{nolinenumbers}
-As with \Q@5 6@ and \Q@56@, spaces matter for tokenization.
-\Q@1-2@ is the two numerals \Q@1@ and \Q@-2@, while \Q@1 - 2@ is a subtraction.
-
-Multiplication is similar to addition, but the result changes by the second operand rather than by one.
+Returning to arithmetic, multiplication is similar to addition, but the result changes by the second operand rather than by one.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Signature: ℤ1 * ℤ2 ≝ ℤ3
