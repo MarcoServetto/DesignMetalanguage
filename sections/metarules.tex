@@ -50,8 +50,9 @@ These sections declare tokens, thus these nonterminals and characters cannot be 
 \footnote{We use standard eager tokenization: if \Q@ab, a, b@ are tokens, \Q@ba@ is two tokens and \Q@ab@ is one. Spaces also separate tokens, so \Q@a b@ is two tokens.}
 \emph{Nonterminal} names are nonempty sequences of Unicode letters, decimal digits and underscores.
 They cannot start with an underscore, or end with a digit.
-After expanding indices and \Q@..@ (discussed below), \emph{Metavariables} are nonterminal names followed by zero or more apostrophes and optionally a decimal index.
-Examples: \Q@E@, \Q@E0@, \Q@E'@, \Q@E'0@, \Q@E''13@.
+\emph{Metavariables} are nonterminal names followed by zero or more apostrophes and optionally an index.
+Examples: \Q@E@, \Q@E0@, \Q@E'@, \Q@E'0@, \Q@E''13@, \Q@En@, \Q@E(m+1)@.
+After expanding symbolic indices and \Q@..@ (discussed below), all indices are decimal numbers.
 
 Outside a character expressed using the conventional string literal syntax, \Q@//@ starts a comment extending to the end of the line.
 In this paper, comments abbreviate entire families of predefined declarations and notations. This is crucial, for example, when defining infinitely many characters.
