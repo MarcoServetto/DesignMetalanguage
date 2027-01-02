@@ -127,12 +127,14 @@ We use \Q@_@ to mean 'any \Q@Symbol@'; indeed
 We use the character \Q@holds@ to logically express predicates: for example, \Q@3 < 1@ is a \Q@Symbol@, while \Q@3 < 1 holds@ would assert the comparison.
 
 Next in the common preface are operations on numbers; they show this metalanguage in action.
-\begin{nolinenumbers}%two columns again?
+\begin{nolinenumbers}
+\noindent\begin{minipage}[t]{.49\linewidth}
+\vspace{0pt}
 \begin{lstlisting}[style=designnotation]
-Signature: succ(ℤ, ℤ') holds //succ(0, 1) holds,\
-succ(1, 2) holds,  succ(-1, 0) holds\
-succ(2, 3) holds,  succ(-2, -1) holds,\
-...
+Signature: succ(ℤ, ℤ') holds
+// succ(0, 1) holds, succ(1, 2) holds,
+// succ(-1, 0) holds, succ(2, 3) holds,
+// succ(-2, -1) holds, ...
 
 Signature: ℤ < ℤ' holds
 
@@ -142,7 +144,11 @@ Notation: ℤ < ℤ' holds where:
 Notation: ℤ < ℤ'' holds where:
 - ℤ < ℤ' holds
 - succ(ℤ', ℤ'') holds
-
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{.49\linewidth}
+\vspace{0pt}
+\begin{lstlisting}[style=designnotation]
 Signature: ℤ > ℤ' holds
 
 Notation: ℤ > ℤ' holds where:
@@ -161,10 +167,13 @@ Notation: ℤ ≤ ℤ' holds where:
 - ℤ < ℤ' holds
 
 Notation: ℤ ≤ ℤ holds
-
 \end{lstlisting}
+\end{minipage}
 \end{nolinenumbers}
-%here we really need to say someting before jumping to set. Some of the text below that can come up?
+The comment abbreviates infinitely many base cases: each integer is paired with its successor.
+The two notations for \Q@<@ define the transitive closure of successor; the other comparisons build on it.
+
+We now use sequences to define sets.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Grammar:
