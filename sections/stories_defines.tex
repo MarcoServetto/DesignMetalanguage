@@ -18,9 +18,9 @@ alphabetically labelled lists in its training data tend to have neither very lon
 Here is an example of a story:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: $readFile,$writeFile
+Characters: $readFile, $writeFile
 
-Modules: os,fs
+Modules: os, fs
 
 Story:
 A action fs$readFile("Hello.txt") returns "Hello World"
@@ -29,7 +29,7 @@ C after fs$readFile("Hello.txt") returns "Hi"
 
 Todo: fs$readFile(Str) returns Str'
 
-Todo: fs$writeFile(Str,Str') returns done
+Todo: fs$writeFile(Str, Str') returns done
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -81,7 +81,7 @@ Story:
 A action fs$writeFile("Hello.txt", "Hi") returns done
 //we do write the file, thus after must observe it
 B after fs$readFile("Hello.txt") returns "Hi"
-B after fs$writeFile("Hello.txt","Nope") returns done
+B after fs$writeFile("Hello.txt", "Nope") returns done
 //the second after does not write the file, it assert that, since we succeded writing "Hi" we must now
 //be in an environment where we woul succede if we were to write "Nope"
 C fact fs$readFile("Hello.txt") returns "Hi"
@@ -133,13 +133,13 @@ The meaning can depend on the current state of the Modules.
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: hasContent,allowsUpdateTo
+Characters: hasContent, allowsUpdateTo
 
 Terminology Str hasContent Str':
 A fact fs$readFile(Str) returns Str'
 
 Terminology Str allowsUpdateTo Str':
-A action fs$writeFile(Str,Str') returns done
+A action fs$writeFile(Str, Str') returns done
 B after Str hasContent Str'
 \end{lstlisting}
 \end{nolinenumbers}
@@ -169,13 +169,13 @@ Here \Q@fs$freeSpace(Str)@ reports the free space on the file system containing 
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: $freeSpace,canFreeSpaceByTruncation
+Characters: $freeSpace, canFreeSpaceByTruncation
 
 Todo: fs$freeSpace(Str) returns ℕ
 
 Terminology Str canFreeSpaceByTruncation:
 A action fs$freeSpace(Str) returns ℕ
-B action fs$writeFile(Str,"") returns done
+B action fs$writeFile(Str, "") returns done
 C action fs$freeSpace(Str) returns ℕ'
 D fact ℕ < ℕ' holds
 \end{lstlisting}
@@ -194,13 +194,13 @@ For a given instantiation of the metavariables in the head of a Define, we look 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Story:
-A action fs$writeFile(Str,"Hi") returns done
+A action fs$writeFile(Str, "Hi") returns done
 B after Str hasContent Str'
 
 Characters: $writeHi
 
 Define fs$writeHi(Str):
-A action fs$writeFile(Str,"Hi") returns done
+A action fs$writeFile(Str, "Hi") returns done
 B after Str hasContent Str'
 \end{lstlisting}
 \end{nolinenumbers}
@@ -220,9 +220,9 @@ We use a very simplified grammar for the messages here.
 \begin{lstlisting}[style=designnotation]
 Modules: fearlessManager
 
-Characters: .queue,$queue,←,$scheduleRefresh
+Characters: .queue, $queue, ←, $scheduleRefresh
 
-NonTerminals: Message,Queue
+NonTerminals: Message, Queue
 
 Grammar:
 Message ::= "RefreshCache" | "Extensions" | "Quit"
@@ -252,7 +252,7 @@ We can now extend the common preface with some characters, a Define and five Ter
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: returns,throws,done,$none,hasOutcome,isTrue,equiv,oneOf
+Characters: returns, throws, done, $none, hasOutcome, isTrue, equiv, oneOf
 
 Define $none:
 A fact 0 = 0
@@ -266,7 +266,7 @@ A fact Symbol throws _Symbol
 Terminology isTrue(Symbol):
 A fact Symbol holds
 
-Terminology equiv(Symbol,Symbol'):
+Terminology equiv(Symbol, Symbol'):
 A fact Symbol ≡ Symbol'
 
 Terminology oneOf Set:
@@ -289,7 +289,7 @@ The term \Q@oneOf Set@ holds if at least one element of the set holds.
 For example, a Story can contain the line
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-A fact oneOf {"a" hasContent "Hi","b" hasContent "Hi"}
+A fact oneOf {"a" hasContent "Hi", "b" hasContent "Hi"}
 \end{lstlisting}
 \end{nolinenumbers}
 This works if either or both files contain \Q@"Hi"@, and \Q@oneOf {}@ never holds.
@@ -297,7 +297,7 @@ The elements of the set must be of form \Q@Symbol@: we cannot directly include t
 Using \Q@isTrue@ and \Q@equiv@, we can also write
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-A fact oneOf {isTrue(ℤ > 3),equiv(ℤ,2),"a" hasContent "Hi"}
+A fact oneOf {isTrue(ℤ > 3), equiv(ℤ, 2), "a" hasContent "Hi"}
 \end{lstlisting}
 \end{nolinenumbers}
 These are ordinary Terminology sections in the language, rather than extensions to the metalanguage itself.
@@ -346,13 +346,13 @@ We add the following Stories to the common preface:
 Story: //the same input never has different results
 A fact Character1 .. Charactern ≝ Symbol
 A fact Character1 .. Charactern ≝ Symbol'
-B require interchangeable(Symbol,Symbol') holds
+B require interchangeable(Symbol, Symbol') holds
 
 Story: //equivalent results must be interchangeable
 A fact Character1 .. Charactern ≝ Symbol
 A fact Character'1 .. Character'm ≝ Symbol'
 A fact Symbol ≡ Symbol'
-B require interchangeable(Symbol,Symbol') holds
+B require interchangeable(Symbol, Symbol') holds
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -370,9 +370,9 @@ Similarly, a user-defined name such as \Q@max@ can have the result \Q@10@ withou
 Consider the following design.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: swapFirstTwo,size
+Characters: swapFirstTwo, size
 
-NonTerminals: x,xs
+NonTerminals: x, xs
 
 Grammar:
 xs ::= [x1 .. xn]
@@ -457,18 +457,18 @@ Characters: $readAndClear
 
 Todo: fs$readFile(Str) throws Symbol
 
-Todo: fs$writeFile(Str,Str') throws Symbol
+Todo: fs$writeFile(Str, Str') throws Symbol
 
 Define fs$readAndClear(Str) returns Str':
 A action fs$readFile(Str) returns Str'
-B action fs$writeFile(Str,"") returns done
+B action fs$writeFile(Str, "") returns done
 
 Define fs$readAndClear(Str) throws Symbol:
 A action fs$readFile(Str) throws Symbol
 
 Define fs$readAndClear(Str) throws Symbol:
 A action fs$readFile(Str) returns Str'
-B action fs$writeFile(Str,"") throws Symbol
+B action fs$writeFile(Str, "") throws Symbol
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -485,7 +485,7 @@ When the desired behaviour is to propagate errors, we can write just the success
 \begin{lstlisting}[style=designnotation]
 Define fs$readAndClear(Str) returns Str':
 A action propagate fs$readFile(Str) returns Str'
-B action propagate fs$writeFile(Str,"") returns done
+B action propagate fs$writeFile(Str, "") returns done
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -504,7 +504,7 @@ Characters: unavailableSource
 
 Define fs$readAndClear(Str) returns Str':
 A action propagate[unavailableSource] fs$readFile(Str) returns Str'
-B action propagate fs$writeFile(Str,"") returns done
+B action propagate fs$writeFile(Str, "") returns done
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -529,12 +529,12 @@ We can express this with two Stories:
 \begin{lstlisting}[style=designnotation]
 Story:
 A fact Str allowsUpdateTo "Hi"
-B action fs$writeFile(Str,"") returns done
+B action fs$writeFile(Str, "") returns done
 C after Str hasContent ""
 
 Story:
 A fact Str allowsUpdateTo "Hi"
-B require fs$writeFile(Str,"") returns done
+B require fs$writeFile(Str, "") returns done
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -548,7 +548,7 @@ We can express the two Stories above as a single Story using syntactic sugar:
 \begin{lstlisting}[style=designnotation]
 Story:
 A fact Str allowsUpdateTo "Hi"
-B action require fs$writeFile(Str,"") returns done
+B action require fs$writeFile(Str, "") returns done
 C after Str hasContent ""
 \end{lstlisting}
 \end{nolinenumbers}
@@ -685,7 +685,7 @@ For example, returning an error indicating that the user refused an operation is
 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Characters: $writeSecret,userRefusal,.secretUpdateDialog,closed
+Characters: $writeSecret, userRefusal, .secretUpdateDialog, closed
 
 Todo: os$writeSecret(Str) throws userRefusal
 
@@ -711,10 +711,10 @@ A Story with multiple actions describes a sequence of Hoare conditions, where th
 \begin{lstlisting}[style=designnotation]
 Story:
 A fact Str hasContent "Hello World"
-B action fs$writeFile(Str,"Hi") returns done
+B action fs$writeFile(Str, "Hi") returns done
 C after Str hasContent "Hi"
 D fact Str hasContent "Hi"
-E action fs$writeFile(Str,"") returns done
+E action fs$writeFile(Str, "") returns done
 F after Str hasContent ""
 \end{lstlisting}
 \end{nolinenumbers}
@@ -743,7 +743,7 @@ Consider two computers with the same files, file contents and amount of free dis
 One has an old and unreliable disk: the same write succeeds on one computer and fails on the other.
 These are two different states of the world, even though the facts about files and free space do not distinguish them.
 We consider the state of the world to include whatever determines the outcome of an action, even if we do not explicitly model those details.
-With \Q@fact fs$writeFile(Str,"Hi") returns done@ we express just enough about that state to know that the write would succeed, without having to model what is wrong with the disk.
+With \Q@fact fs$writeFile(Str, "Hi") returns done@ we express just enough about that state to know that the write would succeed, without having to model what is wrong with the disk.
 
 A Story starts when its first action occurs in a state where its premises hold.
 Once the Story reaches the premises of a subsequent action, if they all hold, that action is required to occur.
@@ -753,12 +753,12 @@ Its premises include the implicit fact of the action itself.
 \begin{lstlisting}[style=designnotation]
 Story:
 A action fs$readFile(Str) returns Str'
-B action fs$writeFile(Str,"Hi") returns done
+B action fs$writeFile(Str, "Hi") returns done
 C after Str hasContent "Hi"
 
 Story:
 A action fs$readFile(Str) returns Str'
-B action fs$writeFile(Str,"Hi") throws Symbol
+B action fs$writeFile(Str, "Hi") throws Symbol
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -772,7 +772,7 @@ To require that the write be performed, allowing either outcome, we add a third 
 \begin{lstlisting}[style=designnotation]
 Story:
 A action fs$readFile(Str) returns Str'
-B require hasOutcome(fs$writeFile(Str,"Hi"))
+B require hasOutcome(fs$writeFile(Str, "Hi"))
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -782,7 +782,7 @@ To require instead that the write following A succeeds, we can use the \Q@action
 \begin{lstlisting}[style=designnotation]
 Story:
 A action fs$readFile(Str) returns Str'
-B action require fs$writeFile(Str,"Hi") returns done
+B action require fs$writeFile(Str, "Hi") returns done
 C after Str hasContent "Hi"
 \end{lstlisting}
 \end{nolinenumbers}
@@ -793,12 +793,12 @@ The expansion retains the part of the Story preceding the required action in bot
 \begin{lstlisting}[style=designnotation]
 Story:
 A action fs$readFile(Str) returns Str'
-B action fs$writeFile(Str,"Hi") returns done
+B action fs$writeFile(Str, "Hi") returns done
 C after Str hasContent "Hi"
 
 Story:
 A action fs$readFile(Str) returns Str'
-B require fs$writeFile(Str,"Hi") returns done
+B require fs$writeFile(Str, "Hi") returns done
 \end{lstlisting}
 \end{nolinenumbers}
 
@@ -813,7 +813,7 @@ The dialog must receive either a positive or a negative answer.
 \begin{lstlisting}[style=designnotation]
 Modules: user
 
-Characters: $requestClear,$confirm,validClearChoice
+Characters: $requestClear, $confirm, validClearChoice
 
 Todo: user$requestClear(Str)
 
@@ -828,7 +828,7 @@ A fact user$confirm(Str) returns "no"
 Story:
 A action user$requestClear(Str)
 B action user$confirm(Str) returns "yes"
-C action require fs$writeFile(Str,"") returns done
+C action require fs$writeFile(Str, "") returns done
 D after Str hasContent ""
 
 Story:
@@ -852,11 +852,11 @@ Consider the following two Defines for the same operation:
 Characters: $foo
 
 Define $foo:
-A action fs$writeFile("a","Hi") returns done
+A action fs$writeFile("a", "Hi") returns done
 B after "a" hasContent "Hi"
 
 Define $foo:
-A action fs$writeFile("b","Hi") returns done
+A action fs$writeFile("b", "Hi") returns done
 B after "b" hasContent "Hi"
 \end{lstlisting}
 \end{nolinenumbers}
@@ -872,8 +872,8 @@ Consider replacing the two Defines above with a single one:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Define $foo:
-A fact Str ∈ {"a","b"} holds
-B action fs$writeFile(Str,"Hi") returns done
+A fact Str ∈ {"a", "b"} holds
+B action fs$writeFile(Str, "Hi") returns done
 C after Str hasContent "Hi"
 \end{lstlisting}
 \end{nolinenumbers}
@@ -901,12 +901,12 @@ Now consider these two Defines instead:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Define $foo:
-A action fs$writeFile("a","Hi") returns done
+A action fs$writeFile("a", "Hi") returns done
 B after "a" hasContent "Hi"
 
 Define $foo:
 A fact "b" hasContent Str
-B action fs$writeFile("a","Hi") returns done
+B action fs$writeFile("a", "Hi") returns done
 C after "b" hasContent Str
 \end{lstlisting}
 \end{nolinenumbers}
@@ -924,7 +924,7 @@ Sometimes we want a fact to remain true throughout a Story.
 Story:
 A invariant fact "reserved/backup.txt" hasContent Str
 B action fs$readFile("reserved/work.txt") returns Str'
-C action fs$writeFile("reserved/work.txt","Hi") returns done
+C action fs$writeFile("reserved/work.txt", "Hi") returns done
 D after "reserved/work.txt" hasContent "Hi"
 \end{lstlisting}
 \end{nolinenumbers}
@@ -972,9 +972,9 @@ A selection is a set of paths.
 \begin{lstlisting}[style=designnotation]
 Modules: desk
 
-NonTerminals: Window,Icon,Path,Selection
+NonTerminals: Window, Icon, Path, Selection
 
-Characters: metadata,icon,for,is,window,displays,with,selection,refresh
+Characters: metadata, icon, for, is, window, displays, with, selection, refresh
 
 Grammar:
 Path ::= Str
