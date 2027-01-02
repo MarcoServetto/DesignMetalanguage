@@ -1,0 +1,166 @@
+\section{Example: Call-by-Value Lambda Calculus}
+\label{app:lambda-calculus}
+This is the lambda calculus with many parameters and call by value.
+We have chosen a variant with many parameters to display the use of \Q@..@ %this should be a macro for lstlisting inline
+
+\begin{lstlisting}[style=designnotation]
+Characters: λ, ., ←, fv, duplicate
+
+NonTerminals: e, es, x, xs, v, vs
+
+Grammar:
+a, b, c in x
+e  ::= x | v | e(es)
+v  ::= λ xs.e.
+es ::= e1 .. en
+xs ::= x1 .. xn
+vs ::= v1 .. vn
+
+Well formedness:
+in v ::= λ xs.e. : not(duplicate(xs) holds)
+
+Signature: duplicate(xs) holds
+
+Notation: duplicate(xs x xs' x xs'') holds
+
+Signature: x ∈ fv(e) holds
+
+Notation: x ∈ fv(x) holds
+
+Notation: x ∈ fv(λ x1 .. xn.e.) holds where:
+- x ∉ {x1 ,.., xn} holds
+- x ∈ fv(e) holds
+
+Notation: x ∈ fv(e0(e1 .. en)) holds where:
+- x ∈ fv(e0) holds or..or x ∈ fv(en) holds
+
+Signature: e → e' holds
+
+Notation: λ x1 .. xn.e.(v1 .. vn) → e[x1←v1] .. [xn←vn] holds
+
+Notation: e(es) → e'(es) holds where:
+- e → e' holds
+
+Notation: v(vs e es) → v(vs e' es) holds where:
+- e → e' holds
+
+Signature: e[x←v] ≝ e'
+
+Notation: x[x←v] ≝ v where:
+- @fv(v) ≡ {}
+
+Notation: x[x'←v] ≝ x where:
+- x ≠ x'
+
+Notation: e0(e1 .. en)[x←v] ≝ e'0(e'1 .. e'n) where:
+- e0[x←v] ≡ e'0
+- ..
+- en[x←v] ≡ e'n
+
+Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v]. where:
+- x ∉ {x1 ,.., xn} holds
+
+Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e. where:
+- x ∈ {x1 ,.., xn} holds
+\end{lstlisting}
+
+Note how no latex math formatting is used above, just Unicode. That is plain Unicode text, the format the LLMs prefer.
+A couple of year ago I would now be discussing that
+a human can write that by hand by copy-pasting the special Unicode characters around,
+and that a custom editor may help a human wanting to write that by hand. But this is non sense now, just write in any made up notation what you mean and the LLM will insert the correct Unicode for you.
+
+Section \Q@Characters: λ, ., ←, fv, duplicate@
+defines that those symbols correspond to a single character each, all different.
+Here \Q@x@ has no grammar production: each variable is a single character. The line \Q@a, b, c in x@ names three of these characters.
+We experimented allowing plurals such as \Q@xs@ and \Q@es@ to be implicitly defined, but this caused more harm than good. We decided that explicitly defining those rules was clearer for the LLM and has minimal cost.
+The notation for \Q@duplicate@ detects a repeated variable anywhere in the sequence.
+Note that we constrain the abstraction, not the grammar of \Q@xs@.
+If we instead wanted \Q@xs@ itself to contain only distinct variables, we would write:
+
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Well formedness:
+in xs ::= x1 .. xn : not(duplicate(x1 .. xn) holds)
+
+Signature: duplicate(x1 .. xn) holds
+
+Notation: duplicate(x1 .. xn x x'1 .. x'm x x''1 .. x''k) holds
+\end{lstlisting}
+\end{nolinenumbers}
+
+Here \Q@Signature: duplicate(xs) holds@ would be ill-founded:
+to derive \Q@duplicate(a a) holds@, we would need \Q@a a@ to be of form \Q@xs@,
+which requires that very text not to be derivable.
+The signature and notation above range over sequences of variables without requiring that they are of form \Q@xs@.
+
+The relation \Q@x ∈ fv(e) holds@ says that \Q@x@ occurs free in \Q@e@.
+We evaluate closed programs, but the grammar allows abstractions with free variables inside a larger expression.
+Only the substitution rule that inserts the replacement value requires it to be closed, by using \Q|@fv(v) ≡ {}|.
+For example, we can derive \Q@λ a.a.(λ b.b.) → λ b.b. holds@.
+
+The signature restricts how to instantiate the notation.
+This, in turn, clarify how some syntactic sugar and expansion can be applied.
+Consider
+\begin{lstlisting}[style=designnotation]
+Signature: e[x←v] ≝ e'
+
+Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v]. where:
+- x ∉ {x1 ,.., xn} holds
+\end{lstlisting}
+In this very syntactical model we are proposing
+\Q@Signature: e[x←v] ≝ e'@ means:
+We are adding elements of this syntactical form; where
+\Q@[, ←, ], ≝@ are actual characters.
+There are predefined notations making \Q@_ ≡ _@
+reflexive, transitive and symmetric.
+\Q@λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v].@
+as written is not of shape \Q@e[x←v] ≝ e'@.
+The right hand side physically contains a \Q@[@ and there is no \Q@[@ in an \Q@e@.
+Thanks to the signature, we can interpret that
+\Q@e[x←v]@ is not intended as text containing the square brackets, but as an application of a rewriting via \Q@≝@ and \Q@≡@.
+That is,
+\begin{lstlisting}[style=designnotation]
+Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v]. where:
+- x ∉ {x1 ,.., xn} holds
+\end{lstlisting}
+is sugar for
+\begin{lstlisting}[style=designnotation]
+Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e'. where:
+- x ∉ {x1 ,.., xn} holds
+- e[x←v] ≡ e'
+\end{lstlisting}
+This saves a metavariable and a premise, and thus tokens.
+
+\subsection{Named signatures and syntactic subtyping}
+We can name the grammatical form of a reduction, for example (with \Q@Reduction@ declared as a nonterminal):
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature Reduction: e → e' holds
+
+Notation: e(es) → e'(es) holds where:
+- e → e' holds
+\end{lstlisting}
+\end{nolinenumbers}
+
+Consider a variant of our lambda calculus where we expand the alternatives of \Q@e@ directly as \Q@e ::= x | λ x1 .. xn.e. | e(e1 .. en)@, still requiring distinct parameters in abstractions.
+We can express this grammar and its well-formedness condition as follows:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+Signature e: Character1 .. Charactern
+
+Notation: x
+
+Notation: λ x1 .. xn.e. where:
+- not(duplicate(x1 .. xn) holds)
+
+Notation: e(e1 .. en)
+\end{lstlisting}
+\end{nolinenumbers}
+Here we use \Q@duplicate@ from the lambda calculus example.
+
+Syntactic subtyping is very convenient in a lot of well known cases as follows:
+\begin{itemize}
+\item every \Q@v@ is an \Q@e@, with no constructor turning a \Q@v@ into an \Q@e@;
+\item with \Q@xs ::= x1 .. xn@, the text \Q@x1 .. xn xs@ is an \Q@xs'@: joining two lists needs no definition;
+\item in \Q@v(vs e es)@, the arguments of a call are split into the values \Q@vs@, one argument \Q@e@ and the arguments \Q@es@, with no index to find the argument \Q@e@.
+\end{itemize}
