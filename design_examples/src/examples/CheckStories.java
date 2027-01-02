@@ -2,6 +2,7 @@ package examples;
 
 import static message.Message.disp;
 
+import java.math.BigInteger;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -16,6 +17,7 @@ import java.util.TreeMap;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
+import java.util.function.BinaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -107,10 +109,21 @@ public final class CheckStories{
     report.add(head.source().name()+" line "+(head.line() + 1)+": "+result(s));
   }
   private String result(Search s){
-    if (s.examples.isEmpty()){ return "no example found."+why(s); }
+    if (s.examples.isEmpty()){ return s.isComplete() ? "has no example." : "no example found."+why(s); }
     var decided= s.examples.size() - s.unknown();
     if (decided == 0){ return "not decided."+why(s); }
-    return "holds in "+decided+(decided == 1 ? " example" : " examples")+(s.unknown() == 0 ? "" : ", not decided in "+s.unknown())+".";
+    return "holds in "+decided+(decided == 1 ? " example" : " examples")+(s.unknown() == 0 ? "" : ", not decided in "+s.unknown())+(s.isComplete() ? "." : ", and there may be others."+tried(s))+s.undecided().map(b -> values(s.origin, b)).filter(v -> !v.isEmpty()).map(v -> "\n  The search could not decide the example with these values:"+v).orElse("");
+  }
+  private String tried(Search s){
+    var longest= new TreeMap<String,Txt>();
+    s.examples.forEach(e -> e.values().forEach((name, t) -> longest.merge(name.replaceAll("'*(#.*)?$", ""), t, BinaryOperator.maxBy(Comparator.comparing(x -> Builtin.isInteger(x) ? new BigInteger(x.get(0)).abs() : BigInteger.valueOf(x.size()))))));
+    longest.keySet().removeIf(n -> !engine.values.isInfinite(n));
+    return longest.isEmpty() ? "" : "\n  Tried "+longest.entrySet().stream().map(e -> disp(e.getKey())+" up to "+size(e.getKey(), e.getValue())).collect(Collectors.joining(", "))+".";
+  }
+  private String size(String nonTerminal, Txt t){
+    if (Builtin.isInteger(t) || !engine.values.hasGrammar(nonTerminal)){ return ""+t; }
+    var elements= engine.design.nonTerminals.get(nonTerminal).rules.stream().filter(r -> r.arguments().getFirst().size() == 1 && r.arguments().getFirst().getFirst() instanceof Pat.Seq).flatMap(r -> engine.matching(r, List.of(t)).stream().map(e -> e.index(((Pat.Seq)r.arguments().getFirst().getFirst()).to()).getAsInt())).findFirst();
+    return elements.map(n -> n+(n == 1 ? " element" : " elements")).orElseGet(() -> t.size()+(t.size() == 1 ? " character" : " characters"));
   }
   private String why(Search s){
     var sizes= s.why.stream().collect(Collectors.groupingBy(g -> g.arguments().stream().mapToInt(Txt::size).sum(), TreeMap::new, Collectors.toList()));
@@ -189,11 +202,14 @@ public final class CheckStories{
     var step= Search.lines(origin, "require", "after").get(b.line());
     var code= step.getFirst().line().code();
     var condition= disp(step.stream().map(p -> p.tokens().isEmpty() ? ".." : text(p.tokens())).collect(Collectors.joining(" ")));
-    var names= Stream.concat(origin.steps().stream().flatMap(p -> p.tokens().stream()).flatMap(CheckStories::name), Indexes.of(origin.steps().stream().map(p -> p.tokens()).toList()).selected()).distinct().toList();
-    var values= b.env().values().entrySet().stream().filter(e -> names.contains(e.getKey().replaceAll("#.*", ""))).map(e -> "\n- "+e.getKey().replace("#", "")+value(e.getValue())).sorted().toList();
-    var isExample= values.isEmpty() ? "This Story does not hold.\n" : "This Story does not hold with these values:"+String.join("", values)+"\n";
+    var values= values(origin, b);
+    var isExample= values.isEmpty() ? "This Story does not hold.\n" : "This Story does not hold with these values:"+values+"\n";
     var hasFacts= origin.steps().stream().anyMatch(p -> p.keyword().equals("fact"));
     return new DesignError(Code.BrokenStory, code, code, isExample+(hasFacts ? "Every \"fact\" holds, but "+condition+" does not." : condition+" does not hold.")+reasons(b)+unnamed(b.env().values().values().stream()));
+  }
+  private String values(Story origin, Search.Broken b){
+    var names= Stream.concat(origin.steps().stream().flatMap(p -> p.tokens().stream()).flatMap(CheckStories::name), Indexes.of(origin.steps().stream().map(p -> p.tokens()).toList()).selected()).distinct().toList();
+    return b.env().values().entrySet().stream().filter(e -> names.contains(e.getKey().replaceAll("#.*", ""))).map(e -> "\n- "+e.getKey().replace("#", "")+value(e.getValue())).sorted().collect(Collectors.joining());
   }
   private void check(Cases cases, int rounds){
     var searches= new LinkedHashMap<Cases.Found,Optional<Search>>();

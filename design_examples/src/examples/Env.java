@@ -18,6 +18,11 @@ record Env(Map<String,Txt> values){
     res.put(name, value);
     return new Env(res);
   }
+  Env and(Env other){
+    var res= new HashMap<>(values);
+    res.putAll(other.values);
+    return new Env(res);
+  }
   int size(){ return values.values().stream().mapToInt(Txt::size).sum(); }
   Txt get(String name){ return values.get(name); }
   List<Txt> with(String nonTerminal){ return values.entrySet().stream().filter(e -> isNamed(e.getKey(), nonTerminal)).map(Map.Entry::getValue).toList(); }
