@@ -174,11 +174,13 @@ Notation: ℤ ≤ ℤ holds
 The comment abbreviates infinitely many base cases: each integer is paired with its successor.
 The two notations for \Q@<@ define the transitive closure of successor; the other comparisons build on it.
 
-We use the successor relation to define integer addition.
+We use the successor relation to define integer addition (left).
 The conclusions use \Q@≝@ for definitional equality, and the premises use \Q@≡@ to check equivalence.
+The common preface relates these two forms of equality (right).
 
 \begin{nolinenumbers}
-\noindent\begin{minipage}{\linewidth}
+\noindent\begin{minipage}[t]{.40\linewidth}
+\vspace{0pt}
 \begin{lstlisting}[style=designnotation]
 Signature: ℤ1 + ℤ2 ≝ ℤ3
 
@@ -194,18 +196,10 @@ Notation: ℤ1 + ℤ4 ≝ ℤ5 where:
 - succ(ℤ4, ℤ2) holds
 - succ(ℤ5, ℤ3) holds
 \end{lstlisting}
-\end{minipage}
-\end{nolinenumbers}
-
-The two recursive rules move the second operand and the result together, one step up or one step down.
-Starting from the case where the second operand is zero, we can thus derive the sum for any two integers.
-
-The common preface relates the two forms of equality as follows.
-
-\begin{nolinenumbers}
-\noindent\begin{minipage}{\linewidth}
+\end{minipage}\hfill
+\begin{minipage}[t]{.58\linewidth}
+\vspace{0pt}
 \begin{lstlisting}[style=designnotation]
-
 Signature: Symbol ≝ Symbol'
 
 Signature: Symbol ≡ Symbol'
@@ -224,8 +218,10 @@ Notation: Symbol ≡ Symbol'' where: //transitivity
 \end{lstlisting}
 \end{minipage}
 \end{nolinenumbers}
+The two recursive rules on the left move the second operand and the result together, one step up or one step down.
+Starting from the case where the second operand is zero, we can thus derive the sum for any two integers.
 
-As you can see, we have transitivity, symmetry and reflexivity; thus the user only needs to add direct equalities and all the relevant consequences are added.
+On the right we have transitivity, symmetry and reflexivity; thus the user only needs to add direct equalities and all the relevant consequences are added.
 
 Note how we separate \Q@≡@ and \Q@≝@.
 We add definitional equalities by using \Q@≝@ in conclusions, and usually read them by using \Q@≡@ in premises.
