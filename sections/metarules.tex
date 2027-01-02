@@ -195,9 +195,9 @@ Notation: Symbol ∈ { Symbol1 ,.., Symboln } holds where:
 \end{nolinenumbers}
 
 Here we define how \Q@∈@ works on sets.
-\Q@or@ can be used in preconditions; it is metalanguage syntax like \Q@..@.
-The notation expands into one metarule for each alternative.
-Thus \Q@or..or@ above yields one metarule when \Q@n=1@ and no metarules when \Q@n=0@.
+Here \Q@or..or@ uses \Q@or@ as the separator, just as \Q@,..,@ uses a comma.
+A line of alternatives separated by \Q@or@ gives one metarule per alternative.
+Thus we get one metarule when \Q@n=1@ and none when \Q@n=0@.
 Crucially, we often want to build sets by defining
 \Q@∈@ but getting the actual set as a result.
 In the next few definitions we build toward this goal.
@@ -259,7 +259,7 @@ but syntax of the metalanguage like \Q@where:@.
 \Q@=@ and \Q@≠@ are purely syntactical and are exact opposites.
 
 Inside \Q@not(..)@ we can write either a premise or a side condition of the form \Q@=@ or \Q@≠@.
-The \Q@not(..)@ side condition holds if there is no instantiation of its \Q@_@ starting metavariables that makes its argument hold.
+The \Q@not(..)@ side condition holds if no instantiation of its wildcards (metavariables starting with \Q@_@) makes its argument hold.
 For a premise this checks whether the resulting text is in the inductively defined set; for \Q@not(=)@ and \Q@not(≠)@ it compares the instantiated texts syntactically.
 
 When used to test the absence of a derivable text, \Q@not(..)@ is quite dangerous, and if misused can make the whole metalanguage ill founded.
@@ -270,8 +270,6 @@ When used to test the absence of a derivable text, \Q@not(..)@ is quite dangerou
 
 \Q@not(_ℤ < 0 holds)@ does not hold: \Q@-1@ is a witness.
 
-%Each wildcard ranges over individual texts of its grammatical form, not the set of those texts.
-%no idea what this means. Is the text clear alwo without it?
 Each wildcard occurrence is independent.
 In \Q@not(_ℤ<_ℤ holds)@, the first \Q@_ℤ@ can be \Q@3@ and the second \Q@5@, so the negation does not hold.
 
@@ -292,7 +290,7 @@ Notation: cond1(ℤ) holds where:
 \end{lstlisting}
 \end{nolinenumbers}
 Now \Q@not(cond1(_ℤ) holds)@ holds: no single integer satisfies both premises.
-This \emph{technique} is basically wildcard capture[cite java]. By defining the notation with a named metavariable, we can use the same concept multiple times, even it if originated as a wildcard.
+This technique is analogous to wildcard capture in Java~\cite{JLS25}. By defining the notation with a named metavariable, we can use the same text multiple times, even if it originated as a wildcard.
 
 \Q@not(..)@ is used in the definition of \Q|@Symbol ≝ Set| we just made.
 The text
@@ -963,6 +961,7 @@ Notation: e(e1 .. en)
 \end{nolinenumbers}
 Here we use \Q@duplicate@ from the lambda calculus example.
 Each alternative of a grammar line becomes a notation under the named Signature, with any additional conditions required by the Well formedness lines.
+% When reviewing this section, clarify how sequence expansion interacts with grammar-to-Notation desugaring.
 
 The notations under \Q@Signature e:@ add the expressions themselves to the set of derivable texts.
 They also determine which texts are of form \Q@e@: a text must be derivable by a notation under that Signature.
