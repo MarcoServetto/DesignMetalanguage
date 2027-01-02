@@ -56,7 +56,7 @@ Examples: \Q@E@, \Q@E0@, \Q@E'@, \Q@E'0@, \Q@E''13@.
 Outside a character expressed using the conventional string literal syntax, \Q@//@ starts a comment extending to the end of the line.
 In this paper, comments abbreviate entire families of predefined declarations and notations. This is crucial, for example, when defining infinitely many characters.
 We must define characters and nonterminals explicitly to avoid confusing the two. In a paper we could use different fonts instead.
-Every nonterminal without an associated grammar line implicitly contains a countably infinite set of characters. For example, every Unicode string literal denotes a character.
+The full set of characters contains more that the explicitly declared ones: every NonTerminal that does not have an associated grammar line implicitly contains a countably infinite set of characters.
 
 A design document may span several files. For each of \Q@Characters:@, \Q@NonTerminals:@, \Q@Grammar:@ and \Q@Well formedness:@, all sections of that kind across those files and the common preface are treated as one, regardless of where they occur.
 
