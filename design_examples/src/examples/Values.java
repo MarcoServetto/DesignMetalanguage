@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 final class Values{
   private static final int never= 1000;
   private static final int few= 20;
-  private static final Set<String> lengths= Set.of("n", "m", "k", "i", "j");
+  static final Set<String> lengths= Set.of("n", "m", "k", "i", "j");
   private final Compiler design;
   private final Random random;
   private final Map<String,List<Txt>> characters= new HashMap<>();
@@ -23,6 +23,7 @@ final class Values{
   private final Map<String,Integer> heights= new HashMap<>();
   private final Map<String,String> unnamed= new HashMap<>();
   private static final Set<String> computed= Set.of("ℤ", "ℕ", "Str", "UnicodeC", "Character");
+  boolean isInfinite(String nonTerminal){ return lengths.contains(nonTerminal) || Set.of("ℤ", "ℕ").contains(nonTerminal) || hasGrammar(nonTerminal) && all(nonTerminal).isEmpty(); }
   boolean isGeneric(String nonTerminal){ return !hasGrammar(nonTerminal) && !computed.contains(nonTerminal); }
   List<Txt> generic(String nonTerminal, Set<String> used){
     var old= Stream.concat(design.named.getOrDefault(nonTerminal, Set.of()).stream().sorted(), used.stream().filter(c -> isMember(nonTerminal, Txt.of(c)))).distinct().toList();
@@ -48,6 +49,11 @@ final class Values{
   private int height(String nonTerminal){ return hasGrammar(nonTerminal) ? 1 + heights.getOrDefault(nonTerminal, never) : 0; }
   void share(Values other){ unnamed.putAll(other.unnamed); }
   boolean isUnnamed(String character){ return unnamed.containsKey(character); }
+  Stream<String> same(String character, List<String> others, Set<String> used){
+    var n= unnamed.get(character);
+    var next= others.contains(character) ? generic(n, used).getLast().get(0) : character;
+    return Stream.concat(others.stream().filter(o -> unnamed.get(o).equals(n)), Stream.of(next));
+  }
   boolean hasGrammar(String nonTerminal){ return design.nonTerminals.containsKey(nonTerminal); }
   Optional<List<Txt>> all(String nonTerminal){ return all.computeIfAbsent(nonTerminal, n -> all(n, List.of())); }
   private Optional<List<Txt>> all(String nonTerminal, List<String> open){

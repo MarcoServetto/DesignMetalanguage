@@ -56,13 +56,15 @@ final class Engine implements Guide{
   private final List<Entry> open= new ArrayList<>(List.of(new Entry(nothing, 0)));
   final Set<Goal> paradoxes= new LinkedHashSet<>();
   long fuel= Long.MAX_VALUE;
+  private static final int near= 30;
+  private int deepest= last;
   Engine(Compiler design, Random random, boolean isPlain){
     this.design = design;
     this.isPlain = isPlain;
     values = new Values(design, random);
     interchange = new Interchange(this);
   }
-  private void step(){
+  void step(){
     fuel -= 1;
     if (fuel < 0){ throw new Tired(); }
   }
@@ -96,6 +98,7 @@ final class Engine implements Guide{
     return r == null || nonTerminal.equals("Symbol") ? values.isMember(nonTerminal, t) : !solve(new Goal(r, List.of(t))).answers.isEmpty();
   }
   private final Map<Goal,Entry> learned= new HashMap<>();
+  void forget(int most){ if (table.size() > most){ forget(); } }
   void forget(){
     table.clear();
     table.putAll(learned);
@@ -114,6 +117,7 @@ final class Engine implements Guide{
   }
   Entry solve(Goal g){
     var old= table.get(g);
+    if (old == null && open.size() > deepest){ doubt(blind); return new Entry(g, last); }
     var e= old == null ? search(g, this::evaluate) : old;
     inherit(e);
     return e;
@@ -188,7 +192,7 @@ final class Engine implements Guide{
     search.accept(_ -> res[0] = true);
     return res[0];
   }
-  private void known(List<List<Pat>> patterns, List<Txt> arguments, List<Indexes.Selection> selections, Env env, Consumer<Env> out){
+  void known(List<List<Pat>> patterns, List<Txt> arguments, List<Indexes.Selection> selections, Env env, Consumer<Env> out){
     select(selections, env, false, e -> next(patterns, arguments, selections, e, out));
   }
   private void next(List<List<Pat>> patterns, List<Txt> arguments, List<Indexes.Selection> selections, Env env, Consumer<Env> out){
@@ -251,9 +255,7 @@ final class Engine implements Guide{
     step();
     if (todo.isEmpty()){ out.accept(env); return; }
     if (isAnswered(top())){ return; }
-    var ranks= new TreeMap<>(todo.stream().collect(Collectors.groupingBy(p -> rank(p, env))));
-    ranks.remove(notReady);
-    for (var p : guide.ready(ranks.values().stream().flatMap(List::stream).toList(), env)){
+    for (var p : guide.ready(ranked(todo, env), env)){
       var rest= todo.stream().filter(q -> q != p).toList();
       if (p instanceof Each e){ premises(Stream.concat(e.positions(env).stream(), rest.stream()).toList(), env, guide, out); return; }
       if (p instanceof Or o){ guide.some(o.all()).forEach(a -> premises(Stream.concat(Stream.of(a), rest.stream()).toList(), env, guide, out)); return; }
@@ -279,7 +281,7 @@ final class Engine implements Guide{
     doubt(blind);
     return unknown.stream().filter(v -> !values.hasGrammar(v.nonTerminal())).findFirst().map(v -> with(v, values.characters(v.nonTerminal()).stream(), env)).orElse(List.of());
   }
-  private static Set<String> characters(Goal g){ return g.arguments.stream().flatMap(t -> t.characters.stream()).collect(Collectors.toSet()); }
+  static Set<String> characters(Goal g){ return g.arguments.stream().flatMap(t -> t.characters.stream()).collect(Collectors.toSet()); }
   private Set<String> used(Env env){ return Stream.concat(env.values().values().stream().flatMap(t -> t.characters.stream()), characters(top().goal).stream()).collect(Collectors.toSet()); }
   private static List<Env> with(Pat.Var v, Stream<Txt> texts, Env env){ return texts.map(t -> env.with(env.name(v).get(), t)).toList(); }
   boolean areHoles(Relation r, List<Txt> arguments){ return IntStream.range(0, arguments.size()).filter(i -> arguments.get(i) != Txt.unknown).allMatch(i -> isHole(r.holes.get(i), arguments.get(i))); }
@@ -291,6 +293,11 @@ final class Engine implements Guide{
     return res;
   }
   private static final int notReady= 100;
+  static List<Premise> ranked(List<Premise> todo, Env env){
+    var ranks= new TreeMap<>(todo.stream().collect(Collectors.groupingBy(p -> rank(p, env))));
+    ranks.remove(notReady);
+    return ranks.values().stream().flatMap(List::stream).toList();
+  }
   private static int rank(Premise p, Env env){
     if (p.unknown(env).isEmpty()){ return 0; }
     return switch(p){
@@ -310,7 +317,7 @@ final class Engine implements Guide{
       return Builtin.isReady(c.relation(), arguments) && unknown < arguments.size() ? unknown : notReady;
     }).min().orElse(notReady);
   }
-  private static List<Txt> arguments(List<List<Pat>> ps, Env env){ return ps.stream().map(p -> Pat.build(p, env).orElse(Txt.unknown)).toList(); }
+  static List<Txt> arguments(List<List<Pat>> ps, Env env){ return ps.stream().map(p -> Pat.build(p, env).orElse(Txt.unknown)).toList(); }
   private void solve(Premise p, Env env, Consumer<Env> out){
     switch(p){
       case Same s -> {
@@ -353,7 +360,7 @@ final class Engine implements Guide{
     calls.forEach(c -> answers(c, Stream.concat(arguments(c.arguments(), env).stream(), Stream.of(expected)).toList(), env, (a, e) -> reached(a.getLast()).forEach(x -> out.accept(x, e))));
   }
   private Set<Txt> groups(Txt t){ return reached(t).map(this::group).collect(Collectors.toSet()); }
-  private Stream<Txt> reached(Txt t){
+  Stream<Txt> reached(Txt t){
     if (!Builtin.isSymbol(t)){ doubt(blind); return Stream.of(); }
     var res= new ArrayList<>(List.of(t));
     for (int i= 0; i < res.size(); i += 1){ results(res.get(i)).stream().filter(r -> !res.contains(r)).forEach(res::add); }
@@ -385,7 +392,17 @@ final class Engine implements Guide{
     });
     return res.stream().findFirst();
   }
-  Optional<Boolean> decide(long steps, Premise p, Env env){ return decide(steps, () -> finds(out -> premises(List.of(p), env, this, out))); }
+  Optional<Boolean> decide(long steps, Premise p, Env env){
+    BooleanSupplier question= () -> finds(out -> premises(List.of(p), env, this, out));
+    return decide(steps, question).or(() -> shallow(steps, question));
+  }
+  private Optional<Boolean> shallow(long steps, BooleanSupplier question){
+    deepest = open.size() + near;
+    var res= decide(steps, question);
+    deepest = last;
+    table.values().removeIf(e -> e.doubt == blind);
+    return res;
+  }
   boolean isDecided(Goal g){
     return decide(1_000_000, () -> {
       var e= solve(g);
@@ -425,8 +442,12 @@ final class Engine implements Guide{
     answers(c.relation(), given, a -> known(c.arguments(), IntStream.range(0, a.size()).mapToObj(i -> given.get(i) == Txt.unknown ? a.get(i) : Txt.unknown).toList(), List.of(), env, e -> out.accept(a, e)));
   }
   private void answers(Relation r, List<Txt> given, Consumer<List<Txt>> out){
-    if (areHoles(r, given)){ List.copyOf(solve(new Goal(r, given)).answers).forEach(out); return; }
+    if (isCall(r, given)){ List.copyOf(solve(new Goal(r, given)).answers).forEach(out); }
+  }
+  boolean isCall(Relation r, List<Txt> given){
+    if (areHoles(r, given)){ return true; }
     if (given.stream().anyMatch(t -> t != Txt.unknown && hasOperation(t))){ doubt(blind); }
+    return false;
   }
   Optional<List<Txt>> allResults(Txt t){
     var res= new ArrayList<Txt>();

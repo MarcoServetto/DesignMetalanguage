@@ -1035,9 +1035,9 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- a = 8
-- a1 = 8
-- a2 = 4
+- a = 5
+- a1 = 5
+- a2 = 8
 - k = 2
 Every "fact" holds, but "a = ak" does not.
 Error BrokenStory
@@ -1050,11 +1050,11 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- a1 = 8
-- a2 = 3
+- a1 = 7
+- a2 = 8
 - k = 2
 "get([a1 .. an],1) ≡ ak" does not hold.
-"get([8 3],1)" is equal to "8".
+"get([7 8],1)" is equal to "7".
 Error BrokenStory
 
 In file: a.design
@@ -1065,7 +1065,7 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- a1 = 8
+- a1 = 4
 - k = 1
 "f([a1 .. an],next(ak)) holds" does not hold.
 Error BrokenStory
@@ -1206,8 +1206,8 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold with these values:
-- Symbol = blue
-- Symbol' = red
+- Symbol = red
+- Symbol' = blue
 Every "fact" holds, but "not(clash(Symbol,Symbol') holds)" does not.
 Error BrokenStory
 """, """

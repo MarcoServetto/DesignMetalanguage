@@ -166,10 +166,10 @@ In file: a.design
 
 While inspecting the Story section
 This Story does not hold in this run:
-  fact box.size returns 7
+  fact box.size returns 8
   action box$add(1) returns done   //Define at a.design line 17
-    action box$size ← 8
-    (box.size returns 8, by the Story at a.design line 13)
+    action box$size ← 9
+    (box.size returns 9, by the Story at a.design line 13)
 "box.size returns 2" does not hold.
 Error BrokenRun
 """, design("""

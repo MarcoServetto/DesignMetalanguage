@@ -25,11 +25,14 @@ final class Search{
   final Set<Env> examples= new HashSet<>();
   private final List<Broken> undecided= new ArrayList<>();
   final Set<Engine.Goal> why= new HashSet<>();
+  private final Explorer explorer;
+  private final List<Env> found= new ArrayList<>();
   private int known= 0;
   private final List<Broken> all= new ArrayList<>();
   int unknown(){ return (int)undecided.stream().map(Broken::env).distinct().count(); }
   List<Broken> all(){ return List.copyOf(all); }
   Optional<Broken> broken(){ return smallest(all).findFirst(); }
+  Optional<Broken> undecided(){ return smallest(undecided).findFirst(); }
   private Stream<Broken> smallest(List<Broken> all){ return all.stream().sorted(Comparator.<Broken,Integer>comparing(x -> x.env.size()).thenComparing(x -> unnamed(x.env))); }
   Search(Engine engine, Story plain, Story origin){
     this.engine = engine;
@@ -38,6 +41,8 @@ final class Search{
     facts = lines(plain, "fact").stream().flatMap(l -> engine.design.steps(l).stream()).toList();
     afters = lines(plain, "require", "after").stream().flatMap(l -> engine.design.steps(l).stream()).toList();
     indexes = Indexes.of(plain.steps().stream().map(p -> p.tokens()).toList());
+    explorer = new Explorer(engine);
+    explorer.solutions(Env.empty, facts, afters, this::found);
   }
   static List<List<Step>> lines(Story s, String... keywords){
     var all= s.steps();
@@ -46,9 +51,12 @@ final class Search{
   }
   boolean isUndecided(){ return examples.size() == unknown(); }
   boolean isPredefined(){ return origin.block().head().code().predefined(); }
+  boolean isComplete(){ return explorer.isComplete(); }
   boolean isRead(){ return !usesState && Sampler.isRead(facts); }
   void run(Sampler sampler, long steps){
     if (usesState || !isPredefined() && !all.isEmpty()){ return; }
+    if (!isPredefined()){ steps /= 2; explorer.explore(steps, () -> { examples(); return all.isEmpty(); }); }
+    if (isComplete()){ return; }
     known = 0;
     sampler.repeat(steps, () -> {
       if (known >= 100){ return; }
@@ -56,7 +64,13 @@ final class Search{
     });
   }
   void run(Sampler sampler, Env known){
-    engine.within(100_000, () -> sampler.solution(known, facts, afters).filter(indexes::hold).ifPresent(this::example));
+    engine.within(100_000, () -> sampler.solution(known, facts, afters).ifPresent(this::found));
+    examples();
+  }
+  private void found(Env env){ if (indexes.hold(env)){ found.add(env); } }
+  private void examples(){
+    found.forEach(this::example);
+    found.clear();
   }
   void again(){
     var old= List.copyOf(all);
@@ -75,9 +89,11 @@ final class Search{
   long unexplained(Broken b, Engine plain){ return facts.stream().filter(p -> !plain.decide(steps, p, b.env).orElse(false)).count(); }
   private long unnamed(Env env){ return env.values().values().stream().flatMap(t -> t.characters.stream()).filter(engine.values::isUnnamed).count(); }
   private void decide(int i, Env env, long steps){
-    var holds= engine.decide(steps, afters.get(i), env);
+    var simple= engine.decide(steps, afters.get(i), env);
+    var hard= engine.why;
+    var holds= simple.or(() -> new Explorer(engine).holds(steps, afters.get(i), env));
     if (holds.equals(Optional.of(true))){ return; }
     (holds.isEmpty() ? undecided : all).add(new Broken(this, i, afters.get(i), env));
-    if (holds.isEmpty()){ engine.why.ifPresent(why::add); }
+    if (holds.isEmpty()){ hard.ifPresent(why::add); }
   }
 }

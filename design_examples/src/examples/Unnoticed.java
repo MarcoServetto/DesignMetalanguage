@@ -144,7 +144,7 @@ public final class Unnoticed{
   }
   private static boolean isEmpty(Search old, Search now){ return !old.examples.isEmpty() && now.examples.isEmpty() && known(old, now).findAny().isEmpty(); }
   private static Stream<Env> known(Search old, Search now){
-    return old.examples.stream().sorted(Comparator.comparingInt(Env::size).thenComparing(e -> new TreeMap<>(e.values()).toString())).filter(e -> now.facts.stream().allMatch(p -> now.engine().decide(50_000, p, e).orElse(false)));
+    return old.examples.stream().sorted(Comparator.comparingInt(Env::size).thenComparing(e -> new TreeMap<>(e.values()).toString())).limit(200).filter(e -> now.facts.stream().allMatch(p -> now.engine().decide(50_000, p, e).orElse(false)));
   }
   private boolean isDifferent(World.Run run, Change c, Relation r, List<Txt> a){ return base.holds(r, a).equals(Optional.of(c.isLoss())) && run.holds(r, a).equals(Optional.of(!c.isLoss())); }
   private List<Txt> simple(World.Run run, Change c, Relation r, List<Txt> a){
