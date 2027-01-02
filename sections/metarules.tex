@@ -6,7 +6,7 @@ We use this more LLM-friendly style uniformly for metarules and notations.\footn
 
 Our metalanguage gives a more formal interpretation of metarules. Its semantics is based on:
 \begin{itemize}
-\item character: an element of one of finitely many unspecified countably infinite alphabets.
+\item character: an element of a countably infinite set, a finite union of infinite alphabets.
 \item text: a finite sequence of characters.
 \item the set of derivable texts: a single inductively defined set of texts, to which all notations contribute.
 \item notation: a metarule written in the plain text syntax above.
@@ -33,7 +33,7 @@ Characters: (, ), [, ], {, }, ;
 
 Characters: //also includes the comma character
 
-Characters: //also includes all numbers: 0,1,-1,2,-2,3,-3, ...
+Characters: //also includes all numbers: 0, 1, -1, 2, -2, 3, -3, ...
 
 Characters: //also includes all unicode strings as literals: "", "a", "b", ...
 
@@ -41,20 +41,20 @@ Characters: .chars, typed, .str, .ℤ, interchangeable
 
 NonTerminals: Character, UnicodeC, TypedStr, Symbol, Symbols, Set, ℕ, ℤ, Str
 
-NonTerminals: n,m,k,i,j
+NonTerminals: n, m, k, i, j
 \end{lstlisting}
 \end{nolinenumbers}
 
 Above you can see part of the actual preface in the syntax of our design metalanguage.
 These sections declare tokens, thus these nonterminals and characters cannot be redeclared in a design document.
-\footnote{We use standard eager tokenization: if \Q@ab,a,b@ are tokens, \Q@ba@ is two tokens and \Q@ab@ is one. Spaces also separate tokens, so \Q@a b@ is two tokens.}
+\footnote{We use standard eager tokenization: if \Q@ab, a, b@ are tokens, \Q@ba@ is two tokens and \Q@ab@ is one. Spaces also separate tokens, so \Q@a b@ is two tokens.}
 \emph{Nonterminal} names are nonempty sequences of Unicode letters, decimal digits and underscores.
 They cannot start with an underscore, or end with a digit.
 After expanding indices and \Q@..@ (discussed below), \emph{Metavariables} are nonterminal names followed by zero or more apostrophes and optionally a decimal index.
 Examples: \Q@E@, \Q@E0@, \Q@E'@, \Q@E'0@, \Q@E''13@.
 
 Outside a character expressed using the conventional string literal syntax, \Q@//@ starts a comment extending to the end of the line.
-This metalanguage allows for comments to abbreviate entire families of predefined declarations and notations. Cruciall when defining infinite sets of characters.
+In this paper, comments abbreviate entire families of predefined declarations and notations. This is crucial, for example, when defining infinitely many characters.
 We must define characters and nonterminals explicitly to avoid confusing the two. In a paper we could use different fonts instead.
 The full set of characters contains more that the explicitly declared ones: every NonTerminal that does not have an associated grammar line implicitly contains a countably infinite set of characters.
 
@@ -64,7 +64,7 @@ A design document may span several files. For each of \Q@Characters:@, \Q@NonTer
 \begin{lstlisting}[style=designnotation]
 Grammar:
 0, 1, 2, 3, 4, ... in ℕ //all natural numbers
-0, 1, -1, 2, -2, 3, -3.. in ℤ //all integers
+0, 1, -1, 2, -2, 3, -3, ... in ℤ //all integers
 "", "a", "ab", ... in Str //all Unicode strings
 ... in Character //any character
 n ::= ℕ
@@ -74,16 +74,16 @@ i ::= ℕ
 j ::= ℕ
 \end{lstlisting}
 \end{nolinenumbers}
-%as a style, lets keep a space after every comma
 A grammar line of form
-\Q@foo,bar in Baz@
-requires \Q@Baz@ to not have a definition in the grammar and 
+\Q@foo, bar in Baz@
+requires \Q@Baz@ to not have a definition in the grammar and
 names \Q@foo@ and \Q@bar@ as different characters in the countable infinite set of characters of form \Q@Baz@.
 
 The non terminal \Q@Character@ contains all characters.
 
-%use minipage to put this on two columns
 \begin{nolinenumbers}
+\noindent\begin{minipage}[t]{.40\linewidth}
+\vspace{0pt}
 \begin{lstlisting}[style=designnotation]
 Grammar:
 Symbol ::= Character \
@@ -95,7 +95,11 @@ Symbol ::= Character \
 Symbols ::= Symbol \
   | Symbol , Symbols \
   | Symbol ; Symbols
-
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{.58\linewidth}
+\vspace{0pt}
+\begin{lstlisting}[style=designnotation]
 Well formedness:
 in Symbol ::= Character : Character ≠ (
 in Symbol ::= Character : Character ≠ )
@@ -109,17 +113,15 @@ in Symbol ::= Character : Character ≠ ≝
 in Symbol ::= Character : Character ≠ ≡
 in Symbol ::= Character : Character ≠ holds
 \end{lstlisting}
+\end{minipage}
 \end{nolinenumbers}
 
-A Well formedness line\footnote{Lines are a crucial concept in this metalanguage. We can get a 'multiline line' by ending with /, as it happens in ..list languages..} identifies the grammar production it constrains, including its right-hand side.
+A Well formedness line\footnote{
+Lines are a crucial concept in this metalanguage. To format a line on multiple lines we use a backslash (\texttt{\textbackslash}) at the end, as in Python and C preprocessor directives.} identifies the grammar production it constrains, including its right-hand side.
 Its condition must hold for that production to be active.
-%The separator is the first colon token surrounded by spaces after \Q@::=@.% False, the parse is supposed to match the productions, is this not the case today?
 
 We define \Q@Symbol@ as any sequence of characters with balanced parenthesis, with no \Q@≝@, \Q@≡@ or \Q@holds@, and with clear demarcations for comma and semicolon.
-With this, we then define clearly how \Q@_@ works
-%, and we unlock 'metaprogramming over notations', as shown below.  we should say this after the moment it happens, possibly after typed, that is the more 100% metaprogramming one.
-%here
-We can use \Q@_@ to mean 'any \Q@Symbol@'.
+We can now use \Q@_@ to mean 'any \Q@Symbol@'.
 \Q@_@ is sugar for \Q@_Symbol@; we can write \Q@_Foo@ to mean 'any element of form \Q@Foo@'.
 Outside \Q@not(..)@ (introduced below), each wildcard is sugar for a fresh metavariable.
 The use of \Q@_@ greatly simplifies notations.
@@ -130,22 +132,22 @@ For equalities we will use \Q@≝@ and \Q@≡@ instead, as discussed below.
 Next we defines some operations on numbers. This is both part of the default design and a useful example to see this metalanguage in action 
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Signature: succ(ℤ,ℤ') holds
+Signature: succ(ℤ, ℤ') holds
 // The inductively defined set contains the following texts, one for
 // each integer, with the second argument one greater than the first:
-// Integer: 0                1                -1
-// Text:    succ(0,1) holds  succ(1,2) holds  succ(-1,0) holds
-// Integer: 2                -2                ...
-// Text:    succ(2,3) holds  succ(-2,-1) holds  ...
+// Integer: 0                 1                 -1
+// Text:    succ(0, 1) holds  succ(1, 2) holds  succ(-1, 0) holds
+// Integer: 2                 -2                  ...
+// Text:    succ(2, 3) holds  succ(-2, -1) holds  ...
 
 Signature: ℤ < ℤ' holds
 
 Notation: ℤ < ℤ' holds where:
-- succ(ℤ,ℤ') holds
+- succ(ℤ, ℤ') holds
 
 Notation: ℤ < ℤ'' holds where:
 - ℤ < ℤ' holds
-- succ(ℤ',ℤ'') holds
+- succ(ℤ', ℤ'') holds
 
 Signature: ℤ > ℤ' holds
 
@@ -222,20 +224,20 @@ For each choice of natural numbers for the metavariables used in indices, we exp
 After expanding the sequences, instantiating the remaining metavariables used only as indices must not introduce any new indexed metavariable.
 The set of metavariables with concrete indices before and after this instantiation must be the same.
 
-For example, with nonterminal \Q@a@ and character \Q@f@, consider \Q@f([a1 .. an],ak)@.
+For example, with nonterminal \Q@a@ and character \Q@f@, consider \Q@f([a1 .. an], ak)@.
 For \Q@n=3@ we get exactly three expansions:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-f([a1 a2 a3],a1)
-f([a1 a2 a3],a2)
-f([a1 a2 a3],a3)
+f([a1 a2 a3], a1)
+f([a1 a2 a3], a2)
+f([a1 a2 a3], a3)
 \end{lstlisting}
 \end{nolinenumbers}
 For \Q@n=0@ we get no expansion, since there is no element to select.
 On the other hand, with nonterminal \Q@A@, in \Q@A0 [A1 .. An] Ai@ the metavariable \Q@Ai@ can be \Q@A0@, even when \Q@n=0@:
 in that case the expansion is \Q@A0 [] A0@.
-With \Q@f([a1 .. an],[a1 .. am],ak)@, the selection can refer to an index introduced by either sequence.
-If we instead write \Q@f([a1 .. an],[a'1 .. a'm],a'k)@, the selected metavariable must come from the second sequence.
+With \Q@f([a1 .. an], [a1 .. am], ak)@, the selection can refer to an index introduced by either sequence.
+If we instead write \Q@f([a1 .. an], [a'1 .. a'm], a'k)@, the selected metavariable must come from the second sequence.
 
 We also substitute the chosen natural numbers for any occurrences of the same metavariables outside indices.
 The remaining metavariables are then instantiated to obtain rules over concrete texts.
@@ -352,7 +354,7 @@ This \emph{technique} is basically wildcard capture. By defining the notation wi
 
 \Q@not(..)@ is used in the definition of \Q|@Symbol ≝ Set| we just made.
 The text
-\Q|@lessThen(6) ≝ {0,1,2,3,4,5}|
+\Q|@lessThen(6) ≝ {0, 1, 2, 3, 4, 5}|
 belongs to the inductively defined set for the following user design:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
@@ -501,13 +503,13 @@ Notation: ℤ + 0 ≝ ℤ
 
 Notation: ℤ1 + ℤ4 ≝ ℤ5 where:
 - ℤ1 + ℤ2 ≡ ℤ3
-- succ(ℤ2,ℤ4) holds
-- succ(ℤ3,ℤ5) holds
+- succ(ℤ2, ℤ4) holds
+- succ(ℤ3, ℤ5) holds
 
 Notation: ℤ1 + ℤ4 ≝ ℤ5 where:
 - ℤ1 + ℤ2 ≡ ℤ3
-- succ(ℤ4,ℤ2) holds
-- succ(ℤ5,ℤ3) holds
+- succ(ℤ4, ℤ2) holds
+- succ(ℤ5, ℤ3) holds
 \end{lstlisting}
 \end{nolinenumbers}
 The two recursive rules move the second operand and the result together, one step up or one step down.
@@ -605,32 +607,32 @@ We get \Q@0 / 0 ≝ ℤ@ for every integer \Q@ℤ@, because \Q@ℤ * 0 ≡ 0@.
 In particular, \Q@0 / 0 ≝ 1@ and \Q@0 / 0 ≝ 2@. By symmetry and transitivity we then get \Q@1 ≡ 2@. So removing that one side condition collapses all integers into the same equivalence class.
 
 To avoid this kind of mistake, the same input should never have different results.
-However, we can not simply compare the results with \Q@=@: the input \Q@{1,2} ∖ {3}@ has both the result \Q@{1,2}@ and the result \Q@{2,1}@.
+However, we can not simply compare the results with \Q@=@: the input \Q@{1, 2} ∖ {3}@ has both the result \Q@{1, 2}@ and the result \Q@{2, 1}@.
 Thus we define when two results can be considered the same.
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
-Signature: interchangeable(Symbol,Symbol') holds
+Signature: interchangeable(Symbol, Symbol') holds
 
-Notation: interchangeable(Symbol,Symbol) holds //reflexivity
+Notation: interchangeable(Symbol, Symbol) holds //reflexivity
 
-Notation: interchangeable(Symbol,Symbol') holds where: //symmetry
-- interchangeable(Symbol',Symbol) holds
+Notation: interchangeable(Symbol, Symbol') holds where: //symmetry
+- interchangeable(Symbol', Symbol) holds
 
-Notation: interchangeable(Symbol,Symbol'') holds where: //transitivity
-- interchangeable(Symbol,Symbol') holds
-- interchangeable(Symbol',Symbol'') holds
+Notation: interchangeable(Symbol, Symbol'') holds where: //transitivity
+- interchangeable(Symbol, Symbol') holds
+- interchangeable(Symbol', Symbol'') holds
 
-Notation: interchangeable(Symbol,Symbol') holds where: //parts
+Notation: interchangeable(Symbol, Symbol') holds where: //parts
 - Symbol = Character1 .. Charactern Symbol1 Character'1 .. Character'm
 - Symbol' = Character1 .. Charactern Symbol2 Character'1 .. Character'm
-- interchangeable(Symbol1,Symbol2) holds
+- interchangeable(Symbol1, Symbol2) holds
 
-Notation: interchangeable(Set,Set') holds where:
+Notation: interchangeable(Set, Set') holds where:
 - Set ⊆ Set' holds
 - Set' ⊆ Set holds
 \end{lstlisting}
 \end{nolinenumbers}
-For example, \Q@[{1,2}]@ and \Q@[{2,1}]@ are interchangeable, while \Q@1@ and \Q@2@ are not.
+For example, \Q@[{1, 2}]@ and \Q@[{2, 1}]@ are interchangeable, while \Q@1@ and \Q@2@ are not.
 A design can add notations for \Q@interchangeable@ when more results can be considered the same.
 In Section~\ref{sec:stories} we add two Stories ensuring that two results are related by \Q@≡@ only if they are interchangeable.
 
@@ -709,7 +711,7 @@ Notation: typed(Symbol'') ≝ [TypedStr TypedStr'] where:
 Notation: typed(Symbols') ≝ [TypedStr1 TypedStr2 TypedStr3] where:
 - Symbols' = Symbol , Symbols
 - typed(Symbol) ≡ [TypedStr1]
-- ,.chars ≝ [TypedStr2]
+- , .chars ≝ [TypedStr2]
 - typed(Symbols) ≡ [TypedStr3]
 
 Notation: typed(Symbols') ≝ [TypedStr1 TypedStr2 TypedStr3] where:
@@ -780,6 +782,7 @@ An unnamed character of form \Q@X@ has no representation on its own.
 However, \Q@typed(f(g(X))) ≝ ["f" "(" "?" ")"]@, while \Q@typed(f(X))@ still has no representation.
 If different decompositions of a text give it different representations, both definitional equalities are added to the inductively defined set.
 By symmetry and transitivity of \Q@≡@, the two representations are then also related by \Q@≡@.
+This is metaprogramming over the texts of the design: the same \Q@typed(..)@ notations apply to texts of user-defined grammatical forms.
 
 \textbf{Why do we care about actual Unicode text?}
 We considered if ADTs were better then grammars as a starting point for our design metalanguage; 
@@ -793,12 +796,12 @@ This is the lambda calculus with many parameters and call by value.
 We have chosen a variant with many parameters to display the use of \Q@..@ %this should be a macro for lstlisting inline
 
 \begin{lstlisting}[style=designnotation]
-Characters: λ,.,←,fv,duplicate
+Characters: λ, ., ←, fv, duplicate
 
-NonTerminals: e,es,x,xs,v,vs
+NonTerminals: e, es, x, xs, v, vs
 
 Grammar:
-a,b,c in x
+a, b, c in x
 e  ::= x | v | e(es)
 v  ::= λ xs.e.
 es ::= e1 .. en
@@ -858,9 +861,9 @@ A couple of year ago I would now be discussing that
 a human can write that by hand by copy-pasting the special Unicode characters around,
 and that a custom editor may help a human wanting to write that by hand. But this is non sense now, just write in any made up notation what you mean and the LLM will insert the correct Unicode for you.
 
-Section \Q@Characters: λ,.,←,fv,duplicate@
+Section \Q@Characters: λ, ., ←, fv, duplicate@
 defines that those symbols correspond to a single character each, all different.
-Here \Q@x@ has no grammar production: each variable is a single character. The line \Q@a,b,c in x@ names three of these characters.
+Here \Q@x@ has no grammar production: each variable is a single character. The line \Q@a, b, c in x@ names three of these characters.
 We experimented allowing plurals such as \Q@xs@ and \Q@es@ to be implicitly defined, but this caused more harm than good. We decided that explicitly defining those rules was clearer for the LLM and has minimal cost.
 The notation for \Q@duplicate@ detects a repeated variable anywhere in the sequence.
 Note that we constrain the abstraction, not the grammar of \Q@xs@.
@@ -899,7 +902,7 @@ Notation: λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v]. where:
 In this very syntactical model we are proposing
 \Q@Signature: e[x←v] ≝ e'@ means:
 We are adding elements of this syntactical form; where
-\Q@[,←,],≝@ are actual characters.
+\Q@[, ←, ], ≝@ are actual characters.
 There are predefined notations making \Q@_ ≡ _@
 reflexive, transitive and symmetric.
 \Q@λ x1 .. xn.e.[x←v] ≝ λ x1 .. xn.e[x←v].@
@@ -1017,11 +1020,11 @@ The Well formedness lines identify the production \Q@Symbol ::= Character@, so t
 
 We can now summarize the foundations of the metalanguage:
 \begin{itemize}
-\item There is an alphabet of characters, and a text is a finite sequence of characters from that alphabet.
+\item There is a countably infinite alphabet of characters, and a text is a finite sequence of those characters.
 \item There is a single set of derivable texts.
 \item A Signature together with its Notations is the mechanism for deriving texts. It both contributes to the set of derivable texts and defines a (possibly anonymous) grammatical form.
 \item Grammar productions and Well formedness lines are just syntactic sugar for Signatures and Notations.
-\item We can declare new primitive characters and new nonterminals. A nonterminal with no defining Signature denotes a countably infinite set of characters, and \Q@foo,bar in Baz@ gives names to two distinct characters of such a nonterminal.
+\item We can declare new primitive characters and new nonterminals. A nonterminal with no defining Signature denotes a countably infinite set of characters, and \Q@foo, bar in Baz@ gives names to two distinct characters of such a nonterminal.
 \end{itemize}
 
 Thus the metalanguage has a uniform semantic core: grammars, equations and predicates are all defined using the same mechanism.
