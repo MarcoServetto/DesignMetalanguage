@@ -259,18 +259,19 @@ but syntax of the metalanguage like \Q@where:@.
 \Q@=@ and \Q@≠@ are purely syntactical and are exact opposites.
 
 Inside \Q@not(..)@ we can write either a premise or a side condition of the form \Q@=@ or \Q@≠@.
-The \Q@not(..)@ side condition holds if there is no instantiation of its local metavariables that makes its argument hold.
-For a premise this checks whether the resulting text is in the inductively defined set; for \Q@=@ and \Q@≠@ it compares the instantiated texts syntactically.
+The \Q@not(..)@ side condition holds if there is no instantiation of its \Q@_@ starting metavariables that makes its argument hold.
+For a premise this checks whether the resulting text is in the inductively defined set; for \Q@not(=)@ and \Q@not(≠)@ it compares the instantiated texts syntactically.
 
 When used to test the absence of a derivable text, \Q@not(..)@ is quite dangerous, and if misused can make the whole metalanguage ill founded.
 
-\Q@not(_ℕ < 0 holds)@ reads as: there is no \Q@ℕ@ such that \Q@_ℕ < 0 holds@ is in the inductively defined set.
+\Q@not(_ℕ < 0 holds)@ reads as: there is no \Q@ℕ@ such that \Q@ℕ < 0 holds@ is in the inductively defined set.
 
 \Q@not(_ℕ < 0 holds)@ holds because no natural number is less than \Q@0@.
 
 \Q@not(_ℤ < 0 holds)@ does not hold: \Q@-1@ is a witness.
 
-Each wildcard ranges over individual texts of its grammatical form, not the set of those texts.
+%Each wildcard ranges over individual texts of its grammatical form, not the set of those texts.
+%no idea what this means. Is the text clear alwo without it?
 Each wildcard occurrence is independent.
 In \Q@not(_ℤ<_ℤ holds)@, the first \Q@_ℤ@ can be \Q@3@ and the second \Q@5@, so the negation does not hold.
 
@@ -278,7 +279,7 @@ For example, \Q@not(1 = _ℕ → _ℕ)@ holds: the text \Q@1@ is not of the form
 Instead \Q@not(1 → 2 = _ℕ → _ℕ)@ does not hold, since the two wildcards can be instantiated with \Q@1@ and \Q@2@ respectively.
 Note how both \Q@not(1 = _ℕ)@ and \Q@not(1 ≠ _ℕ)@ fail: the first has the witness \Q@1@, and the second has the witness \Q@2@.
 
-For a nontrivial condition, it is clearer to define a separate notation:
+For a nontrivial not-condition, it is clearer to define a separate notation:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Characters: cond1
@@ -291,7 +292,7 @@ Notation: cond1(ℤ) holds where:
 \end{lstlisting}
 \end{nolinenumbers}
 Now \Q@not(cond1(_ℤ) holds)@ holds: no single integer satisfies both premises.
-This \emph{technique} is basically wildcard capture. By defining the notation with a named metavariable, we can use the same concept multiple times, even it if originated as a wildcard.
+This \emph{technique} is basically wildcard capture[cite java]. By defining the notation with a named metavariable, we can use the same concept multiple times, even it if originated as a wildcard.
 
 \Q@not(..)@ is used in the definition of \Q|@Symbol ≝ Set| we just made.
 The text
@@ -309,7 +310,7 @@ Notation: ℕ ∈ lessThen(ℕ') holds where:
 \end{nolinenumbers}
 The same rule gives \Q|@lessThen(0) ≝ {}|.
 
-This case is good, and im many situations defining a set by definin the containement predicate is great, and we could not do this implcit collection step without the \Q@not(..)@.
+This case is good, and in many situations defining a set by defining the containement predicate is great, and we could not do this implcit collection step without the \Q@not(..)@.
 
 However, \Q@not(..)@ side conditions can cause a whole design to become ill founded.
 Consider instead the next example
