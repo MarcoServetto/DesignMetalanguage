@@ -184,65 +184,6 @@ Set ::= { Symbol1 ,.., Symboln }
 Here \Q@Symbol1 ,.., Symboln@ is a possibly empty sequence of comma separated \Q@Symbol@. It is empty when \Q@n=0@.
 Similarly, \Q@Symbol0 ,.., Symboln@ would be a non empty sequence, \Q@Symbol0 .. Symboln@ would be separated by nothing.
 
-\Q@Symbol0 5 Symbol'0 ;..; Symboln 5 Symbol'n@
-would be a sequence of semicolon seperated pairs, with each pair separated by the character associated with number 5.
-%\footnote{Is that character the character '5'? not really, the characters do not have a graphical representation nor an intrinsic meaning. We provide both by adding notations, as shown later.}
-
-%The sequence notation (including its separators, if any) is separated from its neighbours by spaces.
-%An optional separator is written immediately on both sides of \Q@..@, as in \Q@,..,@.
-
-Which part of the line is repeated?
-We look for a suffix of the tokens before the sequence notation and a prefix of the tokens after it that match as follows:
-\begin{itemize}
-\item The two sequences have the same length.
-\item Corresponding tokens are identical, except for one or more metavariables with the same nonterminal and primes, whose index changes from the same initial index (0 or 1) to the same upper bound expression (for example, \Q@n@ or \Q@(m+1)@).
-\end{itemize}
-We choose the longest such match and repeat its template, varying the indicated indices up to the value of that upper bound, inserting the separator between instances if present.
-A match cannot extend across another sequence notation, and two matches must not overlap.
-
-For example, using metavariable names from the lambda calculus below, with \Q@n=2@:
-\begin{itemize}
-\item \Q@e(e1 .. en)@ expands to \Q@e(e1 e2)@.
-\item \Q@e[x1←v1] .. [xn←vn]@ expands to \Q@e[x1←v1][x2←v2]@.
-\item \Q@x1 a x1 .. xn a xn@ expands to \Q@x1 a x1 x2 a x2@: the longest match is \Q@x1 a x1@, not just \Q@x1@.
-\end{itemize}
-
-A parenthesized index consists of a natural number literal or a metavariable of \Q@ℕ@, \Q@n@, \Q@m@, \Q@k@, \Q@i@ or \Q@j@, optionally followed by additions and subtractions of such operands, evaluated left to right.
-For example, \Q@X(n+1)@ and \Q@X(ℕ'2+1)@ are each single metavariable tokens.\footonote{
-There are no spaces inside such a token: if we want a metavariable followed by a parenthesized text instead, we separate them with a space, as in \Q@X (n+1)@.}
-The short form \Q@Xn@ means the same as \Q@X(n)@, and similarly for \Q@Xm@, \Q@Xk@, \Q@Xi@ and \Q@Xj@.
-\footnote{To avoid ambiguities, for any declared nonterminal \Q@X@, we can not declare a Character or NonTerminal spelled as \Q@X@ but ending with \Q@n,m,k,i@. This in turn makes \Q@in@ invalid since it could be confused with i(n).}
-For example, with nonterminals \Q@X@ and \Q@Y@ and a character \Q@$$@:
-\begin{itemize}
-\item \Q@X1 .. Xn $$ Y1 .. Ym@ gives two sequences of possibly different lengths.
-\item \Q@X1 .. X(n+1) $$ Y1 .. Yn@ gives two sequences, where the first is one element longer than the second.
-For \Q@n=2@ the expansion is \Q@X1 X2 X3 $$ Y1 Y2@.
-\end{itemize}
-%We identify the matching templates before choosing the values of their index expressions.
-%what does this means? may be is important, but I have no idea. Same below.
-%For each choice of natural numbers for the metavariables used in indices, we expand all the sequences in the notation.
-After expanding the sequences, instantiating the remaining metavariables used only as indices must not introduce any new indexed metavariable.
-Formally, the set of metavariables with concrete indices before and after this instantiation must be the same.
-
-For example, with nonterminal \Q@a@ and character \Q@f@, consider \Q@f([a1 .. an], ak)@.
-For \Q@n=3@ we get exactly three expansions:
-\begin{nolinenumbers}
-\begin{lstlisting}[style=designnotation]
-f([a1 a2 a3], a1)
-f([a1 a2 a3], a2)
-f([a1 a2 a3], a3)
-\end{lstlisting}
-\end{nolinenumbers}
-For \Q@n=0@ we get no expansion, since there is no element to select.
-On the other hand, with nonterminal \Q@A@, in \Q@A0 [A1 .. An] Ai@ the metavariable \Q@Ai@ can be \Q@A0@, even when \Q@n=0@:
-in that case the expansion is \Q@A0 [] A0@.
-With \Q@f([a1 .. an], [a1 .. am], ak)@, the selection can refer to an index introduced by either sequence.
-If we instead write \Q@f([a1 .. an], [a'1 .. a'm], a'k)@, the selected metavariable must come from the second sequence.
-
-We also substitute the chosen natural numbers for any occurrences of the same metavariables outside indices.
-The remaining metavariables are then instantiated to obtain rules over concrete texts.
-This two-step expansion also applies to grammar productions (including their well-formedness conditions) and to the other schematic constructs introduced later.
-
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 
@@ -318,18 +259,19 @@ but syntax of the metalanguage like \Q@where:@.
 \Q@=@ and \Q@≠@ are purely syntactical and are exact opposites.
 
 Inside \Q@not(..)@ we can write either a premise or a side condition of the form \Q@=@ or \Q@≠@.
-The \Q@not(..)@ side condition holds if there is no instantiation of its local metavariables that makes its argument hold.
-For a premise this checks whether the resulting text is in the inductively defined set; for \Q@=@ and \Q@≠@ it compares the instantiated texts syntactically.
+The \Q@not(..)@ side condition holds if there is no instantiation of its \Q@_@ starting metavariables that makes its argument hold.
+For a premise this checks whether the resulting text is in the inductively defined set; for \Q@not(=)@ and \Q@not(≠)@ it compares the instantiated texts syntactically.
 
 When used to test the absence of a derivable text, \Q@not(..)@ is quite dangerous, and if misused can make the whole metalanguage ill founded.
 
-\Q@not(_ℕ < 0 holds)@ reads as: there is no \Q@ℕ@ such that \Q@_ℕ < 0 holds@ is in the inductively defined set.
+\Q@not(_ℕ < 0 holds)@ reads as: there is no \Q@ℕ@ such that \Q@ℕ < 0 holds@ is in the inductively defined set.
 
 \Q@not(_ℕ < 0 holds)@ holds because no natural number is less than \Q@0@.
 
 \Q@not(_ℤ < 0 holds)@ does not hold: \Q@-1@ is a witness.
 
-Each wildcard ranges over individual texts of its grammatical form, not the set of those texts.
+%Each wildcard ranges over individual texts of its grammatical form, not the set of those texts.
+%no idea what this means. Is the text clear alwo without it?
 Each wildcard occurrence is independent.
 In \Q@not(_ℤ<_ℤ holds)@, the first \Q@_ℤ@ can be \Q@3@ and the second \Q@5@, so the negation does not hold.
 
@@ -337,7 +279,7 @@ For example, \Q@not(1 = _ℕ → _ℕ)@ holds: the text \Q@1@ is not of the form
 Instead \Q@not(1 → 2 = _ℕ → _ℕ)@ does not hold, since the two wildcards can be instantiated with \Q@1@ and \Q@2@ respectively.
 Note how both \Q@not(1 = _ℕ)@ and \Q@not(1 ≠ _ℕ)@ fail: the first has the witness \Q@1@, and the second has the witness \Q@2@.
 
-For a nontrivial condition, it is clearer to define a separate notation:
+For a nontrivial not-condition, it is clearer to define a separate notation:
 \begin{nolinenumbers}
 \begin{lstlisting}[style=designnotation]
 Characters: cond1
@@ -350,7 +292,7 @@ Notation: cond1(ℤ) holds where:
 \end{lstlisting}
 \end{nolinenumbers}
 Now \Q@not(cond1(_ℤ) holds)@ holds: no single integer satisfies both premises.
-This \emph{technique} is basically wildcard capture. By defining the notation with a named metavariable, we can use the same concept multiple times, even it if originated as a wildcard.
+This \emph{technique} is basically wildcard capture[cite java]. By defining the notation with a named metavariable, we can use the same concept multiple times, even it if originated as a wildcard.
 
 \Q@not(..)@ is used in the definition of \Q|@Symbol ≝ Set| we just made.
 The text
@@ -368,7 +310,7 @@ Notation: ℕ ∈ lessThen(ℕ') holds where:
 \end{nolinenumbers}
 The same rule gives \Q|@lessThen(0) ≝ {}|.
 
-This case is good, and im many situations defining a set by definin the containement predicate is great, and we could not do this implcit collection step without the \Q@not(..)@.
+This case is good, and in many situations defining a set by defining the containement predicate is great, and we could not do this implcit collection step without the \Q@not(..)@.
 
 However, \Q@not(..)@ side conditions can cause a whole design to become ill founded.
 Consider instead the next example
@@ -790,6 +732,68 @@ the thing that made grammar wins was the very natural way we could convert them 
 To model Operative system and file system interactions, unicode is a must.
 With our set up, file contents, file names, shell commands, program arguments etc etc can be \Q@TypedStr@ and then, in an instant, parsed as a clear grammar that we can use to formalize transformations over them before simply \Q@typed(..)@ them again into an OS/FS compatible format; allowing bidirection communication between the real world (of OS/FS interactions) and our formalized sub systems.
 
+
+\subsection{Sequence Expansion and Indices}
+\label{sec:sequence-expansion}
+We have already used \Q@..@ in the common preface. Here we give the general expansion rules for sequences and symbolic indices.
+
+\Q@Symbol0 5 Symbol'0 ;..; Symboln 5 Symbol'n@
+would be a sequence of semicolon-separated pairs, with each pair separated by the character associated with number 5.
+%\footnote{Is that character the character '5'? not really, the characters do not have a graphical representation nor an intrinsic meaning. We provide both by adding notations, as shown later.}
+
+The forms \Q@..@ and \Q@,..,@ (or with another separator) must be surrounded by spaces.
+
+Which part of the line is repeated?
+We look for a suffix of the tokens before the sequence notation and a prefix of the tokens after it that match as follows:
+\begin{itemize}
+\item The two sequences have the same length.
+\item Corresponding tokens are identical, except for one or more metavariables with the same nonterminal and primes, whose index changes from the same initial index (0 or 1) to the same upper bound expression (for example, \Q@n@ or \Q@(m+1)@).
+\end{itemize}
+We choose the longest such match and repeat its template, varying the indicated indices up to the value of that upper bound, inserting the separator between instances if present.
+A match cannot extend across another sequence notation, and two matches must not overlap.
+
+For example, using metavariable names from the lambda calculus below, with \Q@n=2@:
+\begin{itemize}
+\item \Q@e(e1 .. en)@ expands to \Q@e(e1 e2)@.
+\item \Q@e[x1←v1] .. [xn←vn]@ expands to \Q@e[x1←v1][x2←v2]@.
+\item \Q@x1 a x1 .. xn a xn@ expands to \Q@x1 a x1 x2 a x2@: the longest match is \Q@x1 a x1@, not just \Q@x1@.
+\end{itemize}
+
+A parenthesized index consists of a natural number literal or a metavariable of \Q@ℕ@, \Q@n@, \Q@m@, \Q@k@, \Q@i@ or \Q@j@, optionally followed by additions and subtractions of such operands, evaluated left to right.
+For example, \Q@X(n+1)@ and \Q@X(ℕ'2+1)@ are each single metavariable tokens.\footnote{
+There are no spaces inside such a token: if we want a metavariable followed by a parenthesized text instead, we separate them with a space, as in \Q@X (n+1)@.}
+The short form \Q@Xn@ means the same as \Q@X(n)@, and similarly for \Q@Xm@, \Q@Xk@, \Q@Xi@ and \Q@Xj@.
+\footnote{To avoid ambiguities, none of these five spellings can name a character or nonterminal. Thus \Q@in@ cannot be declared, since it means \Q@i(n)@.}
+For example, with nonterminals \Q@X@ and \Q@Y@ and a character \Q@$$@:
+\begin{itemize}
+\item \Q@X1 .. Xn $$ Y1 .. Ym@ gives two sequences of possibly different lengths.
+\item \Q@X1 .. X(n+1) $$ Y1 .. Yn@ gives two sequences, where the first is one element longer than the second.
+For \Q@n=2@ the expansion is \Q@X1 X2 X3 $$ Y1 Y2@.
+\end{itemize}
+The repeated templates are identified in the notation itself, while their bounds are still symbolic.
+For each choice of the natural numbers in those bounds, we expand the sequences.
+We only consider choices for which all indices are natural numbers; index arithmetic belongs to syntactic sugar, not the arithmetic notations above.
+After expanding the sequences, instantiating the remaining metavariables used only as indices must not introduce any new indexed metavariable.
+Formally, the set of metavariables with concrete indices before and after this instantiation must be the same.
+
+For example, with nonterminal \Q@a@ and character \Q@f@, consider \Q@f([a1 .. an], ak)@.
+For \Q@n=3@ we get exactly three expansions:
+\begin{nolinenumbers}
+\begin{lstlisting}[style=designnotation]
+f([a1 a2 a3], a1)
+f([a1 a2 a3], a2)
+f([a1 a2 a3], a3)
+\end{lstlisting}
+\end{nolinenumbers}
+For \Q@n=0@ we get no expansion, since there is no element to select.
+On the other hand, with nonterminal \Q@A@, in \Q@A0 [A1 .. An] Ai@ the metavariable \Q@Ai@ can be \Q@A0@, even when \Q@n=0@:
+in that case the expansion is \Q@A0 [] A0@.
+With \Q@f([a1 .. an], [a1 .. am], ak)@, the selection can refer to an index introduced by either sequence.
+If we instead write \Q@f([a1 .. an], [a'1 .. a'm], a'k)@, the selected metavariable must come from the second sequence.
+
+We also substitute the chosen natural numbers for any occurrences of the same metavariables outside indices.
+The remaining metavariables are then instantiated to obtain rules over concrete texts.
+This two-step expansion also applies to grammar productions (including their well-formedness conditions) and to the other schematic constructs introduced later.
 
 \subsection{Example: Call-by-Value Lambda Calculus}
 This is the lambda calculus with many parameters and call by value.
